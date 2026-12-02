@@ -121,31 +121,31 @@ export function MusicPicker({
     const isUpload = selected.category === "upload";
     return (
       <div
-        className="absolute z-40 top-full mt-1 left-0 w-72 bg-white rounded-xl shadow-[0_8px_24px_rgba(0,0,0,0.15)] border border-[#efefef] overflow-hidden p-3"
+        className="absolute z-40 top-full mt-1 left-0 w-72 bg-background rounded-xl shadow-[0_8px_24px_rgba(0,0,0,0.15)] border border-subtle overflow-hidden p-3"
         onMouseDown={(e) => e.stopPropagation()}
         onTouchStart={(e) => e.stopPropagation()}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-2.5 mb-3">
-          <div className="w-10 h-10 rounded-lg overflow-hidden ring-1 ring-[#efefef] bg-[#f5f5f5] flex items-center justify-center flex-shrink-0">
+          <div className="w-10 h-10 rounded-lg overflow-hidden ring-1 ring-subtle bg-card flex items-center justify-center flex-shrink-0">
             {selected.artworkUrl ? (
               <Image src={selected.artworkUrl} alt="" width={40} height={40} className="object-cover w-full h-full" />
             ) : (
-              <MusicIcon className="w-4 h-4 text-[#a3a3a3]" />
+              <MusicIcon className="w-4 h-4 text-muted" />
             )}
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-[13px] font-medium text-[#0a0a0a] truncate">{selected.title}</p>
-            {selected.artist && <p className="text-[11px] text-[#a3a3a3] truncate">{selected.artist}</p>}
+            <p className="text-[13px] font-medium text-foreground truncate">{selected.title}</p>
+            {selected.artist && <p className="text-[11px] text-muted truncate">{selected.artist}</p>}
           </div>
-          <button type="button" onClick={() => togglePreview(selected)} className="w-7 h-7 rounded-full bg-[#f5f5f5] hover:bg-[#ebebeb] flex items-center justify-center flex-shrink-0">
-            {playingId === selected.id ? <Pause className="w-3 h-3 text-[#0a0a0a]" /> : <Play className="w-3 h-3 text-[#0a0a0a]" />}
+          <button type="button" onClick={() => togglePreview(selected)} className="w-7 h-7 rounded-full bg-card hover:bg-card-hover flex items-center justify-center flex-shrink-0">
+            {playingId === selected.id ? <Pause className="w-3 h-3 text-foreground" /> : <Play className="w-3 h-3 text-foreground" />}
           </button>
         </div>
 
         {selected.durationMs > 0 && (
           <div className="mb-3">
-            <p className="text-[10px] text-[#a3a3a3] font-medium mb-1.5">Trim ({formatDuration((trimEnd - trimStart) * 1000)})</p>
+            <p className="text-[10px] text-muted font-medium mb-1.5">Trim ({formatDuration((trimEnd - trimStart) * 1000)})</p>
             <div className="flex items-center gap-2">
               <input
                 type="number"
@@ -155,7 +155,7 @@ export function MusicPicker({
                 onChange={(e) => setTrimStart(Math.max(0, Math.min(Number(e.target.value), trimEnd - 1)))}
                 className="w-14 px-2 py-1 rounded-lg bg-[#f8f9fa] text-[12px] text-center outline-none"
               />
-              <span className="text-[11px] text-[#a3a3a3]">to</span>
+              <span className="text-[11px] text-muted">to</span>
               <input
                 type="number"
                 min={trimStart + 1}
@@ -164,13 +164,13 @@ export function MusicPicker({
                 onChange={(e) => setTrimEnd(Math.max(trimStart + 1, Math.min(Number(e.target.value), selected.durationMs / 1000)))}
                 className="w-14 px-2 py-1 rounded-lg bg-[#f8f9fa] text-[12px] text-center outline-none"
               />
-              <span className="text-[11px] text-[#a3a3a3]">sec</span>
+              <span className="text-[11px] text-muted">sec</span>
             </div>
           </div>
         )}
 
         <div className="flex items-center gap-2">
-          <button type="button" onClick={() => setSelected(null)} className="flex-1 py-2 rounded-xl bg-[#f5f5f5] text-[#525252] text-xs font-medium">Back</button>
+          <button type="button" onClick={() => setSelected(null)} className="flex-1 py-2 rounded-xl bg-card text-muted-strong text-xs font-medium">Back</button>
           <button
             type="button"
             onClick={() => {
@@ -187,7 +187,7 @@ export function MusicPicker({
                 trimEnd,
               });
             }}
-            className="flex-1 py-2 rounded-xl bg-[#F44444] text-white text-xs font-medium"
+            className="flex-1 py-2 rounded-xl bg-accent-strong text-white text-xs font-medium"
           >
             Use this
           </button>
@@ -198,31 +198,31 @@ export function MusicPicker({
 
   return (
     <div
-      className="absolute z-40 top-full mt-1 left-0 w-72 bg-white rounded-xl shadow-[0_8px_24px_rgba(0,0,0,0.15)] border border-[#efefef] overflow-hidden"
+      className="absolute z-40 top-full mt-1 left-0 w-72 bg-background rounded-xl shadow-[0_8px_24px_rgba(0,0,0,0.15)] border border-subtle overflow-hidden"
       onMouseDown={(e) => e.stopPropagation()}
       onTouchStart={(e) => e.stopPropagation()}
       onClick={(e) => e.stopPropagation()}
     >
-      <div className="flex items-center gap-2 px-3 py-2 border-b border-[#f5f5f5]">
-        <Search className="w-3.5 h-3.5 text-[#b0b0b0] flex-shrink-0" />
+      <div className="flex items-center gap-2 px-3 py-2 border-b border-card">
+        <Search className="w-3.5 h-3.5 text-muted flex-shrink-0" />
         <input
           autoFocus
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search music..."
-          className="flex-1 text-[13px] text-[#0a0a0a] placeholder:text-[#b0b0b0] outline-none min-w-0"
+          className="flex-1 text-[13px] text-foreground placeholder:text-muted outline-none min-w-0"
         />
-        <button type="button" onClick={onClose} className="flex-shrink-0 text-[#b0b0b0] hover:text-[#737373]">
+        <button type="button" onClick={onClose} className="flex-shrink-0 text-muted hover:text-muted">
           <X className="w-3.5 h-3.5" />
         </button>
       </div>
 
       {categories.length > 0 && (
-        <div className="flex items-center gap-1.5 px-3 py-2 overflow-x-auto border-b border-[#f5f5f5]">
+        <div className="flex items-center gap-1.5 px-3 py-2 overflow-x-auto border-b border-card">
           <button
             type="button"
             onClick={() => setActiveCategory(null)}
-            className={`flex-shrink-0 px-2.5 py-1 rounded-full text-[11px] font-medium ${!activeCategory ? "bg-[#F44444] text-white" : "bg-[#f5f5f5] text-[#737373]"}`}
+            className={`flex-shrink-0 px-2.5 py-1 rounded-full text-[11px] font-medium ${!activeCategory ? "bg-accent-strong text-white" : "bg-card text-muted"}`}
           >
             All
           </button>
@@ -231,7 +231,7 @@ export function MusicPicker({
               key={c}
               type="button"
               onClick={() => setActiveCategory(c)}
-              className={`flex-shrink-0 px-2.5 py-1 rounded-full text-[11px] font-medium capitalize ${activeCategory === c ? "bg-[#F44444] text-white" : "bg-[#f5f5f5] text-[#737373]"}`}
+              className={`flex-shrink-0 px-2.5 py-1 rounded-full text-[11px] font-medium capitalize ${activeCategory === c ? "bg-accent-strong text-white" : "bg-card text-muted"}`}
             >
               {c}
             </button>
@@ -239,28 +239,28 @@ export function MusicPicker({
         </div>
       )}
 
-      <label className="flex items-center gap-2 px-3 py-2.5 border-b border-[#f5f5f5] hover:bg-[#fafafa] cursor-pointer transition-colors">
-        {uploading ? <Loader2 className="w-3.5 h-3.5 text-[#F44444] animate-spin flex-shrink-0" /> : <Upload className="w-3.5 h-3.5 text-[#F44444] flex-shrink-0" />}
-        <span className="text-[13px] text-[#F44444] font-medium">Upload your own audio</span>
+      <label className="flex items-center gap-2 px-3 py-2.5 border-b border-card hover:bg-surface-raised cursor-pointer transition-colors">
+        {uploading ? <Loader2 className="w-3.5 h-3.5 text-accent animate-spin flex-shrink-0" /> : <Upload className="w-3.5 h-3.5 text-accent flex-shrink-0" />}
+        <span className="text-[13px] text-accent font-medium">Upload your own audio</span>
         <input type="file" accept="audio/*" className="hidden" onChange={handleUpload} disabled={uploading} />
       </label>
 
       <div className="max-h-56 overflow-y-auto">
         {loading ? (
           <div className="flex justify-center py-5">
-            <div className="w-4 h-4 border-2 border-[#efefef] border-t-[#F44444] rounded-full animate-spin" />
+            <div className="w-4 h-4 border-2 border-subtle border-t-accent rounded-full animate-spin" />
           </div>
         ) : tracks.length === 0 ? (
-          <p className="text-center py-5 text-[12px] text-[#b0b0b0]">No tracks found</p>
+          <p className="text-center py-5 text-[12px] text-muted">No tracks found</p>
         ) : (
           tracks.map((t) => (
-            <div key={t.id} className="w-full flex items-center gap-2.5 px-3 py-2 hover:bg-[#fafafa] transition-colors">
-              <button type="button" onClick={() => togglePreview(t)} className="w-7 h-7 rounded-full bg-[#f5f5f5] hover:bg-[#ebebeb] flex items-center justify-center flex-shrink-0">
-                {playingId === t.id ? <Pause className="w-3 h-3 text-[#0a0a0a]" /> : <Play className="w-3 h-3 text-[#0a0a0a]" />}
+            <div key={t.id} className="w-full flex items-center gap-2.5 px-3 py-2 hover:bg-surface-raised transition-colors">
+              <button type="button" onClick={() => togglePreview(t)} className="w-7 h-7 rounded-full bg-card hover:bg-card-hover flex items-center justify-center flex-shrink-0">
+                {playingId === t.id ? <Pause className="w-3 h-3 text-foreground" /> : <Play className="w-3 h-3 text-foreground" />}
               </button>
               <button type="button" onClick={() => chooseTrack(t)} className="flex-1 min-w-0 text-left">
-                <span className="text-[12px] font-medium text-[#0a0a0a] truncate block">{t.title}</span>
-                <span className="text-[11px] text-[#a3a3a3] truncate block">{t.artist} · {formatDuration(t.durationMs)}</span>
+                <span className="text-[12px] font-medium text-foreground truncate block">{t.title}</span>
+                <span className="text-[11px] text-muted truncate block">{t.artist} · {formatDuration(t.durationMs)}</span>
               </button>
             </div>
           ))

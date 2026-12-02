@@ -166,9 +166,9 @@ export default function AdminNotificationsPage() {
       {/* Page header */}
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-3">
-          <h1 className="text-xl font-semibold text-[#0a0a0a]">Notifications</h1>
+          <h1 className="text-xl font-semibold text-foreground">Notifications</h1>
           {unreadCount > 0 && (
-            <span className="px-2.5 py-0.5 rounded-full bg-[#F44444] text-white text-xs font-semibold">
+            <span className="px-2.5 py-0.5 rounded-full bg-accent-strong text-white text-xs font-semibold">
               {unreadCount}
             </span>
           )}
@@ -176,7 +176,7 @@ export default function AdminNotificationsPage() {
         {hasUnread && (
           <button
             onClick={markAllRead}
-            className="text-sm font-medium text-[#F44444] hover:text-[#d64d3c] transition-colors"
+            className="text-sm font-medium text-accent hover:text-accent-hover transition-colors"
           >
             Mark all as read
           </button>
@@ -192,13 +192,13 @@ export default function AdminNotificationsPage() {
       {loading ? (
         <div className="space-y-2">
           {Array.from({ length: 7 }).map((_, i) => (
-            <div key={i} className="rounded-xl border border-[#e5e5e5] bg-white p-4 flex items-center gap-3 animate-pulse">
-              <div className="w-9 h-9 rounded-full bg-[#ebebeb] flex-shrink-0" />
+            <div key={i} className="rounded-xl border border-border bg-background p-4 flex items-center gap-3 animate-pulse">
+              <div className="w-9 h-9 rounded-full bg-card-hover flex-shrink-0" />
               <div className="flex-1 min-w-0 space-y-1.5">
-                <div className="h-3.5 bg-[#ebebeb] rounded" style={{ width: `${40 + (i % 4) * 12}%` }} />
-                <div className="h-3 bg-[#ebebeb] rounded w-24" />
+                <div className="h-3.5 bg-card-hover rounded" style={{ width: `${40 + (i % 4) * 12}%` }} />
+                <div className="h-3 bg-card-hover rounded w-24" />
               </div>
-              <div className="h-4 w-10 bg-[#ebebeb] rounded flex-shrink-0" />
+              <div className="h-4 w-10 bg-card-hover rounded flex-shrink-0" />
             </div>
           ))}
         </div>
@@ -212,8 +212,8 @@ export default function AdminNotificationsPage() {
             transition={{ type: "spring", stiffness: 400, damping: 30, duration: 0.15 }}
           >
             {filtered.length === 0 ? (
-              <div className="rounded-xl border border-[#e5e5e5] bg-white px-5 py-12 text-center">
-                <p className="text-sm text-[#737373]">No notifications to show.</p>
+              <div className="rounded-xl border border-border bg-background px-5 py-12 text-center">
+                <p className="text-sm text-muted">No notifications to show.</p>
               </div>
             ) : (
               <div className="space-y-6">
@@ -222,7 +222,7 @@ export default function AdminNotificationsPage() {
                   if (!items || items.length === 0) return null;
                   return (
                     <div key={group}>
-                      <p className="text-xs font-semibold text-[#737373] uppercase tracking-wider mb-2 px-1">
+                      <p className="text-xs font-semibold text-muted uppercase tracking-wider mb-2 px-1">
                         {GROUP_LABEL[group]}
                       </p>
                       <div className="space-y-2">
@@ -250,10 +250,10 @@ export default function AdminNotificationsPage() {
                             >
                               <div
                                 onClick={() => notif.unread && markAsRead(notif.id)}
-                                className={`flex items-center gap-4 p-4 rounded-xl border bg-white transition-all duration-200 ${
+                                className={`flex items-center gap-4 p-4 rounded-xl border bg-background transition-all duration-200 ${
                                   notif.unread
-                                    ? "border-[#F44444]/20 shadow-[0_0_15px_rgba(244,68,68,0.05)]"
-                                    : "border-[#e5e5e5] hover:border-[#d5d5d5] hover:shadow-sm"
+                                    ? "border-accent/20 shadow-[0_0_15px_rgba(244,68,68,0.05)]"
+                                    : "border-border hover:border-border-strong hover:shadow-sm"
                                 }`}
                               >
                                 {/* Profile photo with type badge, or plain type icon */}
@@ -261,7 +261,7 @@ export default function AdminNotificationsPage() {
                                   <div className="relative flex-shrink-0">
                                     <UserPhoto avatar={userAvatar} name={userName} size={40} />
                                     <div
-                                      className="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full border-2 border-white flex items-center justify-center"
+                                      className="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full border-2 border-background flex items-center justify-center"
                                       style={{ background: cfg.iconBg }}
                                     >
                                       <Icon className="w-2 h-2" style={{ color: cfg.iconColor }} />
@@ -278,7 +278,7 @@ export default function AdminNotificationsPage() {
 
                                 {/* Text */}
                                 <div className="flex-1 min-w-0">
-                                  <p className={`text-sm leading-snug ${notif.unread ? "font-medium text-[#0a0a0a]" : "text-[#262626]"}`}>
+                                  <p className={`text-sm leading-snug ${notif.unread ? "font-medium text-foreground" : "text-body"}`}>
                                     {notif.message}
                                   </p>
                                   <div className="flex items-center gap-2 mt-1">
@@ -288,7 +288,7 @@ export default function AdminNotificationsPage() {
                                     >
                                       {cfg.label}
                                     </span>
-                                    <span className="text-xs text-[#737373]">{timeAgo(notif.createdAt)}</span>
+                                    <span className="text-xs text-muted">{timeAgo(notif.createdAt)}</span>
                                   </div>
                                 </div>
 
@@ -300,7 +300,7 @@ export default function AdminNotificationsPage() {
                                       href={profileHref}
                                       target="_blank"
                                       onClick={e => e.stopPropagation()}
-                                      className="flex items-center gap-1 text-[11px] text-[#a3a3a3] hover:text-[#0a0a0a] transition-colors px-2 py-1 rounded-lg hover:bg-[#f5f5f5]"
+                                      className="flex items-center gap-1 text-[11px] text-muted hover:text-foreground transition-colors px-2 py-1 rounded-lg hover:bg-card"
                                     >
                                       <ExternalLink className="w-3 h-3" />
                                       Profile
@@ -310,13 +310,13 @@ export default function AdminNotificationsPage() {
                                   <Link
                                     href={cfg.href}
                                     onClick={e => e.stopPropagation()}
-                                    className="text-[11px] text-[#a3a3a3] hover:text-[#0a0a0a] transition-colors px-2 py-1 rounded-lg hover:bg-[#f5f5f5]"
+                                    className="text-[11px] text-muted hover:text-foreground transition-colors px-2 py-1 rounded-lg hover:bg-card"
                                   >
                                     View
                                   </Link>
                                   {/* Unread dot */}
                                   {notif.unread && (
-                                    <div className="w-2.5 h-2.5 rounded-full bg-[#F44444] shadow-sm flex-shrink-0" />
+                                    <div className="w-2.5 h-2.5 rounded-full bg-accent shadow-sm flex-shrink-0" />
                                   )}
                                 </div>
                               </div>

@@ -64,12 +64,12 @@ function AppDropdown({
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-[#e5e5e5] text-sm text-left hover:bg-[#fafafa] transition-colors cursor-pointer focus:outline-none focus:border-[#F44444] focus:ring-1 focus:ring-[#F44444]"
+        className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-border text-sm text-left hover:bg-surface-raised transition-colors cursor-pointer focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent"
       >
-        <span className={`text-sm truncate ${selected ? "text-[#0a0a0a] font-medium" : "text-[#a3a3a3]"}`}>
+        <span className={`text-sm truncate ${selected ? "text-foreground font-medium" : "text-muted"}`}>
           {selected ? selected.label : placeholder}
         </span>
-        <ChevronDown className={`w-3.5 h-3.5 text-[#a3a3a3] flex-shrink-0 transition-transform duration-150 ${open ? "rotate-180" : ""}`} />
+        <ChevronDown className={`w-3.5 h-3.5 text-muted flex-shrink-0 transition-transform duration-150 ${open ? "rotate-180" : ""}`} />
       </button>
       <AnimatePresence>
         {open && (
@@ -78,17 +78,17 @@ function AppDropdown({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -4, scale: 0.98 }}
             transition={{ type: "spring", duration: 0.15, bounce: 0 }}
-            className="absolute z-30 top-full mt-1 left-0 right-0 bg-white border border-[#e5e5e5] rounded-xl shadow-[0_10px_30px_rgba(0,0,0,0.12)] overflow-y-auto max-h-[240px] py-1"
+            className="absolute z-30 top-full mt-1 left-0 right-0 bg-background border border-border rounded-xl shadow-[0_10px_30px_rgba(0,0,0,0.12)] overflow-y-auto max-h-[240px] py-1"
           >
             {options.map((o) => (
               <button
                 key={o.value}
                 type="button"
                 onClick={() => { onChange(o.value); setOpen(false); }}
-                className={`w-full flex items-center gap-3 px-3 py-2 text-left transition-colors cursor-pointer hover:bg-[#fafafa] ${value === o.value ? "bg-[#fafafa]" : ""}`}
+                className={`w-full flex items-center gap-3 px-3 py-2 text-left transition-colors cursor-pointer hover:bg-surface-raised ${value === o.value ? "bg-surface-raised" : ""}`}
               >
-                <span className="text-[13px] font-medium text-[#0a0a0a] truncate flex-1">{o.label}</span>
-                {value === o.value && <Check className="w-4 h-4 text-[#F44444] flex-shrink-0" />}
+                <span className="text-[13px] font-medium text-foreground truncate flex-1">{o.label}</span>
+                {value === o.value && <Check className="w-4 h-4 text-accent flex-shrink-0" />}
               </button>
             ))}
           </motion.div>
@@ -345,7 +345,7 @@ export default function ArticleCreator({ onClose, editArticleId }: Props) {
     <div className="space-y-5">
       {/* Category */}
       <div>
-        <label className="text-xs font-medium text-[#737373] mb-1.5 block">Category</label>
+        <label className="text-xs font-medium text-muted mb-1.5 block">Category</label>
         <AppDropdown
           value={sectionId ? String(sectionId) : ""}
           onChange={(v) => setSectionId(v ? Number(v) : null)}
@@ -356,18 +356,18 @@ export default function ArticleCreator({ onClose, editArticleId }: Props) {
 
       {/* Tags with autocomplete */}
       <div>
-        <label className="text-xs font-medium text-[#737373] mb-1.5 block">Tags</label>
+        <label className="text-xs font-medium text-muted mb-1.5 block">Tags</label>
         {tags.length > 0 && (
           <div className="flex flex-wrap gap-1.5 mb-2">
             {tags.map((tag) => (
               <span
                 key={tag}
-                className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#fef2f2] text-xs text-[#F44444] rounded-full font-medium"
+                className="inline-flex items-center gap-1 px-2.5 py-1 bg-accent-tint text-xs text-accent rounded-full font-medium"
               >
                 #{tag}
                 <button
                   onClick={() => removeTag(tag)}
-                  className="hover:text-[#0a0a0a] transition-colors cursor-pointer"
+                  className="hover:text-foreground transition-colors cursor-pointer"
                 >
                   <X className="w-3 h-3" />
                 </button>
@@ -399,12 +399,12 @@ export default function ArticleCreator({ onClose, editArticleId }: Props) {
               }
             }}
             placeholder="Type # to search tags..."
-            className="w-full px-3 py-2 text-sm rounded-xl border border-[#e5e5e5] outline-none focus:border-[#F44444] focus:ring-1 focus:ring-[#F44444] transition-all"
+            className="w-full px-3 py-2 text-sm rounded-xl border border-border outline-none focus:border-accent focus:ring-1 focus:ring-accent transition-all"
           />
           {(tagSuggestions.length > 0 || tagLoading) && tagInput.trim() && (
-            <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-[#e5e5e5] rounded-xl shadow-[0_10px_30px_rgba(0,0,0,0.12)] z-30 overflow-hidden py-1 max-h-[200px] overflow-y-auto">
+            <div className="absolute top-full left-0 right-0 mt-1 bg-background border border-border rounded-xl shadow-[0_10px_30px_rgba(0,0,0,0.12)] z-30 overflow-hidden py-1 max-h-[200px] overflow-y-auto">
               {tagLoading && tagSuggestions.length === 0 && (
-                <div className="px-3 py-2 flex items-center gap-2 text-sm text-[#a3a3a3]">
+                <div className="px-3 py-2 flex items-center gap-2 text-sm text-muted">
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
                   Searching...
                 </div>
@@ -413,18 +413,18 @@ export default function ArticleCreator({ onClose, editArticleId }: Props) {
                 <button
                   key={s.tag}
                   onClick={() => addTag(s.tag)}
-                  className="w-full flex items-center justify-between px-3 py-2 text-left hover:bg-[#fafafa] transition-colors cursor-pointer"
+                  className="w-full flex items-center justify-between px-3 py-2 text-left hover:bg-surface-raised transition-colors cursor-pointer"
                 >
-                  <span className="text-sm text-[#0a0a0a] font-medium">#{s.tag}</span>
-                  <span className="text-xs text-[#a3a3a3]">{s.uses} uses</span>
+                  <span className="text-sm text-foreground font-medium">#{s.tag}</span>
+                  <span className="text-xs text-muted">{s.uses} uses</span>
                 </button>
               ))}
               {!tagLoading && tagSuggestions.length === 0 && tagInput.replace(/^#/, "").trim() && (
                 <button
                   onClick={() => addTag(tagInput)}
-                  className="w-full px-3 py-2 text-left hover:bg-[#fafafa] transition-colors cursor-pointer"
+                  className="w-full px-3 py-2 text-left hover:bg-surface-raised transition-colors cursor-pointer"
                 >
-                  <span className="text-sm text-[#F44444] font-medium">Create &ldquo;#{tagInput.replace(/^#/, "").trim()}&rdquo;</span>
+                  <span className="text-sm text-accent font-medium">Create &ldquo;#{tagInput.replace(/^#/, "").trim()}&rdquo;</span>
                 </button>
               )}
             </div>
@@ -434,7 +434,7 @@ export default function ArticleCreator({ onClose, editArticleId }: Props) {
 
       {/* Reading Time */}
       <div>
-        <label className="text-xs font-medium text-[#737373] mb-1.5 block">Reading Time</label>
+        <label className="text-xs font-medium text-muted mb-1.5 block">Reading Time</label>
         <AppDropdown
           value={readingTimeOverride}
           onChange={setReadingTimeOverride}
@@ -443,21 +443,21 @@ export default function ArticleCreator({ onClose, editArticleId }: Props) {
             label: o.value === "auto" ? `Auto (${autoReadingTime} min)` : o.label,
           }))}
         />
-        <p className="text-xs text-[#a3a3a3] mt-1">{wordCount} words</p>
+        <p className="text-xs text-muted mt-1">{wordCount} words</p>
       </div>
 
       {/* SEO */}
       <div>
-        <label className="text-xs font-medium text-[#737373] mb-1.5 block">SEO Description</label>
+        <label className="text-xs font-medium text-muted mb-1.5 block">SEO Description</label>
         <textarea
           value={seoDescription}
           onChange={(e) => setSeoDescription(e.target.value)}
           placeholder="Brief description for search engines..."
           rows={3}
           maxLength={160}
-          className="w-full px-3 py-2 text-sm rounded-xl border border-[#e5e5e5] outline-none focus:border-[#F44444] focus:ring-1 focus:ring-[#F44444] transition-all resize-none"
+          className="w-full px-3 py-2 text-sm rounded-xl border border-border outline-none focus:border-accent focus:ring-1 focus:ring-accent transition-all resize-none"
         />
-        <p className="text-xs text-[#a3a3a3] mt-1">{seoDescription.length}/160</p>
+        <p className="text-xs text-muted mt-1">{seoDescription.length}/160</p>
       </div>
     </div>
   );
@@ -471,20 +471,20 @@ export default function ArticleCreator({ onClose, editArticleId }: Props) {
         initial={isMobile ? { y: "100%" } : { opacity: 0, scale: 0.97 }}
         animate={isMobile ? { y: 0 } : { opacity: 1, scale: 1 }}
         transition={{ type: "spring", damping: 28, stiffness: 340 }}
-        className="w-full sm:max-w-4xl bg-white sm:rounded-2xl rounded-t-2xl overflow-hidden shadow-2xl flex flex-col max-h-[90dvh]"
+        className="w-full sm:max-w-4xl bg-background sm:rounded-2xl rounded-t-2xl overflow-hidden shadow-2xl flex flex-col max-h-[90dvh]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top bar */}
-        <div className="flex-shrink-0 flex items-center justify-between px-4 py-3 border-b border-[#f0f0f0]">
+        <div className="flex-shrink-0 flex items-center justify-between px-4 py-3 border-b border-subtle">
           <div className="flex items-center gap-3">
             <button
               onClick={onClose}
-              className="p-1 hover:bg-[#f5f5f5] rounded-lg transition-colors cursor-pointer min-touch-target"
+              className="p-1 hover:bg-card rounded-lg transition-colors cursor-pointer min-touch-target"
             >
               {isMobile ? (
-                <ArrowLeft className="w-5 h-5 text-[#0a0a0a]" />
+                <ArrowLeft className="w-5 h-5 text-foreground" />
               ) : (
-                <X className="w-5 h-5 text-[#737373]" />
+                <X className="w-5 h-5 text-muted" />
               )}
             </button>
           </div>
@@ -492,7 +492,7 @@ export default function ArticleCreator({ onClose, editArticleId }: Props) {
             <button
               onClick={handleSaveDraft}
               disabled={savingDraft || submitting}
-              className="px-4 py-1.5 rounded-full border border-[#e5e5e5] text-sm font-medium text-[#0a0a0a] hover:bg-[#fafafa] transition-colors disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
+              className="px-4 py-1.5 rounded-full border border-border text-sm font-medium text-foreground hover:bg-surface-raised transition-colors disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
             >
               {savingDraft && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
               Save Draft
@@ -500,7 +500,7 @@ export default function ArticleCreator({ onClose, editArticleId }: Props) {
             <button
               onClick={handleSubmitForReview}
               disabled={savingDraft || submitting}
-              className="px-4 py-1.5 rounded-full bg-[#F44444] text-white text-sm font-medium hover:bg-[#d63c3c] transition-colors disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
+              className="px-4 py-1.5 rounded-full bg-accent-strong text-white text-sm font-medium hover:bg-accent-strong-hover transition-colors disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
             >
               {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
               {isMobile ? "Submit" : "Submit for Review"}
@@ -512,7 +512,7 @@ export default function ArticleCreator({ onClose, editArticleId }: Props) {
         <div className="flex-1 overflow-y-auto min-h-0">
           {editLoading ? (
             <div className="flex-1 flex items-center justify-center py-20">
-              <Loader2 className="w-6 h-6 animate-spin text-[#a3a3a3]" />
+              <Loader2 className="w-6 h-6 animate-spin text-muted" />
             </div>
           ) : (
           <div className="flex h-full">
@@ -523,14 +523,14 @@ export default function ArticleCreator({ onClose, editArticleId }: Props) {
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="Article title"
-                className="w-full text-xl md:text-2xl font-bold text-[#0a0a0a] placeholder:text-[#d4d4d4] outline-none"
+                className="w-full text-xl md:text-2xl font-bold text-foreground placeholder:text-muted outline-none"
               />
               <input
                 type="text"
                 value={subtitle}
                 onChange={(e) => setSubtitle(e.target.value)}
                 placeholder="Add a subtitle (optional)"
-                className="w-full text-sm text-[#525252] placeholder:text-[#d4d4d4] outline-none"
+                className="w-full text-sm text-muted-strong placeholder:text-muted outline-none"
               />
 
               {/* Cover image */}
@@ -564,14 +564,14 @@ export default function ArticleCreator({ onClose, editArticleId }: Props) {
                   <button
                     onClick={() => coverInputRef.current?.click()}
                     disabled={coverUploading}
-                    className="w-full h-32 border-2 border-dashed border-[#e5e5e5] rounded-xl flex flex-col items-center justify-center gap-2 hover:border-[#a3a3a3] transition-colors cursor-pointer"
+                    className="w-full h-32 border-2 border-dashed border-border rounded-xl flex flex-col items-center justify-center gap-2 hover:border-[#a3a3a3] transition-colors cursor-pointer"
                   >
                     {coverUploading ? (
-                      <Loader2 className="w-5 h-5 text-[#a3a3a3] animate-spin" />
+                      <Loader2 className="w-5 h-5 text-muted animate-spin" />
                     ) : (
                       <>
-                        <ImagePlus className="w-5 h-5 text-[#a3a3a3]" />
-                        <span className="text-xs text-[#a3a3a3]">Add cover image</span>
+                        <ImagePlus className="w-5 h-5 text-muted" />
+                        <span className="text-xs text-muted">Add cover image</span>
                       </>
                     )}
                   </button>
@@ -591,20 +591,20 @@ export default function ArticleCreator({ onClose, editArticleId }: Props) {
               )}
 
               {/* Footer stats */}
-              <div className="flex items-center gap-4 text-xs text-[#a3a3a3] pt-2 border-t border-[#f0f0f0]">
+              <div className="flex items-center gap-4 text-xs text-muted pt-2 border-t border-subtle">
                 <span>{wordCount} words</span>
                 <span>{readingTime} min read</span>
               </div>
 
               {/* Mobile: Article Details */}
-              <div className="lg:hidden pt-4 border-t border-[#f0f0f0]">
+              <div className="lg:hidden pt-4 border-t border-subtle">
                 {detailsContent}
                 <div className="h-8" />
               </div>
             </div>
 
             {/* Right sidebar – desktop only */}
-            <div className="hidden lg:block w-64 flex-shrink-0 border-l border-[#f0f0f0] p-4 overflow-y-auto">
+            <div className="hidden lg:block w-64 flex-shrink-0 border-l border-subtle p-4 overflow-y-auto">
               {detailsContent}
             </div>
           </div>
@@ -618,7 +618,7 @@ export default function ArticleCreator({ onClose, editArticleId }: Props) {
               initial={{ y: 20, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
               exit={{ y: 20, opacity: 0 }}
-              className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[210] bg-[#0a0a0a] text-white text-sm px-5 py-2.5 rounded-full shadow-lg"
+              className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[210] bg-foreground text-white text-sm px-5 py-2.5 rounded-full shadow-lg"
             >
               {error}
             </motion.div>
@@ -640,16 +640,16 @@ export default function ArticleCreator({ onClose, editArticleId }: Props) {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 8 }}
               transition={{ type: "spring", duration: 0.15, bounce: 0 }}
-              className="w-full max-w-sm mx-4 bg-white rounded-2xl shadow-2xl p-6 text-center"
+              className="w-full max-w-sm mx-4 bg-background rounded-2xl shadow-2xl p-6 text-center"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="w-14 h-14 rounded-full bg-[#22c55e]/10 flex items-center justify-center mx-auto mb-3">
                 <Check className="w-7 h-7 text-[#22c55e]" />
               </div>
-              <p className="text-lg font-semibold text-[#0a0a0a] mb-1">
+              <p className="text-lg font-semibold text-foreground mb-1">
                 {confirm === "draft" ? "Draft Saved" : "Submitted for Review"}
               </p>
-              <p className="text-sm text-[#737373] mb-5">
+              <p className="text-sm text-muted mb-5">
                 {confirm === "draft"
                   ? "Your article has been saved as a draft. You can continue editing anytime."
                   : "Your article has been submitted for review. You\u2019ll be notified when it\u2019s approved."}
@@ -660,13 +660,13 @@ export default function ArticleCreator({ onClose, editArticleId }: Props) {
                   <Image src={coverImage} alt="" fill className="object-cover" />
                 </div>
               )}
-              {title && <p className="font-medium text-sm text-[#0a0a0a] mb-5 truncate">{title}</p>}
+              {title && <p className="font-medium text-sm text-foreground mb-5 truncate">{title}</p>}
 
               <div className="flex gap-2">
                 {confirm === "draft" && (
                   <button
                     onClick={() => setConfirm(null)}
-                    className="flex-1 px-4 py-2.5 rounded-full border border-[#e5e5e5] text-sm font-medium text-[#0a0a0a] hover:bg-[#fafafa] transition-colors cursor-pointer"
+                    className="flex-1 px-4 py-2.5 rounded-full border border-border text-sm font-medium text-foreground hover:bg-surface-raised transition-colors cursor-pointer"
                   >
                     Continue Editing
                   </button>
@@ -676,7 +676,7 @@ export default function ArticleCreator({ onClose, editArticleId }: Props) {
                     onClose();
                     router.push(userProfile?.handle ? `/${userProfile.handle}` : "/profile");
                   }}
-                  className="flex-1 px-4 py-2.5 rounded-full bg-[#F44444] text-white text-sm font-medium hover:bg-[#d63c3c] transition-colors cursor-pointer"
+                  className="flex-1 px-4 py-2.5 rounded-full bg-accent-strong text-white text-sm font-medium hover:bg-accent-strong-hover transition-colors cursor-pointer"
                 >
                   View My Articles
                 </button>

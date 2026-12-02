@@ -31,10 +31,10 @@ function Toggle({ on, onClick }: { on: boolean; onClick: () => void }) {
     <button
       type="button"
       onClick={onClick}
-      className={`relative w-9 h-5 rounded-full transition-colors cursor-pointer flex-shrink-0 ${on ? "bg-[#F44444]" : "bg-[#e5e5e5]"}`}
+      className={`relative w-9 h-5 rounded-full transition-colors cursor-pointer flex-shrink-0 ${on ? "bg-accent" : "bg-border"}`}
     >
       <span
-        className={`absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform duration-200 ${on ? "translate-x-4" : "translate-x-0"}`}
+        className={`absolute top-0.5 left-0.5 w-4 h-4 bg-background rounded-full shadow transition-transform duration-200 ${on ? "translate-x-4" : "translate-x-0"}`}
       />
     </button>
   );
@@ -123,7 +123,7 @@ export default function EditorSettings() {
   return (
     <div className="p-6 lg:p-8 max-w-[1200px] space-y-5">
       <div className="flex items-center justify-between">
-        <p className="text-sm font-semibold text-[#0a0a0a]">Settings</p>
+        <p className="text-sm font-semibold text-foreground">Settings</p>
         {savedFlash && (
           <span className="flex items-center gap-1 text-xs text-[#16a34a]">
             <Check className="w-3.5 h-3.5" /> Saved
@@ -132,11 +132,11 @@ export default function EditorSettings() {
       </div>
 
       {/* Review defaults */}
-      <div className="rounded-xl border border-[#f0f0f0] bg-white p-5">
-        <p className="text-xs font-semibold text-[#525252] mb-1">Review defaults</p>
-        <p className="text-xs text-[#a3a3a3] mb-4">New notes start with these settings.</p>
+      <div className="rounded-xl border border-subtle bg-background p-5">
+        <p className="text-xs font-semibold text-muted-strong mb-1">Review defaults</p>
+        <p className="text-xs text-muted mb-4">New notes start with these settings.</p>
 
-        <p className="text-[10px] font-semibold text-[#a3a3a3] uppercase tracking-wider mb-2">Note type</p>
+        <p className="text-[10px] font-semibold text-muted uppercase tracking-wider mb-2">Note type</p>
         <div className="flex gap-1.5 flex-wrap mb-4">
           {NOTE_TYPES.map(t => (
             <button
@@ -155,7 +155,7 @@ export default function EditorSettings() {
           ))}
         </div>
 
-        <p className="text-[10px] font-semibold text-[#a3a3a3] uppercase tracking-wider mb-2">Priority</p>
+        <p className="text-[10px] font-semibold text-muted uppercase tracking-wider mb-2">Priority</p>
         <div className="flex gap-1.5">
           {(["minor", "major"] as const).map(p => (
             <button
@@ -165,9 +165,9 @@ export default function EditorSettings() {
               className={`text-xs font-medium px-3 py-1.5 rounded-lg border transition-all capitalize cursor-pointer ${
                 defaultNotePriority === p
                   ? p === "major"
-                    ? "bg-[#FFF0F0] border-[#FFD4D4] text-[#F44444]"
-                    : "bg-white border-[#d4d4d4] text-[#0a0a0a]"
-                  : "bg-white border-[#e5e5e5] text-[#a3a3a3] hover:border-[#d4d4d4]"
+                    ? "bg-[#FFF0F0] border-[#FFD4D4] text-accent"
+                    : "bg-background border-border-strong text-foreground"
+                  : "bg-background border-border text-muted hover:border-border-strong"
               }`}
             >
               {p}
@@ -177,9 +177,9 @@ export default function EditorSettings() {
       </div>
 
       {/* Note templates */}
-      <div className="rounded-xl border border-[#f0f0f0] bg-white p-5">
-        <p className="text-xs font-semibold text-[#525252] mb-1">Note templates</p>
-        <p className="text-xs text-[#a3a3a3] mb-4">Reusable feedback you can drop into any review.</p>
+      <div className="rounded-xl border border-subtle bg-background p-5">
+        <p className="text-xs font-semibold text-muted-strong mb-1">Note templates</p>
+        <p className="text-xs text-muted mb-4">Reusable feedback you can drop into any review.</p>
 
         <div className="flex items-center gap-2 mb-3">
           <input
@@ -188,7 +188,7 @@ export default function EditorSettings() {
             onKeyDown={e => { if (e.key === "Enter") addTemplate(); }}
             placeholder="Add a reusable note…"
             maxLength={280}
-            className="flex-1 px-3 py-2 text-sm rounded-lg bg-[#fafafa] border border-[#e5e5e5] outline-none focus:border-[#0EA5E9] focus:ring-2 focus:ring-[#0EA5E9]/10 transition-all"
+            className="flex-1 px-3 py-2 text-sm rounded-lg bg-surface-raised border border-border outline-none focus:border-[#0EA5E9] focus:ring-2 focus:ring-[#0EA5E9]/10 transition-all"
           />
           <button
             onClick={addTemplate}
@@ -201,15 +201,15 @@ export default function EditorSettings() {
         </div>
 
         {templates.length === 0 ? (
-          <p className="text-xs text-[#a3a3a3]">No templates yet.</p>
+          <p className="text-xs text-muted">No templates yet.</p>
         ) : (
           <div className="space-y-1.5">
             {templates.map(t => (
-              <div key={t.id} className="flex items-center gap-2 px-3 py-2 rounded-lg border border-[#f0f0f0] bg-[#fafafa]">
+              <div key={t.id} className="flex items-center gap-2 px-3 py-2 rounded-lg border border-subtle bg-surface-raised">
                 <span className="flex-1 text-sm text-[#374151] leading-snug">{t.text}</span>
                 <button
                   onClick={() => deleteTemplate(t.id)}
-                  className="text-[#a3a3a3] hover:text-[#F44444] transition-colors flex-shrink-0 cursor-pointer"
+                  className="text-muted hover:text-accent transition-colors flex-shrink-0 cursor-pointer"
                   title="Delete template"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
@@ -221,19 +221,19 @@ export default function EditorSettings() {
       </div>
 
       {/* Notifications */}
-      <div className="rounded-xl border border-[#f0f0f0] bg-white p-5">
-        <p className="text-xs font-semibold text-[#525252] mb-4">Notifications</p>
+      <div className="rounded-xl border border-subtle bg-background p-5">
+        <p className="text-xs font-semibold text-muted-strong mb-4">Notifications</p>
         <div className="flex items-center justify-between py-1">
           <div>
-            <p className="text-sm text-[#0a0a0a]">New article submitted</p>
-            <p className="text-xs text-[#a3a3a3]">Notify me when an article enters my queue.</p>
+            <p className="text-sm text-foreground">New article submitted</p>
+            <p className="text-xs text-muted">Notify me when an article enters my queue.</p>
           </div>
           <Toggle on={notifyOnSubmit} onClick={() => { const v = !notifyOnSubmit; setNotifyOnSubmit(v); savePrefs({ notifyOnSubmit: v }); }} />
         </div>
-        <div className="flex items-center justify-between py-1 mt-2 pt-3 border-t border-[#f0f0f0]">
+        <div className="flex items-center justify-between py-1 mt-2 pt-3 border-t border-subtle">
           <div>
-            <p className="text-sm text-[#0a0a0a]">Note resolved</p>
-            <p className="text-xs text-[#a3a3a3]">Notify me when an author resolves one of my notes.</p>
+            <p className="text-sm text-foreground">Note resolved</p>
+            <p className="text-xs text-muted">Notify me when an author resolves one of my notes.</p>
           </div>
           <Toggle on={notifyOnResolve} onClick={() => { const v = !notifyOnResolve; setNotifyOnResolve(v); savePrefs({ notifyOnResolve: v }); }} />
         </div>
@@ -241,14 +241,14 @@ export default function EditorSettings() {
 
       {/* Your sections */}
       {sections.length > 0 && (
-        <div className="rounded-xl border border-[#f0f0f0] bg-white p-5">
-          <p className="text-xs font-semibold text-[#525252] mb-4">Your sections</p>
+        <div className="rounded-xl border border-subtle bg-background p-5">
+          <p className="text-xs font-semibold text-muted-strong mb-4">Your sections</p>
           <div className="space-y-2">
             {sections.map(s => (
-              <div key={s.id} className="flex items-center justify-between px-3 py-2.5 rounded-lg border border-[#f0f0f0]">
+              <div key={s.id} className="flex items-center justify-between px-3 py-2.5 rounded-lg border border-subtle">
                 <div className="flex items-center gap-2.5">
                   <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: s.color }} />
-                  <span className="text-sm text-[#0a0a0a]">{s.name}</span>
+                  <span className="text-sm text-foreground">{s.name}</span>
                 </div>
                 {s.canPublish && (
                   <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-[#F0F9FF] text-[#0EA5E9]">Can publish</span>
@@ -261,17 +261,17 @@ export default function EditorSettings() {
 
       {/* Account */}
       {user && (
-        <div className="rounded-xl border border-[#f0f0f0] bg-white p-5">
-          <p className="text-xs font-semibold text-[#525252] mb-4">Account</p>
+        <div className="rounded-xl border border-subtle bg-background p-5">
+          <p className="text-xs font-semibold text-muted-strong mb-4">Account</p>
           <div className="flex items-center gap-3">
-            <Avatar src={user.avatar} name={user.name} size={40} className="bg-[#f0f0f0]" />
+            <Avatar src={user.avatar} name={user.name} size={40} className="bg-subtle" />
             <div>
-              <p className="text-sm font-medium text-[#0a0a0a]">{user.name}</p>
-              <p className="text-xs text-[#a3a3a3]">@{user.handle}</p>
+              <p className="text-sm font-medium text-foreground">{user.name}</p>
+              <p className="text-xs text-muted">@{user.handle}</p>
             </div>
           </div>
-          <div className="mt-4 pt-4 border-t border-[#f0f0f0]">
-            <p className="text-xs text-[#a3a3a3]">
+          <div className="mt-4 pt-4 border-t border-subtle">
+            <p className="text-xs text-muted">
               To update your profile or change your password, visit your{" "}
               <Link href="/settings" className="text-[#0EA5E9] hover:underline">account settings</Link>.
             </p>

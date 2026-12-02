@@ -29,7 +29,7 @@ export function Avatar({ src, name, alt, size = 40, className = "" }: AvatarProp
 
   return (
     <div
-      className={`relative shrink-0 rounded-full overflow-hidden bg-[#F44444]/10 flex items-center justify-center ${className}`}
+      className={`relative shrink-0 rounded-full overflow-hidden bg-accent/10 flex items-center justify-center ${className}`}
       style={{ width: size, height: size }}
       role={showImage ? undefined : "img"}
       aria-label={showImage ? undefined : label}
@@ -48,7 +48,7 @@ export function Avatar({ src, name, alt, size = 40, className = "" }: AvatarProp
         />
       ) : (
         <span
-          className="font-semibold text-[#F44444] select-none"
+          className="font-semibold text-accent select-none"
           style={{ fontSize: size * 0.4 }}
           aria-hidden="true"
         >

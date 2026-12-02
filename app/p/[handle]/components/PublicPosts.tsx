@@ -11,7 +11,7 @@ export default function PublicPosts({
   if (posts.length === 0) {
     return (
       <div
-        className="bg-white rounded-xl py-16 text-center"
+        className="bg-background rounded-xl py-16 text-center"
         style={{ border: "1px solid #e5e5e5" }}
       >
         <p className="text-sm" style={{ color: "#a3a3a3" }}>

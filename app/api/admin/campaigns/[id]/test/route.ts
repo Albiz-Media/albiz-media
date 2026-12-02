@@ -34,7 +34,10 @@ export async function POST(req: NextRequest, { params }: Params) {
         subject: `[TEST] ${campaign.subject}`,
         bodyHtml: campaign.bodyHtml,
       });
-      await sendRawEmail(testEmail, subject, html);
+      // "broadcast" so the test lands with the same sender identity and
+      // stream header as the real campaign — otherwise the test proves nothing
+      // about how the campaign will actually arrive.
+      await sendRawEmail(testEmail, subject, html, "broadcast");
     } catch (e) {
       errors.push(`Email: ${e instanceof Error ? e.message : String(e)}`);
     }

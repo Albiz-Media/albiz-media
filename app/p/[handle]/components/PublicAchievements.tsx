@@ -84,7 +84,7 @@ export default function PublicAchievements({
     <div className="space-y-4">
       {/* Badges */}
       <div
-        className="bg-white rounded-xl p-5"
+        className="bg-background rounded-xl p-5"
         style={{ border: "1px solid #e5e5e5" }}
       >
         <div className="flex items-center gap-2 mb-4">
@@ -124,7 +124,7 @@ export default function PublicAchievements({
 
       {/* Awards */}
       <div
-        className="bg-white rounded-xl p-5"
+        className="bg-background rounded-xl p-5"
         style={{ border: "1px solid #e5e5e5" }}
       >
         <div className="flex items-center gap-2 mb-4">
@@ -158,7 +158,7 @@ export default function PublicAchievements({
       {/* Milestones */}
       {milestones.length > 0 && (
         <div
-          className="bg-white rounded-xl p-5"
+          className="bg-background rounded-xl p-5"
           style={{ border: "1px solid #e5e5e5" }}
         >
           <div className="flex items-center gap-2 mb-4">

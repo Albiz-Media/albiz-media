@@ -2,20 +2,25 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 
 const {
   sendMailMock,
+  createTransportMock,
   emailSuppressionFindUnique,
   emailLogCreate,
   emailLogUpdate,
   enqueueMock,
-} = vi.hoisted(() => ({
-  sendMailMock: vi.fn(),
-  emailSuppressionFindUnique: vi.fn(),
-  emailLogCreate: vi.fn(),
-  emailLogUpdate: vi.fn(),
-  enqueueMock: vi.fn(),
-}));
+} = vi.hoisted(() => {
+  const sendMailMock = vi.fn();
+  return {
+    sendMailMock,
+    createTransportMock: vi.fn().mockReturnValue({ sendMail: sendMailMock }),
+    emailSuppressionFindUnique: vi.fn(),
+    emailLogCreate: vi.fn(),
+    emailLogUpdate: vi.fn(),
+    enqueueMock: vi.fn(),
+  };
+});
 
 vi.mock("nodemailer", () => ({
-  createTransport: vi.fn().mockReturnValue({ sendMail: sendMailMock }),
+  createTransport: createTransportMock,
 }));
 
 vi.mock("@/lib/prisma", () => ({
@@ -27,11 +32,17 @@ vi.mock("@/lib/prisma", () => ({
 
 vi.mock("@/lib/job-queue", () => ({ enqueue: enqueueMock }));
 
-import { sendEmail, sendViaSMTP, isSuppressed } from "@/app/lib/email";
+import { sendEmail, sendViaSMTP, isSuppressed, resetTransport } from "@/app/lib/email";
+import { resetMailConfig } from "@/lib/mail/config";
 
 describe("email pipeline", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    createTransportMock.mockReturnValue({ sendMail: sendMailMock });
+
+    for (const key of Object.keys(process.env)) {
+      if (key.startsWith("SMTP_")) delete process.env[key];
+    }
     process.env.SMTP_HOST = "smtp.gmail.com";
     process.env.SMTP_PORT = "465";
     process.env.SMTP_SECURE = "true";
@@ -39,6 +50,10 @@ describe("email pipeline", () => {
     process.env.SMTP_PASS = "test-pass";
     process.env.SMTP_FROM = "notifications@mail.albizmedia.com";
     process.env.SMTP_FROM_NAME = "Albiz";
+
+    resetMailConfig();
+    resetTransport();
+
     emailSuppressionFindUnique.mockResolvedValue(null);
     sendMailMock.mockResolvedValue({ messageId: "msg-1" });
     enqueueMock.mockResolvedValue("job-id");
@@ -84,9 +99,156 @@ describe("email pipeline", () => {
         html: "<p>h</p>",
         headers: { "List-Unsubscribe": "<https://x.test/unsub>" },
       });
-      expect(sendMailMock.mock.calls[0][0].headers).toEqual({
+      // Caller headers must win over the built-in mailto fallback, while the
+      // deliverability headers stay in place.
+      expect(sendMailMock.mock.calls[0][0].headers).toMatchObject({
         "List-Unsubscribe": "<https://x.test/unsub>",
+        "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+        "X-Auto-Response-Suppress": "OOF, AutoReply",
       });
+      expect(sendMailMock.mock.calls[0][0].headers["Message-ID"]).toMatch(
+        /@mail\.albizmedia\.com>$/
+      );
+    });
+
+    it("pins the envelope sender to the From address so SPF/DKIM align", async () => {
+      await sendViaSMTP({ to: "user@example.com", subject: "s", html: "<p>h</p>" });
+      const call = sendMailMock.mock.calls[0][0];
+      expect(call.from).toBe("Albiz <notifications@mail.albizmedia.com>");
+      expect(call.envelope).toEqual({
+        from: "notifications@mail.albizmedia.com",
+        to: "user@example.com",
+      });
+    });
+
+    it("uses every role's fallback address when only SMTP_FROM is set", async () => {
+      await sendViaSMTP({ to: "a@example.com", subject: "s", html: "<p>h</p>", templateKey: "welcome" });
+      expect(sendMailMock.mock.calls[0][0].from).toBe("Albiz <notifications@mail.albizmedia.com>");
+    });
+
+    it("applies the default Reply-To, and lets a caller override it", async () => {
+      process.env.SMTP_REPLY_TO = "support@albizmedia.com";
+      resetMailConfig();
+      resetTransport();
+
+      await sendViaSMTP({ to: "a@example.com", subject: "s", html: "<p>h</p>" });
+      expect(sendMailMock.mock.calls[0][0].replyTo).toBe("support@albizmedia.com");
+
+      await sendViaSMTP({ to: "a@example.com", subject: "s", html: "<p>h</p>", replyTo: "someone@else.test" });
+      expect(sendMailMock.mock.calls[1][0].replyTo).toBe("someone@else.test");
+    });
+
+    it("re-throws SMTP failures so the caller can queue a retry", async () => {
+      sendMailMock.mockRejectedValue(
+        Object.assign(new Error("rejected"), { code: "EENVELOPE", responseCode: 550, response: "550 From not allowed" })
+      );
+      await expect(
+        sendViaSMTP({ to: "a@example.com", subject: "s", html: "<p>h</p>" })
+      ).rejects.toThrow("rejected");
+    });
+  });
+
+  describe("sender identities", () => {
+    beforeEach(() => {
+      process.env.SMTP_FROM = "no-reply@albizmedia.com";
+      process.env.SMTP_FROM_SYSTEM = "no-reply@albizmedia.com";
+      process.env.SMTP_FROM_BRAND = "hello@albizmedia.com";
+      process.env.SMTP_FROM_SUPPORT = "support@albizmedia.com";
+      process.env.SMTP_FROM_NAME_SUPPORT = "Albiz Media Support";
+      process.env.SMTP_ALLOWED_SENDERS =
+        "hello@albizmedia.com,no-reply@albizmedia.com,support@albizmedia.com";
+      resetMailConfig();
+      resetTransport();
+    });
+
+    it("sends verification mail from the system address", async () => {
+      await sendViaSMTP({ to: "a@example.com", subject: "s", html: "<p>h</p>", templateKey: "verify-email" });
+      expect(sendMailMock.mock.calls[0][0].from).toBe("Albiz <no-reply@albizmedia.com>");
+    });
+
+    it("sends welcome mail from the brand address", async () => {
+      await sendViaSMTP({ to: "a@example.com", subject: "s", html: "<p>h</p>", templateKey: "welcome" });
+      expect(sendMailMock.mock.calls[0][0].from).toBe("Albiz <hello@albizmedia.com>");
+    });
+
+    it("sends broadcasts from the brand address even without a templateKey", async () => {
+      await sendViaSMTP({ to: "a@example.com", subject: "s", html: "<p>h</p>", stream: "broadcast" });
+      expect(sendMailMock.mock.calls[0][0].from).toBe("Albiz <hello@albizmedia.com>");
+    });
+
+    it("sends invites and editorial decisions from the support address", async () => {
+      await sendViaSMTP({ to: "a@example.com", subject: "s", html: "<p>h</p>", templateKey: "invite" });
+      expect(sendMailMock.mock.calls[0][0].from).toBe("Albiz Media Support <support@albizmedia.com>");
+
+      await sendViaSMTP({ to: "a@example.com", subject: "s", html: "<p>h</p>", templateKey: "editorial-approved" });
+      expect(sendMailMock.mock.calls[1][0].from).toBe("Albiz Media Support <support@albizmedia.com>");
+    });
+
+    it("honours an explicit sender override", async () => {
+      await sendViaSMTP({
+        to: "a@example.com",
+        subject: "s",
+        html: "<p>h</p>",
+        templateKey: "verify-email",
+        sender: "support",
+      });
+      expect(sendMailMock.mock.calls[0][0].from).toBe("Albiz Media Support <support@albizmedia.com>");
+    });
+  });
+
+  describe("transport options", () => {
+    it("requires STARTTLS and pools connections when configured for port 587", async () => {
+      process.env.SMTP_PORT = "587";
+      process.env.SMTP_SECURE = "false";
+      process.env.SMTP_REQUIRE_TLS = "true";
+      process.env.SMTP_POOL = "true";
+      process.env.SMTP_MAX_CONNECTIONS = "3";
+      resetMailConfig();
+      resetTransport();
+
+      await sendViaSMTP({ to: "a@example.com", subject: "s", html: "<p>h</p>" });
+
+      expect(createTransportMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          host: "smtp.gmail.com",
+          port: 587,
+          secure: false,
+          requireTLS: true,
+          pool: true,
+          maxConnections: 3,
+          auth: { user: "test@gmail.com", pass: "test-pass" },
+        })
+      );
+    });
+
+    it("leaves STARTTLS and pooling off when the env says nothing about them", async () => {
+      await sendViaSMTP({ to: "a@example.com", subject: "s", html: "<p>h</p>" });
+
+      const opts = createTransportMock.mock.calls[0][0];
+      expect(opts).toMatchObject({ port: 465, secure: true, requireTLS: false });
+      // Unpooled transports are built without any pool keys at all, so a
+      // relay that dislikes persistent connections sees exactly what it did
+      // before this change.
+      expect(opts.pool).toBeUndefined();
+      expect(opts.maxConnections).toBeUndefined();
+    });
+
+    it("reuses one transporter across sends", async () => {
+      await sendViaSMTP({ to: "a@example.com", subject: "s", html: "<p>h</p>" });
+      await sendViaSMTP({ to: "b@example.com", subject: "s", html: "<p>h</p>" });
+      expect(createTransportMock).toHaveBeenCalledTimes(1);
+      expect(sendMailMock).toHaveBeenCalledTimes(2);
+    });
+
+    it("surfaces a misconfigured environment as a thrown error, not a silent send", async () => {
+      delete process.env.SMTP_HOST;
+      resetMailConfig();
+      resetTransport();
+
+      await expect(
+        sendViaSMTP({ to: "a@example.com", subject: "s", html: "<p>h</p>" })
+      ).rejects.toThrow(/SMTP_HOST is not set/);
+      expect(sendMailMock).not.toHaveBeenCalled();
     });
   });
 

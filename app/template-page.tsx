@@ -619,7 +619,7 @@ function MobileHeader({ isMenuOpen, onMenuClick }: { isMenuOpen: boolean; onMenu
   const currentUser = users[0];
   
   return (
-    <header className="md:hidden sticky top-0 z-50 bg-white border-b border-[#e5e5e5] px-4 py-3 relative flex items-center justify-between">
+    <header className="lg:hidden sticky top-0 z-50 bg-white border-b border-[#e5e5e5] px-4 py-3 relative flex items-center justify-between">
       <button onClick={onMenuClick} className="z-10">
         <div className={`w-9 h-9 rounded-full overflow-hidden ring-2 ${isMenuOpen ? 'ring-[#F44444]' : 'ring-transparent'} transition-all`}>
           <Image
@@ -659,13 +659,13 @@ function MobileMenu({ isOpen, onClose }: { isOpen: boolean; onClose: () => void 
     <>
       {/* Backdrop */}
       <div 
-        className={`md:hidden fixed inset-0 z-40 bg-black/20 transition-opacity duration-200 ${isOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'}`} 
+        className={`lg:hidden fixed inset-0 z-40 bg-black/20 transition-opacity duration-200 ${isOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'}`} 
         onClick={onClose} 
       />
       
       {/* Dropdown Menu */}
       <div 
-        className={`md:hidden fixed left-4 top-[72px] z-50 w-64 bg-white rounded-2xl shadow-[0_8px_30px_rgba(0,0,0,0.12)] border border-[#e5e5e5] overflow-hidden transition-all duration-200 origin-top-left ${
+        className={`lg:hidden fixed left-4 top-[72px] z-50 w-64 bg-white rounded-2xl shadow-[0_8px_30px_rgba(0,0,0,0.12)] border border-[#e5e5e5] overflow-hidden transition-all duration-200 origin-top-left ${
           isOpen 
             ? 'opacity-100 scale-100 translate-y-0' 
             : 'opacity-0 scale-95 -translate-y-2 pointer-events-none'
@@ -741,7 +741,7 @@ function MobileMenu({ isOpen, onClose }: { isOpen: boolean; onClose: () => void 
             </button>
             <button 
               onClick={() => { onClose(); setCreatePostOpen(true); }}
-              className="flex-1 py-2 rounded-full bg-[#F44444] text-white font-medium text-sm hover:bg-[#d64d3c] transition-colors cursor-pointer"
+              className="flex-1 py-2 rounded-full bg-accent-strong text-white font-medium text-sm hover:bg-accent-strong-hover transition-colors cursor-pointer"
             >
               Post
             </button>
@@ -781,8 +781,8 @@ function LeftSidebar() {
   }, [showCreateMenu]);
   
   return (
-    <aside className={`hidden md:flex h-screen sticky top-0 flex-col items-center px-2 py-4 border-r border-[#e5e5e5] overflow-y-auto bg-white transition-all duration-300 ease-out ${
-      collapsed ? "w-20" : "md:w-20 lg:w-72 lg:items-stretch lg:px-4"
+    <aside className={`hidden lg:flex h-screen sticky top-0 flex-col items-center px-2 py-4 border-r border-[#e5e5e5] overflow-y-auto bg-white transition-all duration-300 ease-out ${
+      collapsed ? "w-20" : "lg:w-20 xl:w-72 xl:items-stretch xl:px-4"
     }`}>
       {isSignedIn ? (
         <>
@@ -839,7 +839,7 @@ function LeftSidebar() {
                 <div className="flex gap-2">
                   <button
                     onClick={() => openAuthModal("signin")}
-                    className="px-4 py-1.5 rounded-full bg-[#F44444] text-white text-sm font-medium hover:bg-[#d64d3c] transition-colors cursor-pointer"
+                    className="px-4 py-1.5 rounded-full bg-accent-strong text-white text-sm font-medium hover:bg-accent-strong-hover transition-colors cursor-pointer"
                   >
                     Sign in
                   </button>
@@ -954,7 +954,7 @@ function LeftSidebar() {
                 }
                 setShowCreateMenu(prev => !prev);
               }}
-              className="w-10 h-10 rounded-full bg-[#F44444] text-white font-medium hover:bg-[#d64d3c] transition-all duration-300 flex items-center justify-center cursor-pointer"
+              className="w-10 h-10 rounded-full bg-accent-strong text-white font-medium hover:bg-accent-strong-hover transition-all duration-300 flex items-center justify-center cursor-pointer"
             >
               <Plus className="w-5 h-5" />
             </button>
@@ -962,7 +962,7 @@ function LeftSidebar() {
         ) : (
           <button 
             onClick={() => setIsOpen(true)}
-            className="w-10 h-10 lg:w-40 lg:h-auto lg:py-2 rounded-full bg-[#F44444] text-white font-medium hover:bg-[#d64d3c] transition-all duration-300 flex items-center justify-center cursor-pointer"
+            className="w-10 h-10 lg:w-40 lg:h-auto lg:py-2 rounded-full bg-accent-strong text-white font-medium hover:bg-accent-strong-hover transition-all duration-300 flex items-center justify-center cursor-pointer"
           >
             <Plus className="w-5 h-5 lg:hidden" />
             <span className="hidden lg:block">Post</span>
@@ -1078,7 +1078,7 @@ function FeedHeader({ activeTab, setActiveTab }: { activeTab: number; setActiveT
             onClick={() => setActiveTab(i)}
             className={`px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-colors ${
               i === activeTab
-                ? "bg-[#F44444] text-white"
+                ? "bg-accent-strong text-white"
                 : "bg-[#f5f5f5] text-[#525252] hover:bg-[#ebebeb] hover:text-[#0a0a0a] border border-[#e5e5e5]"
             }`}
           >
@@ -1215,7 +1215,7 @@ function ArticleDetailView({ postId }: { postId: number }) {
               className={`px-4 py-2 text-sm font-medium rounded-full transition-all duration-200 ease-out ${
                 isFollowing 
                   ? "bg-[#f5f5f5] text-[#0a0a0a] border border-[#e5e5e5] hover:bg-[#ebebeb]" 
-                  : "bg-[#F44444] text-white hover:bg-[#d64d3c]"
+                  : "bg-accent-strong text-white hover:bg-accent-strong-hover"
               } active:scale-95`}
             >
               {isFollowing ? "Following" : "Follow"}
@@ -1349,7 +1349,7 @@ function ArticleDetailView({ postId }: { postId: number }) {
                   className={`px-4 py-2 text-sm font-medium rounded-full transition-all duration-200 ease-out ${
                     isFollowing 
                       ? "bg-white text-[#0a0a0a] border border-[#e5e5e5] hover:bg-[#f5f5f5]" 
-                      : "bg-[#F44444] text-white hover:bg-[#d64d3c]"
+                      : "bg-accent-strong text-white hover:bg-accent-strong-hover"
                   } active:scale-95`}
                 >
                   {isFollowing ? "Following" : "Follow"}
@@ -1515,7 +1515,7 @@ function CreatePostModal() {
               onClick={() => setVisibility("public")}
               className={`px-3 md:px-4 py-1.5 md:py-2 text-xs md:text-sm font-medium rounded-full transition-all ${
                 visibility === "public"
-                  ? "bg-[#F44444] text-white"
+                  ? "bg-accent-strong text-white"
                   : "bg-white text-[#525252] border border-[#e5e5e5] hover:bg-[#f5f5f5]"
               }`}
             >
@@ -1525,7 +1525,7 @@ function CreatePostModal() {
               onClick={() => setVisibility("circle")}
               className={`px-3 md:px-4 py-1.5 md:py-2 text-xs md:text-sm font-medium rounded-full transition-all ${
                 visibility === "circle"
-                  ? "bg-[#F44444] text-white"
+                  ? "bg-accent-strong text-white"
                   : "bg-white text-[#525252] border border-[#e5e5e5] hover:bg-[#f5f5f5]"
               }`}
             >
@@ -1538,7 +1538,7 @@ function CreatePostModal() {
             <button className="px-3 md:px-4 py-1.5 md:py-2 text-xs md:text-sm font-medium text-[#525252] border border-[#e5e5e5] rounded-full hover:bg-[#f5f5f5] transition-colors">
               Save draft
             </button>
-            <button className="px-4 md:px-5 py-1.5 md:py-2 text-xs md:text-sm font-medium bg-[#F44444] text-white rounded-full hover:bg-[#d64d3c] transition-colors">
+            <button className="px-4 md:px-5 py-1.5 md:py-2 text-xs md:text-sm font-medium bg-accent-strong text-white rounded-full hover:bg-accent-strong-hover transition-colors">
               Post
             </button>
           </div>
@@ -1926,32 +1926,32 @@ function CreateStoryModal() {
               <div className="flex items-center gap-1 mb-2 md:mb-3 overflow-x-auto pb-1">
                 <button
                   onClick={() => setTextStyle(s => ({ ...s, bold: !s.bold }))}
-                  className={`p-1.5 md:p-2 rounded-lg transition-colors flex-shrink-0 ${textStyle.bold ? 'bg-[#F44444] text-white' : 'hover:bg-[#f5f5f5] text-[#525252]'}`}
+                  className={`p-1.5 md:p-2 rounded-lg transition-colors flex-shrink-0 ${textStyle.bold ? 'bg-accent-strong text-white' : 'hover:bg-[#f5f5f5] text-[#525252]'}`}
                 >
                   <Bold className="w-4 h-4" />
                 </button>
                 <button
                   onClick={() => setTextStyle(s => ({ ...s, italic: !s.italic }))}
-                  className={`p-1.5 md:p-2 rounded-lg transition-colors flex-shrink-0 ${textStyle.italic ? 'bg-[#F44444] text-white' : 'hover:bg-[#f5f5f5] text-[#525252]'}`}
+                  className={`p-1.5 md:p-2 rounded-lg transition-colors flex-shrink-0 ${textStyle.italic ? 'bg-accent-strong text-white' : 'hover:bg-[#f5f5f5] text-[#525252]'}`}
                 >
                   <Italic className="w-4 h-4" />
                 </button>
                 <div className="w-px h-5 md:h-6 bg-[#e5e5e5] mx-0.5 md:mx-1 flex-shrink-0" />
                 <button
                   onClick={() => setTextStyle(s => ({ ...s, align: "left" }))}
-                  className={`p-1.5 md:p-2 rounded-lg transition-colors flex-shrink-0 ${textStyle.align === "left" ? 'bg-[#F44444] text-white' : 'hover:bg-[#f5f5f5] text-[#525252]'}`}
+                  className={`p-1.5 md:p-2 rounded-lg transition-colors flex-shrink-0 ${textStyle.align === "left" ? 'bg-accent-strong text-white' : 'hover:bg-[#f5f5f5] text-[#525252]'}`}
                 >
                   <List className="w-4 h-4" />
                 </button>
                 <button
                   onClick={() => setTextStyle(s => ({ ...s, align: "center" }))}
-                  className={`p-1.5 md:p-2 rounded-lg transition-colors flex-shrink-0 ${textStyle.align === "center" ? 'bg-[#F44444] text-white' : 'hover:bg-[#f5f5f5] text-[#525252]'}`}
+                  className={`p-1.5 md:p-2 rounded-lg transition-colors flex-shrink-0 ${textStyle.align === "center" ? 'bg-accent-strong text-white' : 'hover:bg-[#f5f5f5] text-[#525252]'}`}
                 >
                   <Menu className="w-4 h-4" />
                 </button>
                 <button
                   onClick={() => setTextStyle(s => ({ ...s, align: "right" }))}
-                  className={`p-1.5 md:p-2 rounded-lg transition-colors flex-shrink-0 ${textStyle.align === "right" ? 'bg-[#F44444] text-white' : 'hover:bg-[#f5f5f5] text-[#525252]'}`}
+                  className={`p-1.5 md:p-2 rounded-lg transition-colors flex-shrink-0 ${textStyle.align === "right" ? 'bg-accent-strong text-white' : 'hover:bg-[#f5f5f5] text-[#525252]'}`}
                 >
                   <ListOrdered className="w-4 h-4" />
                 </button>
@@ -1988,7 +1988,7 @@ function CreateStoryModal() {
                     onClick={() => toggleSticker(sticker.id)}
                     className={`flex flex-col items-center gap-1 md:gap-1.5 p-2 md:p-3 rounded-lg md:rounded-xl transition-all cursor-pointer ${
                       activeStickers.includes(sticker.id) 
-                        ? 'bg-[#F44444] text-white' 
+                        ? 'bg-accent-strong text-white' 
                         : 'bg-[#f8f9fa] text-[#525252] hover:bg-[#f0f0f0]'
                     }`}
                   >
@@ -2008,7 +2008,7 @@ function CreateStoryModal() {
               onClick={() => setVisibility("public")}
               className={`px-3 md:px-4 py-1.5 md:py-2 text-xs md:text-sm font-medium rounded-full transition-all cursor-pointer ${
                 visibility === "public"
-                  ? "bg-[#F44444] text-white"
+                  ? "bg-accent-strong text-white"
                   : "bg-white text-[#525252] border border-[#e5e5e5] hover:bg-[#f5f5f5]"
               }`}
             >
@@ -2018,7 +2018,7 @@ function CreateStoryModal() {
               onClick={() => setVisibility("circle")}
               className={`px-3 md:px-4 py-1.5 md:py-2 text-xs md:text-sm font-medium rounded-full transition-all cursor-pointer ${
                 visibility === "circle"
-                  ? "bg-[#F44444] text-white"
+                  ? "bg-accent-strong text-white"
                   : "bg-white text-[#525252] border border-[#e5e5e5] hover:bg-[#f5f5f5]"
               }`}
             >
@@ -2030,7 +2030,7 @@ function CreateStoryModal() {
             <button className="px-3 md:px-4 py-1.5 md:py-2 text-xs md:text-sm font-medium text-[#525252] border border-[#e5e5e5] rounded-full hover:bg-[#f5f5f5] transition-colors cursor-pointer">
               Save draft
             </button>
-            <button className="px-4 md:px-5 py-1.5 md:py-2 text-xs md:text-sm font-medium bg-[#F44444] text-white rounded-full hover:bg-[#d64d3c] transition-colors cursor-pointer">
+            <button className="px-4 md:px-5 py-1.5 md:py-2 text-xs md:text-sm font-medium bg-accent-strong text-white rounded-full hover:bg-accent-strong-hover transition-colors cursor-pointer">
               Post Story
             </button>
           </div>
@@ -2148,7 +2148,7 @@ function PostCard({ post }: { post: (typeof posts)[0] }) {
               className={`px-3 py-1 text-xs font-medium rounded-full transition-all duration-200 ease-out ${
                 isFollowing 
                   ? "bg-[#f5f5f5] text-[#0a0a0a] border border-[#e5e5e5] hover:bg-[#ebebeb] hover:border-[#d5d5d5] scale-100" 
-                  : "bg-[#F44444] text-white border border-transparent hover:bg-[#d64d3c] scale-100"
+                  : "bg-accent-strong text-white border border-transparent hover:bg-accent-strong-hover scale-100"
               } active:scale-95`}
             >
               {isFollowing ? "Following" : "Follow"}
@@ -2371,7 +2371,7 @@ function ExploreView() {
               onClick={() => setActiveTab(i)}
               className={`px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-colors ${
                 i === activeTab
-                  ? "bg-[#F44444] text-white"
+                  ? "bg-accent-strong text-white"
                   : "bg-[#f5f5f5] text-[#525252] hover:bg-[#ebebeb] hover:text-[#0a0a0a] border border-[#e5e5e5]"
               }`}
             >
@@ -2417,7 +2417,7 @@ function ExploreView() {
               onClick={() => setActiveSubTab(i)}
               className={`px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-colors ${
                 i === activeSubTab
-                  ? "bg-[#F44444] text-white"
+                  ? "bg-accent-strong text-white"
                   : "bg-[#f5f5f5] text-[#525252] hover:bg-[#ebebeb] hover:text-[#0a0a0a] border border-[#e5e5e5]"
               }`}
             >
@@ -2461,7 +2461,7 @@ function ExploreView() {
                       className={`px-3 py-1.5 text-xs font-medium rounded-full transition-all duration-200 ${
                         isFollowing
                           ? "bg-[#f5f5f5] text-[#0a0a0a] border border-[#e5e5e5] hover:bg-[#ebebeb]"
-                          : "bg-[#F44444] text-white hover:bg-[#d64d3c]"
+                          : "bg-accent-strong text-white hover:bg-accent-strong-hover"
                       }`}
                     >
                       {isFollowing ? "Following" : "Follow"}
@@ -2533,7 +2533,7 @@ function CircleProfileRow({ member, isFollowed, onToggleFollow }: {
           className={`px-3 py-1.5 text-xs font-medium rounded-full transition-all duration-200 ${
             isFollowed
               ? "bg-[#f5f5f5] text-[#0a0a0a] border border-[#e5e5e5] hover:bg-[#ebebeb]"
-              : "bg-[#F44444] text-white hover:bg-[#d64d3c]"
+              : "bg-accent-strong text-white hover:bg-accent-strong-hover"
           }`}
         >
           {isFollowed ? "Following" : "Follow"}
@@ -2571,7 +2571,7 @@ function CirclePostCard({ member, post, isFollowed, onToggleFollow }: {
             className={`px-3 py-1.5 text-xs font-medium rounded-full transition-all duration-200 ${
               isFollowed
                 ? "bg-[#f5f5f5] text-[#0a0a0a] border border-[#e5e5e5] hover:bg-[#ebebeb]"
-                : "bg-[#F44444] text-white hover:bg-[#d64d3c]"
+                : "bg-accent-strong text-white hover:bg-accent-strong-hover"
             }`}
           >
             {isFollowed ? "Following" : "Follow"}
@@ -2684,7 +2684,7 @@ function CircleView() {
               onClick={() => setActiveTab(i)}
               className={`px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-colors ${
                 i === activeTab
-                  ? "bg-[#F44444] text-white"
+                  ? "bg-accent-strong text-white"
                   : "bg-[#f5f5f5] text-[#525252] hover:bg-[#ebebeb] hover:text-[#0a0a0a] border border-[#e5e5e5]"
               }`}
             >
@@ -2771,10 +2771,10 @@ function MessagesView() {
   };
 
   return (
-    <div className="flex-1 flex min-w-0 h-[calc(100vh-57px)] md:h-screen sticky top-[57px] md:top-0">
+    <div className="flex-1 flex min-w-0 h-[calc(100vh-57px)] lg:h-screen sticky top-[57px] lg:top-0">
       {/* Conversation list panel - full width on mobile, fixed width on md+ */}
       <div className={`flex-shrink-0 border-r border-[#e5e5e5] flex flex-col h-full bg-white overflow-hidden ${
-        showChat ? "hidden md:flex md:w-80" : "w-full md:w-80"
+        showChat ? "hidden lg:flex lg:w-80" : "w-full lg:w-80"
       }`}>
         {/* Header */}
         <div className="px-4 pt-4 pb-3 flex-shrink-0">
@@ -2797,7 +2797,7 @@ function MessagesView() {
                 onClick={() => setActiveTab(i)}
                 className={`px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-colors ${
                   i === activeTab
-                    ? "bg-[#F44444] text-white"
+                    ? "bg-accent-strong text-white"
                     : "bg-[#f5f5f5] text-[#525252] hover:bg-[#ebebeb] border border-[#e5e5e5]"
                 }`}
               >
@@ -2847,7 +2847,7 @@ function MessagesView() {
                       {convo.lastMessage}
                     </span>
                     {convo.unreadCount > 0 && (
-                      <span className="w-5 h-5 rounded-full bg-[#F44444] text-white text-[10px] font-semibold flex items-center justify-center flex-shrink-0 ml-2">
+                      <span className="w-5 h-5 rounded-full bg-accent-strong text-white text-[10px] font-semibold flex items-center justify-center flex-shrink-0 ml-2">
                         {convo.unreadCount}
                       </span>
                     )}
@@ -2861,14 +2861,14 @@ function MessagesView() {
 
       {/* Chat panel - hidden on mobile when showChat is false */}
       <div className={`flex-1 flex-col h-full bg-[#fafafa] min-w-0 ${
-        showChat ? "flex" : "hidden md:flex"
+        showChat ? "flex" : "hidden lg:flex"
       }`}>
         {/* Chat header */}
         <div className="flex items-center justify-between px-3 md:px-5 py-3 bg-white border-b border-[#e5e5e5] flex-shrink-0">
           <div className="flex items-center gap-3">
             <button
               onClick={() => setShowChat(false)}
-              className="md:hidden p-1.5 hover:bg-[#f5f5f5] rounded-lg transition-colors"
+              className="lg:hidden p-1.5 hover:bg-[#f5f5f5] rounded-lg transition-colors"
             >
               <ArrowLeft className="w-5 h-5 text-[#525252]" />
             </button>
@@ -3054,7 +3054,7 @@ function SettingsView() {
               onClick={() => setActiveTab(i)}
               className={`px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-colors ${
                 i === activeTab
-                  ? "bg-[#F44444] text-white"
+                  ? "bg-accent-strong text-white"
                   : "bg-[#f5f5f5] text-[#525252] hover:bg-[#ebebeb] hover:text-[#0a0a0a] border border-[#e5e5e5]"
               }`}
             >
@@ -3161,7 +3161,7 @@ function AnalyticsView() {
                 onClick={() => setActiveTab(i)}
                 className={`px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-colors ${
                   i === activeTab
-                    ? "bg-[#F44444] text-white"
+                    ? "bg-accent-strong text-white"
                     : "bg-[#f5f5f5] text-[#525252] hover:bg-[#ebebeb] hover:text-[#0a0a0a] border border-[#e5e5e5]"
                 }`}
               >
@@ -3253,7 +3253,7 @@ function AnalyticsView() {
 
 function AnalyticsRightSidebar() {
   return (
-    <aside className="hidden lg:flex lg:flex-col lg:w-64 xl:w-80 h-screen sticky top-0 overflow-y-auto px-4 xl:px-6 py-6 border-l border-[#e5e5e5] bg-white">
+    <aside className="hidden xl:flex xl:flex-col xl:w-64 2xl:w-80 h-screen sticky top-0 overflow-y-auto px-4 2xl:px-6 py-6 border-l border-[#e5e5e5] bg-white">
       {/* Quick snapshot */}
       <div className="mb-6">
         <h2 className="text-base font-semibold text-[#0a0a0a] mb-4">Quick snapshot</h2>
@@ -3326,7 +3326,7 @@ function SavedView() {
               onClick={() => setActiveTab(i)}
               className={`px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-colors ${
                 i === activeTab
-                  ? "bg-[#F44444] text-white"
+                  ? "bg-accent-strong text-white"
                   : "bg-[#f5f5f5] text-[#525252] hover:bg-[#ebebeb] hover:text-[#0a0a0a] border border-[#e5e5e5]"
               }`}
             >
@@ -3435,7 +3435,7 @@ function SavedView() {
                             </button>
                             <button
                               onClick={() => setSelectedArticle(post.id)}
-                              className="px-3 py-1.5 bg-[#F44444] text-white text-xs font-medium rounded-full hover:bg-[#d64d3c] transition-colors"
+                              className="px-3 py-1.5 bg-accent-strong text-white text-xs font-medium rounded-full hover:bg-accent-strong-hover transition-colors"
                             >
                               Read Story
                             </button>
@@ -3513,7 +3513,7 @@ function SavedView() {
 
 function SavedRightSidebar() {
   return (
-    <aside className="hidden lg:flex lg:flex-col lg:w-64 xl:w-80 h-screen sticky top-0 overflow-y-auto px-4 xl:px-6 py-6 border-l border-[#e5e5e5] bg-white">
+    <aside className="hidden xl:flex xl:flex-col xl:w-64 2xl:w-80 h-screen sticky top-0 overflow-y-auto px-4 2xl:px-6 py-6 border-l border-[#e5e5e5] bg-white">
       {/* Quick Folders */}
       <div className="mb-6">
         <h2 className="text-base font-semibold text-[#0a0a0a] mb-4">Quick Folders</h2>
@@ -3593,7 +3593,7 @@ function NotificationsView() {
               onClick={() => setFilter("all")}
               className={`px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${
                 filter === "all"
-                  ? "bg-[#F44444] text-white"
+                  ? "bg-accent-strong text-white"
                   : "bg-[#f5f5f5] text-[#525252] hover:bg-[#ebebeb] border border-[#e5e5e5]"
               }`}
             >
@@ -3603,7 +3603,7 @@ function NotificationsView() {
               onClick={() => setFilter("unread")}
               className={`px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${
                 filter === "unread"
-                  ? "bg-[#F44444] text-white"
+                  ? "bg-accent-strong text-white"
                   : "bg-[#f5f5f5] text-[#525252] hover:bg-[#ebebeb] border border-[#e5e5e5]"
               }`}
             >
@@ -3680,7 +3680,7 @@ function NotificationsView() {
                             className={`px-3 py-1.5 text-xs font-medium rounded-full transition-all duration-200 ${
                               isFollowingUser
                                 ? "bg-[#f5f5f5] text-[#0a0a0a] border border-[#e5e5e5] hover:bg-[#ebebeb]"
-                                : "bg-[#F44444] text-white hover:bg-[#d64d3c]"
+                                : "bg-accent-strong text-white hover:bg-accent-strong-hover"
                             }`}
                           >
                             {isFollowingUser ? "Following" : "Follow back"}
@@ -3788,7 +3788,7 @@ function SuggestedProfiles() {
                 className={`px-3 py-1.5 text-xs font-medium rounded-full transition-all duration-200 ease-out flex-shrink-0 ${
                   isFollowing 
                     ? "bg-[#f5f5f5] text-[#0a0a0a] border border-[#e5e5e5] hover:bg-[#ebebeb] hover:border-[#d5d5d5] scale-100" 
-                    : "bg-[#F44444] text-white border border-transparent hover:bg-[#d64d3c] scale-100"
+                    : "bg-accent-strong text-white border border-transparent hover:bg-accent-strong-hover scale-100"
                 } active:scale-95`}
               >
                 {isFollowing ? "Following" : "Follow"}
@@ -3826,7 +3826,7 @@ function AdCard() {
 
 function RightSidebar() {
   return (
-    <aside className="hidden lg:flex lg:flex-col lg:w-64 xl:w-80 h-screen sticky top-0 overflow-y-auto px-4 xl:px-6 py-6 border-l border-[#e5e5e5] bg-white">
+    <aside className="hidden xl:flex xl:flex-col xl:w-64 2xl:w-80 h-screen sticky top-0 overflow-y-auto px-4 2xl:px-6 py-6 border-l border-[#e5e5e5] bg-white">
       <RecentStories />
       <SuggestedProfiles />
       <div className="flex-1 flex flex-col min-h-0">
@@ -3869,7 +3869,7 @@ function MobileBottomNav() {
   ];
   
   return (
-    <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-[#e5e5e5] px-4 py-2 z-40">
+    <nav className="lg:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-[#e5e5e5] px-4 py-2 z-40">
       <div className="flex items-center justify-around">
         {mobileNavItems.map((item) => {
           const isActive = item.view ? activeView === item.view : false;
@@ -4021,7 +4021,7 @@ function SignInModal({ onClose, onSwitch }: { onClose: () => void; onSwitch: () 
 
             <button
               type="submit"
-              className="w-full py-2.5 rounded-xl bg-[#F44444] text-white font-medium hover:bg-[#d64d3c] transition-colors cursor-pointer"
+              className="w-full py-2.5 rounded-xl bg-accent-strong text-white font-medium hover:bg-accent-strong-hover transition-colors cursor-pointer"
             >
               Sign in
             </button>
@@ -4169,7 +4169,7 @@ function SignUpModal({ onClose, onSwitch }: { onClose: () => void; onSwitch: () 
 
             <button
               type="submit"
-              className="w-full py-2.5 rounded-xl bg-[#F44444] text-white font-medium hover:bg-[#d64d3c] transition-colors cursor-pointer"
+              className="w-full py-2.5 rounded-xl bg-accent-strong text-white font-medium hover:bg-accent-strong-hover transition-colors cursor-pointer"
             >
               Create account
             </button>
@@ -4281,7 +4281,7 @@ export function TemplatePage() {
                 <div className="min-h-screen pb-16 md:pb-0 md:px-4 lg:px-8 xl:px-16 bg-white">
                   <MobileHeader isMenuOpen={mobileMenuOpen} onMenuClick={() => setMobileMenuOpen(!mobileMenuOpen)} />
                   <MobileMenu isOpen={mobileMenuOpen} onClose={() => setMobileMenuOpen(false)} />
-                  <div className="max-w-[1280px] mx-auto flex flex-col md:flex-row">
+                  <div className="max-w-[1280px] mx-auto flex flex-col lg:flex-row">
                     <LeftSidebar />
                     {renderCenterContent()}
                     {activeView === "Saved" ? <SavedRightSidebar /> : (activeView === "Analytics" || activeView === "Settings") ? <AnalyticsRightSidebar /> : activeView !== "Messages" && <RightSidebar />}

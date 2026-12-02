@@ -181,9 +181,9 @@ export default function CreatePostModal({ isOpen, onClose, onPosted }: Props) {
   if (step === "crop") {
     return (
       <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/75">
-        <div className="w-full max-w-xl bg-white rounded-2xl overflow-hidden shadow-2xl flex flex-col max-h-[90dvh]">
+        <div className="w-full max-w-xl bg-background rounded-2xl overflow-hidden shadow-2xl flex flex-col max-h-[90dvh]">
           {/* Crop area */}
-          <div className="relative w-full bg-[#fafafa]" style={{ height: 420 }}>
+          <div className="relative w-full bg-surface-raised" style={{ height: 420 }}>
             {rawSrc && (
               <div
                 className="absolute inset-0"
@@ -219,7 +219,7 @@ export default function CreatePostModal({ isOpen, onClose, onPosted }: Props) {
           </div>
 
           {/* Controls */}
-          <div className="px-5 pt-4 pb-5 border-t border-[#f0f0f0]">
+          <div className="px-5 pt-4 pb-5 border-t border-subtle">
             <div className="flex items-center justify-center gap-2 mb-4">
               {ASPECT_OPTIONS.map((opt) => (
                 <button
@@ -231,8 +231,8 @@ export default function CreatePostModal({ isOpen, onClose, onPosted }: Props) {
                   }}
                   className={`px-5 py-1.5 rounded-full text-sm font-medium transition-colors ${
                     Math.abs(aspect - opt.value) < 0.01
-                      ? "bg-[#F44444] text-white"
-                      : "bg-[#f5f5f5] text-[#737373] hover:bg-[#ebebeb]"
+                      ? "bg-accent-strong text-white"
+                      : "bg-card text-muted hover:bg-card-hover"
                   }`}
                 >
                   {opt.label}
@@ -242,14 +242,14 @@ export default function CreatePostModal({ isOpen, onClose, onPosted }: Props) {
             <div className="flex items-center justify-between">
               <button
                 onClick={() => setStep("compose")}
-                className="px-4 py-2 rounded-xl text-sm text-[#737373] hover:text-[#0a0a0a] transition-colors"
+                className="px-4 py-2 rounded-xl text-sm text-muted hover:text-foreground transition-colors"
               >
                 Cancel
               </button>
               <button
                 onClick={handleCropDone}
                 disabled={!pixelCrop || cropping}
-                className="px-6 py-2 rounded-full bg-[#F44444] text-white text-sm font-semibold disabled:opacity-40 flex items-center gap-2 hover:bg-[#d63c3c] transition-colors"
+                className="px-6 py-2 rounded-full bg-accent-strong text-white text-sm font-semibold disabled:opacity-40 flex items-center gap-2 hover:bg-accent-strong-hover transition-colors"
               >
                 {cropping && <Loader2 className="w-4 h-4 animate-spin" />}
                 Choose
@@ -267,20 +267,20 @@ export default function CreatePostModal({ isOpen, onClose, onPosted }: Props) {
       onClick={handleClose}
     >
       <div
-        className="w-full sm:max-w-lg bg-white sm:rounded-2xl rounded-t-2xl overflow-hidden shadow-2xl flex flex-col max-h-[90dvh]"
+        className="w-full sm:max-w-lg bg-background sm:rounded-2xl rounded-t-2xl overflow-hidden shadow-2xl flex flex-col max-h-[90dvh]"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between px-4 py-3.5 border-b border-[#f0f0f0]">
+        <div className="flex items-center justify-between px-4 py-3.5 border-b border-subtle">
           <button
             onClick={handleClose}
-            className="p-1 hover:bg-[#f5f5f5] rounded-lg text-[#737373] hover:text-[#0a0a0a] transition-colors min-touch-target"
+            className="p-1 hover:bg-card rounded-lg text-muted hover:text-foreground transition-colors min-touch-target"
           >
             <X className="w-5 h-5" />
           </button>
           <button
             onClick={handlePublish}
             disabled={!canPost || publishing}
-            className="px-4 py-1.5 rounded-full bg-[#F44444] text-white text-sm font-semibold disabled:opacity-40 transition-opacity flex items-center gap-1.5"
+            className="px-4 py-1.5 rounded-full bg-accent-strong text-white text-sm font-semibold disabled:opacity-40 transition-opacity flex items-center gap-1.5"
           >
             {publishing && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
             {publishing ? "Sharing…" : "Share"}
@@ -295,11 +295,11 @@ export default function CreatePostModal({ isOpen, onClose, onPosted }: Props) {
                 alt=""
                 width={36}
                 height={36}
-                className="rounded-full object-cover ring-1 ring-[#e5e5e5]"
+                className="rounded-full object-cover ring-1 ring-border"
                 style={{ width: 36, height: 36 }}
               />
             ) : (
-              <div className="w-9 h-9 rounded-full bg-[#F44444] flex items-center justify-center text-white text-sm font-bold">
+              <div className="w-9 h-9 rounded-full bg-accent-strong flex items-center justify-center text-white text-sm font-bold">
                 {initial}
               </div>
             )}
@@ -316,11 +316,11 @@ export default function CreatePostModal({ isOpen, onClose, onPosted }: Props) {
               placeholder="What's happening in your Circle?"
               maxLength={MAX_CHARS}
               rows={3}
-              className="w-full resize-none outline-none text-[#0a0a0a] text-[15px] placeholder:text-[#a3a3a3] bg-transparent min-h-[80px] leading-relaxed"
+              className="w-full resize-none outline-none text-foreground text-[15px] placeholder:text-muted bg-transparent min-h-[80px] leading-relaxed"
             />
 
             {previewUrl && (
-              <div className="relative mt-3 rounded-xl overflow-hidden bg-[#f5f5f5]">
+              <div className="relative mt-3 rounded-xl overflow-hidden bg-card">
                 { }
                 <img src={previewUrl} alt="" className="w-full block" />
                 <button
@@ -334,7 +334,7 @@ export default function CreatePostModal({ isOpen, onClose, onPosted }: Props) {
           </div>
         </div>
 
-        <div className="flex items-center justify-between px-4 py-3 border-t border-[#f0f0f0] mt-2">
+        <div className="flex items-center justify-between px-4 py-3 border-t border-subtle mt-2">
           <div className="flex items-center gap-1">
             <input
               ref={fileRef}
@@ -345,26 +345,26 @@ export default function CreatePostModal({ isOpen, onClose, onPosted }: Props) {
             />
             <button
               onClick={() => fileRef.current?.click()}
-              className="p-2 rounded-lg text-[#F44444] hover:bg-[#FFF0F0] transition-colors min-touch-target"
+              className="p-2 rounded-lg text-accent hover:bg-[#FFF0F0] transition-colors min-touch-target"
               title="Add photo"
             >
               <ImageIcon className="w-5 h-5" />
             </button>
-            <span className="text-[11px] text-[#a3a3a3]">JPG, PNG, WebP · max 10 MB · min 320 px</span>
+            <span className="text-[11px] text-muted">JPG, PNG, WebP · max 10 MB · min 320 px</span>
           </div>
           <div className="flex items-center gap-2">
             {(validationErr || publishErr) && (
-              <span className="text-xs text-[#F44444]">
+              <span className="text-xs text-accent">
                 {validationErr ?? publishErr}
               </span>
             )}
             <span
               className={`text-xs font-medium tabular-nums ${
                 charsLeft < 0
-                  ? "text-[#F44444]"
+                  ? "text-accent"
                   : charsLeft < 20
                   ? "text-[#F59E0B]"
-                  : "text-[#a3a3a3]"
+                  : "text-muted"
               }`}
             >
               {charsLeft}

@@ -88,11 +88,18 @@ http://localhost:3000
 | GOOGLE_CLIENT_SECRET | Google OAuth Client Secret |
 | SMTP_HOST | SMTP Host |
 | SMTP_PORT | SMTP Port |
-| SMTP_SECURE | true for SSL |
+| SMTP_SECURE | true for implicit TLS (465); false for STARTTLS (587) |
+| SMTP_REQUIRE_TLS | true to make the STARTTLS upgrade mandatory |
 | SMTP_USER | SMTP Username |
 | SMTP_PASS | SMTP Password |
-| SMTP_FROM | Sender email |
+| SMTP_FROM | Default sender email |
 | SMTP_FROM_NAME | Sender display name |
+| SMTP_FROM_SYSTEM | Sender for automated mail (verification, reset, 2FA, alerts) |
+| SMTP_FROM_BRAND | Sender for welcome mail and campaigns |
+| SMTP_FROM_SUPPORT | Sender for invites, approvals and editorial decisions |
+| SMTP_ALLOWED_SENDERS | Comma-separated From addresses the provider accepts |
+| SMTP_REPLY_TO | Default Reply-To, and List-Unsubscribe mailto fallback |
+| SMTP_POOL | Reuse pooled SMTP connections (default false; enable on long-running servers) |
 | NEXT_PUBLIC_GOOGLE_MAPS_API_KEY | Google Maps API Key |
 | NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID | Google Maps Map ID |
 | NIA_API_KEY | NIA AI API Key |

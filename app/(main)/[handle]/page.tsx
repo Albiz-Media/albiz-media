@@ -66,7 +66,6 @@ import { RightSidebar, AlbizLogo, SaveBookmarkButton, SuggestedProfiles, Comment
 import { useComments, type CommentsAdapter } from "@/app/lib/useComments";
 import { AdminModal, Dropdown } from "@/app/admin/admin-components";
 import { isNative, copyToClipboard, showToast } from "@/app/lib/capacitor";
-import { Toast } from "@capacitor/toast";
 import { getUserTimezone, formatDate } from "@/app/lib/format-date";
 
 import { api } from "@/app/lib/api";
@@ -312,7 +311,7 @@ function generateProfileData(userId: number, isRealOrCircle?: boolean) {
 function VerifiedBadge({ className = "" }: { className?: string }) {
   return (
     <span className={`relative inline-flex items-center justify-center ${className}`}>
-      <Circle className="w-3.5 h-3.5 fill-[#F44444] text-[#F44444]" />
+      <Circle className="w-3.5 h-3.5 fill-accent text-accent" />
       <Check className="w-2 h-2 text-white absolute" strokeWidth={3} />
     </span>
   );
@@ -375,12 +374,12 @@ function ProfileHeader({
 
   return (
     <div className="relative px-4 md:px-8 pt-4">
-      <div className="h-48 md:h-64 lg:h-72 w-full overflow-hidden rounded-2xl relative group bg-[#f5f5f5]">
+      <div className="h-48 md:h-64 lg:h-72 w-full overflow-hidden rounded-2xl relative group bg-card">
         {(editState?.coverPhoto || coverSrc) ? (
           <Image src={editState?.coverPhoto || coverSrc || ""} alt="" width={1200} height={400} className="object-cover w-full h-full" priority />
         ) : (
-          <div className="w-full h-full bg-[#f5f5f5] flex items-center justify-center">
-            {(!isEditing && !isOwnProfile) && <ImagePlus className="w-8 h-8 text-[#a3a3a3]" />}
+          <div className="w-full h-full bg-card flex items-center justify-center">
+            {(!isEditing && !isOwnProfile) && <ImagePlus className="w-8 h-8 text-muted" />}
           </div>
         )}
 
@@ -392,7 +391,7 @@ function ProfileHeader({
               className={`absolute inset-0 flex items-center justify-center transition-all cursor-pointer ${coverSrc || (isEditing && editState?.coverPhoto) ? "bg-black/30 opacity-0 hover:opacity-100" : "bg-black/5"
                 }`}
             >
-              <div className="flex items-center gap-2 px-5 py-2.5 bg-white rounded-xl text-sm font-semibold text-[#0a0a0a] shadow-xl hover:scale-105 transition-all">
+              <div className="flex items-center gap-2 px-5 py-2.5 bg-background rounded-xl text-sm font-semibold text-foreground shadow-xl hover:scale-105 transition-all">
                 <Camera className="w-4 h-4" />
                 Change Cover
               </div>
@@ -420,9 +419,9 @@ function ProfileHeader({
         )}
       </div>
       <div className="absolute -bottom-16 left-4 md:left-8">
-        <div className={`relative w-28 h-28 md:w-32 md:h-32 rounded-full p-[3px] ${hasActiveStory && !isEditing ? "bg-gradient-to-br from-[#F44444] to-[#F44444]/40" : "bg-white"}`}>
+        <div className={`relative w-28 h-28 md:w-32 md:h-32 rounded-full p-[3px] ${hasActiveStory && !isEditing ? "bg-gradient-to-br from-accent to-accent/40" : "bg-background"}`}>
           <div
-            className="w-full h-full rounded-full overflow-hidden ring-2 ring-white bg-white relative group cursor-pointer"
+            className="w-full h-full rounded-full overflow-hidden ring-2 ring-background bg-background relative group cursor-pointer"
             onClick={(e) => {
               if (hasActiveStory && !isEditing) {
                 if (onAvatarClick) onAvatarClick();
@@ -454,12 +453,12 @@ function ProfileHeader({
               type="button"
               onClick={(e) => { e.stopPropagation(); if (onAvatarClick) onAvatarClick(); }}
               className={`absolute bottom-0 right-0 md:hidden flex items-center justify-center shadow-lg transition-colors z-10 ${avatarSrc || (isEditing && editState?.avatar)
-                ? "w-8 h-8 bg-white rounded-full ring-1 ring-black/5"
-                : "w-8 h-8 bg-[#F44444] rounded-full text-white hover:bg-[#d64d3c]"
+                ? "w-8 h-8 bg-background rounded-full ring-1 ring-black/5"
+                : "w-8 h-8 bg-accent-strong rounded-full text-white hover:bg-accent-strong-hover"
                 }`}
             >
               {avatarSrc || (isEditing && editState?.avatar) ? (
-                <Pencil className="w-4 h-4 text-[#0a0a0a]" />
+                <Pencil className="w-4 h-4 text-foreground" />
               ) : (
                 <Plus className="w-5 h-5 text-white" />
               )}
@@ -607,14 +606,14 @@ function HighlightsEditor({ editState, setEditState, inputClass, userId }: { edi
     <div>
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2">
-          <Circle className="w-4 h-4 text-[#737373]" />
-          <span className="text-sm font-semibold text-[#0a0a0a]">Story Highlights</span>
+          <Circle className="w-4 h-4 text-muted" />
+          <span className="text-sm font-semibold text-foreground">Story Highlights</span>
         </div>
-        <button onClick={addHighlight} className="flex items-center gap-1 text-xs text-[#F44444] font-medium hover:underline">
+        <button onClick={addHighlight} className="flex items-center gap-1 text-xs text-accent font-medium hover:underline">
           <Plus className="w-3.5 h-3.5" /> Add
         </button>
       </div>
-      <p className="text-xs text-[#a3a3a3] mb-4">Highlights appear on your profile below your bio. Add archived stories or upload new images.</p>
+      <p className="text-xs text-muted mb-4">Highlights appear on your profile below your bio. Add archived stories or upload new images.</p>
 
       {editState.highlights.length > 0 ? (
         <div className="space-y-3">
@@ -622,15 +621,15 @@ function HighlightsEditor({ editState, setEditState, inputClass, userId }: { edi
             const isExpanded = expandedId === hl.id;
             const isArchiveOpen = showArchive === hl.id;
             return (
-              <div key={hl.id} className="rounded-xl bg-[#fafafa] border border-[#e5e5e5] overflow-hidden">
+              <div key={hl.id} className="rounded-xl bg-surface-raised border border-border overflow-hidden">
                 {/* Header row */}
                 <div className="flex items-center gap-3 p-3">
                   <input ref={el => { coverRefs.current[hl.id] = el; }} type="file" accept="image/*" onChange={e => handleCoverFile(hl.id, e)} className="hidden" />
-                  <button onClick={() => coverRefs.current[hl.id]?.click()} className="w-12 h-12 rounded-full overflow-hidden ring-1 ring-[#e5e5e5] relative group flex-shrink-0">
+                  <button onClick={() => coverRefs.current[hl.id]?.click()} className="w-12 h-12 rounded-full overflow-hidden ring-1 ring-border relative group flex-shrink-0">
                     {hl.cover ? (
                       <Image src={hl.cover} alt={hl.name || "Highlight"} width={48} height={48} className="object-cover w-full h-full" />
                     ) : (
-                      <div className="w-full h-full bg-[#f0f0f0] flex items-center justify-center"><Plus className="w-4 h-4 text-[#a3a3a3]" /></div>
+                      <div className="w-full h-full bg-subtle flex items-center justify-center"><Plus className="w-4 h-4 text-muted" /></div>
                     )}
                     <div className="absolute inset-0 bg-black/30 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity rounded-full">
                       <Camera className="w-3.5 h-3.5 text-white" />
@@ -639,44 +638,44 @@ function HighlightsEditor({ editState, setEditState, inputClass, userId }: { edi
                   <div className="flex-1 min-w-0">
                     <input value={hl.name} onChange={e => updateHighlight(hl.id, { name: e.target.value })} className={inputClass} placeholder="Highlight name" />
                     {hl.visibility === "hidden" && (
-                      <span className="text-[10px] text-[#a3a3a3] mt-0.5 block">Only visible to you</span>
+                      <span className="text-[10px] text-muted mt-0.5 block">Only visible to you</span>
                     )}
                   </div>
                   <div className="flex items-center gap-1 flex-shrink-0">
                     <button
                       onClick={() => updateHighlight(hl.id, { visibility: hl.visibility === "hidden" ? "public" : "hidden" })}
-                      className="p-1.5 hover:bg-white rounded-lg transition-colors"
+                      className="p-1.5 hover:bg-background rounded-lg transition-colors"
                       title={hl.visibility === "hidden" ? "Hidden — only you can see this" : "Public — visible to everyone"}
                     >
                       {hl.visibility === "hidden"
-                        ? <EyeOff className="w-3.5 h-3.5 text-[#a3a3a3]" />
-                        : <Eye className="w-3.5 h-3.5 text-[#a3a3a3]" />}
+                        ? <EyeOff className="w-3.5 h-3.5 text-muted" />
+                        : <Eye className="w-3.5 h-3.5 text-muted" />}
                     </button>
-                    <button onClick={() => setExpandedId(isExpanded ? null : hl.id)} className="p-1.5 hover:bg-white rounded-lg transition-colors" title="Manage stories">
-                      <ChevronRight className={`w-4 h-4 text-[#a3a3a3] transition-transform ${isExpanded ? "rotate-90" : ""}`} />
+                    <button onClick={() => setExpandedId(isExpanded ? null : hl.id)} className="p-1.5 hover:bg-background rounded-lg transition-colors" title="Manage stories">
+                      <ChevronRight className={`w-4 h-4 text-muted transition-transform ${isExpanded ? "rotate-90" : ""}`} />
                     </button>
-                    <button onClick={() => removeHighlight(hl.id)} className="p-1.5 hover:bg-white rounded-lg transition-colors">
-                      <Trash2 className="w-3.5 h-3.5 text-[#a3a3a3] hover:text-[#F44444]" />
+                    <button onClick={() => removeHighlight(hl.id)} className="p-1.5 hover:bg-background rounded-lg transition-colors">
+                      <Trash2 className="w-3.5 h-3.5 text-muted hover:text-accent" />
                     </button>
                   </div>
                 </div>
 
                 {/* Expanded: story images + actions */}
                 {isExpanded && (
-                  <div className="px-3 pb-3 border-t border-[#e5e5e5]">
+                  <div className="px-3 pb-3 border-t border-border">
                     <div className="flex items-center justify-between pt-3 mb-2">
-                      <span className="text-[10px] text-[#a3a3a3] uppercase tracking-wider">{hl.images.length} {hl.images.length === 1 ? "story" : "stories"}</span>
+                      <span className="text-[10px] text-muted uppercase tracking-wider">{hl.images.length} {hl.images.length === 1 ? "story" : "stories"}</span>
                       <div className="flex items-center gap-2">
                         <button
                           onClick={() => setShowArchive(isArchiveOpen ? null : hl.id)}
-                          className={`text-[11px] font-medium px-2.5 py-1 rounded-full transition-colors ${isArchiveOpen ? "bg-[#F44444] text-white" : "bg-white border border-[#e5e5e5] text-[#525252] hover:bg-[#f0f0f0]"}`}
+                          className={`text-[11px] font-medium px-2.5 py-1 rounded-full transition-colors ${isArchiveOpen ? "bg-accent-strong text-white" : "bg-background border border-border text-muted-strong hover:bg-subtle"}`}
                         >
                           From archive
                         </button>
                         <input ref={el => { storyUploadRefs.current[hl.id] = el; }} type="file" accept="image/*" multiple onChange={e => handleStoryUpload(hl.id, e)} className="hidden" />
                         <button
                           onClick={() => storyUploadRefs.current[hl.id]?.click()}
-                          className="text-[11px] font-medium px-2.5 py-1 rounded-full bg-white border border-[#e5e5e5] text-[#525252] hover:bg-[#f0f0f0] transition-colors"
+                          className="text-[11px] font-medium px-2.5 py-1 rounded-full bg-background border border-border text-muted-strong hover:bg-subtle transition-colors"
                         >
                           Upload
                         </button>
@@ -701,13 +700,13 @@ function HighlightsEditor({ editState, setEditState, inputClass, userId }: { edi
                     )}
 
                     {hl.images.length === 0 && !isArchiveOpen && (
-                      <p className="text-xs text-[#a3a3a3] text-center py-3">No stories yet. Add from archive or upload images.</p>
+                      <p className="text-xs text-muted text-center py-3">No stories yet. Add from archive or upload images.</p>
                     )}
 
                     {/* Archive picker */}
                     {isArchiveOpen && (
-                      <div className="rounded-lg border border-[#e5e5e5] bg-white p-2 mt-1">
-                        <p className="text-[10px] text-[#737373] mb-2">Select from your archived stories</p>
+                      <div className="rounded-lg border border-border bg-background p-2 mt-1">
+                        <p className="text-[10px] text-muted mb-2">Select from your archived stories</p>
                         <div className="grid grid-cols-5 gap-1.5 max-h-48 overflow-y-auto">
                           {archivedStories.map(story => {
                             const isAdded = hl.images.includes(story.image);
@@ -715,7 +714,7 @@ function HighlightsEditor({ editState, setEditState, inputClass, userId }: { edi
                               <button
                                 key={story.id}
                                 onClick={() => !isAdded && addFromArchive(hl.id, story.image)}
-                                className={`relative aspect-[9/16] rounded-lg overflow-hidden ${isAdded ? "opacity-40 cursor-not-allowed" : "hover:ring-2 hover:ring-[#F44444] cursor-pointer"}`}
+                                className={`relative aspect-[9/16] rounded-lg overflow-hidden ${isAdded ? "opacity-40 cursor-not-allowed" : "hover:ring-2 hover:ring-accent cursor-pointer"}`}
                               >
                                 <Image src={story.image} alt="" width={80} height={142} className="object-cover w-full h-full" />
                                 {isAdded && (
@@ -723,7 +722,7 @@ function HighlightsEditor({ editState, setEditState, inputClass, userId }: { edi
                                     <Check className="w-4 h-4 text-white" />
                                   </div>
                                 )}
-                                <span className="absolute bottom-0.5 left-0.5 text-[8px] text-white bg-black/40 px-1 rounded">{story.date}</span>
+                                <span className="absolute bottom-0.5 left-0.5 text-[11px] text-white bg-black/40 px-1 rounded">{story.date}</span>
                               </button>
                             );
                           })}
@@ -737,7 +736,7 @@ function HighlightsEditor({ editState, setEditState, inputClass, userId }: { edi
           })}
         </div>
       ) : (
-        <p className="text-xs text-[#a3a3a3] text-center py-4">No highlights yet</p>
+        <p className="text-xs text-muted text-center py-4">No highlights yet</p>
       )}
     </div>
   );
@@ -791,27 +790,27 @@ function CustomDropdown({
           }
         }}
         disabled={disabled}
-        className={`w-full px-3 py-2 bg-[#fafafa] rounded-lg border text-sm outline-none transition-all flex items-center justify-between ${error ? "border-[#F44444]" : "border-[#e5e5e5] focus:border-[#F44444]/40 focus:bg-white"
+        className={`w-full px-3 py-2 bg-surface-raised rounded-lg border text-sm outline-none transition-all flex items-center justify-between ${error ? "border-accent" : "border-border focus:border-accent/40 focus:bg-background"
           } ${disabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer"}`}
       >
-        <span className={selectedOption ? "text-[#0a0a0a]" : "text-[#a3a3a3]"} style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: "85%" }}>
+        <span className={selectedOption ? "text-foreground" : "text-muted"} style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: "85%" }}>
           {selectedOption?.label || placeholder}
         </span>
-        <ChevronDown className={`w-4 h-4 text-[#a3a3a3] transition-transform ${isOpen ? "rotate-180" : ""}`} />
+        <ChevronDown className={`w-4 h-4 text-muted transition-transform ${isOpen ? "rotate-180" : ""}`} />
       </button>
 
       {isOpen && !disabled && (
-        <div className="absolute z-50 w-full mt-1 bg-white border border-[#e5e5e5] rounded-lg shadow-lg">
+        <div className="absolute z-50 w-full mt-1 bg-background border border-border rounded-lg shadow-lg">
           {isSearchable && (
-            <div className="p-2 border-b border-[#e5e5e5] sticky top-0 bg-white z-10">
+            <div className="p-2 border-b border-border sticky top-0 bg-background z-10">
               <div className="relative">
-                <Search className="w-4 h-4 text-[#a3a3a3] absolute left-3 top-1/2 -translate-y-1/2" />
+                <Search className="w-4 h-4 text-muted absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search..."
-                  className="w-full pl-9 pr-3 py-1.5 text-sm rounded-md bg-[#fafafa] border border-[#e5e5e5] outline-none focus:border-[#a3a3a3]"
+                  className="w-full pl-9 pr-3 py-1.5 text-sm rounded-md bg-surface-raised border border-border outline-none focus:border-[#a3a3a3]"
                   autoFocus
                   onClick={(e) => e.stopPropagation()}
                 />
@@ -829,14 +828,14 @@ function CustomDropdown({
                     setIsOpen(false);
                     setSearchQuery("");
                   }}
-                  className={`w-full px-3 py-2 text-left text-sm hover:bg-[#fafafa] transition-colors ${option.value === value ? "bg-[#F44444]/10 text-[#F44444] font-medium" : "text-[#0a0a0a]"
+                  className={`w-full px-3 py-2 text-left text-sm hover:bg-surface-raised transition-colors ${option.value === value ? "bg-accent/10 text-accent font-medium" : "text-foreground"
                     }`}
                 >
                   {option.label}
                 </button>
               ))
             ) : (
-              <div className="px-3 py-4 text-center text-sm text-[#737373]">
+              <div className="px-3 py-4 text-center text-sm text-muted">
                 No results found
               </div>
             )}
@@ -869,7 +868,7 @@ function EditProfileInline({
   const [newSkill, setNewSkill] = useState("");
   const [newInterest, setNewInterest] = useState("");
 
-  const inputClass = "w-full px-3 py-2 bg-[#fafafa] rounded-lg text-sm outline-none border border-[#e5e5e5] focus:border-[#F44444]/40 focus:bg-white transition-colors text-[#0a0a0a] placeholder:text-[#a3a3a3]";
+  const inputClass = "w-full px-3 py-2 bg-surface-raised rounded-lg text-sm outline-none border border-border focus:border-accent/40 focus:bg-background transition-colors text-foreground placeholder:text-muted";
 
   const updateExp = (index: number, field: string, value: string) => {
     const updated = [...editState.experience];
@@ -912,7 +911,7 @@ function EditProfileInline({
       <div className="space-y-5">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="text-xs text-[#737373] mb-1.5 block">Name</label>
+            <label className="text-xs text-muted mb-1.5 block">Name</label>
             <input
               value={editState.name}
               onChange={e => setEditState({ ...editState, name: e.target.value })}
@@ -921,39 +920,39 @@ function EditProfileInline({
             />
           </div>
           <div>
-            <label className="text-xs text-[#737373] mb-1.5 block">Username</label>
+            <label className="text-xs text-muted mb-1.5 block">Username</label>
             <div className="relative">
-              <div className="absolute left-3 top-1/2 -translate-y-1/2 text-[#a3a3a3]">
+              <div className="absolute left-3 top-1/2 -translate-y-1/2 text-muted">
                 <AtSign className="w-3.5 h-3.5" />
               </div>
               <input
                 value={editState.handle}
                 onChange={e => setEditState({ ...editState, handle: e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, "") })}
-                className={`${inputClass} pl-8 pr-9 ${handleStatus === "taken" || handleStatus === "invalid" ? "border-[#F44444]/50 bg-[#F44444]/5" :
+                className={`${inputClass} pl-8 pr-9 ${handleStatus === "taken" || handleStatus === "invalid" ? "border-accent/50 bg-accent/5" :
                   handleStatus === "available" ? "border-green-400/50 bg-green-50/30" : ""
                   }`}
                 placeholder="username"
               />
               <div className="absolute right-3 top-1/2 -translate-y-1/2">
-                {handleStatus === "checking" && <Loader2 className="w-3.5 h-3.5 text-[#a3a3a3] animate-spin" />}
+                {handleStatus === "checking" && <Loader2 className="w-3.5 h-3.5 text-muted animate-spin" />}
                 {handleStatus === "available" && <Check className="w-3.5 h-3.5 text-green-500" />}
-                {(handleStatus === "taken" || handleStatus === "invalid") && <X className="w-3.5 h-3.5 text-[#F44444]" />}
+                {(handleStatus === "taken" || handleStatus === "invalid") && <X className="w-3.5 h-3.5 text-accent" />}
               </div>
             </div>
-            {handleStatus === "taken" && <p className="text-[10px] text-[#F44444] mt-1">This username is already taken</p>}
-            {handleStatus === "invalid" && editState.handle.length > 0 && <p className="text-[10px] text-[#F44444] mt-1">Min 3 characters, letters, numbers, underscores only</p>}
+            {handleStatus === "taken" && <p className="text-[10px] text-accent mt-1">This username is already taken</p>}
+            {handleStatus === "invalid" && editState.handle.length > 0 && <p className="text-[10px] text-accent mt-1">Min 3 characters, letters, numbers, underscores only</p>}
             {handleStatus === "available" && <p className="text-[10px] text-green-600 mt-1">Username available</p>}
           </div>
         </div>
 
         <div>
-          <label className="text-xs text-[#737373] mb-1.5 block">Title</label>
+          <label className="text-xs text-muted mb-1.5 block">Title</label>
           <input value={editState.title} onChange={e => setEditState({ ...editState, title: e.target.value })} className={inputClass} placeholder="What you do" />
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="text-xs text-[#737373] mb-1.5 block">Country</label>
+            <label className="text-xs text-muted mb-1.5 block">Country</label>
             <CustomDropdown
               value={editState.country}
               onChange={val => setEditState({ ...editState, country: val, district: "", city: "" })}
@@ -963,7 +962,7 @@ function EditProfileInline({
             />
           </div>
           <div>
-            <label className="text-xs text-[#737373] mb-1.5 block">District/State</label>
+            <label className="text-xs text-muted mb-1.5 block">District/State</label>
             <CustomDropdown
               value={editState.district}
               onChange={val => setEditState({ ...editState, district: val, city: "" })}
@@ -977,7 +976,7 @@ function EditProfileInline({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="text-xs text-[#737373] mb-1.5 block">City</label>
+            <label className="text-xs text-muted mb-1.5 block">City</label>
             {(() => {
               const selectedStateCode = editState.country && editState.district
                 ? State.getStatesOfCountry(editState.country).find(s => s.name === editState.district)?.isoCode
@@ -995,18 +994,18 @@ function EditProfileInline({
             })()}
           </div>
           <div>
-            <label className="text-xs text-[#737373] mb-1.5 block">Pincode</label>
+            <label className="text-xs text-muted mb-1.5 block">Pincode</label>
             <input value={editState.pincode} onChange={e => setEditState({ ...editState, pincode: e.target.value })} className={inputClass} placeholder="Pincode" />
           </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="text-xs text-[#737373] mb-1.5 block">Website</label>
+            <label className="text-xs text-muted mb-1.5 block">Website</label>
             <input value={editState.website} onChange={e => setEditState({ ...editState, website: e.target.value })} className={inputClass} placeholder="yoursite.com" />
           </div>
           <div>
-            <label className="text-xs text-[#737373] mb-1.5 block">Legacy Location (Optional)</label>
+            <label className="text-xs text-muted mb-1.5 block">Legacy Location (Optional)</label>
             <input value={editState.location} onChange={e => setEditState({ ...editState, location: e.target.value })} className={inputClass} placeholder="City, Country" />
           </div>
         </div>
@@ -1015,27 +1014,27 @@ function EditProfileInline({
       {/* Stats row */}
       <div className="flex items-center gap-4 md:gap-6 mt-6 mb-6">
         <div className="text-center">
-          <span className="text-lg md:text-xl font-bold text-[#0a0a0a]">{profile.followers}</span>
-          <p className="text-xs md:text-sm text-[#737373]">Followers</p>
+          <span className="text-lg md:text-xl font-bold text-foreground">{profile.followers}</span>
+          <p className="text-xs md:text-sm text-muted">Followers</p>
         </div>
-        <div className="w-px h-10 bg-[#e5e5e5]" />
+        <div className="w-px h-10 bg-border" />
         <div className="text-center">
-          <span className="text-lg md:text-xl font-bold text-[#0a0a0a]">{profile.following}</span>
-          <p className="text-xs md:text-sm text-[#737373]">Following</p>
+          <span className="text-lg md:text-xl font-bold text-foreground">{profile.following}</span>
+          <p className="text-xs md:text-sm text-muted">Following</p>
         </div>
-        <div className="w-px h-10 bg-[#e5e5e5]" />
+        <div className="w-px h-10 bg-border" />
         <div className="text-center">
-          <span className="text-lg md:text-xl font-bold text-[#0a0a0a]">{profile.postsCount}</span>
-          <p className="text-xs md:text-sm text-[#737373]">Posts</p>
+          <span className="text-lg md:text-xl font-bold text-foreground">{profile.postsCount}</span>
+          <p className="text-xs md:text-sm text-muted">Posts</p>
         </div>
       </div>
 
-      <div className="h-px bg-[#e5e5e5] mb-6" />
+      <div className="h-px bg-border mb-6" />
 
       {/* ── About / Bio ── */}
       <div className="space-y-6">
         <div>
-          <label className="text-xs text-[#737373] mb-1.5 block">About</label>
+          <label className="text-xs text-muted mb-1.5 block">About</label>
           <textarea
             value={editState.bio}
             onChange={e => setEditState({ ...editState, bio: e.target.value })}
@@ -1052,49 +1051,49 @@ function EditProfileInline({
         <div>
           <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-2">
-              <Briefcase className="w-4 h-4 text-[#737373]" />
-              <span className="text-sm font-semibold text-[#0a0a0a]">Experience</span>
+              <Briefcase className="w-4 h-4 text-muted" />
+              <span className="text-sm font-semibold text-foreground">Experience</span>
             </div>
             <button
               onClick={() => setEditState({
                 ...editState,
                 experience: [...editState.experience, { id: Date.now(), role: "", company: "", logo: `https://picsum.photos/seed/co-new-${Date.now()}/100`, period: "", description: "" }],
               })}
-              className="flex items-center gap-1 text-xs text-[#F44444] font-medium hover:underline"
+              className="flex items-center gap-1 text-xs text-accent font-medium hover:underline"
             >
               <Plus className="w-3.5 h-3.5" /> Add
             </button>
           </div>
           <div className="space-y-3">
             {editState.experience.map((exp, i) => (
-              <div key={exp.id} className="p-4 rounded-xl bg-[#fafafa] border border-[#e5e5e5] space-y-3">
+              <div key={exp.id} className="p-4 rounded-xl bg-surface-raised border border-border space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] text-[#a3a3a3] uppercase tracking-wider">Position {i + 1}</span>
-                  <button onClick={() => setEditState({ ...editState, experience: editState.experience.filter((_, j) => j !== i) })} className="p-1 hover:bg-white rounded transition-colors">
-                    <Trash2 className="w-3.5 h-3.5 text-[#a3a3a3] hover:text-[#F44444]" />
+                  <span className="text-[10px] text-muted uppercase tracking-wider">Position {i + 1}</span>
+                  <button onClick={() => setEditState({ ...editState, experience: editState.experience.filter((_, j) => j !== i) })} className="p-1 hover:bg-background rounded transition-colors">
+                    <Trash2 className="w-3.5 h-3.5 text-muted hover:text-accent" />
                   </button>
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="text-xs text-[#737373] mb-1 block">Role</label>
+                    <label className="text-xs text-muted mb-1 block">Role</label>
                     <input value={exp.role} onChange={e => updateExp(i, "role", e.target.value)} className={inputClass} placeholder="e.g. Software Engineer" />
                   </div>
                   <div>
-                    <label className="text-xs text-[#737373] mb-1 block">Company</label>
+                    <label className="text-xs text-muted mb-1 block">Company</label>
                     <input value={exp.company} onChange={e => updateExp(i, "company", e.target.value)} className={inputClass} placeholder="e.g. Google" />
                   </div>
                 </div>
                 <div>
-                  <label className="text-xs text-[#737373] mb-1 block">Period</label>
+                  <label className="text-xs text-muted mb-1 block">Period</label>
                   <input value={exp.period} onChange={e => updateExp(i, "period", e.target.value)} className={inputClass} placeholder="e.g. 2021 – Present" />
                 </div>
                 <div>
-                  <label className="text-xs text-[#737373] mb-1 block">Description</label>
+                  <label className="text-xs text-muted mb-1 block">Description</label>
                   <textarea value={exp.description} onChange={e => updateExp(i, "description", e.target.value)} rows={2} className={`${inputClass} resize-none`} placeholder="What did you do?" />
                 </div>
               </div>
             ))}
-            {editState.experience.length === 0 && <p className="text-xs text-[#a3a3a3] text-center py-4">No experience added yet</p>}
+            {editState.experience.length === 0 && <p className="text-xs text-muted text-center py-4">No experience added yet</p>}
           </div>
         </div>
 
@@ -1102,59 +1101,59 @@ function EditProfileInline({
         <div>
           <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-2">
-              <GraduationCap className="w-4 h-4 text-[#737373]" />
-              <span className="text-sm font-semibold text-[#0a0a0a]">Education</span>
+              <GraduationCap className="w-4 h-4 text-muted" />
+              <span className="text-sm font-semibold text-foreground">Education</span>
             </div>
             <button
               onClick={() => setEditState({
                 ...editState,
                 education: [...editState.education, { id: Date.now(), school: "", degree: "", period: "", logo: `https://picsum.photos/seed/edu-new-${Date.now()}/100` }],
               })}
-              className="flex items-center gap-1 text-xs text-[#F44444] font-medium hover:underline"
+              className="flex items-center gap-1 text-xs text-accent font-medium hover:underline"
             >
               <Plus className="w-3.5 h-3.5" /> Add
             </button>
           </div>
           <div className="space-y-3">
             {editState.education.map((edu, i) => (
-              <div key={edu.id} className="p-4 rounded-xl bg-[#fafafa] border border-[#e5e5e5] space-y-3">
+              <div key={edu.id} className="p-4 rounded-xl bg-surface-raised border border-border space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] text-[#a3a3a3] uppercase tracking-wider">Education {i + 1}</span>
-                  <button onClick={() => setEditState({ ...editState, education: editState.education.filter((_, j) => j !== i) })} className="p-1 hover:bg-white rounded transition-colors">
-                    <Trash2 className="w-3.5 h-3.5 text-[#a3a3a3] hover:text-[#F44444]" />
+                  <span className="text-[10px] text-muted uppercase tracking-wider">Education {i + 1}</span>
+                  <button onClick={() => setEditState({ ...editState, education: editState.education.filter((_, j) => j !== i) })} className="p-1 hover:bg-background rounded transition-colors">
+                    <Trash2 className="w-3.5 h-3.5 text-muted hover:text-accent" />
                   </button>
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="text-xs text-[#737373] mb-1 block">School</label>
+                    <label className="text-xs text-muted mb-1 block">School</label>
                     <input value={edu.school} onChange={e => updateEdu(i, "school", e.target.value)} className={inputClass} placeholder="e.g. Stanford University" />
                   </div>
                   <div>
-                    <label className="text-xs text-[#737373] mb-1 block">Degree</label>
+                    <label className="text-xs text-muted mb-1 block">Degree</label>
                     <input value={edu.degree} onChange={e => updateEdu(i, "degree", e.target.value)} className={inputClass} placeholder="e.g. M.S. Computer Science" />
                   </div>
                 </div>
                 <div>
-                  <label className="text-xs text-[#737373] mb-1 block">Period</label>
+                  <label className="text-xs text-muted mb-1 block">Period</label>
                   <input value={edu.period} onChange={e => updateEdu(i, "period", e.target.value)} className={inputClass} placeholder="e.g. 2015 – 2017" />
                 </div>
               </div>
             ))}
-            {editState.education.length === 0 && <p className="text-xs text-[#a3a3a3] text-center py-4">No education added yet</p>}
+            {editState.education.length === 0 && <p className="text-xs text-muted text-center py-4">No education added yet</p>}
           </div>
         </div>
 
         {/* ── Skills ── */}
         <div>
           <div className="flex items-center gap-2 mb-3">
-            <Zap className="w-4 h-4 text-[#737373]" />
-            <span className="text-sm font-semibold text-[#0a0a0a]">Skills</span>
+            <Zap className="w-4 h-4 text-muted" />
+            <span className="text-sm font-semibold text-foreground">Skills</span>
           </div>
           <div className="flex flex-wrap gap-2 mb-3">
             {editState.skills.map(skill => (
-              <span key={skill} className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#f5f5f5] text-xs text-[#525252] border border-[#e5e5e5]">
+              <span key={skill} className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-card text-xs text-muted-strong border border-border">
                 {skill}
-                <button onClick={() => setEditState({ ...editState, skills: editState.skills.filter(s => s !== skill) })} className="text-[#a3a3a3] hover:text-[#F44444] transition-colors">
+                <button onClick={() => setEditState({ ...editState, skills: editState.skills.filter(s => s !== skill) })} className="text-muted hover:text-accent transition-colors">
                   <X className="w-3 h-3" />
                 </button>
               </span>
@@ -1168,21 +1167,21 @@ function EditProfileInline({
               placeholder="Add a skill..."
               className={`${inputClass} flex-1`}
             />
-            <button onClick={addSkill} className="px-3.5 py-2 bg-[#f5f5f5] text-[#525252] text-xs font-medium rounded-lg border border-[#e5e5e5] hover:bg-[#ebebeb] transition-colors flex-shrink-0">Add</button>
+            <button onClick={addSkill} className="px-3.5 py-2 bg-card text-muted-strong text-xs font-medium rounded-lg border border-border hover:bg-card-hover transition-colors flex-shrink-0">Add</button>
           </div>
         </div>
 
         {/* ── Interests ── */}
         <div>
           <div className="flex items-center gap-2 mb-3">
-            <Heart className="w-4 h-4 text-[#737373]" />
-            <span className="text-sm font-semibold text-[#0a0a0a]">Interests</span>
+            <Heart className="w-4 h-4 text-muted" />
+            <span className="text-sm font-semibold text-foreground">Interests</span>
           </div>
           <div className="flex flex-wrap gap-2 mb-3">
             {editState.interests.map(interest => (
-              <span key={interest} className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium text-[#F44444] bg-[#F44444]/5 border border-[#F44444]/15">
+              <span key={interest} className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium text-accent bg-accent/5 border border-accent/15">
                 {interest}
-                <button onClick={() => setEditState({ ...editState, interests: editState.interests.filter(i => i !== interest) })} className="text-[#F44444]/50 hover:text-[#F44444] transition-colors">
+                <button onClick={() => setEditState({ ...editState, interests: editState.interests.filter(i => i !== interest) })} className="text-accent/50 hover:text-accent transition-colors">
                   <X className="w-3 h-3" />
                 </button>
               </span>
@@ -1196,38 +1195,38 @@ function EditProfileInline({
               placeholder="Add an interest..."
               className={`${inputClass} flex-1`}
             />
-            <button onClick={addInterest} className="px-3.5 py-2 bg-[#f5f5f5] text-[#525252] text-xs font-medium rounded-lg border border-[#e5e5e5] hover:bg-[#ebebeb] transition-colors flex-shrink-0">Add</button>
+            <button onClick={addInterest} className="px-3.5 py-2 bg-card text-muted-strong text-xs font-medium rounded-lg border border-border hover:bg-card-hover transition-colors flex-shrink-0">Add</button>
           </div>
         </div>
 
-        <div className="h-px bg-[#e5e5e5]" />
+        <div className="h-px bg-border" />
 
         {/* ── Custom Tabs ── */}
         <div>
           <div className="flex items-center justify-between mb-3">
-            <span className="text-sm font-semibold text-[#0a0a0a]">Custom Profile Sections</span>
+            <span className="text-sm font-semibold text-foreground">Custom Profile Sections</span>
             <button
               onClick={() => setEditState({
                 ...editState,
                 customTabs: [...editState.customTabs, { id: Date.now(), title: "", content: "" }],
               })}
-              className="flex items-center gap-1 text-xs text-[#F44444] font-medium hover:underline"
+              className="flex items-center gap-1 text-xs text-accent font-medium hover:underline"
             >
               <Plus className="w-3.5 h-3.5" /> Add Section
             </button>
           </div>
-          <p className="text-xs text-[#a3a3a3] mb-4">Add custom tabs to your profile. Each section becomes a new tab visible to visitors.</p>
+          <p className="text-xs text-muted mb-4">Add custom tabs to your profile. Each section becomes a new tab visible to visitors.</p>
           <div className="space-y-3">
             {editState.customTabs.map(tab => (
-              <div key={tab.id} className="p-4 rounded-xl bg-[#fafafa] border border-[#e5e5e5] space-y-3">
+              <div key={tab.id} className="p-4 rounded-xl bg-surface-raised border border-border space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] text-[#a3a3a3] uppercase tracking-wider">Tab Section</span>
-                  <button onClick={() => setEditState({ ...editState, customTabs: editState.customTabs.filter(t => t.id !== tab.id) })} className="p-1 hover:bg-white rounded transition-colors">
-                    <Trash2 className="w-3.5 h-3.5 text-[#a3a3a3] hover:text-[#F44444]" />
+                  <span className="text-[10px] text-muted uppercase tracking-wider">Tab Section</span>
+                  <button onClick={() => setEditState({ ...editState, customTabs: editState.customTabs.filter(t => t.id !== tab.id) })} className="p-1 hover:bg-background rounded transition-colors">
+                    <Trash2 className="w-3.5 h-3.5 text-muted hover:text-accent" />
                   </button>
                 </div>
                 <div>
-                  <label className="text-xs text-[#737373] mb-1 block">Tab Name</label>
+                  <label className="text-xs text-muted mb-1 block">Tab Name</label>
                   <input
                     value={tab.title}
                     onChange={e => updateCustomTab(tab.id, "title", e.target.value)}
@@ -1236,7 +1235,7 @@ function EditProfileInline({
                   />
                 </div>
                 <div>
-                  <label className="text-xs text-[#737373] mb-1 block">Content</label>
+                  <label className="text-xs text-muted mb-1 block">Content</label>
                   <textarea
                     value={tab.content}
                     onChange={e => updateCustomTab(tab.id, "content", e.target.value)}
@@ -1247,26 +1246,26 @@ function EditProfileInline({
                 </div>
               </div>
             ))}
-            {editState.customTabs.length === 0 && <p className="text-xs text-[#a3a3a3] text-center py-4">No custom sections yet</p>}
+            {editState.customTabs.length === 0 && <p className="text-xs text-muted text-center py-4">No custom sections yet</p>}
           </div>
         </div>
       </div>
 
       {/* ── Save / Cancel ── */}
-      <div className="flex items-center gap-2 pt-6 sticky bottom-0 bg-white pb-4 border-t border-[#e5e5e5] mt-6 -mx-4 md:-mx-8 px-4 md:px-8">
+      <div className="flex items-center gap-2 pt-6 sticky bottom-0 bg-background pb-4 border-t border-border mt-6 -mx-4 md:-mx-8 px-4 md:px-8">
         <button
           onClick={onSave}
           disabled={!canSave}
           className={`px-5 py-2 text-sm font-medium rounded-full transition-all ${canSave
-            ? "bg-[#F44444] text-white hover:bg-[#d63c3c] active:scale-95"
-            : "bg-[#e5e5e5] text-[#a3a3a3] cursor-not-allowed"
+            ? "bg-accent-strong text-white hover:bg-accent-strong-hover active:scale-95"
+            : "bg-border text-muted cursor-not-allowed"
             }`}
         >
           Save Changes
         </button>
         <button
           onClick={onCancel}
-          className="px-5 py-2 text-sm font-medium rounded-full border border-[#e5e5e5] text-[#525252] hover:bg-[#f5f5f5] transition-colors"
+          className="px-5 py-2 text-sm font-medium rounded-full border border-border text-muted-strong hover:bg-card transition-colors"
         >
           Cancel
         </button>
@@ -1302,19 +1301,19 @@ function FollowersModal({ userId, type, onClose }: { userId: number; type: "foll
   return (
     <div className="fixed inset-0 z-[200] flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-md max-h-[80vh] overflow-hidden">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-[#f0f0f0]">
+      <div className="relative bg-background rounded-2xl shadow-2xl w-full max-w-md max-h-[80vh] overflow-hidden">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-subtle">
           <div>
-            <span className="text-base font-semibold text-[#0a0a0a] capitalize">{type}</span>
-            {!loading && <span className="text-xs text-[#a3a3a3] ml-2">{list.length}</span>}
+            <span className="text-base font-semibold text-foreground capitalize">{type}</span>
+            {!loading && <span className="text-xs text-muted ml-2">{list.length}</span>}
           </div>
-          <button onClick={onClose} className="p-1.5 hover:bg-[#f5f5f5] rounded-lg"><X className="w-5 h-5 text-[#737373]" /></button>
+          <button onClick={onClose} className="p-1.5 hover:bg-card rounded-lg"><X className="w-5 h-5 text-muted" /></button>
         </div>
         <div className="overflow-y-auto max-h-[65vh]">
           {loading ? (
-            <div className="flex justify-center py-12"><Loader2 className="w-5 h-5 animate-spin text-[#a3a3a3]" /></div>
+            <div className="flex justify-center py-12"><Loader2 className="w-5 h-5 animate-spin text-muted" /></div>
           ) : list.length === 0 ? (
-            <div className="text-center py-12"><p className="text-sm text-[#737373]">No {type} yet</p></div>
+            <div className="text-center py-12"><p className="text-sm text-muted">No {type} yet</p></div>
           ) : (
             <>
               {/* Circle users — shown with full profiles */}
@@ -1322,24 +1321,24 @@ function FollowersModal({ userId, type, onClose }: { userId: number; type: "foll
                 const isFollowingPerson = following.has(Number(person.id));
                 const isSelf = person.id === currentUserId;
                 return (
-                  <div key={person.id} className="flex items-center gap-3 px-5 py-3 hover:bg-[#fafafa] transition-colors">
+                  <div key={person.id} className="flex items-center gap-3 px-5 py-3 hover:bg-surface-raised transition-colors">
                     <Link href={`/${person.handle}?from=${encodeURIComponent(pathname)}`} onClick={onClose} className="flex-shrink-0">
-                      <Avatar src={person.avatar} name={person.name} alt={person.name} size={44} className="ring-1 ring-[#e5e5e5]" />
+                      <Avatar src={person.avatar} name={person.name} alt={person.name} size={44} className="ring-1 ring-border" />
                     </Link>
                     <Link href={`/${person.handle}?from=${encodeURIComponent(pathname)}`} onClick={onClose} className="flex-1 min-w-0">
                       <div className="flex items-center gap-1.5">
-                        <span className="text-sm font-medium text-[#0a0a0a] truncate">{person.name}</span>
+                        <span className="text-sm font-medium text-foreground truncate">{person.name}</span>
                         {person.verified && <VerifiedBadge className="scale-75" />}
-                        <span className="px-1.5 py-0.5 bg-[#F44444]/10 text-[#F44444] text-[9px] font-semibold rounded flex-shrink-0">Circle</span>
+                        <span className="px-1.5 py-0.5 bg-accent/10 text-accent text-[11px] font-semibold rounded flex-shrink-0">Circle</span>
                       </div>
-                      <span className="text-xs text-[#737373] truncate block">{person.title}</span>
+                      <span className="text-xs text-muted truncate block">{person.title}</span>
                     </Link>
                     {!isSelf && (
                       <button
                         onClick={() => toggleFollow(person.id)}
                         className={`px-3 py-1.5 text-xs font-medium rounded-full flex-shrink-0 transition-all ${isFollowingPerson
-                          ? "bg-[#f5f5f5] text-[#0a0a0a] border border-[#e5e5e5] hover:bg-[#ebebeb]"
-                          : "bg-[#F44444] text-white hover:bg-[#d63c3c]"
+                          ? "bg-card text-foreground border border-border hover:bg-card-hover"
+                          : "bg-accent-strong text-white hover:bg-accent-strong-hover"
                           }`}
                       >
                         {isFollowingPerson ? "Following" : "Follow"}
@@ -1351,20 +1350,20 @@ function FollowersModal({ userId, type, onClose }: { userId: number; type: "foll
 
               {/* Non-circle users — shown as aggregate count */}
               {nonCircleUsers.length > 0 && (
-                <div className="flex items-center gap-3 px-5 py-3 border-t border-[#f0f0f0]">
-                  <div className="w-11 h-11 rounded-full bg-[#f5f5f5] flex items-center justify-center flex-shrink-0">
-                    <Users className="w-5 h-5 text-[#a3a3a3]" />
+                <div className="flex items-center gap-3 px-5 py-3 border-t border-subtle">
+                  <div className="w-11 h-11 rounded-full bg-card flex items-center justify-center flex-shrink-0">
+                    <Users className="w-5 h-5 text-muted" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <span className="text-sm font-medium text-[#0a0a0a]">{nonCircleUsers.length} {nonCircleUsers.length === 1 ? "user" : "users"}</span>
-                    <span className="text-xs text-[#737373] block">Non-Circle {type}</span>
+                    <span className="text-sm font-medium text-foreground">{nonCircleUsers.length} {nonCircleUsers.length === 1 ? "user" : "users"}</span>
+                    <span className="text-xs text-muted block">Non-Circle {type}</span>
                   </div>
                 </div>
               )}
 
               {/* If no circle users but has non-circle */}
               {circleUsers.length === 0 && nonCircleUsers.length > 0 && (
-                <p className="text-xs text-[#a3a3a3] text-center pb-3">Circle member profiles are visible to Circle users</p>
+                <p className="text-xs text-muted text-center pb-3">Circle member profiles are visible to Circle users</p>
               )}
             </>
           )}
@@ -1497,22 +1496,22 @@ function UserInfoSection({
         <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="text-xl md:text-2xl font-bold text-[#0a0a0a]">{displayName}</h1>
+              <h1 className="text-xl md:text-2xl font-bold text-foreground">{displayName}</h1>
               {user.verified && <VerifiedBadge className="scale-125" />}
               {user.role === "CIRCLE" && (
-                <span className="px-2 py-0.5 bg-[#F44444] text-white text-xs font-medium rounded-full">Circle</span>
+                <span className="px-2 py-0.5 bg-accent-strong text-white text-xs font-medium rounded-full">Circle</span>
               )}
             </div>
-            <p className="text-sm md:text-base text-[#737373] mt-1">{displayTitle}</p>
+            <p className="text-sm md:text-base text-muted mt-1">{displayTitle}</p>
             {isCircleUser && (
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-xs md:text-sm text-[#737373]">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-xs md:text-sm text-muted">
                 {displayLocation && <span className="flex items-center gap-1 whitespace-nowrap"><MapPin className="w-4 h-4 flex-shrink-0" />{displayLocation}</span>}
                 {displayWebsite && (
                   <a
                     href={displayWebsite.startsWith("http") ? displayWebsite : `https://${displayWebsite}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex items-center gap-1 whitespace-nowrap hover:text-[#F44444] hover:underline transition-colors"
+                    className="flex items-center gap-1 whitespace-nowrap hover:text-accent hover:underline transition-colors"
                     onClick={(e) => e.stopPropagation()}
                   >
                     <Globe className="w-4 h-4 flex-shrink-0" />
@@ -1530,7 +1529,7 @@ function UserInfoSection({
                   {isOwnProfile ? (
                     <button
                       onClick={onEditProfile}
-                      className="px-3 py-1 md:px-5 md:py-2 text-xs md:text-sm font-medium rounded-full bg-[#F44444] text-white hover:bg-[#d63c3c] transition-all active:scale-95 flex items-center gap-1.5"
+                      className="px-3 py-1 md:px-5 md:py-2 text-xs md:text-sm font-medium rounded-full bg-accent-strong text-white hover:bg-accent-strong-hover transition-all active:scale-95 flex items-center gap-1.5"
                     >
                       <Pencil className="w-3 h-3 md:w-3.5 md:h-3.5" />
                       Edit
@@ -1539,32 +1538,32 @@ function UserInfoSection({
                     <button
                       onClick={onFollow}
                       className={`px-3 py-1 md:px-5 md:py-2 text-xs md:text-sm font-medium rounded-full transition-all duration-200 ${isFollowing
-                        ? "bg-[#f5f5f5] text-[#0a0a0a] border border-[#e5e5e5] hover:bg-[#ebebeb]"
-                        : "bg-[#F44444] text-white hover:bg-[#d63c3c]"
+                        ? "bg-card text-foreground border border-border hover:bg-card-hover"
+                        : "bg-accent-strong text-white hover:bg-accent-strong-hover"
                         } active:scale-95`}
                     >
                       {isFollowing ? "Following" : "Follow"}
                     </button>
                   )}
                   <div className="relative">
-                    <button onClick={() => setShowMenu(!showMenu)} className="p-1.5 md:p-2 border border-[#e5e5e5] rounded-full hover:bg-[#f5f5f5] transition-colors">
-                      <MoreVertical className="w-4 h-4 md:w-5 md:h-5 text-[#525252]" />
+                    <button onClick={() => setShowMenu(!showMenu)} className="p-1.5 md:p-2 border border-border rounded-full hover:bg-card transition-colors">
+                      <MoreVertical className="w-4 h-4 md:w-5 md:h-5 text-muted-strong" />
                     </button>
                     {showMenu && (
-                      <div className="absolute right-0 top-12 bg-white rounded-xl shadow-lg border border-[#e5e5e5] py-1 z-20 min-w-[160px]" onClick={e => e.stopPropagation()}>
-                        <button onClick={copyProfileLink} className="w-full text-left px-4 py-2.5 text-sm text-[#0a0a0a] hover:bg-[#fafafa] flex items-center gap-2">
-                          {copied ? <Check className="w-4 h-4 text-[#22c55e]" /> : <ExternalLink className="w-4 h-4 text-[#737373]" />}
+                      <div className="absolute right-0 top-12 bg-background rounded-xl shadow-lg border border-border py-1 z-20 min-w-[160px]" onClick={e => e.stopPropagation()}>
+                        <button onClick={copyProfileLink} className="w-full text-left px-4 py-2.5 text-sm text-foreground hover:bg-surface-raised flex items-center gap-2">
+                          {copied ? <Check className="w-4 h-4 text-[#22c55e]" /> : <ExternalLink className="w-4 h-4 text-muted" />}
                           {copied ? "Copied" : "Copy link to profile"}
                         </button>
-                        <button onClick={() => { setShowMenu(false); setShowSharePopup(true); }} className="w-full text-left px-4 py-2.5 text-sm text-[#0a0a0a] hover:bg-[#fafafa] flex items-center gap-2">
-                          <Share2 className="w-4 h-4 text-[#737373]" />
+                        <button onClick={() => { setShowMenu(false); setShowSharePopup(true); }} className="w-full text-left px-4 py-2.5 text-sm text-foreground hover:bg-surface-raised flex items-center gap-2">
+                          <Share2 className="w-4 h-4 text-muted" />
                           Share to social media
                         </button>
                         {!isOwnProfile && isSignedIn && (
                           <>
                             {isCircleViewer && (
-                              <Link href={`/messages?user=${user.id}`} onClick={() => setShowMenu(false)} className="w-full text-left px-4 py-2.5 text-sm text-[#0a0a0a] hover:bg-[#fafafa] flex items-center gap-2">
-                                <Mail className="w-4 h-4 text-[#737373]" /> Send message
+                              <Link href={`/messages?user=${user.id}`} onClick={() => setShowMenu(false)} className="w-full text-left px-4 py-2.5 text-sm text-foreground hover:bg-surface-raised flex items-center gap-2">
+                                <Mail className="w-4 h-4 text-muted" /> Send message
                               </Link>
                             )}
                             <button
@@ -1579,15 +1578,15 @@ function UserInfoSection({
                                 setBlocking(false);
                               }}
                               disabled={blocking}
-                              className="w-full text-left px-4 py-2.5 text-sm text-[#F44444] hover:bg-[#fafafa] flex items-center gap-2 disabled:opacity-50"
+                              className="w-full text-left px-4 py-2.5 text-sm text-accent hover:bg-surface-raised flex items-center gap-2 disabled:opacity-50"
                             >
                               <Shield className="w-4 h-4" /> {blocking ? "Blocking..." : "Block"}
                             </button>
                           </>
                         )}
                         {isOwnProfile && (
-                          <Link href="/settings" onClick={() => setShowMenu(false)} className="w-full text-left px-4 py-2.5 text-sm text-[#0a0a0a] hover:bg-[#fafafa] flex items-center gap-2">
-                            <ExternalLink className="w-4 h-4 text-[#737373]" /> Settings
+                          <Link href="/settings" onClick={() => setShowMenu(false)} className="w-full text-left px-4 py-2.5 text-sm text-foreground hover:bg-surface-raised flex items-center gap-2">
+                            <ExternalLink className="w-4 h-4 text-muted" /> Settings
                           </Link>
                         )}
                       </div>
@@ -1602,18 +1601,18 @@ function UserInfoSection({
         {isCircleUser && (
           <div className="flex items-center gap-4 md:gap-6 mt-6">
             <button onClick={() => onShowFollowers?.("followers")} className="text-center hover:opacity-70 transition-opacity">
-              <span className="text-lg md:text-xl font-bold text-[#0a0a0a]">{statsFollowers}</span>
-              <p className="text-xs md:text-sm text-[#737373]">Followers</p>
+              <span className="text-lg md:text-xl font-bold text-foreground">{statsFollowers}</span>
+              <p className="text-xs md:text-sm text-muted">Followers</p>
             </button>
-            <div className="w-px h-10 bg-[#e5e5e5]" />
+            <div className="w-px h-10 bg-border" />
             <button onClick={() => onShowFollowers?.("following")} className="text-center hover:opacity-70 transition-opacity">
-              <span className="text-lg md:text-xl font-bold text-[#0a0a0a]">{statsFollowing}</span>
-              <p className="text-xs md:text-sm text-[#737373]">Following</p>
+              <span className="text-lg md:text-xl font-bold text-foreground">{statsFollowing}</span>
+              <p className="text-xs md:text-sm text-muted">Following</p>
             </button>
-            <div className="w-px h-10 bg-[#e5e5e5]" />
+            <div className="w-px h-10 bg-border" />
             <div className="text-center">
-              <span className="text-lg md:text-xl font-bold text-[#0a0a0a]">{statsPosts}</span>
-              <p className="text-xs md:text-sm text-[#737373]">Posts</p>
+              <span className="text-lg md:text-xl font-bold text-foreground">{statsPosts}</span>
+              <p className="text-xs md:text-sm text-muted">Posts</p>
             </div>
           </div>
         )}
@@ -1621,33 +1620,33 @@ function UserInfoSection({
       {showSharePopup && (
         <div className="fixed inset-0 z-[300] flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setShowSharePopup(false)} />
-          <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-sm p-6">
+          <div className="relative bg-background rounded-2xl shadow-2xl w-full max-w-sm p-6">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-semibold text-[#0a0a0a]">Share profile</h3>
-              <button onClick={() => setShowSharePopup(false)} className="p-1.5 hover:bg-[#f5f5f5] rounded-lg transition-colors">
-                <X className="w-5 h-5 text-[#737373]" />
+              <h3 className="text-lg font-semibold text-foreground">Share profile</h3>
+              <button onClick={() => setShowSharePopup(false)} className="p-1.5 hover:bg-card rounded-lg transition-colors">
+                <X className="w-5 h-5 text-muted" />
               </button>
             </div>
             <div className="space-y-2">
-              <button onClick={copyLink} className="w-full flex items-center gap-3 px-4 py-3 rounded-xl border border-[#e5e5e5] hover:bg-[#fafafa] transition-colors text-left">
-                <LinkIcon className="w-5 h-5 text-[#737373]" />
-                <span className="text-sm text-[#0a0a0a]">{copied ? "Copied!" : "Copy link"}</span>
+              <button onClick={copyLink} className="w-full flex items-center gap-3 px-4 py-3 rounded-xl border border-border hover:bg-surface-raised transition-colors text-left">
+                <LinkIcon className="w-5 h-5 text-muted" />
+                <span className="text-sm text-foreground">{copied ? "Copied!" : "Copy link"}</span>
               </button>
-              <button onClick={shareToWhatsApp} className="w-full flex items-center gap-3 px-4 py-3 rounded-xl border border-[#e5e5e5] hover:bg-[#fafafa] transition-colors text-left">
+              <button onClick={shareToWhatsApp} className="w-full flex items-center gap-3 px-4 py-3 rounded-xl border border-border hover:bg-surface-raised transition-colors text-left">
                 <MessageCircle className="w-5 h-5 text-[#25D366]" />
-                <span className="text-sm text-[#0a0a0a]">WhatsApp</span>
+                <span className="text-sm text-foreground">WhatsApp</span>
               </button>
-              <button onClick={shareToTwitter} className="w-full flex items-center gap-3 px-4 py-3 rounded-xl border border-[#e5e5e5] hover:bg-[#fafafa] transition-colors text-left">
+              <button onClick={shareToTwitter} className="w-full flex items-center gap-3 px-4 py-3 rounded-xl border border-border hover:bg-surface-raised transition-colors text-left">
                 <Share2 className="w-5 h-5 text-[#1DA1F2]" />
-                <span className="text-sm text-[#0a0a0a]">Twitter</span>
+                <span className="text-sm text-foreground">Twitter</span>
               </button>
-              <button onClick={shareToFacebook} className="w-full flex items-center gap-3 px-4 py-3 rounded-xl border border-[#e5e5e5] hover:bg-[#fafafa] transition-colors text-left">
+              <button onClick={shareToFacebook} className="w-full flex items-center gap-3 px-4 py-3 rounded-xl border border-border hover:bg-surface-raised transition-colors text-left">
                 <Share2 className="w-5 h-5 text-[#4267B2]" />
-                <span className="text-sm text-[#0a0a0a]">Facebook</span>
+                <span className="text-sm text-foreground">Facebook</span>
               </button>
-              <button onClick={shareToLinkedIn} className="w-full flex items-center gap-3 px-4 py-3 rounded-xl border border-[#e5e5e5] hover:bg-[#fafafa] transition-colors text-left">
+              <button onClick={shareToLinkedIn} className="w-full flex items-center gap-3 px-4 py-3 rounded-xl border border-border hover:bg-surface-raised transition-colors text-left">
                 <Briefcase className="w-5 h-5 text-[#0077B5]" />
-                <span className="text-sm text-[#0a0a0a]">LinkedIn</span>
+                <span className="text-sm text-foreground">LinkedIn</span>
               </button>
             </div>
           </div>
@@ -1691,11 +1690,11 @@ function HighlightsRow({ highlights, onViewHighlight, isOwnProfile, onAddHighlig
     <div className="px-4 md:px-8 pb-4">
       {(canScrollLeft || canScrollRight) && (
         <div className="flex items-center gap-1 mb-2 justify-end">
-          <button onClick={() => scroll("left")} disabled={!canScrollLeft} className="hidden md:flex w-6 h-6 rounded-full items-center justify-center border border-[#e5e5e5] disabled:opacity-30 hover:bg-[#f5f5f5] transition-all">
-            <ChevronLeft className="w-3.5 h-3.5 text-[#525252]" />
+          <button onClick={() => scroll("left")} disabled={!canScrollLeft} className="hidden md:flex w-6 h-6 rounded-full items-center justify-center border border-border disabled:opacity-30 hover:bg-card transition-all">
+            <ChevronLeft className="w-3.5 h-3.5 text-muted-strong" />
           </button>
-          <button onClick={() => scroll("right")} disabled={!canScrollRight} className="hidden md:flex w-6 h-6 rounded-full items-center justify-center border border-[#e5e5e5] disabled:opacity-30 hover:bg-[#f5f5f5] transition-all">
-            <ChevronRight className="w-3.5 h-3.5 text-[#525252]" />
+          <button onClick={() => scroll("right")} disabled={!canScrollRight} className="hidden md:flex w-6 h-6 rounded-full items-center justify-center border border-border disabled:opacity-30 hover:bg-card transition-all">
+            <ChevronRight className="w-3.5 h-3.5 text-muted-strong" />
           </button>
         </div>
       )}
@@ -1706,29 +1705,29 @@ function HighlightsRow({ highlights, onViewHighlight, isOwnProfile, onAddHighlig
           {isOwnProfile && (
             <button onClick={() => onAddHighlight?.()} className="flex flex-col items-center gap-1 md:gap-1.5 flex-shrink-0 group cursor-pointer">
               <div className="w-[50px] h-[50px] md:w-[68px] md:h-[68px] flex items-center justify-center">
-                <div className="w-[44px] h-[44px] md:w-[58px] md:h-[58px] rounded-full border border-[#e5e5e5] flex items-center justify-center group-hover:bg-[#fafafa] transition-colors">
-                  <Plus className="w-4 h-4 md:w-5 md:h-5 text-[#525252]" />
+                <div className="w-[44px] h-[44px] md:w-[58px] md:h-[58px] rounded-full border border-border flex items-center justify-center group-hover:bg-surface-raised transition-colors">
+                  <Plus className="w-4 h-4 md:w-5 md:h-5 text-muted-strong" />
                 </div>
               </div>
-              <span className="text-[10px] md:text-[11px] text-[#525252] max-w-[52px] md:max-w-[72px] truncate">New</span>
+              <span className="text-[10px] md:text-[11px] text-muted-strong max-w-[52px] md:max-w-[72px] truncate">New</span>
             </button>
           )}
           {highlights.map((hl, i) => (
             <button key={hl.id} onClick={() => onViewHighlight?.(i)} className="flex flex-col items-center gap-1 md:gap-1.5 flex-shrink-0 group cursor-pointer">
-              <div className={`w-[50px] h-[50px] md:w-[68px] md:h-[68px] rounded-full p-[2px] md:p-[3px] bg-gradient-to-br from-[#e5e5e5] to-[#f5f5f5] ${(hl as any).visibility === "hidden" ? "opacity-50" : ""}`}>
-                <div className="w-full h-full rounded-full overflow-hidden bg-white p-[1.5px] md:p-[2px]">
-                  <div className="w-full h-full rounded-full overflow-hidden border border-[#e5e5e5]">
+              <div className={`w-[50px] h-[50px] md:w-[68px] md:h-[68px] rounded-full p-[2px] md:p-[3px] bg-gradient-to-br from-border to-card ${(hl as any).visibility === "hidden" ? "opacity-50" : ""}`}>
+                <div className="w-full h-full rounded-full overflow-hidden bg-background p-[1.5px] md:p-[2px]">
+                  <div className="w-full h-full rounded-full overflow-hidden border border-border">
                     {hl.cover ? (
                       <Image src={hl.cover} alt={hl.name} width={64} height={64} className="object-cover w-full h-full" />
                     ) : (
-                      <div className="w-full h-full bg-[#f0f0f0] flex items-center justify-center">
-                        <CircleDashed className="w-4 h-4 text-[#a3a3a3]" />
+                      <div className="w-full h-full bg-subtle flex items-center justify-center">
+                        <CircleDashed className="w-4 h-4 text-muted" />
                       </div>
                     )}
                   </div>
                 </div>
               </div>
-              <span className="text-[10px] md:text-[11px] text-[#525252] max-w-[52px] md:max-w-[72px] truncate">{hl.name}</span>
+              <span className="text-[10px] md:text-[11px] text-muted-strong max-w-[52px] md:max-w-[72px] truncate">{hl.name}</span>
             </button>
           ))}
         </div>
@@ -1800,7 +1799,7 @@ function HighlightViewer({ highlights, startIndex, onClose }: {
       <div className="absolute top-0 left-0 right-0 z-30 flex gap-1 px-3 pt-3 max-w-md mx-auto">
         {images.map((_img: string, i: number) => (
           <div key={i} className="flex-1 h-0.5 rounded-full bg-white/30 overflow-hidden">
-            <div className="h-full bg-white rounded-full transition-all duration-75 ease-linear" style={{ width: `${i < imgIndex ? 100 : i === imgIndex ? progress : 0}%` }} />
+            <div className="h-full bg-background rounded-full transition-all duration-75 ease-linear" style={{ width: `${i < imgIndex ? 100 : i === imgIndex ? progress : 0}%` }} />
           </div>
         ))}
       </div>
@@ -1864,7 +1863,7 @@ function HighlightViewer({ highlights, startIndex, onClose }: {
           <button
             key={h.id}
             onClick={() => { setHlIndex(i); setImgIndex(0); setProgress(0); }}
-            className={`w-2 h-2 rounded-full transition-all ${i === hlIndex ? "bg-white scale-125" : "bg-white/40"}`}
+            className={`w-2 h-2 rounded-full transition-all ${i === hlIndex ? "bg-background scale-125" : "bg-white/40"}`}
           />
         ))}
       </div>
@@ -1876,32 +1875,32 @@ function HighlightViewer({ highlights, startIndex, onClose }: {
 
 function NetWorthCard({ netWorth }: { netWorth: string }) {
   return (
-    <div className="bg-white rounded-xl p-4 shadow-[0_1px_3px_rgba(0,0,0,0.08)]">
+    <div className="bg-background rounded-xl p-4 shadow-[0_1px_3px_rgba(0,0,0,0.08)]">
       <div className="flex items-center justify-between mb-3">
-        <span className="text-sm font-semibold text-[#0a0a0a]">Net Worth</span>
-        <DollarSign className="w-4 h-4 text-[#737373]" />
+        <span className="text-sm font-semibold text-foreground">Net Worth</span>
+        <DollarSign className="w-4 h-4 text-muted" />
       </div>
       <div className="flex items-baseline gap-2">
-        <span className="text-2xl font-bold text-[#0a0a0a]">{netWorth}</span>
+        <span className="text-2xl font-bold text-foreground">{netWorth}</span>
         <span className="text-xs text-green-500 flex items-center gap-0.5"><TrendingUp className="w-3 h-3" />+12.5%</span>
       </div>
-      <p className="text-xs text-[#737373] mt-1">Estimated value</p>
+      <p className="text-xs text-muted mt-1">Estimated value</p>
     </div>
   );
 }
 
 function RankingsCard({ profile }: { profile: ReturnType<typeof generateProfileData> }) {
   return (
-    <div className="bg-white rounded-xl p-4 shadow-[0_1px_3px_rgba(0,0,0,0.08)]">
+    <div className="bg-background rounded-xl p-4 shadow-[0_1px_3px_rgba(0,0,0,0.08)]">
       <div className="flex items-center justify-between mb-3">
-        <span className="text-sm font-semibold text-[#0a0a0a]">Rankings</span>
-        <Trophy className="w-4 h-4 text-[#F44444]" />
+        <span className="text-sm font-semibold text-foreground">Rankings</span>
+        <Trophy className="w-4 h-4 text-accent" />
       </div>
       <div className="space-y-3">
         {[{ label: "Global", rank: profile.globalRank }, { label: "Sector", rank: profile.sectorRank }, { label: "Category", rank: profile.categoryRank }].map(r => (
           <div key={r.label} className="flex items-center justify-between">
-            <span className="text-sm text-[#525252]">{r.label}</span>
-            <span className="text-sm font-semibold text-[#0a0a0a]">{r.rank}</span>
+            <span className="text-sm text-muted-strong">{r.label}</span>
+            <span className="text-sm font-semibold text-foreground">{r.rank}</span>
           </div>
         ))}
       </div>
@@ -1911,19 +1910,19 @@ function RankingsCard({ profile }: { profile: ReturnType<typeof generateProfileD
 
 function ProfileStatsCard({ profile }: { profile: ReturnType<typeof generateProfileData> }) {
   return (
-    <div className="bg-white rounded-xl p-4 shadow-[0_1px_3px_rgba(0,0,0,0.08)]">
+    <div className="bg-background rounded-xl p-4 shadow-[0_1px_3px_rgba(0,0,0,0.08)]">
       <div className="flex items-center justify-between mb-3">
-        <span className="text-sm font-semibold text-[#0a0a0a]">Profile Stats</span>
-        <BarChart3 className="w-4 h-4 text-[#737373]" />
+        <span className="text-sm font-semibold text-foreground">Profile Stats</span>
+        <BarChart3 className="w-4 h-4 text-muted" />
       </div>
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <span className="text-sm text-[#525252] flex items-center gap-2"><Eye className="w-4 h-4" />Profile views</span>
-          <span className="text-sm font-semibold text-[#0a0a0a]">{profile.profileViews}</span>
+          <span className="text-sm text-muted-strong flex items-center gap-2"><Eye className="w-4 h-4" />Profile views</span>
+          <span className="text-sm font-semibold text-foreground">{profile.profileViews}</span>
         </div>
         <div className="flex items-center justify-between">
-          <span className="text-sm text-[#525252] flex items-center gap-2"><Users className="w-4 h-4" />Search appearances</span>
-          <span className="text-sm font-semibold text-[#0a0a0a]">{profile.searchAppearances}</span>
+          <span className="text-sm text-muted-strong flex items-center gap-2"><Users className="w-4 h-4" />Search appearances</span>
+          <span className="text-sm font-semibold text-foreground">{profile.searchAppearances}</span>
         </div>
       </div>
     </div>
@@ -1932,22 +1931,22 @@ function ProfileStatsCard({ profile }: { profile: ReturnType<typeof generateProf
 
 function CompaniesCard({ experience }: { experience: ReturnType<typeof generateProfileData>["experience"] }) {
   return (
-    <div className="bg-white rounded-xl p-4 shadow-[0_1px_3px_rgba(0,0,0,0.08)]">
+    <div className="bg-background rounded-xl p-4 shadow-[0_1px_3px_rgba(0,0,0,0.08)]">
       <div className="flex items-center justify-between mb-3">
-        <span className="text-sm font-semibold text-[#0a0a0a]">Companies</span>
-        <Building2 className="w-4 h-4 text-[#737373]" />
+        <span className="text-sm font-semibold text-foreground">Companies</span>
+        <Building2 className="w-4 h-4 text-muted" />
       </div>
       <div className="space-y-3">
         {experience.slice(0, 3).map(exp => (
           <div key={exp.id} className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg overflow-hidden bg-[#f5f5f5]">
+            <div className="w-10 h-10 rounded-lg overflow-hidden bg-card">
               <Image src={exp.logo} alt={exp.company} width={40} height={40} className="object-cover w-full h-full" />
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-[#0a0a0a] truncate">{exp.company}</p>
-              <p className="text-xs text-[#737373]">{exp.role}</p>
+              <p className="text-sm font-medium text-foreground truncate">{exp.company}</p>
+              <p className="text-xs text-muted">{exp.role}</p>
             </div>
-            <span className="text-xs text-[#a3a3a3]">{exp.period}</span>
+            <span className="text-xs text-muted">{exp.period}</span>
           </div>
         ))}
       </div>
@@ -1957,18 +1956,18 @@ function CompaniesCard({ experience }: { experience: ReturnType<typeof generateP
 
 function MutualConnectionsCard({ connections, pathname }: { connections: ReturnType<typeof generateProfileData>["mutualConnections"]; pathname: string }) {
   return (
-    <div className="bg-white rounded-xl p-4 shadow-[0_1px_3px_rgba(0,0,0,0.08)]">
+    <div className="bg-background rounded-xl p-4 shadow-[0_1px_3px_rgba(0,0,0,0.08)]">
       <div className="flex items-center justify-between mb-3">
-        <span className="text-sm font-semibold text-[#0a0a0a]">Mutual Connections</span>
-        <Users className="w-4 h-4 text-[#737373]" />
+        <span className="text-sm font-semibold text-foreground">Mutual Connections</span>
+        <Users className="w-4 h-4 text-muted" />
       </div>
       <div className="space-y-2">
         {connections.slice(0, 3).map(conn => (
-          <Link key={conn.id} href={`/${conn.handle}?from=${encodeURIComponent(pathname)}`} className="flex items-center gap-3 p-1.5 rounded-lg hover:bg-[#fafafa] transition-colors">
-            <Avatar src={conn.avatar} name={conn.name} alt={conn.name} size={32} className="ring-1 ring-[#e5e5e5]" />
+          <Link key={conn.id} href={`/${conn.handle}?from=${encodeURIComponent(pathname)}`} className="flex items-center gap-3 p-1.5 rounded-lg hover:bg-surface-raised transition-colors">
+            <Avatar src={conn.avatar} name={conn.name} alt={conn.name} size={32} className="ring-1 ring-border" />
             <div className="flex-1 min-w-0">
-              <span className="text-xs font-medium text-[#0a0a0a] truncate block">{conn.name}</span>
-              <span className="text-[10px] text-[#a3a3a3]">{conn.mutualCount} mutual</span>
+              <span className="text-xs font-medium text-foreground truncate block">{conn.name}</span>
+              <span className="text-[10px] text-muted">{conn.mutualCount} mutual</span>
             </div>
           </Link>
         ))}
@@ -1979,7 +1978,7 @@ function MutualConnectionsCard({ connections, pathname }: { connections: ReturnT
 
 function ProfileRightSidebar({ profile, isCustomDomain, pathname }: { profile: ReturnType<typeof generateProfileData>; isCustomDomain?: boolean; pathname: string }) {
   return (
-    <aside className="hidden lg:block w-80 flex-shrink-0 space-y-4 py-4 pl-4">
+    <aside className="hidden xl:block w-80 flex-shrink-0 space-y-4 py-4 pl-4">
       <NetWorthCard netWorth={profile.netWorth} />
       <RankingsCard profile={profile} />
       {!isCustomDomain && <ProfileStatsCard profile={profile} />}
@@ -1993,28 +1992,28 @@ function ProfileRightSidebar({ profile, isCustomDomain, pathname }: { profile: R
 
 function PostCard({ user, post }: { user: typeof users[0]; post: ReturnType<typeof generateProfileData>["userPosts"][0] }) {
   return (
-    <div className="bg-white rounded-xl p-3 sm:p-4 shadow-[0_1px_3px_rgba(0,0,0,0.08)] hover:shadow-[0_4px_12px_rgba(0,0,0,0.1)] transition-shadow duration-200">
+    <div className="bg-background rounded-xl p-3 sm:p-4 shadow-[0_1px_3px_rgba(0,0,0,0.08)] hover:shadow-[0_4px_12px_rgba(0,0,0,0.1)] transition-shadow duration-200">
       <div className="flex items-start gap-2.5 sm:gap-3">
         <Avatar src={user.avatar} name={user.name} alt={user.name} size={40} />
         <div className="flex-1 min-w-0">
           <div className="flex items-start justify-between gap-2">
             <div className="flex items-center gap-1 sm:gap-2 min-w-0 flex-wrap">
-              <span className="font-medium text-sm text-[#0a0a0a] truncate">{user.name}</span>
+              <span className="font-medium text-sm text-foreground truncate">{user.name}</span>
               {user.verified && <VerifiedBadge className="scale-90 flex-shrink-0" />}
-              <span className="text-[#a3a3a3] text-xs">&middot;</span>
-              <span className="text-[#737373] text-xs whitespace-nowrap">{post.date}</span>
+              <span className="text-muted text-xs">&middot;</span>
+              <span className="text-muted text-xs whitespace-nowrap">{post.date}</span>
             </div>
-            <button className="p-1 hover:bg-[#f5f5f5] rounded transition-colors flex-shrink-0">
-              <MoreHorizontal className="w-4 h-4 text-[#737373]" />
+            <button className="p-1 hover:bg-card rounded transition-colors flex-shrink-0">
+              <MoreHorizontal className="w-4 h-4 text-muted" />
             </button>
           </div>
-          <p className="text-[#262626] text-sm mt-2">{post.content}</p>
+          <p className="text-body text-sm mt-2">{post.content}</p>
           {post.image && (
             <div className="rounded-xl overflow-hidden mt-3">
               <Image src={post.image} alt="" width={800} height={500} className="object-cover w-full" />
             </div>
           )}
-          <div className="flex items-center gap-4 mt-3 text-[#737373]">
+          <div className="flex items-center gap-4 mt-3 text-muted">
             <span className="flex items-center gap-1 text-xs"><Heart className="w-4 h-4" />{post.stats.likes}</span>
             <span className="flex items-center gap-1 text-xs"><MessageCircle className="w-4 h-4" />{post.stats.comments}</span>
             <span className="flex items-center gap-1 text-xs"><Share2 className="w-4 h-4" />{post.stats.shares}</span>
@@ -2070,12 +2069,15 @@ function ProfilePostCard({ post, user, isOwnProfile, isAdmin, menuOpen, setMenuO
     setLikeLoading(true);
     const newLiked = !liked;
     setLiked(newLiked);
-    if (isNative) {
-      Toast.show({ text: newLiked ? "Added to favorites" : "Removed from favorites" });
-    }
     api.likePost(post.id, newLiked ? "like" : "unlike", currentUserId)
-      .then(res => { if (res.likes) setLikeCount(res.likes); })
-      .catch(() => { })
+      // UX-38: the confirmation toast used to fire before the request, so it
+      // claimed success even when the like failed. It now follows the result,
+      // and a failure restores the previous state.
+      .then(res => {
+        if (res.likes) setLikeCount(res.likes);
+        showToast(newLiked ? "Added to favorites" : "Removed from favorites");
+      })
+      .catch(() => { setLiked(!newLiked); showToast("Could not update your like"); })
       .finally(() => setLikeLoading(false));
   };
 
@@ -2120,45 +2122,45 @@ function ProfilePostCard({ post, user, isOwnProfile, isAdmin, menuOpen, setMenuO
   };
 
   return (
-    <div className="rounded-xl border border-[#e5e5e5] p-3 md:p-4 bg-white hover:border-[#d5d5d5] transition-colors">
+    <div className="rounded-xl border border-border p-3 md:p-4 bg-background hover:border-border-strong transition-colors">
       <div className="flex items-start justify-between mb-3 gap-2">
         <div className="flex items-center gap-2.5 min-w-0">
-          <Avatar src={user.avatar} name={user.name} alt={user.name} size={36} className="ring-1 ring-[#e5e5e5]" />
+          <Avatar src={user.avatar} name={user.name} alt={user.name} size={36} className="ring-1 ring-border" />
           <div className="min-w-0">
             <div className="flex items-center gap-1 flex-wrap">
-              <span className="font-medium text-sm text-[#0a0a0a]">{user.name}</span>
+              <span className="font-medium text-sm text-foreground">{user.name}</span>
               {user.verified && <VerifiedBadge className="scale-90" />}
-              <span className="text-[#a3a3a3] text-xs">{post.date}</span>
+              <span className="text-muted text-xs">{post.date}</span>
             </div>
-            <span className="text-xs text-[#737373] truncate block">{user.title}</span>
+            <span className="text-xs text-muted truncate block">{user.title}</span>
             {post.type === "post" && post.description && (
-              <span className="text-[10px] text-[#F44444] flex items-center gap-0.5 mt-0.5"><MapPin className="w-2.5 h-2.5" />{post.description}</span>
+              <span className="text-[10px] text-accent flex items-center gap-0.5 mt-0.5"><MapPin className="w-2.5 h-2.5" />{post.description}</span>
             )}
           </div>
         </div>
         <div className="relative flex-shrink-0">
-          <button onClick={() => setMenuOpen(menuOpen === post.id ? null : post.id)} className="p-1.5 hover:bg-[#f5f5f5] rounded-lg transition-colors">
-            <MoreVertical className="w-4 h-4 text-[#737373]" />
+          <button onClick={() => setMenuOpen(menuOpen === post.id ? null : post.id)} className="p-1.5 hover:bg-card rounded-lg transition-colors">
+            <MoreVertical className="w-4 h-4 text-muted" />
           </button>
           {menuOpen === post.id && (
-            <div className="absolute right-0 top-9 bg-white rounded-xl shadow-[0_4px_20px_rgba(0,0,0,0.12)] border border-[#e5e5e5] py-1.5 z-20 min-w-[160px] animate-in fade-in slide-in-from-top-1 duration-150" onClick={e => e.stopPropagation()}>
+            <div className="absolute right-0 top-9 bg-background rounded-xl shadow-[0_4px_20px_rgba(0,0,0,0.12)] border border-border py-1.5 z-20 min-w-[160px] animate-in fade-in slide-in-from-top-1 duration-150" onClick={e => e.stopPropagation()}>
               {isOwnProfile && (
                 <>
-                  <button onClick={(e) => { e.stopPropagation(); startEdit(post); }} className="w-full text-left px-3.5 py-2.5 text-xs text-[#0a0a0a] hover:bg-[#fafafa] flex items-center gap-2.5 transition-colors">
+                  <button onClick={(e) => { e.stopPropagation(); startEdit(post); }} className="w-full text-left px-3.5 py-2.5 text-xs text-foreground hover:bg-surface-raised flex items-center gap-2.5 transition-colors">
                     <Pencil className="w-3.5 h-3.5" /> Edit
                   </button>
-                  <button onClick={(e) => { e.stopPropagation(); handleDelete(post.id); }} className="w-full text-left px-3.5 py-2.5 text-xs text-[#F44444] hover:bg-[#fafafa] flex items-center gap-2.5 transition-colors">
+                  <button onClick={(e) => { e.stopPropagation(); handleDelete(post.id); }} className="w-full text-left px-3.5 py-2.5 text-xs text-accent hover:bg-surface-raised flex items-center gap-2.5 transition-colors">
                     <Trash2 className="w-3.5 h-3.5" /> Delete
                   </button>
                 </>
               )}
               {!isOwnProfile && isAdmin && (
-                <button onClick={(e) => { e.stopPropagation(); handleAdminRemove?.(post.id); }} className="w-full text-left px-3.5 py-2.5 text-xs text-[#F44444] hover:bg-[#fafafa] flex items-center gap-2.5 transition-colors">
+                <button onClick={(e) => { e.stopPropagation(); handleAdminRemove?.(post.id); }} className="w-full text-left px-3.5 py-2.5 text-xs text-accent hover:bg-surface-raised flex items-center gap-2.5 transition-colors">
                   <Trash2 className="w-3.5 h-3.5" /> Remove (Admin)
                 </button>
               )}
               {!isOwnProfile && !isAdmin && (
-                <button onClick={(e) => { e.stopPropagation(); setMenuOpen(null); }} className="w-full text-left px-3.5 py-2.5 text-xs text-[#525252] hover:bg-[#fafafa] flex items-center gap-2.5 transition-colors">
+                <button onClick={(e) => { e.stopPropagation(); setMenuOpen(null); }} className="w-full text-left px-3.5 py-2.5 text-xs text-muted-strong hover:bg-surface-raised flex items-center gap-2.5 transition-colors">
                   <EyeOff className="w-3.5 h-3.5" /> Not interested
                 </button>
               )}
@@ -2166,25 +2168,25 @@ function ProfilePostCard({ post, user, isOwnProfile, isAdmin, menuOpen, setMenuO
           )}
         </div>
       </div>
-      {post.title && <h3 className="font-semibold text-[#0a0a0a] mb-1">{post.title}</h3>}
+      {post.title && <h3 className="font-semibold text-foreground mb-1">{post.title}</h3>}
       {post.content && (
         <>
           <div
-            className="text-sm text-[#262626] mb-1 [&_b]:font-bold [&_i]:italic [&_a]:text-[#F44444] [&_a]:underline [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5"
+            className="text-[15px] text-body mb-1 [&_b]:font-bold [&_i]:italic [&_a]:text-accent [&_a]:underline [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5"
             dir={isRtl ? "rtl" : undefined}
             dangerouslySetInnerHTML={{ __html: sanitizeHtml(showTranslated && translatedContent ? translatedContent : post.content) }}
           />
           {isTranslatable && (
             <div className="mb-3">
               {showTranslated ? (
-                <button onClick={toggleOriginal} className="text-xs text-[#a3a3a3] hover:text-[#525252] transition-colors">
+                <button onClick={toggleOriginal} className="text-xs text-muted hover:text-muted-strong transition-colors">
                   Show original
                 </button>
               ) : (
                 <button
                   onClick={handleTranslate}
                   disabled={translateState === "loading"}
-                  className="text-xs text-[#a3a3a3] hover:text-[#525252] transition-colors disabled:opacity-60"
+                  className="text-xs text-muted hover:text-muted-strong transition-colors disabled:opacity-60"
                 >
                   {translateState === "loading" ? "Translating…" : "Translate"}
                 </button>
@@ -2199,13 +2201,13 @@ function ProfilePostCard({ post, user, isOwnProfile, isAdmin, menuOpen, setMenuO
         </div>
       )}
       {/* Interactive Stats */}
-      <div className="flex items-center justify-between pt-2 border-t border-[#f0f0f0]">
-        <div className="flex items-center gap-4 text-[#737373]">
-          <button onClick={handleLike} disabled={likeLoading} className={`flex items-center gap-1 text-xs transition-colors ${liked ? "text-[#F44444]" : "hover:text-[#525252]"} ${likeLoading ? "opacity-70 cursor-not-allowed" : ""}`}>
-            <Heart className={`w-3.5 h-3.5 ${liked ? "fill-[#F44444]" : ""}`} />{likeCount}
+      <div className="flex items-center justify-between pt-2 border-t border-subtle">
+        <div className="flex items-center gap-4 text-muted">
+          <button onClick={handleLike} disabled={likeLoading} className={`flex items-center gap-1 text-xs transition-colors ${liked ? "text-accent" : "hover:text-muted-strong"} ${likeLoading ? "opacity-70 cursor-not-allowed" : ""}`}>
+            <Heart className={`w-3.5 h-3.5 ${liked ? "fill-accent" : ""}`} />{likeCount}
           </button>
-          <button onClick={toggleComments} className={`flex items-center gap-1 text-xs transition-colors ${commentsThread.open ? "text-[#F44444]" : "hover:text-[#525252]"}`}>
-            <MessageCircle className={`w-3.5 h-3.5 ${commentsThread.open ? "fill-[#F44444]/10" : ""}`} />{commentCount}
+          <button onClick={toggleComments} className={`flex items-center gap-1 text-xs transition-colors ${commentsThread.open ? "text-accent" : "hover:text-muted-strong"}`}>
+            <MessageCircle className={`w-3.5 h-3.5 ${commentsThread.open ? "fill-accent/10" : ""}`} />{commentCount}
           </button>
           <span className="flex items-center gap-1 text-xs"><Share2 className="w-3.5 h-3.5" />{stats.shares}</span>
         </div>
@@ -2213,24 +2215,24 @@ function ProfilePostCard({ post, user, isOwnProfile, isAdmin, menuOpen, setMenuO
       </div>
       {/* Comments Section */}
       {commentsThread.open && (
-        <div className="mt-3 pt-3 border-t border-[#f0f0f0]">
+        <div className="mt-3 pt-3 border-t border-subtle">
           <div className="flex items-center gap-2 mb-3">
-            <Avatar src={user.avatar} name={user.name} alt={user.name} size={28} className="ring-1 ring-[#e5e5e5]" />
-            <div className="flex-1 flex items-center gap-1.5 bg-[#f5f5f5] rounded-full px-3 py-1.5">
+            <Avatar src={user.avatar} name={user.name} alt={user.name} size={28} className="ring-1 ring-border" />
+            <div className="flex-1 flex items-center gap-1.5 bg-card rounded-full px-3 py-1.5">
               <input
                 value={commentText}
                 onChange={e => setCommentText(e.target.value)}
                 onKeyDown={e => { if (e.key === "Enter") submitComment(); }}
                 placeholder="Write a comment..."
-                className="flex-1 bg-transparent text-xs outline-none text-[#262626] placeholder:text-[#a3a3a3]"
+                className="flex-1 bg-transparent text-xs outline-none text-body placeholder:text-muted"
               />
-              <button onClick={submitComment} disabled={!commentText.trim() || postingComment} className="text-[#F44444] disabled:text-[#d5d5d5] transition-colors">
+              <button onClick={submitComment} disabled={!commentText.trim() || postingComment} className="text-accent disabled:text-muted transition-colors">
                 {postingComment ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ArrowUp className="w-3.5 h-3.5" />}
               </button>
             </div>
           </div>
           {commentsThread.loading ? (
-            <div className="flex justify-center py-3"><Loader2 className="w-4 h-4 animate-spin text-[#a3a3a3]" /></div>
+            <div className="flex justify-center py-3"><Loader2 className="w-4 h-4 animate-spin text-muted" /></div>
           ) : commentsThread.comments.length > 0 ? (
             <div className="space-y-2.5 max-h-[240px] overflow-y-auto">
               {commentsThread.comments.map(c => (
@@ -2248,7 +2250,7 @@ function ProfilePostCard({ post, user, isOwnProfile, isAdmin, menuOpen, setMenuO
               ))}
             </div>
           ) : (
-            <p className="text-xs text-[#a3a3a3] text-center py-2">No comments yet</p>
+            <p className="text-xs text-muted text-center py-2">No comments yet</p>
           )}
         </div>
       )}
@@ -2367,37 +2369,37 @@ function PostsTab({ user, profile }: { user: typeof users[0]; profile: ReturnTyp
       {editingPost && (
         <div className="fixed inset-0 z-[200] flex items-center justify-center p-2 md:p-4">
           <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setEditingPost(null)} />
-          <div className="relative bg-white rounded-xl md:rounded-2xl shadow-2xl w-full max-w-xl max-h-[95vh] md:max-h-[90vh] overflow-y-auto">
+          <div className="relative bg-background rounded-xl md:rounded-2xl shadow-2xl w-full max-w-xl max-h-[95vh] md:max-h-[90vh] overflow-y-auto">
             {/* Header */}
-            <div className="flex items-center justify-between p-3 md:p-5 border-b border-[#f0f0f0]">
-              <span className="text-lg md:text-xl font-semibold text-[#0a0a0a]">Edit Post</span>
-              <button onClick={() => setEditingPost(null)} className="p-1.5 md:p-2 hover:bg-[#f5f5f5] rounded-lg"><X className="w-5 h-5 text-[#737373]" /></button>
+            <div className="flex items-center justify-between p-3 md:p-5 border-b border-subtle">
+              <span className="text-lg md:text-xl font-semibold text-foreground">Edit Post</span>
+              <button onClick={() => setEditingPost(null)} className="p-1.5 md:p-2 hover:bg-card rounded-lg"><X className="w-5 h-5 text-muted" /></button>
             </div>
             {/* User Info */}
             <div className="flex items-center gap-2 md:gap-3 px-3 md:px-5 py-3 md:py-4">
-              <Avatar src={user.avatar} name={user.name} alt={user.name} size={48} className="ring-2 ring-[#F44444] ring-offset-2 ring-offset-white" />
-              <span className="font-semibold text-sm md:text-base text-[#0a0a0a]">{user.name}</span>
+              <Avatar src={user.avatar} name={user.name} alt={user.name} size={48} className="ring-2 ring-accent ring-offset-2 ring-offset-white" />
+              <span className="font-semibold text-sm md:text-base text-foreground">{user.name}</span>
             </div>
             {/* Formatting Toolbar */}
             <div className="px-3 md:px-5 pb-2">
               <div className="flex items-center gap-0.5 md:gap-1">
-                <button onMouseDown={e => e.preventDefault()} onClick={() => { editEditorRef.current?.focus(); document.execCommand("bold"); }} className="p-1.5 md:p-2 hover:bg-[#f5f5f5] rounded-lg transition-colors text-[#525252]" title="Bold"><Bold className="w-4 h-4 md:w-5 md:h-5" /></button>
-                <button onMouseDown={e => e.preventDefault()} onClick={() => { editEditorRef.current?.focus(); document.execCommand("italic"); }} className="p-1.5 md:p-2 hover:bg-[#f5f5f5] rounded-lg transition-colors text-[#525252]" title="Italic"><Italic className="w-4 h-4 md:w-5 md:h-5" /></button>
-                <button onMouseDown={e => e.preventDefault()} onClick={() => { editEditorRef.current?.focus(); document.execCommand("createLink", false, window.getSelection()?.toString() || ""); }} className="p-1.5 md:p-2 hover:bg-[#f5f5f5] rounded-lg transition-colors text-[#525252]" title="Link"><LinkIcon className="w-4 h-4 md:w-5 md:h-5" /></button>
-                <button onMouseDown={e => e.preventDefault()} onClick={() => { editEditorRef.current?.focus(); document.execCommand("insertUnorderedList"); }} className="p-1.5 md:p-2 hover:bg-[#f5f5f5] rounded-lg transition-colors text-[#525252]" title="Bullet List"><List className="w-4 h-4 md:w-5 md:h-5" /></button>
-                <button onMouseDown={e => e.preventDefault()} onClick={() => { editEditorRef.current?.focus(); document.execCommand("insertOrderedList"); }} className="p-1.5 md:p-2 hover:bg-[#f5f5f5] rounded-lg transition-colors text-[#525252]" title="Numbered List"><ListOrdered className="w-4 h-4 md:w-5 md:h-5" /></button>
+                <button onMouseDown={e => e.preventDefault()} onClick={() => { editEditorRef.current?.focus(); document.execCommand("bold"); }} className="p-1.5 md:p-2 hover:bg-card rounded-lg transition-colors text-muted-strong" title="Bold"><Bold className="w-4 h-4 md:w-5 md:h-5" /></button>
+                <button onMouseDown={e => e.preventDefault()} onClick={() => { editEditorRef.current?.focus(); document.execCommand("italic"); }} className="p-1.5 md:p-2 hover:bg-card rounded-lg transition-colors text-muted-strong" title="Italic"><Italic className="w-4 h-4 md:w-5 md:h-5" /></button>
+                <button onMouseDown={e => e.preventDefault()} onClick={() => { editEditorRef.current?.focus(); document.execCommand("createLink", false, window.getSelection()?.toString() || ""); }} className="p-1.5 md:p-2 hover:bg-card rounded-lg transition-colors text-muted-strong" title="Link"><LinkIcon className="w-4 h-4 md:w-5 md:h-5" /></button>
+                <button onMouseDown={e => e.preventDefault()} onClick={() => { editEditorRef.current?.focus(); document.execCommand("insertUnorderedList"); }} className="p-1.5 md:p-2 hover:bg-card rounded-lg transition-colors text-muted-strong" title="Bullet List"><List className="w-4 h-4 md:w-5 md:h-5" /></button>
+                <button onMouseDown={e => e.preventDefault()} onClick={() => { editEditorRef.current?.focus(); document.execCommand("insertOrderedList"); }} className="p-1.5 md:p-2 hover:bg-card rounded-lg transition-colors text-muted-strong" title="Numbered List"><ListOrdered className="w-4 h-4 md:w-5 md:h-5" /></button>
               </div>
             </div>
             {/* Content Editor */}
             <div className="px-3 md:px-5 pb-3 md:pb-4">
-              <div className="bg-[#f5f5f5] rounded-xl p-3 md:p-4 min-h-[100px] md:min-h-[120px]">
+              <div className="bg-card rounded-xl p-3 md:p-4 min-h-[100px] md:min-h-[120px]">
                 <div
                   ref={editEditorRef}
                   contentEditable
                   suppressContentEditableWarning
                   onInput={() => setEditContent(editEditorRef.current?.innerHTML || "")}
                   data-placeholder="What's on your mind?"
-                  className="w-full bg-transparent text-[#262626] text-sm md:text-base outline-none min-h-[80px] md:min-h-[100px] empty:before:content-[attr(data-placeholder)] empty:before:text-[#c5c5c5] empty:before:pointer-events-none [&_b]:font-bold [&_i]:italic [&_a]:text-[#F44444] [&_a]:underline [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5"
+                  className="w-full bg-transparent text-body text-sm md:text-base outline-none min-h-[80px] md:min-h-[100px] empty:before:content-[attr(data-placeholder)] empty:before:text-muted empty:before:pointer-events-none [&_b]:font-bold [&_i]:italic [&_a]:text-accent [&_a]:underline [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5"
                 />
               </div>
             </div>
@@ -2414,18 +2416,18 @@ function PostsTab({ user, profile }: { user: typeof users[0]; profile: ReturnTyp
             {/* Action Icons */}
             <div className="px-3 md:px-5 pb-3 md:pb-4">
               <div className="flex items-center gap-1 md:gap-2">
-                <button className="p-2 md:p-2.5 hover:bg-[#f5f5f5] rounded-lg transition-colors text-[#737373]" title="Upload Image"><ImagePlus className="w-4 h-4 md:w-5 md:h-5" /></button>
-                <button onMouseDown={e => e.preventDefault()} onClick={() => { editEditorRef.current?.focus(); document.execCommand("insertText", false, " "); }} className="p-2 md:p-2.5 hover:bg-[#f5f5f5] rounded-lg transition-colors text-[#737373]" title="Emoji"><Smile className="w-4 h-4 md:w-5 md:h-5" /></button>
-                <button className="p-2 md:p-2.5 hover:bg-[#f5f5f5] rounded-lg transition-colors text-[#737373]" title="Location"><MapPin className="w-4 h-4 md:w-5 md:h-5" /></button>
-                <button onMouseDown={e => e.preventDefault()} onClick={() => { editEditorRef.current?.focus(); document.execCommand("insertText", false, "#"); }} className="p-2 md:p-2.5 hover:bg-[#f5f5f5] rounded-lg transition-colors text-[#737373]" title="Hashtag"><Hash className="w-4 h-4 md:w-5 md:h-5" /></button>
+                <button className="p-2 md:p-2.5 hover:bg-card rounded-lg transition-colors text-muted" title="Upload Image"><ImagePlus className="w-4 h-4 md:w-5 md:h-5" /></button>
+                <button onMouseDown={e => e.preventDefault()} onClick={() => { editEditorRef.current?.focus(); document.execCommand("insertText", false, " "); }} className="p-2 md:p-2.5 hover:bg-card rounded-lg transition-colors text-muted" title="Emoji"><Smile className="w-4 h-4 md:w-5 md:h-5" /></button>
+                <button className="p-2 md:p-2.5 hover:bg-card rounded-lg transition-colors text-muted" title="Location"><MapPin className="w-4 h-4 md:w-5 md:h-5" /></button>
+                <button onMouseDown={e => e.preventDefault()} onClick={() => { editEditorRef.current?.focus(); document.execCommand("insertText", false, "#"); }} className="p-2 md:p-2.5 hover:bg-card rounded-lg transition-colors text-muted" title="Hashtag"><Hash className="w-4 h-4 md:w-5 md:h-5" /></button>
               </div>
             </div>
             {/* Footer */}
-            <div className="flex items-center justify-between px-3 md:px-5 py-3 md:py-4 border-t border-[#f0f0f0]">
-              <span className="text-xs md:text-sm text-[#737373]">{(editEditorRef.current?.innerText || "").length}/1000</span>
+            <div className="flex items-center justify-between px-3 md:px-5 py-3 md:py-4 border-t border-subtle">
+              <span className="text-xs md:text-sm text-muted">{(editEditorRef.current?.innerText || "").length}/1000</span>
               <div className="flex items-center gap-2 md:gap-3">
-                <button onClick={() => setEditingPost(null)} className="px-3 md:px-4 py-1.5 md:py-2 text-xs md:text-sm font-medium text-[#525252] border border-[#e5e5e5] rounded-full hover:bg-[#f5f5f5] transition-colors">Cancel</button>
-                <button onClick={saveEdit} disabled={saving} className="px-4 md:px-5 py-1.5 md:py-2 text-xs md:text-sm font-medium bg-[#F44444] text-white rounded-full hover:bg-[#d63c3c] transition-colors disabled:opacity-40 flex items-center gap-1.5">
+                <button onClick={() => setEditingPost(null)} className="px-3 md:px-4 py-1.5 md:py-2 text-xs md:text-sm font-medium text-muted-strong border border-border rounded-full hover:bg-card transition-colors">Cancel</button>
+                <button onClick={saveEdit} disabled={saving} className="px-4 md:px-5 py-1.5 md:py-2 text-xs md:text-sm font-medium bg-accent-strong text-white rounded-full hover:bg-accent-strong-hover transition-colors disabled:opacity-40 flex items-center gap-1.5">
                   {saving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                   Save
                 </button>
@@ -2452,12 +2454,12 @@ function PostsTab({ user, profile }: { user: typeof users[0]; profile: ReturnTyp
           />
         ))
       ) : (
-        <div className="flex flex-col items-center justify-center py-16 px-4 text-center bg-white rounded-xl border border-[#e5e5e5]">
-          <div className="w-16 h-16 bg-[#f5f5f5] rounded-full flex items-center justify-center mb-4">
-            <Camera className="w-8 h-8 text-[#a3a3a3]" />
+        <div className="flex flex-col items-center justify-center py-16 px-4 text-center bg-background rounded-xl border border-border">
+          <div className="w-16 h-16 bg-card rounded-full flex items-center justify-center mb-4">
+            <Camera className="w-8 h-8 text-muted" />
           </div>
-          <h3 className="text-lg font-semibold text-[#0a0a0a]">No Posts Yet</h3>
-          <p className="text-sm text-[#737373] mt-1 max-w-sm mx-auto">
+          <h3 className="text-lg font-semibold text-foreground">No Posts Yet</h3>
+          <p className="text-sm text-muted mt-1 max-w-sm mx-auto">
             {isOwnProfile ? "Share your first post with your network." : `When ${user.name} shares posts, they will appear here.`}
           </p>
         </div>
@@ -2470,9 +2472,9 @@ function PostsTab({ user, profile }: { user: typeof users[0]; profile: ReturnTyp
         title="Remove Post"
       >
         <div className="space-y-4">
-          <p className="text-sm text-[#525252]">Are you sure you want to remove this post? The author will be notified.</p>
+          <p className="text-sm text-muted-strong">Are you sure you want to remove this post? The author will be notified.</p>
           <div>
-            <label className="text-xs font-semibold text-[#0a0a0a] mb-1.5 block">Reason for removal</label>
+            <label className="text-xs font-semibold text-foreground mb-1.5 block">Reason for removal</label>
             <Dropdown
               value={removalReason}
               onChange={setRemovalReason}
@@ -2483,14 +2485,14 @@ function PostsTab({ user, profile }: { user: typeof users[0]; profile: ReturnTyp
             <button
               onClick={() => setRemovalId(null)}
               disabled={isDeleting}
-              className="flex-1 px-4 py-2.5 text-sm font-medium border border-[#e5e5e5] rounded-xl hover:bg-[#f5f5f5] transition-colors disabled:opacity-50"
+              className="flex-1 px-4 py-2.5 text-sm font-medium border border-border rounded-xl hover:bg-card transition-colors disabled:opacity-50"
             >
               Cancel
             </button>
             <button
               onClick={confirmAdminRemove}
               disabled={isDeleting}
-              className="flex-1 px-4 py-2.5 text-sm font-medium bg-[#F44444] text-white rounded-xl hover:bg-[#d63c3c] transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
+              className="flex-1 px-4 py-2.5 text-sm font-medium bg-accent-strong text-white rounded-xl hover:bg-accent-strong-hover transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
             >
               {isDeleting ? <Loader2 className="w-4 h-4 animate-spin" /> : "Remove Post"}
             </button>
@@ -2624,7 +2626,7 @@ function ArticlesTab({ user, isOwnProfile }: { user: any; isOwnProfile: boolean 
   if (loading) {
     return (
       <div className="flex items-center justify-center py-16">
-        <Loader2 className="w-5 h-5 animate-spin text-[#a3a3a3]" />
+        <Loader2 className="w-5 h-5 animate-spin text-muted" />
       </div>
     );
   }
@@ -2644,8 +2646,8 @@ function ArticlesTab({ user, isOwnProfile }: { user: any; isOwnProfile: boolean 
                   onClick={() => setFilter(f.key)}
                   className={`px-3 py-1.5 text-xs font-medium rounded-full whitespace-nowrap transition-colors cursor-pointer ${
                     isActive
-                      ? "bg-[#F44444] text-white"
-                      : "bg-[#f5f5f5] text-[#525252] hover:bg-[#ebebeb]"
+                      ? "bg-accent-strong text-white"
+                      : "bg-card text-muted-strong hover:bg-card-hover"
                   }`}
                 >
                   {f.label}{f.key !== "all" && count > 0 ? ` (${count})` : ""}
@@ -2656,14 +2658,14 @@ function ArticlesTab({ user, isOwnProfile }: { user: any; isOwnProfile: boolean 
           <div className="flex items-center gap-2 flex-shrink-0">
             <button
               onClick={() => setSortDesc(!sortDesc)}
-              className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-[#525252] bg-[#f5f5f5] hover:bg-[#ebebeb] rounded-lg transition-colors cursor-pointer"
+              className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-muted-strong bg-card hover:bg-card-hover rounded-lg transition-colors cursor-pointer"
             >
               {sortDesc ? "Latest" : "Oldest"}
               <ChevronDown className={`w-3 h-3 transition-transform ${sortDesc ? "" : "rotate-180"}`} />
             </button>
             <button
               onClick={() => setViewMode(viewMode === "list" ? "grid" : "list")}
-              className="p-1.5 text-[#525252] bg-[#f5f5f5] hover:bg-[#ebebeb] rounded-lg transition-colors cursor-pointer"
+              className="p-1.5 text-muted-strong bg-card hover:bg-card-hover rounded-lg transition-colors cursor-pointer"
             >
               {viewMode === "list" ? <LayoutGrid className="w-3.5 h-3.5" /> : <LayoutList className="w-3.5 h-3.5" />}
             </button>
@@ -2679,7 +2681,7 @@ function ArticlesTab({ user, isOwnProfile }: { user: any; isOwnProfile: boolean 
             return (
               <div
                 key={article.id}
-                className={`bg-white rounded-xl border border-[#f0f0f0] hover:border-[#e0e0e0] transition-colors ${
+                className={`bg-background rounded-xl border border-subtle hover:border-[#e0e0e0] transition-colors ${
                   isOwnProfile && (article.status === "draft" || article.status === "revision_requested") ? "cursor-pointer" : ""
                 }`}
                 onClick={() => {
@@ -2705,17 +2707,17 @@ function ArticlesTab({ user, isOwnProfile }: { user: any; isOwnProfile: boolean 
                     </div>
                   )}
                   {!article.image && (
-                    <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-lg bg-[#f5f5f5] flex items-center justify-center flex-shrink-0">
-                      <FileText className="w-6 h-6 text-[#d4d4d4]" />
+                    <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-lg bg-card flex items-center justify-center flex-shrink-0">
+                      <FileText className="w-6 h-6 text-muted" />
                     </div>
                   )}
 
                   {/* Content */}
                   <div className="flex-1 min-w-0">
-                    <h4 className="text-sm font-semibold text-[#0a0a0a] line-clamp-2 leading-snug">
+                    <h4 className="text-sm font-semibold text-foreground line-clamp-2 leading-snug">
                       {article.title}
                     </h4>
-                    <p className="text-xs text-[#a3a3a3] mt-1">{getMetaText(article)}</p>
+                    <p className="text-xs text-muted mt-1">{getMetaText(article)}</p>
                   </div>
 
                   {/* Status + Menu */}
@@ -2735,12 +2737,12 @@ function ArticlesTab({ user, isOwnProfile }: { user: any; isOwnProfile: boolean 
                             e.stopPropagation();
                             setMenuOpen(menuOpen === article.id ? null : article.id);
                           }}
-                          className="p-1 hover:bg-[#f5f5f5] rounded-lg transition-colors cursor-pointer"
+                          className="p-1 hover:bg-card rounded-lg transition-colors cursor-pointer"
                         >
-                          <MoreHorizontal className="w-4 h-4 text-[#a3a3a3]" />
+                          <MoreHorizontal className="w-4 h-4 text-muted" />
                         </button>
                         {menuOpen === article.id && (
-                          <div className="absolute right-0 top-full mt-1 bg-white border border-[#e5e5e5] rounded-xl shadow-lg z-20 min-w-[140px] py-1">
+                          <div className="absolute right-0 top-full mt-1 bg-background border border-border rounded-xl shadow-lg z-20 min-w-[140px] py-1">
                             {(article.status === "draft" || article.status === "revision_requested") && (
                               <button
                                 onClick={(e) => {
@@ -2748,7 +2750,7 @@ function ArticlesTab({ user, isOwnProfile }: { user: any; isOwnProfile: boolean 
                                   setMenuOpen(null);
                                   setEditArticleId(article.id); setShowCreateArticle(true);
                                 }}
-                                className="w-full px-3 py-2 text-left text-sm text-[#0a0a0a] hover:bg-[#f5f5f5] transition-colors"
+                                className="w-full px-3 py-2 text-left text-sm text-foreground hover:bg-card transition-colors"
                               >
                                 Edit
                               </button>
@@ -2760,7 +2762,7 @@ function ArticlesTab({ user, isOwnProfile }: { user: any; isOwnProfile: boolean 
                                   setMenuOpen(null);
                                   router.push(`/article/${article.id}`);
                                 }}
-                                className="w-full px-3 py-2 text-left text-sm text-[#0a0a0a] hover:bg-[#f5f5f5] transition-colors"
+                                className="w-full px-3 py-2 text-left text-sm text-foreground hover:bg-card transition-colors"
                               >
                                 View
                               </button>
@@ -2772,7 +2774,7 @@ function ArticlesTab({ user, isOwnProfile }: { user: any; isOwnProfile: boolean 
                                   setDeleteConfirm(article.id);
                                   setMenuOpen(null);
                                 }}
-                                className="w-full px-3 py-2 text-left text-sm text-[#F44444] hover:bg-[#f5f5f5] transition-colors"
+                                className="w-full px-3 py-2 text-left text-sm text-accent hover:bg-card transition-colors"
                               >
                                 Delete
                               </button>
@@ -2788,11 +2790,11 @@ function ArticlesTab({ user, isOwnProfile }: { user: any; isOwnProfile: boolean 
           })}
         </div>
       ) : (
-        <div className="flex flex-col items-center justify-center py-16 px-4 text-center bg-white rounded-xl border border-[#e5e5e5]">
-          <div className="w-16 h-16 bg-[#f5f5f5] rounded-full flex items-center justify-center mb-4">
-            <FileText className="w-8 h-8 text-[#a3a3a3]" />
+        <div className="flex flex-col items-center justify-center py-16 px-4 text-center bg-background rounded-xl border border-border">
+          <div className="w-16 h-16 bg-card rounded-full flex items-center justify-center mb-4">
+            <FileText className="w-8 h-8 text-muted" />
           </div>
-          <p className="text-sm text-[#737373] mt-1 max-w-sm mx-auto">
+          <p className="text-sm text-muted mt-1 max-w-sm mx-auto">
             {isOwnProfile
               ? "You haven't written any articles yet."
               : `${user.name} hasn't published any articles yet.`}
@@ -2800,7 +2802,7 @@ function ArticlesTab({ user, isOwnProfile }: { user: any; isOwnProfile: boolean 
           {isOwnProfile && (
             <button
               onClick={() => setShowCreateArticle(true)}
-              className="mt-4 px-5 py-2 rounded-full bg-[#F44444] text-white text-sm font-medium hover:bg-[#d63c3c] transition-colors cursor-pointer"
+              className="mt-4 px-5 py-2 rounded-full bg-accent-strong text-white text-sm font-medium hover:bg-accent-strong-hover transition-colors cursor-pointer"
             >
               Write your first article
             </button>
@@ -2809,27 +2811,27 @@ function ArticlesTab({ user, isOwnProfile }: { user: any; isOwnProfile: boolean 
       )}
 
       {visibleArticles.length > 0 && (
-        <p className="text-center text-xs text-[#a3a3a3] py-4">No more articles</p>
+        <p className="text-center text-xs text-muted py-4">No more articles</p>
       )}
 
       {/* Delete confirmation */}
       {deleteConfirm !== null && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center">
           <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => !deleting && setDeleteConfirm(null)} />
-          <div className="relative bg-white rounded-xl shadow-xl w-full max-w-sm mx-4 p-5">
-            <p className="text-sm text-[#525252] mb-4">Are you sure you want to delete this draft? This cannot be undone.</p>
+          <div className="relative bg-background rounded-xl shadow-xl w-full max-w-sm mx-4 p-5">
+            <p className="text-sm text-muted-strong mb-4">Are you sure you want to delete this draft? This cannot be undone.</p>
             <div className="flex gap-3">
               <button
                 onClick={() => setDeleteConfirm(null)}
                 disabled={deleting}
-                className="flex-1 px-4 py-2 text-sm font-medium border border-[#e5e5e5] rounded-xl hover:bg-[#f5f5f5] transition-colors disabled:opacity-50 cursor-pointer"
+                className="flex-1 px-4 py-2 text-sm font-medium border border-border rounded-xl hover:bg-card transition-colors disabled:opacity-50 cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 onClick={() => handleDelete(deleteConfirm)}
                 disabled={deleting}
-                className="flex-1 px-4 py-2 text-sm font-medium bg-[#F44444] text-white rounded-xl hover:bg-[#d63c3c] transition-colors disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
+                className="flex-1 px-4 py-2 text-sm font-medium bg-accent-strong text-white rounded-xl hover:bg-accent-strong-hover transition-colors disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
               >
                 {deleting ? <Loader2 className="w-4 h-4 animate-spin" /> : "Delete"}
               </button>
@@ -2846,75 +2848,75 @@ function ArticlesTab({ user, isOwnProfile }: { user: any; isOwnProfile: boolean 
 function AboutTab({ profile }: { profile: ReturnType<typeof generateProfileData> }) {
   return (
     <div className="space-y-6">
-      <div className="bg-white rounded-xl p-5 shadow-[0_1px_3px_rgba(0,0,0,0.08)]">
-        <p className="text-sm text-[#262626] leading-relaxed">{profile.bio}</p>
+      <div className="bg-background rounded-xl p-5 shadow-[0_1px_3px_rgba(0,0,0,0.08)]">
+        <p className="text-[15px] text-body leading-relaxed">{profile.bio}</p>
       </div>
 
-      <div className="bg-white rounded-xl p-5 shadow-[0_1px_3px_rgba(0,0,0,0.08)]">
+      <div className="bg-background rounded-xl p-5 shadow-[0_1px_3px_rgba(0,0,0,0.08)]">
         <div className="flex items-center gap-2 mb-4">
-          <Briefcase className="w-4 h-4 text-[#737373]" />
-          <span className="text-sm font-semibold text-[#0a0a0a]">Experience</span>
+          <Briefcase className="w-4 h-4 text-muted" />
+          <span className="text-sm font-semibold text-foreground">Experience</span>
         </div>
         <div className="space-y-0">
           {profile.experience.map((exp, i) => (
             <div key={exp.id} className="flex gap-3 relative">
               {i < profile.experience.length - 1 && (
-                <div className="absolute left-5 top-12 w-px h-[calc(100%-12px)] bg-[#e5e5e5]" />
+                <div className="absolute left-5 top-12 w-px h-[calc(100%-12px)] bg-border" />
               )}
-              <div className="w-10 h-10 rounded-lg overflow-hidden bg-[#f5f5f5] flex-shrink-0 z-10">
+              <div className="w-10 h-10 rounded-lg overflow-hidden bg-card flex-shrink-0 z-10">
                 <Image src={exp.logo} alt={exp.company} width={40} height={40} className="object-cover w-full h-full" />
               </div>
               <div className="flex-1 min-w-0 pb-5">
-                <p className="text-sm font-medium text-[#0a0a0a]">{exp.role}</p>
-                <p className="text-xs text-[#737373]">{exp.company} &middot; {exp.period}</p>
-                <p className="text-xs text-[#525252] mt-1.5 leading-relaxed">{exp.description}</p>
+                <p className="text-sm font-medium text-foreground">{exp.role}</p>
+                <p className="text-xs text-muted">{exp.company} &middot; {exp.period}</p>
+                <p className="text-xs text-muted-strong mt-1.5 leading-relaxed">{exp.description}</p>
               </div>
             </div>
           ))}
         </div>
       </div>
 
-      <div className="bg-white rounded-xl p-5 shadow-[0_1px_3px_rgba(0,0,0,0.08)]">
+      <div className="bg-background rounded-xl p-5 shadow-[0_1px_3px_rgba(0,0,0,0.08)]">
         <div className="flex items-center gap-2 mb-4">
-          <GraduationCap className="w-4 h-4 text-[#737373]" />
-          <span className="text-sm font-semibold text-[#0a0a0a]">Education</span>
+          <GraduationCap className="w-4 h-4 text-muted" />
+          <span className="text-sm font-semibold text-foreground">Education</span>
         </div>
         <div className="space-y-4">
           {profile.education.map(edu => (
             <div key={edu.id} className="flex gap-3">
-              <div className="w-10 h-10 rounded-lg overflow-hidden bg-[#f5f5f5] flex-shrink-0">
+              <div className="w-10 h-10 rounded-lg overflow-hidden bg-card flex-shrink-0">
                 <Image src={edu.logo} alt={edu.school} width={40} height={40} className="object-cover w-full h-full" />
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-[#0a0a0a]">{edu.school}</p>
-                <p className="text-xs text-[#737373]">{edu.degree}</p>
-                <p className="text-xs text-[#a3a3a3]">{edu.period}</p>
+                <p className="text-sm font-medium text-foreground">{edu.school}</p>
+                <p className="text-xs text-muted">{edu.degree}</p>
+                <p className="text-xs text-muted">{edu.period}</p>
               </div>
             </div>
           ))}
         </div>
       </div>
 
-      <div className="bg-white rounded-xl p-5 shadow-[0_1px_3px_rgba(0,0,0,0.08)]">
+      <div className="bg-background rounded-xl p-5 shadow-[0_1px_3px_rgba(0,0,0,0.08)]">
         <div className="flex items-center gap-2 mb-4">
-          <Zap className="w-4 h-4 text-[#737373]" />
-          <span className="text-sm font-semibold text-[#0a0a0a]">Skills</span>
+          <Zap className="w-4 h-4 text-muted" />
+          <span className="text-sm font-semibold text-foreground">Skills</span>
         </div>
         <div className="flex flex-wrap gap-2">
           {profile.skills.map(skill => (
-            <span key={skill} className="px-3 py-1.5 rounded-full bg-[#f5f5f5] text-xs text-[#525252] border border-[#e5e5e5]">{skill}</span>
+            <span key={skill} className="px-3 py-1.5 rounded-full bg-card text-xs text-muted-strong border border-border">{skill}</span>
           ))}
         </div>
       </div>
 
-      <div className="bg-white rounded-xl p-5 shadow-[0_1px_3px_rgba(0,0,0,0.08)]">
+      <div className="bg-background rounded-xl p-5 shadow-[0_1px_3px_rgba(0,0,0,0.08)]">
         <div className="flex items-center gap-2 mb-4">
-          <Heart className="w-4 h-4 text-[#737373]" />
-          <span className="text-sm font-semibold text-[#0a0a0a]">Interests</span>
+          <Heart className="w-4 h-4 text-muted" />
+          <span className="text-sm font-semibold text-foreground">Interests</span>
         </div>
         <div className="flex flex-wrap gap-2">
           {profile.interests.map(interest => (
-            <span key={interest} className="px-3 py-1.5 rounded-full text-xs font-medium text-[#F44444] bg-[#F44444]/5 border border-[#F44444]/15">{interest}</span>
+            <span key={interest} className="px-3 py-1.5 rounded-full text-xs font-medium text-accent bg-accent/5 border border-accent/15">{interest}</span>
           ))}
         </div>
       </div>
@@ -2943,13 +2945,13 @@ function SocialLifeTab({ realStats, socialData, socialLoading, socialError, anal
     return (
       <div className="space-y-4">
         {[1, 2, 3, 4].map(i => (
-          <div key={i} className="bg-white rounded-xl p-5 shadow-[0_1px_3px_rgba(0,0,0,0.08)]">
-            <div className="h-4 w-28 bg-[#f0f0f0] rounded mb-4 animate-pulse" />
+          <div key={i} className="bg-background rounded-xl p-5 shadow-[0_1px_3px_rgba(0,0,0,0.08)]">
+            <div className="h-4 w-28 bg-subtle rounded mb-4 animate-pulse" />
             <div className="grid grid-cols-3 gap-3">
               {[1, 2, 3].map(j => (
                 <div key={j} className="text-center">
-                  <div className="h-6 w-10 bg-[#f0f0f0] rounded mx-auto mb-1 animate-pulse" />
-                  <div className="h-3 w-14 bg-[#f5f5f5] rounded mx-auto animate-pulse" />
+                  <div className="h-6 w-10 bg-subtle rounded mx-auto mb-1 animate-pulse" />
+                  <div className="h-3 w-14 bg-card rounded mx-auto animate-pulse" />
                 </div>
               ))}
             </div>
@@ -2961,8 +2963,8 @@ function SocialLifeTab({ realStats, socialData, socialLoading, socialError, anal
 
   if (socialError) {
     return (
-      <div className="bg-white rounded-xl p-8 shadow-[0_1px_3px_rgba(0,0,0,0.08)] text-center">
-        <p className="text-sm text-[#737373]">Could not load data. Try refreshing the page.</p>
+      <div className="bg-background rounded-xl p-8 shadow-[0_1px_3px_rgba(0,0,0,0.08)] text-center">
+        <p className="text-sm text-muted">Could not load data. Try refreshing the page.</p>
       </div>
     );
   }
@@ -2980,13 +2982,13 @@ function SocialLifeTab({ realStats, socialData, socialLoading, socialError, anal
     <div className="space-y-4">
       {/* Creator Score */}
       {score && (
-        <div className="bg-white rounded-xl p-5 shadow-[0_1px_3px_rgba(0,0,0,0.08)]">
+        <div className="bg-background rounded-xl p-5 shadow-[0_1px_3px_rgba(0,0,0,0.08)]">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
-              <Zap className="w-4 h-4 text-[#F44444]" />
-              <span className="text-sm font-semibold text-[#0a0a0a]">Creator Score</span>
+              <Zap className="w-4 h-4 text-accent" />
+              <span className="text-sm font-semibold text-foreground">Creator Score</span>
             </div>
-            <span className="text-2xl font-bold text-[#0a0a0a]">{score.score}</span>
+            <span className="text-2xl font-bold text-foreground">{score.score}</span>
           </div>
           <div className="space-y-2">
             {([
@@ -2997,11 +2999,11 @@ function SocialLifeTab({ realStats, socialData, socialLoading, socialError, anal
               ["Profile", score.signals.profile],
             ] as [string, number][]).map(([label, value]) => (
               <div key={label} className="flex items-center gap-3">
-                <span className="text-xs text-[#737373] w-20">{label}</span>
-                <div className="flex-1 h-1.5 bg-[#f0f0f0] rounded-full overflow-hidden">
-                  <div className="h-full bg-[#F44444] rounded-full" style={{ width: `${value}%` }} />
+                <span className="text-xs text-muted w-20">{label}</span>
+                <div className="flex-1 h-1.5 bg-subtle rounded-full overflow-hidden">
+                  <div className="h-full bg-accent rounded-full" style={{ width: `${value}%` }} />
                 </div>
-                <span className="text-xs text-[#525252] w-7 text-right">{value}</span>
+                <span className="text-xs text-muted-strong w-7 text-right">{value}</span>
               </div>
             ))}
           </div>
@@ -3010,20 +3012,20 @@ function SocialLifeTab({ realStats, socialData, socialLoading, socialError, anal
 
       {/* Profile Completion — only on own profile */}
       {isOwnProfile && completion && completion.percentage < 100 && (
-        <div className="bg-white rounded-xl p-5 shadow-[0_1px_3px_rgba(0,0,0,0.08)]">
+        <div className="bg-background rounded-xl p-5 shadow-[0_1px_3px_rgba(0,0,0,0.08)]">
           <div className="flex items-center justify-between mb-3">
-            <span className="text-sm font-semibold text-[#0a0a0a]">Profile Completion</span>
-            <span className="text-sm font-bold text-[#0a0a0a]">{completion.percentage}%</span>
+            <span className="text-sm font-semibold text-foreground">Profile Completion</span>
+            <span className="text-sm font-bold text-foreground">{completion.percentage}%</span>
           </div>
-          <div className="h-2 bg-[#f0f0f0] rounded-full overflow-hidden mb-3">
-            <div className="h-full bg-[#F44444] rounded-full transition-all" style={{ width: `${completion.percentage}%` }} />
+          <div className="h-2 bg-subtle rounded-full overflow-hidden mb-3">
+            <div className="h-full bg-accent rounded-full transition-all" style={{ width: `${completion.percentage}%` }} />
           </div>
           {completion.missing.length > 0 && (
             <div className="space-y-1.5">
               {completion.missing.map((item: string) => (
                 <div key={item} className="flex items-center gap-2">
-                  <div className="w-3.5 h-3.5 rounded-full border border-[#d4d4d4]" />
-                  <span className="text-xs text-[#737373]">{item}</span>
+                  <div className="w-3.5 h-3.5 rounded-full border border-border-strong" />
+                  <span className="text-xs text-muted">{item}</span>
                 </div>
               ))}
             </div>
@@ -3032,7 +3034,7 @@ function SocialLifeTab({ realStats, socialData, socialLoading, socialError, anal
       )}
 
       {/* Audience */}
-      <div className="bg-white rounded-xl p-5 shadow-[0_1px_3px_rgba(0,0,0,0.08)]">
+      <div className="bg-background rounded-xl p-5 shadow-[0_1px_3px_rgba(0,0,0,0.08)]">
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-center">
           {[
             { label: "Followers", value: fmt(audience?.followers ?? realStats?.followers ?? stats?.followers ?? 0) },
@@ -3041,8 +3043,8 @@ function SocialLifeTab({ realStats, socialData, socialLoading, socialError, anal
             { label: "New (30d)", value: audience?.recentFollowers != null ? `+${fmt(audience.recentFollowers)}` : "—" },
           ].map(s => (
             <div key={s.label}>
-              <span className="text-lg font-bold text-[#0a0a0a] block">{s.value}</span>
-              <span className="text-xs text-[#737373]">{s.label}</span>
+              <span className="text-lg font-bold text-foreground block">{s.value}</span>
+              <span className="text-xs text-muted">{s.label}</span>
             </div>
           ))}
         </div>
@@ -3050,10 +3052,10 @@ function SocialLifeTab({ realStats, socialData, socialLoading, socialError, anal
 
       {/* Content Overview */}
       {content && (
-        <div className="bg-white rounded-xl p-5 shadow-[0_1px_3px_rgba(0,0,0,0.08)]">
+        <div className="bg-background rounded-xl p-5 shadow-[0_1px_3px_rgba(0,0,0,0.08)]">
           <div className="flex items-center gap-2 mb-4">
-            <BarChart3 className="w-4 h-4 text-[#737373]" />
-            <span className="text-sm font-semibold text-[#0a0a0a]">Content</span>
+            <BarChart3 className="w-4 h-4 text-muted" />
+            <span className="text-sm font-semibold text-foreground">Content</span>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             {[
@@ -3062,46 +3064,46 @@ function SocialLifeTab({ realStats, socialData, socialLoading, socialError, anal
               { label: "Stories", count: content.stories.count, likes: content.stories.likes, views: content.stories.views },
               { label: "Shorts", count: content.shorts.count, likes: content.shorts.likes, views: content.shorts.views },
             ].map(c => (
-              <div key={c.label} className="text-center p-3 rounded-lg bg-[#fafafa]">
-                <span className="text-lg font-bold text-[#0a0a0a] block">{fmt(c.count)}</span>
-                <span className="text-xs text-[#737373] block mb-2">{c.label}</span>
-                <div className="flex justify-center gap-3 text-[10px] text-[#a3a3a3]">
+              <div key={c.label} className="text-center p-3 rounded-lg bg-surface-raised">
+                <span className="text-lg font-bold text-foreground block">{fmt(c.count)}</span>
+                <span className="text-xs text-muted block mb-2">{c.label}</span>
+                <div className="flex justify-center gap-3 text-[10px] text-muted">
                   <span>{fmt(c.likes)} likes</span>
                   <span>{fmt(c.views)} views</span>
                 </div>
               </div>
             ))}
           </div>
-          <div className="mt-3 pt-3 border-t border-[#f0f0f0] flex justify-between items-center">
-            <span className="text-xs text-[#737373]">Total engagement</span>
-            <span className="text-sm font-semibold text-[#0a0a0a]">{fmt(content.totalEngagement)}</span>
+          <div className="mt-3 pt-3 border-t border-subtle flex justify-between items-center">
+            <span className="text-xs text-muted">Total engagement</span>
+            <span className="text-sm font-semibold text-foreground">{fmt(content.totalEngagement)}</span>
           </div>
         </div>
       )}
 
       {/* Activity */}
       {activity && (
-        <div className="bg-white rounded-xl p-5 shadow-[0_1px_3px_rgba(0,0,0,0.08)]">
+        <div className="bg-background rounded-xl p-5 shadow-[0_1px_3px_rgba(0,0,0,0.08)]">
           <div className="flex items-center gap-2 mb-4">
-            <Flame className="w-4 h-4 text-[#737373]" />
-            <span className="text-sm font-semibold text-[#0a0a0a]">Activity</span>
+            <Flame className="w-4 h-4 text-muted" />
+            <span className="text-sm font-semibold text-foreground">Activity</span>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
             <div>
-              <span className="text-lg font-bold text-[#0a0a0a] block">{activity.last30Days}</span>
-              <span className="text-xs text-[#737373]">Last 30 days</span>
+              <span className="text-lg font-bold text-foreground block">{activity.last30Days}</span>
+              <span className="text-xs text-muted">Last 30 days</span>
             </div>
             <div>
-              <span className="text-lg font-bold text-[#0a0a0a] block">{activity.streak > 0 ? `${activity.streak}w` : "—"}</span>
-              <span className="text-xs text-[#737373]">Streak</span>
+              <span className="text-lg font-bold text-foreground block">{activity.streak > 0 ? `${activity.streak}w` : "—"}</span>
+              <span className="text-xs text-muted">Streak</span>
             </div>
             <div>
-              <span className="text-lg font-bold text-[#0a0a0a] block">{activity.mostActiveDay ? activity.mostActiveDay.slice(0, 3) : "—"}</span>
-              <span className="text-xs text-[#737373]">Most active</span>
+              <span className="text-lg font-bold text-foreground block">{activity.mostActiveDay ? activity.mostActiveDay.slice(0, 3) : "—"}</span>
+              <span className="text-xs text-muted">Most active</span>
             </div>
             <div>
-              <span className="text-lg font-bold text-[#0a0a0a] block">{activity.joinedDate}</span>
-              <span className="text-xs text-[#737373]">Joined</span>
+              <span className="text-lg font-bold text-foreground block">{activity.joinedDate}</span>
+              <span className="text-xs text-muted">Joined</span>
             </div>
           </div>
         </div>
@@ -3109,18 +3111,18 @@ function SocialLifeTab({ realStats, socialData, socialLoading, socialError, anal
 
       {/* Mutual Connections */}
       {connections.length > 0 && (
-        <div className="bg-white rounded-xl p-5 shadow-[0_1px_3px_rgba(0,0,0,0.08)]">
+        <div className="bg-background rounded-xl p-5 shadow-[0_1px_3px_rgba(0,0,0,0.08)]">
           <div className="flex items-center gap-2 mb-4">
-            <Users className="w-4 h-4 text-[#737373]" />
-            <span className="text-sm font-semibold text-[#0a0a0a]">Mutual Connections</span>
+            <Users className="w-4 h-4 text-muted" />
+            <span className="text-sm font-semibold text-foreground">Mutual Connections</span>
           </div>
           <div className="space-y-0.5">
             {connections.map((conn: any) => (
-              <Link key={conn.id} href={`/${conn.handle}`} className="flex items-center gap-3 p-2.5 rounded-xl hover:bg-[#fafafa] transition-colors">
-                <Avatar src={conn.avatar} name={conn.name} alt={conn.name} size={40} className="ring-1 ring-[#e5e5e5]" />
+              <Link key={conn.id} href={`/${conn.handle}`} className="flex items-center gap-3 p-2.5 rounded-xl hover:bg-surface-raised transition-colors">
+                <Avatar src={conn.avatar} name={conn.name} alt={conn.name} size={40} className="ring-1 ring-border" />
                 <div className="flex-1 min-w-0">
-                  <span className="text-sm font-medium text-[#0a0a0a] truncate block">{conn.name}</span>
-                  {conn.title && <p className="text-xs text-[#737373] truncate">{conn.title}</p>}
+                  <span className="text-sm font-medium text-foreground truncate block">{conn.name}</span>
+                  {conn.title && <p className="text-xs text-muted truncate">{conn.title}</p>}
                 </div>
               </Link>
             ))}
@@ -3141,22 +3143,22 @@ function AchievementsTab({ socialData, socialLoading, socialError }: {
   if (socialLoading) {
     return (
       <div className="space-y-6">
-        <div className="bg-white rounded-xl p-5 shadow-[0_1px_3px_rgba(0,0,0,0.08)]">
-          <div className="h-4 w-20 bg-[#f0f0f0] rounded mb-4 animate-pulse" />
+        <div className="bg-background rounded-xl p-5 shadow-[0_1px_3px_rgba(0,0,0,0.08)]">
+          <div className="h-4 w-20 bg-subtle rounded mb-4 animate-pulse" />
           <div className="flex flex-wrap gap-2">
             {[1, 2, 3].map(i => (
-              <div key={i} className="h-7 w-20 bg-[#f0f0f0] rounded-full animate-pulse" />
+              <div key={i} className="h-7 w-20 bg-subtle rounded-full animate-pulse" />
             ))}
           </div>
         </div>
-        <div className="bg-white rounded-xl p-5 shadow-[0_1px_3px_rgba(0,0,0,0.08)]">
-          <div className="h-4 w-24 bg-[#f0f0f0] rounded mb-4 animate-pulse" />
+        <div className="bg-background rounded-xl p-5 shadow-[0_1px_3px_rgba(0,0,0,0.08)]">
+          <div className="h-4 w-24 bg-subtle rounded mb-4 animate-pulse" />
           {[1, 2, 3].map(i => (
             <div key={i} className="flex gap-3 mb-4">
-              <div className="w-6 h-6 rounded-full bg-[#f0f0f0] animate-pulse" />
+              <div className="w-6 h-6 rounded-full bg-subtle animate-pulse" />
               <div className="flex-1">
-                <div className="h-3.5 w-40 bg-[#f0f0f0] rounded mb-1 animate-pulse" />
-                <div className="h-3 w-56 bg-[#f5f5f5] rounded animate-pulse" />
+                <div className="h-3.5 w-40 bg-subtle rounded mb-1 animate-pulse" />
+                <div className="h-3 w-56 bg-card rounded animate-pulse" />
               </div>
             </div>
           ))}
@@ -3167,8 +3169,8 @@ function AchievementsTab({ socialData, socialLoading, socialError }: {
 
   if (socialError) {
     return (
-      <div className="bg-white rounded-xl p-8 shadow-[0_1px_3px_rgba(0,0,0,0.08)] text-center">
-        <p className="text-sm text-[#737373]">Could not load achievements. Try refreshing the page.</p>
+      <div className="bg-background rounded-xl p-8 shadow-[0_1px_3px_rgba(0,0,0,0.08)] text-center">
+        <p className="text-sm text-muted">Could not load achievements. Try refreshing the page.</p>
       </div>
     );
   }
@@ -3180,8 +3182,8 @@ function AchievementsTab({ socialData, socialLoading, socialError }: {
 
   if (!hasBadges && !hasMilestones) {
     return (
-      <div className="bg-white rounded-xl p-8 shadow-[0_1px_3px_rgba(0,0,0,0.08)] text-center">
-        <p className="text-sm text-[#737373]">No achievements yet. Activity on the platform will unlock milestones and badges automatically.</p>
+      <div className="bg-background rounded-xl p-8 shadow-[0_1px_3px_rgba(0,0,0,0.08)] text-center">
+        <p className="text-sm text-muted">No achievements yet. Activity on the platform will unlock milestones and badges automatically.</p>
       </div>
     );
   }
@@ -3189,10 +3191,10 @@ function AchievementsTab({ socialData, socialLoading, socialError }: {
   return (
     <div className="space-y-6">
       {hasBadges && (
-        <div className="bg-white rounded-xl p-5 shadow-[0_1px_3px_rgba(0,0,0,0.08)]">
+        <div className="bg-background rounded-xl p-5 shadow-[0_1px_3px_rgba(0,0,0,0.08)]">
           <div className="flex items-center gap-2 mb-4">
-            <Crown className="w-4 h-4 text-[#737373]" />
-            <span className="text-sm font-semibold text-[#0a0a0a]">Badges</span>
+            <Crown className="w-4 h-4 text-muted" />
+            <span className="text-sm font-semibold text-foreground">Badges</span>
           </div>
           <div className="flex flex-wrap gap-2">
             {badges.map((badge: any) => (
@@ -3205,26 +3207,26 @@ function AchievementsTab({ socialData, socialLoading, socialError }: {
       )}
 
       {hasMilestones && (
-        <div className="bg-white rounded-xl p-5 shadow-[0_1px_3px_rgba(0,0,0,0.08)]">
+        <div className="bg-background rounded-xl p-5 shadow-[0_1px_3px_rgba(0,0,0,0.08)]">
           <div className="flex items-center gap-2 mb-4">
-            <Flame className="w-4 h-4 text-[#737373]" />
-            <span className="text-sm font-semibold text-[#0a0a0a]">Milestones</span>
+            <Flame className="w-4 h-4 text-muted" />
+            <span className="text-sm font-semibold text-foreground">Milestones</span>
           </div>
           <div className="space-y-0">
             {milestones.map((ms: any, i: number) => (
               <div key={ms.id} className="flex gap-3 relative">
                 {i < milestones.length - 1 && (
-                  <div className="absolute left-[11px] top-8 w-px h-[calc(100%-8px)] bg-[#e5e5e5]" />
+                  <div className="absolute left-[11px] top-8 w-px h-[calc(100%-8px)] bg-border" />
                 )}
-                <div className="w-6 h-6 rounded-full bg-[#F44444]/10 flex items-center justify-center flex-shrink-0 z-10 mt-0.5">
-                  <div className="w-2 h-2 rounded-full bg-[#F44444]" />
+                <div className="w-6 h-6 rounded-full bg-accent/10 flex items-center justify-center flex-shrink-0 z-10 mt-0.5">
+                  <div className="w-2 h-2 rounded-full bg-accent" />
                 </div>
                 <div className="flex-1 min-w-0 pb-5">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-sm font-medium text-[#0a0a0a]">{ms.title}</p>
-                    <span className="text-xs text-[#a3a3a3] flex-shrink-0">{ms.date}</span>
+                    <p className="text-sm font-medium text-foreground">{ms.title}</p>
+                    <span className="text-xs text-muted flex-shrink-0">{ms.date}</span>
                   </div>
-                  <p className="text-xs text-[#525252] mt-0.5">{ms.description}</p>
+                  <p className="text-xs text-muted-strong mt-0.5">{ms.description}</p>
                 </div>
               </div>
             ))}
@@ -3237,9 +3239,9 @@ function AchievementsTab({ socialData, socialLoading, socialError }: {
           { label: "Milestones", value: String(milestones.length) },
           { label: "Badges", value: String(badges.length) },
         ].map(stat => (
-          <div key={stat.label} className="bg-white rounded-xl p-4 shadow-[0_1px_3px_rgba(0,0,0,0.08)] text-center">
-            <span className="text-lg font-bold text-[#0a0a0a] block">{stat.value}</span>
-            <p className="text-xs text-[#737373]">{stat.label}</p>
+          <div key={stat.label} className="bg-background rounded-xl p-4 shadow-[0_1px_3px_rgba(0,0,0,0.08)] text-center">
+            <span className="text-lg font-bold text-foreground block">{stat.value}</span>
+            <p className="text-xs text-muted">{stat.label}</p>
           </div>
         ))}
       </div>
@@ -3252,8 +3254,8 @@ function AchievementsTab({ socialData, socialLoading, socialError }: {
 function CustomTabContent({ tab }: { tab: CustomTab }) {
   return (
     <div className="space-y-4">
-      <div className="bg-white rounded-xl p-5 shadow-[0_1px_3px_rgba(0,0,0,0.08)]">
-        <div className="text-sm text-[#262626] leading-relaxed whitespace-pre-wrap">{tab.content}</div>
+      <div className="bg-background rounded-xl p-5 shadow-[0_1px_3px_rgba(0,0,0,0.08)]">
+        <div className="text-[15px] text-body leading-relaxed whitespace-pre-wrap">{tab.content}</div>
       </div>
     </div>
   );
@@ -3377,7 +3379,7 @@ export default function UserProfilePage() {
         const uploadRes = await api.uploadAvatar(file);
         if (uploadRes.url) {
           await api.updateAvatar(uploadRes.url);
-          await Toast.show({ text: "Profile picture updated successfully!" });
+          await showToast("Profile picture updated successfully!");
           setDbProfile((prev: any) => ({ ...prev, avatar: uploadRes.url }));
         }
       }
@@ -3520,8 +3522,8 @@ export default function UserProfilePage() {
   // Show loading spinner while DB is still fetching (only if no local match)
   if (!user && dbLoading) {
     return (
-      <main className="flex-1 min-w-0 bg-white overflow-y-auto flex items-center justify-center">
-        <div className="w-6 h-6 border-2 border-[#F44444] border-t-transparent rounded-full animate-spin" />
+      <main className="flex-1 min-w-0 bg-background overflow-y-auto flex items-center justify-center">
+        <div className="w-6 h-6 border-2 border-accent border-t-transparent rounded-full animate-spin" />
       </main>
     );
   }
@@ -3529,11 +3531,11 @@ export default function UserProfilePage() {
   if (!user) {
     return (
       <>
-        <main className="flex-1 min-w-0 px-4 sm:px-6 bg-white overflow-y-auto flex items-center justify-center py-20">
+        <main className="flex-1 min-w-0 px-4 sm:px-6 bg-background overflow-y-auto flex items-center justify-center py-20">
           <div className="text-center">
-            <p className="text-[#737373]">User not found</p>
+            <p className="text-muted">User not found</p>
             {!isCustomDomain && (
-              <Link href="/" className="text-[#F44444] text-sm font-medium mt-2 inline-block hover:underline">Back to feed</Link>
+              <Link href="/" className="text-accent text-sm font-medium mt-2 inline-block hover:underline">Back to feed</Link>
             )}
           </div>
         </main>
@@ -3546,21 +3548,21 @@ export default function UserProfilePage() {
   if (isBlockedByMe && !isCustomDomain) {
     return (
       <>
-        <main className="flex-1 min-w-0 px-4 sm:px-6 bg-white overflow-y-auto flex items-center justify-center py-20">
+        <main className="flex-1 min-w-0 px-4 sm:px-6 bg-background overflow-y-auto flex items-center justify-center py-20">
           <div className="text-center max-w-sm">
-            <div className="w-16 h-16 rounded-full bg-[#f5f5f5] flex items-center justify-center mx-auto mb-4">
-              <Shield className="w-8 h-8 text-[#a3a3a3]" />
+            <div className="w-16 h-16 rounded-full bg-card flex items-center justify-center mx-auto mb-4">
+              <Shield className="w-8 h-8 text-muted" />
             </div>
-            <p className="text-lg font-semibold text-[#0a0a0a] mb-1">@{user.handle} is blocked</p>
-            <p className="text-sm text-[#737373] mb-4">You won&apos;t see their posts, stories, or profile. You can unblock them in Settings &gt; Privacy &amp; Safety.</p>
+            <p className="text-lg font-semibold text-foreground mb-1">@{user.handle} is blocked</p>
+            <p className="text-sm text-muted mb-4">You won&apos;t see their posts, stories, or profile. You can unblock them in Settings &gt; Privacy &amp; Safety.</p>
             <div className="flex gap-2 justify-center">
-              <Link href="/" className="px-4 py-2 text-sm font-medium rounded-full border border-[#e5e5e5] text-[#525252] hover:bg-[#fafafa] transition-colors">Back to feed</Link>
+              <Link href="/" className="px-4 py-2 text-sm font-medium rounded-full border border-border text-muted-strong hover:bg-surface-raised transition-colors">Back to feed</Link>
               <button
                 onClick={async () => {
                   await api.unblockUser(currentUserId, user.id).catch(() => { });
                   setIsBlockedByMe(false);
                 }}
-                className="px-4 py-2 text-sm font-medium rounded-full bg-[#F44444] text-white hover:bg-[#d63c3c] transition-colors"
+                className="px-4 py-2 text-sm font-medium rounded-full bg-accent-strong text-white hover:bg-accent-strong-hover transition-colors"
               >
                 Unblock
               </button>
@@ -3664,7 +3666,7 @@ export default function UserProfilePage() {
       });
 
       setIsEditing(false);
-      await Toast.show({ text: "Profile details updated successfully!" });
+      await showToast("Profile details updated successfully!");
 
       // Refresh from DB
       const newHandle = result.handle || editState.handle;
@@ -3719,10 +3721,10 @@ export default function UserProfilePage() {
 
   return (
     <>
-      <main className="flex-1 min-w-0 bg-white overflow-y-auto">
+      <main className="flex-1 min-w-0 bg-background overflow-y-auto">
         {!isCustomDomain && (
-          <div className="sticky top-0 z-30 bg-white/95 backdrop-blur-sm border-b border-[#f0f0f0] px-4 sm:px-6 py-2 md:py-3 flex items-center justify-between">
-            <Link href={backRoute} className="p-2 -ml-2 hover:bg-[#f5f5f5] rounded-lg transition-colors inline-flex items-center gap-2">
+          <div className="sticky top-0 z-30 bg-background/95 backdrop-blur-sm border-b border-subtle px-4 sm:px-6 py-2 md:py-3 flex items-center justify-between">
+            <Link href={backRoute} className="p-2 -ml-2 hover:bg-card rounded-lg transition-colors inline-flex items-center gap-2">
               <ArrowLeft className="w-5 h-5" />
               <span className="text-sm font-medium">Back</span>
             </Link>
@@ -3799,7 +3801,7 @@ export default function UserProfilePage() {
               <div className="px-4 md:px-8 pt-6 md:pt-8 pb-4 md:pb-6">
                 <div className="flex flex-col items-center mb-6 md:mb-8">
                   <div className="relative mb-3 md:mb-4">
-                    <div className={`w-24 h-24 md:w-32 md:h-32 rounded-full overflow-hidden ring-2 ring-[#e5e5e5] ring-offset-2 ring-offset-white ${isOwnProfile ? 'cursor-pointer' : ''}`} onClick={() => isOwnProfile && setShowAvatarOptions(true)}>
+                    <div className={`w-24 h-24 md:w-32 md:h-32 rounded-full overflow-hidden ring-2 ring-border ring-offset-2 ring-offset-white ${isOwnProfile ? 'cursor-pointer' : ''}`} onClick={() => isOwnProfile && setShowAvatarOptions(true)}>
                       <Avatar
                         src={displayAvatar}
                         name={displayName}
@@ -3811,13 +3813,13 @@ export default function UserProfilePage() {
                     {isOwnProfile && (
                       <button
                         onClick={() => setShowAvatarOptions(true)}
-                        className="absolute bottom-0 right-0 w-8 h-8 md:w-10 md:h-10 bg-[#F44444] rounded-full flex items-center justify-center text-white shadow-lg hover:bg-[#d64d3c] transition-colors"
+                        className="absolute bottom-0 right-0 w-8 h-8 md:w-10 md:h-10 bg-accent-strong rounded-full flex items-center justify-center text-white shadow-lg hover:bg-accent-strong-hover transition-colors"
                       >
                         <ImagePlus className="w-4 h-4 md:w-5 md:h-5" />
                       </button>
                     )}
                   </div>
-                  <h2 className="text-xl md:text-2xl font-semibold text-[#0a0a0a]">{displayName}</h2>
+                  <h2 className="text-xl md:text-2xl font-semibold text-foreground">{displayName}</h2>
                 </div>
 
                 {isOwnProfile && (
@@ -3829,7 +3831,7 @@ export default function UserProfilePage() {
 
                     <button
                       onClick={() => setShowCircleUpgrade(true)}
-                      className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-[#F44444] rounded-xl text-sm font-medium text-white hover:bg-[#d63c3c] transition-colors"
+                      className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-accent-strong rounded-xl text-sm font-medium text-white hover:bg-accent-strong-hover transition-colors"
                     >
                       <Crown className="w-4 h-4" />
                       Upgrade to Circle
@@ -3856,17 +3858,17 @@ export default function UserProfilePage() {
                   onAddHighlight={handleStartEdit}
                 />
 
-                <div className="border-b border-[#e5e5e5]">
+                <div className="border-b border-border">
                   <div className="px-4 md:px-8 flex gap-1 overflow-x-auto">
                     {allTabs.map((tab, i) => (
                       <button
                         key={`${tab}-${i}`}
                         onClick={() => setActiveTab(i)}
-                        className={`px-3 md:px-4 py-2.5 md:py-3 text-[13px] md:text-sm font-medium whitespace-nowrap transition-colors relative ${i === activeTab ? "text-[#F44444]" : "text-[#737373] hover:text-[#0a0a0a]"
+                        className={`px-3 md:px-4 py-2.5 md:py-3 text-[13px] md:text-sm font-medium whitespace-nowrap transition-colors relative ${i === activeTab ? "text-accent" : "text-muted hover:text-foreground"
                           }`}
                       >
                         {tab}
-                        {i === activeTab && <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#F44444]" />}
+                        {i === activeTab && <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-accent" />}
                       </button>
                     ))}
                   </div>
@@ -3884,10 +3886,10 @@ export default function UserProfilePage() {
         )}
 
         {isCustomDomain && (db?.showBranding !== false) && (
-          <div className="sticky bottom-0 bg-white/95 backdrop-blur-sm border-t border-[#f0f0f0] px-4 py-2.5 flex items-center justify-center gap-2">
+          <div className="sticky bottom-0 bg-background/95 backdrop-blur-sm border-t border-subtle px-4 py-2.5 flex items-center justify-center gap-2">
             <AlbizLogo size={16} />
-            <span className="text-xs text-[#a3a3a3]">Powered by</span>
-            <a href="https://albizmedia.com" target="_blank" rel="noopener noreferrer" className="text-xs font-medium text-[#525252] hover:text-[#F44444] transition-colors">
+            <span className="text-xs text-muted">Powered by</span>
+            <a href="https://albizmedia.com" target="_blank" rel="noopener noreferrer" className="text-xs font-medium text-muted-strong hover:text-accent transition-colors">
               Albiz Media
             </a>
           </div>
@@ -3931,15 +3933,15 @@ export default function UserProfilePage() {
       {showCircleUpgradeSuccess && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center">
           <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setShowCircleUpgradeSuccess(false)} />
-          <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-md mx-4 overflow-hidden animate-scale-in">
+          <div className="relative bg-background rounded-2xl shadow-2xl w-full max-w-md mx-4 overflow-hidden animate-scale-in">
             <div className="px-8 pt-8 pb-6 text-center">
               <div className="w-16 h-16 bg-[#22c55e]/10 rounded-full flex items-center justify-center mx-auto mb-4">
                 <svg className="w-8 h-8 text-[#22c55e]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
                 </svg>
               </div>
-              <h2 className="text-xl font-bold text-[#0a0a0a] mb-2">Upgrade Request Submitted!</h2>
-              <p className="text-sm text-[#737373] mb-6">
+              <h2 className="text-xl font-bold text-foreground mb-2">Upgrade Request Submitted!</h2>
+              <p className="text-sm text-muted mb-6">
                 Your Circle upgrade request has been submitted successfully. You'll receive an email confirmation shortly.
               </p>
               <button

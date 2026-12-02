@@ -89,7 +89,6 @@ export default function MessagesPage() {
   const [selectedSocialThread, setSelectedSocialThread] = useState<any>(null);
   const [socialFilterPlatform, setSocialFilterPlatform] = useState<string | null>(null);
   const [hasSocialConnections, setHasSocialConnections] = useState<boolean | undefined>(undefined);
-  const [convoReady, setConvoReady] = useState(false);
   const [dragOver, setDragOver] = useState(false);
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const chatEndRef = useRef<HTMLDivElement>(null);
@@ -130,7 +129,7 @@ export default function MessagesPage() {
   }, []);
   const conversationVisible = activeConvo !== null && (showChat || isDesktop);
 
-  const { conversations, sendMessage, markRead, setTyping, stopTyping, isTyping, toggleEncryption, forceRefresh, editMessage, deleteMessage, clearChat, saveMessage, loadOlderMessages, searchServerConversations, messagesHasMore, loadingOlder } =
+  const { conversations, conversationsLoading, conversationsError, sendMessage, markRead, setTyping, stopTyping, isTyping, toggleEncryption, forceRefresh, editMessage, deleteMessage, clearChat, saveMessage, loadOlderMessages, searchServerConversations, messagesHasMore, loadingOlder } =
     useChat(currentUserId, conversationVisible ? activeConvo : null);
 
   useEffect(() => { api.getUsers().then(setUsers).catch(() => {}); }, []);
@@ -145,13 +144,6 @@ export default function MessagesPage() {
       .then(d => setHasSocialConnections((d.connections ?? []).some((c: any) => c.active)))
       .catch(() => setHasSocialConnections(undefined));
   }, [currentUserId]);
-
-  useEffect(() => {
-    if (conversations.length > 0) { setConvoReady(true); return; }
-    if (!currentUserId) return;
-    const t = setTimeout(() => setConvoReady(true), 1000);
-    return () => clearTimeout(t);
-  }, [conversations.length, currentUserId]);
 
   useEffect(() => {
     window.dispatchEvent(new CustomEvent('albiz-chat-visibility', { detail: showChat }));
@@ -778,36 +770,36 @@ export default function MessagesPage() {
   const chatOnline = pendingRecipient ? isOnline(pendingRecipient.lastSeenAt) : otherUserOnline;
 
   return (
-    <div className="flex-1 flex min-w-0 min-h-0 overflow-hidden bg-white">
+    <div className="flex-1 flex min-w-0 min-h-0 overflow-hidden bg-background">
 
       {/* ── Conversation list ── */}
-      <div className={`flex-shrink-0 border-r border-[#efefef] flex flex-col bg-white overflow-hidden ${showChat ? "hidden md:flex md:w-[380px]" : "w-full md:w-[380px]"}`}>
+      <div className={`flex-shrink-0 border-r border-subtle flex flex-col bg-background overflow-hidden ${showChat ? "hidden lg:flex lg:w-[380px]" : "w-full lg:w-[380px]"}`}>
 
         {/* Header */}
         <div className="px-6 pt-6 pb-4 flex-shrink-0">
           <div className="flex items-center justify-between">
-            <span className="text-[20px] font-bold text-[#0a0a0a] tracking-tight">Messages</span>
+            <span className="text-[20px] font-bold text-foreground tracking-tight">Messages</span>
             <button
               onClick={() => setShowNewConvo(true)}
-              className="w-9 h-9 flex items-center justify-center rounded-lg bg-[#F44444] hover:bg-[#e03c3c] transition-colors active:scale-95"
+              className="w-9 h-9 flex items-center justify-center rounded-lg bg-accent-strong hover:bg-accent-strong-hover transition-colors active:scale-95"
             >
               <Plus className="w-4 h-4 text-white" />
             </button>
           </div>
 
           {/* Search */}
-          <div className="mt-4 flex items-center gap-2.5 bg-[#f5f5f5] rounded-xl px-4 py-3.5">
-            <Search className="w-4 h-4 text-[#b0b0b0] flex-shrink-0" />
+          <div className="mt-4 flex items-center gap-2.5 bg-card rounded-xl px-4 py-3.5">
+            <Search className="w-4 h-4 text-muted flex-shrink-0" />
             <input
               value={listSearch}
               onChange={(e) => setListSearch(e.target.value)}
               placeholder="Search conversations..."
-              className="flex-1 text-[14px] bg-transparent outline-none text-[#0a0a0a] placeholder:text-[#b0b0b0]"
+              className="flex-1 text-[14px] bg-transparent outline-none text-foreground placeholder:text-muted"
             />
             {listSearch && (
               <button
                 onClick={() => setListSearch("")}
-                className="flex-shrink-0 text-[#b0b0b0] hover:text-[#737373] transition-colors"
+                className="flex-shrink-0 text-muted hover:text-muted transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -815,27 +807,27 @@ export default function MessagesPage() {
           </div>
 
           {/* Tab switcher */}
-          <div className="mt-5 flex items-center gap-6 border-b border-[#efefef]">
+          <div className="mt-5 flex items-center gap-6 border-b border-subtle">
             <button
               onClick={() => setActiveTab("direct")}
               className={`relative pb-3 text-[14px] font-semibold transition-colors ${
-                activeTab === "direct" ? "text-[#0a0a0a]" : "text-[#a3a3a3] hover:text-[#525252]"
+                activeTab === "direct" ? "text-foreground" : "text-muted hover:text-muted-strong"
               }`}
             >
               Direct
               {activeTab === "direct" && (
-                <motion.div layoutId="messagesTabUnderline" className="absolute left-0 right-0 -bottom-px h-[2px] bg-[#F44444] rounded-full" transition={{ type: "spring", stiffness: 500, damping: 35 }} />
+                <motion.div layoutId="messagesTabUnderline" className="absolute left-0 right-0 -bottom-px h-[2px] bg-accent rounded-full" transition={{ type: "spring", stiffness: 500, damping: 35 }} />
               )}
             </button>
             <button
               onClick={() => setActiveTab("social")}
               className={`relative pb-3 text-[14px] font-semibold transition-colors ${
-                activeTab === "social" ? "text-[#0a0a0a]" : "text-[#a3a3a3] hover:text-[#525252]"
+                activeTab === "social" ? "text-foreground" : "text-muted hover:text-muted-strong"
               }`}
             >
               Social
               {activeTab === "social" && (
-                <motion.div layoutId="messagesTabUnderline" className="absolute left-0 right-0 -bottom-px h-[2px] bg-[#F44444] rounded-full" transition={{ type: "spring", stiffness: 500, damping: 35 }} />
+                <motion.div layoutId="messagesTabUnderline" className="absolute left-0 right-0 -bottom-px h-[2px] bg-accent rounded-full" transition={{ type: "spring", stiffness: 500, damping: 35 }} />
               )}
             </button>
           </div>
@@ -845,34 +837,52 @@ export default function MessagesPage() {
         <div className="flex-1 overflow-hidden min-h-0">
           {activeTab === "direct" && (
             <div className="h-full overflow-y-auto">
-              {!convoReady ? (
+              {conversationsLoading ? (
                 <div className="space-y-px">
                   {Array.from({ length: 8 }).map((_, i) => (
                     <div key={i} className="flex items-center gap-4 px-6 py-4 animate-pulse">
-                      <div className="w-14 h-14 rounded-full bg-[#ebebeb] flex-shrink-0" />
+                      <div className="w-14 h-14 rounded-full bg-card-hover flex-shrink-0" />
                       <div className="flex-1 min-w-0 space-y-2">
-                        <div className="h-3.5 bg-[#ebebeb] rounded" style={{ width: `${45 + (i % 4) * 12}%` }} />
-                        <div className="h-3 bg-[#ebebeb] rounded w-3/4" />
+                        <div className="h-3.5 bg-card-hover rounded" style={{ width: `${45 + (i % 4) * 12}%` }} />
+                        <div className="h-3 bg-card-hover rounded w-3/4" />
                       </div>
-                      <div className="h-3 w-9 bg-[#ebebeb] rounded flex-shrink-0" />
+                      <div className="h-3 w-9 bg-card-hover rounded flex-shrink-0" />
                     </div>
                   ))}
                 </div>
+              ) : conversationsError && conversations.length === 0 ? (
+                <div className="px-6 py-10 flex flex-col items-center gap-2 text-center" role="alert">
+                  <p className="text-[13px] font-medium text-muted-strong">Couldn’t load your conversations.</p>
+                  <p className="text-xs text-muted">Check your connection and try again.</p>
+                  <button
+                    onClick={forceRefresh}
+                    className="mt-1 text-[13px] text-accent font-medium hover:underline"
+                  >
+                    Try again
+                  </button>
+                </div>
               ) : filteredConvos.length === 0 ? (
                 <div className="px-6 py-10 flex flex-col items-center gap-2">
-                  <p className="text-[13px] text-[#a3a3a3]">
+                  <p className="text-[13px] text-muted">
                     {listSearch ? "No results" : "No conversations yet"}
                   </p>
                   {!listSearch && (
                     <button
                       onClick={() => setShowNewConvo(true)}
-                      className="text-[13px] text-[#F44444] font-medium hover:underline"
+                      className="text-[13px] text-accent font-medium hover:underline"
                     >
                       Start a conversation
                     </button>
                   )}
                 </div>
               ) : null}
+
+              {conversationsError && conversations.length > 0 && (
+                <div className="px-4 py-2 flex items-center justify-between gap-3 bg-amber-500/10 text-amber-600 text-xs" role="status">
+                  <span>Couldn’t refresh conversations. Showing the last loaded messages.</span>
+                  <button onClick={forceRefresh} className="font-semibold underline underline-offset-2">Retry</button>
+                </div>
+              )}
 
               {filteredConvos.map(convo => {
                 const convoUser = (convo as any).user || users.find(u => u.id === convo.userId);
@@ -913,14 +923,14 @@ export default function MessagesPage() {
 
       {/* ── Chat panel ── */}
       <div
-        className={`relative flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden bg-white ${!showChat ? "hidden md:flex" : "flex"}`}
+        className={`relative flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden bg-background ${!showChat ? "hidden lg:flex" : "flex"}`}
         onDragOver={handleChatDragOver}
         onDragLeave={() => setDragOver(false)}
         onDrop={handleChatDrop}
       >
         {dragOver && (
-          <div className="absolute inset-0 z-20 bg-[#F44444]/5 border-2 border-dashed border-[#F44444]/40 rounded-none flex items-center justify-center pointer-events-none">
-            <span className="px-4 py-2 rounded-xl bg-white shadow-[0_4px_20px_rgba(0,0,0,0.1)] text-[13px] font-medium text-[#F44444]">
+          <div className="absolute inset-0 z-20 bg-accent/5 border-2 border-dashed border-accent/40 rounded-none flex items-center justify-center pointer-events-none">
+            <span className="px-4 py-2 rounded-xl bg-background shadow-[0_4px_20px_rgba(0,0,0,0.1)] text-[13px] font-medium text-accent">
               Drop to attach
             </span>
           </div>
@@ -933,40 +943,40 @@ export default function MessagesPage() {
           />
         ) : activeTab === "social" ? (
           <div className="flex-1 flex items-center justify-center">
-            <p className="text-[13px] text-[#b0b0b0]">
+            <p className="text-[13px] text-muted">
               {hasSocialConnections === false ? "Connect an account to start receiving messages" : "Select a conversation"}
             </p>
           </div>
         ) : chatUser && (selectedConvo || pendingRecipient) ? (
           <>
             {/* Chat header */}
-            <div className="flex items-center justify-between px-6 py-4 border-b border-[#efefef] flex-shrink-0 bg-white">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-subtle flex-shrink-0 bg-background">
               <div className="flex items-center gap-3.5 min-w-0">
                 <button
                   onClick={() => { setShowChat(false); setPendingRecipient(null); }}
-                  className="md:hidden w-8 h-8 flex items-center justify-center rounded-lg hover:bg-[#f5f5f5] transition-colors -ml-1 flex-shrink-0"
+                  className="lg:hidden w-8 h-8 flex items-center justify-center rounded-lg hover:bg-card transition-colors -ml-1 flex-shrink-0"
                 >
-                  <ArrowLeft className="w-[15px] h-[15px] text-[#525252]" />
+                  <ArrowLeft className="w-[15px] h-[15px] text-muted-strong" />
                 </button>
                 <div className="relative flex-shrink-0">
                   <Avatar src={chatUser.avatar} name={chatUser.name} size={48} className="ring-1 ring-black/[0.06]" />
                   {chatOnline && (
-                    <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-[#22c55e] ring-2 ring-white" />
+                    <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-[#22c55e] ring-2 ring-background" />
                   )}
                 </div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5">
-                    <span className="text-[16px] font-semibold text-[#0a0a0a] truncate">{chatUser.name}</span>
+                    <span className="text-[16px] font-semibold text-foreground truncate">{chatUser.name}</span>
                     {chatUser.verified && <VerifiedBadge className="scale-90 flex-shrink-0" />}
                     {selectedConvo?.encryptionEnabled && <Lock className="w-3 h-3 text-[#22c55e] flex-shrink-0" />}
                   </div>
                   <p className="text-[13px] leading-none mt-1">
                     {otherUserTyping ? (
-                      <span className="text-[#F44444] font-medium">typing...</span>
+                      <span className="text-accent font-medium">typing...</span>
                     ) : chatOnline ? (
                       <span className="text-[#22c55e] font-medium">Online</span>
                     ) : (
-                      <span className="text-[#b0b0b0]">{formatLastSeen(selectedConvo?.otherUserLastSeenAt || chatUser.lastSeenAt)}</span>
+                      <span className="text-muted">{formatLastSeen(selectedConvo?.otherUserLastSeenAt || chatUser.lastSeenAt)}</span>
                     )}
                   </p>
                 </div>
@@ -977,7 +987,7 @@ export default function MessagesPage() {
                   <button
                     onClick={() => toggleEncryption(selectedConvo.id)}
                     className={`w-9 h-9 flex items-center justify-center rounded-lg transition-colors ${
-                      selectedConvo.encryptionEnabled ? "text-[#22c55e]" : "text-[#737373] hover:bg-[#f5f5f5]"
+                      selectedConvo.encryptionEnabled ? "text-[#22c55e]" : "text-muted hover:bg-card"
                     }`}
                   >
                     {selectedConvo.encryptionEnabled
@@ -989,7 +999,7 @@ export default function MessagesPage() {
                 <button
                   onClick={() => setShowChatSearch(v => !v)}
                   className={`w-9 h-9 flex items-center justify-center rounded-lg transition-colors ${
-                    showChatSearch ? "bg-[#f5f5f5] text-[#0a0a0a]" : "hover:bg-[#f5f5f5] text-[#737373]"
+                    showChatSearch ? "bg-card text-foreground" : "hover:bg-card text-muted"
                   }`}
                 >
                   <Search className="w-[17px] h-[17px]" />
@@ -997,18 +1007,18 @@ export default function MessagesPage() {
                 <div className="relative">
                   <button
                     onClick={() => setShowChatMenu(v => !v)}
-                    className="w-9 h-9 flex items-center justify-center rounded-lg hover:bg-[#f5f5f5] transition-colors"
+                    className="w-9 h-9 flex items-center justify-center rounded-lg hover:bg-card transition-colors"
                   >
-                    <MoreVertical className="w-[17px] h-[17px] text-[#737373]" />
+                    <MoreVertical className="w-[17px] h-[17px] text-muted" />
                   </button>
                   {showChatMenu && selectedConvo && (
                     <div
-                      className="absolute right-0 top-full mt-1 bg-white rounded-xl shadow-[0_4px_20px_rgba(0,0,0,0.1)] border border-[#efefef] overflow-hidden z-30 min-w-[130px]"
+                      className="absolute right-0 top-full mt-1 bg-background rounded-xl shadow-[0_4px_20px_rgba(0,0,0,0.1)] border border-subtle overflow-hidden z-30 min-w-[130px]"
                       onClick={() => setShowChatMenu(false)}
                     >
                       <button
                         onClick={() => { clearChat(selectedConvo.id); setShowChatMenu(false); }}
-                        className="flex items-center gap-2.5 px-3 py-2.5 hover:bg-[#fef2f2] w-full text-left text-[13px] text-[#F44444]"
+                        className="flex items-center gap-2.5 px-3 py-2.5 hover:bg-accent-tint w-full text-left text-[13px] text-accent"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                         Clear chat
@@ -1032,16 +1042,16 @@ export default function MessagesPage() {
             <div
               ref={messagesScrollRef}
               onScroll={handleMessagesScroll}
-              className="flex-1 overflow-y-auto overflow-x-hidden px-6 md:px-10 py-6 min-w-0 bg-[#fafafa]"
+              className="flex-1 overflow-y-auto overflow-x-hidden px-6 md:px-10 py-6 min-w-0 bg-surface-raised shadow-[inset_0_2px_8px_rgba(0,0,0,0.04)]"
             >
               {activeConvo != null && loadingOlder[activeConvo] && (
                 <div className="flex justify-center pb-4">
-                  <div className="w-5 h-5 border-2 border-[#efefef] border-t-[#F44444] rounded-full animate-spin" />
+                  <div className="w-5 h-5 border-2 border-subtle border-t-accent rounded-full animate-spin" />
                 </div>
               )}
               {selectedConvo?.encryptionEnabled && (
                 <div className="flex justify-center mb-4">
-                  <span className="px-3 py-1 rounded-full bg-[#f0fdf4] text-[10px] text-[#22c55e] font-medium flex items-center gap-1">
+                  <span className="px-3 py-1 rounded-full bg-[#22c55e]/10 text-[10px] text-[#22c55e] font-medium flex items-center gap-1">
                     <Lock className="w-2.5 h-2.5" /> End-to-end encrypted
                   </span>
                 </div>
@@ -1049,7 +1059,7 @@ export default function MessagesPage() {
 
               {pendingRecipient && displayMessages.length === 0 && (
                 <div className="flex justify-center py-12">
-                  <p className="text-[13px] text-[#b0b0b0]">Send a message to start the conversation</p>
+                  <p className="text-[13px] text-muted">Send a message to start the conversation</p>
                 </div>
               )}
 
@@ -1081,11 +1091,11 @@ export default function MessagesPage() {
 
             {/* Edit indicator */}
             {editingMsg && (
-              <div className="px-4 py-2 border-t border-[#efefef] bg-[#fffbf0] flex items-center justify-between">
-                <span className="text-[12px] text-[#d97706] font-medium">Editing message</span>
+              <div className="px-4 py-2 border-t border-subtle bg-amber-500/10 flex items-center justify-between">
+                <span className="text-[12px] text-amber-600 font-medium">Editing message</span>
                 <button
                   onClick={() => { setEditingMsg(null); setMessageInput(""); }}
-                  className="text-[12px] text-[#a3a3a3] hover:text-[#737373] transition-colors"
+                  className="text-[12px] text-muted hover:text-muted transition-colors"
                 >
                   Cancel
                 </button>
@@ -1103,22 +1113,22 @@ export default function MessagesPage() {
             )}
 
             {/* Input bar */}
-            <div className="px-6 py-4 border-t border-[#efefef] flex items-center gap-2.5 flex-shrink-0 bg-white">
+            <div className="px-6 py-4 border-t border-subtle flex items-center gap-2.5 flex-shrink-0 bg-background">
               {isRecording ? (
-                <div className="flex-1 flex items-center gap-3 bg-[#fef2f2] rounded-2xl px-4 py-3">
-                  <button onClick={() => stopRecording(true)} aria-label="Cancel recording" className="text-[#a3a3a3] hover:text-[#F44444] transition-colors flex-shrink-0">
+                <div className="flex-1 flex items-center gap-3 bg-accent-tint rounded-2xl px-4 py-3">
+                  <button onClick={() => stopRecording(true)} aria-label="Cancel recording" className="text-muted hover:text-accent transition-colors flex-shrink-0">
                     <Trash2 className="w-[18px] h-[18px]" />
                   </button>
-                  <span className="flex items-center gap-2 text-[14px] text-[#F44444] font-medium tabular-nums flex-shrink-0">
-                    <span className={`w-2 h-2 rounded-full bg-[#F44444] flex-shrink-0 ${isPaused ? "" : "animate-pulse"}`} />
+                  <span className="flex items-center gap-2 text-[14px] text-accent font-medium tabular-nums flex-shrink-0">
+                    <span className={`w-2 h-2 rounded-full bg-accent flex-shrink-0 ${isPaused ? "" : "animate-pulse"}`} />
                     {mmss(recordingSeconds)}
                   </span>
-                  <span className="flex-1 text-[12px] text-[#F44444]/60 truncate">{isPaused ? "Paused" : "Recording…"}</span>
+                  <span className="flex-1 text-[12px] text-accent/60 truncate">{isPaused ? "Paused" : "Recording…"}</span>
                   {CAN_PAUSE_RECORDING && (
                     <button
                       onClick={isPaused ? resumeRecording : pauseRecording}
                       aria-label={isPaused ? "Resume recording" : "Pause recording"}
-                      className="text-[#F44444] hover:text-[#e03c3c] transition-colors flex-shrink-0"
+                      className="text-accent hover:text-accent-strong transition-colors flex-shrink-0"
                     >
                       {isPaused ? <Play className="w-[18px] h-[18px]" /> : <Pause className="w-[18px] h-[18px]" />}
                     </button>
@@ -1129,9 +1139,9 @@ export default function MessagesPage() {
                   <div className="relative">
                     <button
                       onClick={() => setShowAttachPicker(v => !v)}
-                      className="w-10 h-10 flex items-center justify-center rounded-lg hover:bg-[#f5f5f5] transition-colors"
+                      className="w-10 h-10 flex items-center justify-center rounded-lg hover:bg-card transition-colors"
                     >
-                      <Paperclip className="w-[18px] h-[18px] text-[#a3a3a3]" />
+                      <Paperclip className="w-[18px] h-[18px] text-muted" />
                     </button>
                     <AnimatePresence>
                       {showAttachPicker && <AttachmentPicker onSelect={handleFileSelect} />}
@@ -1141,9 +1151,9 @@ export default function MessagesPage() {
                   <div className="relative">
                     <button
                       onClick={() => setShowEmojiPicker(v => !v)}
-                      className="w-10 h-10 flex items-center justify-center rounded-lg hover:bg-[#f5f5f5] transition-colors"
+                      className="w-10 h-10 flex items-center justify-center rounded-lg hover:bg-card transition-colors"
                     >
-                      <Smile className="w-[18px] h-[18px] text-[#a3a3a3]" />
+                      <Smile className="w-[18px] h-[18px] text-muted" />
                     </button>
                     <AnimatePresence>
                       {showEmojiPicker && (
@@ -1167,7 +1177,7 @@ export default function MessagesPage() {
                       }
                     }}
                     placeholder={editingMsg ? "Edit message..." : "Message..."}
-                    className="flex-1 bg-[#f5f5f5] rounded-2xl px-5 py-3.5 text-[14px] text-[#0a0a0a] placeholder:text-[#b0b0b0] outline-none focus:ring-2 focus:ring-[#F44444]/10 min-w-0"
+                    className="flex-1 bg-card border border-subtle/50 rounded-2xl px-5 py-3.5 text-[14px] text-foreground placeholder:text-muted outline-none focus:ring-2 focus:ring-accent/20 focus:border-accent/30 min-w-0 transition-colors"
                   />
                 </>
               )}
@@ -1177,7 +1187,7 @@ export default function MessagesPage() {
                 disabled={!isRecording && !!pendingFile?.invalid}
                 whileTap={{ scale: 0.88 }}
                 transition={{ type: "spring", stiffness: 500, damping: 25 }}
-                className="w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0 transition-all bg-[#F44444] hover:bg-[#e03c3c]"
+                className="w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0 transition-all bg-accent-strong hover:bg-accent-strong-hover"
               >
                 {isRecording ? (
                   <Square className="w-[16px] h-[16px] text-white fill-white" />
@@ -1189,14 +1199,14 @@ export default function MessagesPage() {
               </motion.button>
             </div>
             {micError && (
-              <div className="px-6 pb-3 -mt-1 flex-shrink-0 bg-white">
-                <p className="text-[12px] text-[#F44444]">{micError}</p>
+              <div className="px-6 pb-3 -mt-1 flex-shrink-0 bg-background">
+                <p className="text-[12px] text-accent">{micError}</p>
               </div>
             )}
           </>
         ) : (
           <div className="flex-1 flex items-center justify-center">
-            <p className="text-[13px] text-[#b0b0b0]">Select a conversation</p>
+            <p className="text-[13px] text-muted">Select a conversation</p>
           </div>
         )}
       </div>

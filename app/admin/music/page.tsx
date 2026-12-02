@@ -147,59 +147,59 @@ export default function AdminMusicPage() {
   return (
     <div className="max-w-4xl mx-auto p-6">
       <div className="flex items-center gap-2 mb-6">
-        <Music className="w-5 h-5 text-[#F44444]" />
-        <h1 className="text-lg font-semibold text-[#0a0a0a]">Music Library</h1>
+        <Music className="w-5 h-5 text-accent" />
+        <h1 className="text-lg font-semibold text-foreground">Music Library</h1>
       </div>
 
       {/* Add track */}
-      <div className="bg-white border border-[#efefef] rounded-2xl p-5 mb-6">
+      <div className="bg-background border border-subtle rounded-2xl p-5 mb-6">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
           <input
             value={form.title}
             onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
             placeholder="Title"
-            className="px-3 py-2.5 rounded-xl bg-[#f8f9fa] text-sm outline-none placeholder:text-[#a3a3a3]"
+            className="px-3 py-2.5 rounded-xl bg-[#f8f9fa] text-sm outline-none placeholder:text-muted"
           />
           <input
             value={form.artist}
             onChange={(e) => setForm((f) => ({ ...f, artist: e.target.value }))}
             placeholder="Artist"
-            className="px-3 py-2.5 rounded-xl bg-[#f8f9fa] text-sm outline-none placeholder:text-[#a3a3a3]"
+            className="px-3 py-2.5 rounded-xl bg-[#f8f9fa] text-sm outline-none placeholder:text-muted"
           />
           <input
             value={form.category}
             onChange={(e) => setForm((f) => ({ ...f, category: e.target.value }))}
             placeholder="Category (e.g. chill, upbeat)"
-            className="px-3 py-2.5 rounded-xl bg-[#f8f9fa] text-sm outline-none placeholder:text-[#a3a3a3]"
+            className="px-3 py-2.5 rounded-xl bg-[#f8f9fa] text-sm outline-none placeholder:text-muted"
           />
         </div>
 
         <div className="flex items-center gap-3 mb-3">
-          <label className="flex items-center gap-2 px-3 py-2 rounded-xl bg-[#f8f9fa] hover:bg-[#f0f0f0] text-sm text-[#525252] cursor-pointer transition-colors">
+          <label className="flex items-center gap-2 px-3 py-2 rounded-xl bg-[#f8f9fa] hover:bg-subtle text-sm text-muted-strong cursor-pointer transition-colors">
             {uploadingAudio ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
             {audioFile ? "Replace audio" : "Upload audio"}
             <input type="file" accept="audio/*" className="hidden" onChange={handleAudioUpload} />
           </label>
           {audioFile && <span className="text-xs text-[#22c55e] font-medium">{formatDuration(audioFile.durationMs)} loaded</span>}
 
-          <label className="flex items-center gap-2 px-3 py-2 rounded-xl bg-[#f8f9fa] hover:bg-[#f0f0f0] text-sm text-[#525252] cursor-pointer transition-colors">
+          <label className="flex items-center gap-2 px-3 py-2 rounded-xl bg-[#f8f9fa] hover:bg-subtle text-sm text-muted-strong cursor-pointer transition-colors">
             {uploadingArt ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
             {artworkUrl ? "Replace artwork" : "Upload artwork (optional)"}
             <input type="file" accept="image/*" className="hidden" onChange={handleArtworkUpload} />
           </label>
           {artworkUrl && (
-            <div className="w-8 h-8 rounded-lg overflow-hidden ring-1 ring-[#efefef] flex-shrink-0">
+            <div className="w-8 h-8 rounded-lg overflow-hidden ring-1 ring-subtle flex-shrink-0">
               <Image src={artworkUrl} alt="" width={32} height={32} className="object-cover w-full h-full" />
             </div>
           )}
         </div>
 
-        {error && <p className="text-xs text-[#F44444] mb-3">{error}</p>}
+        {error && <p className="text-xs text-accent mb-3">{error}</p>}
 
         <button
           onClick={handleSave}
           disabled={saving}
-          className="px-4 py-2 rounded-xl bg-[#F44444] text-white text-sm font-medium hover:bg-[#d64d3c] transition-colors disabled:opacity-50"
+          className="px-4 py-2 rounded-xl bg-accent-strong text-white text-sm font-medium hover:bg-accent-strong-hover transition-colors disabled:opacity-50"
         >
           {saving ? "Saving…" : "Add track"}
         </button>
@@ -207,26 +207,26 @@ export default function AdminMusicPage() {
 
       {/* Track list */}
       {loading ? (
-        <div className="flex justify-center py-10"><Loader2 className="w-5 h-5 text-[#a3a3a3] animate-spin" /></div>
+        <div className="flex justify-center py-10"><Loader2 className="w-5 h-5 text-muted animate-spin" /></div>
       ) : tracks.length === 0 ? (
-        <p className="text-sm text-[#a3a3a3] text-center py-10">No tracks yet — add one above.</p>
+        <p className="text-sm text-muted text-center py-10">No tracks yet — add one above.</p>
       ) : (
         <div className="space-y-1.5">
           {tracks.map((t) => (
-            <div key={t.id} className="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-white border border-[#efefef]">
-              <button onClick={() => togglePlay(t)} className="w-8 h-8 rounded-full bg-[#f8f9fa] hover:bg-[#f0f0f0] flex items-center justify-center flex-shrink-0">
-                {playingId === t.id ? <Pause className="w-3.5 h-3.5 text-[#0a0a0a]" /> : <Play className="w-3.5 h-3.5 text-[#0a0a0a]" />}
+            <div key={t.id} className="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-background border border-subtle">
+              <button onClick={() => togglePlay(t)} className="w-8 h-8 rounded-full bg-[#f8f9fa] hover:bg-subtle flex items-center justify-center flex-shrink-0">
+                {playingId === t.id ? <Pause className="w-3.5 h-3.5 text-foreground" /> : <Play className="w-3.5 h-3.5 text-foreground" />}
               </button>
-              <div className="w-8 h-8 rounded-lg overflow-hidden ring-1 ring-[#efefef] flex-shrink-0 bg-[#f8f9fa]">
+              <div className="w-8 h-8 rounded-lg overflow-hidden ring-1 ring-subtle flex-shrink-0 bg-[#f8f9fa]">
                 {t.artworkUrl && <Image src={t.artworkUrl} alt="" width={32} height={32} className="object-cover w-full h-full" />}
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-[#0a0a0a] truncate">{t.title}</p>
-                <p className="text-xs text-[#a3a3a3] truncate">{t.artist} · {t.category} · {formatDuration(t.durationMs)}</p>
+                <p className="text-sm font-medium text-foreground truncate">{t.title}</p>
+                <p className="text-xs text-muted truncate">{t.artist} · {t.category} · {formatDuration(t.durationMs)}</p>
               </div>
               <button
                 onClick={() => toggleActive(t)}
-                className={`px-2.5 py-1 rounded-full text-[11px] font-medium flex-shrink-0 ${t.active ? "bg-[#22c55e]/10 text-[#22c55e]" : "bg-[#f5f5f5] text-[#a3a3a3]"}`}
+                className={`px-2.5 py-1 rounded-full text-[11px] font-medium flex-shrink-0 ${t.active ? "bg-[#22c55e]/10 text-[#22c55e]" : "bg-card text-muted"}`}
               >
                 {t.active ? "Active" : "Inactive"}
               </button>

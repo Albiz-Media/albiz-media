@@ -2,11 +2,12 @@
 
 import { useState, useEffect, useContext } from "react";
 import { useRouter } from "next/navigation";
-import Image from "next/image";
 import { Check, ArrowRight, X, Sparkles, Laptop, Briefcase, Bot, Rocket, TrendingUp, Palette, Megaphone, FlaskConical, Heart, Film, Trophy, Landmark, Brush, BarChart3, Globe, Zap, HeartPulse, Music, Radio } from "lucide-react";
 import { AuthContext } from "@/app/lib/contexts";
 import { api } from "@/app/lib/api";
+import { showToast } from "@/app/lib/capacitor";
 import { VerifiedBadge } from "@/app/lib/shared-components";
+import { Avatar } from "@/app/components/Avatar";
 
 const topicIcons: Record<string, React.ComponentType<{ className?: string }>> = {
   tech: Laptop,
@@ -168,16 +169,39 @@ export default function OnboardModal({ isOpen, onClose }: OnboardModalProps) {
           const currentFollowing = await api.getFollowing(currentUserId);
           const currentSet = new Set(currentFollowing);
 
+          // UX-38: api.follow/unfollow now reject on an HTTP error (a 429 from
+          // the follow rate limiter is realistic when onboarding follows
+          // several accounts at once). Keep each one best-effort so one
+          // failure cannot discard the interests the user just picked, and
+          // report once at the end rather than failing silently.
+          let followFailures = 0;
+
           for (const userId of followedUsers) {
             if (!currentSet.has(userId)) {
-              await api.follow(currentUserId, userId);
+              try {
+                await api.follow(currentUserId, userId);
+              } catch {
+                followFailures += 1;
+              }
             }
           }
 
           for (const person of suggestedPeople) {
             if (currentSet.has(person.id) && !followedUsers.has(person.id)) {
-              await api.unfollow(currentUserId, person.id);
+              try {
+                await api.unfollow(currentUserId, person.id);
+              } catch {
+                followFailures += 1;
+              }
             }
+          }
+
+          if (followFailures > 0) {
+            showToast(
+              followFailures === 1
+                ? "One account could not be followed — you can try again from their profile."
+                : `${followFailures} accounts could not be followed — you can try again from their profiles.`
+            );
           }
         }
 
@@ -206,31 +230,31 @@ export default function OnboardModal({ isOpen, onClose }: OnboardModalProps) {
       />
       
       {/* Modal */}
-      <div className="relative w-full max-w-lg mx-4 bg-white rounded-2xl shadow-2xl max-h-[90dvh] flex flex-col overflow-hidden">
+      <div className="relative w-full max-w-lg mx-4 bg-background rounded-2xl shadow-2xl max-h-[90dvh] flex flex-col overflow-hidden">
         {/* Close button — hidden on profile step since it's required */}
         {step !== "profile" && (
           <button
             onClick={handleSkip}
-            className="absolute top-4 right-4 p-2 rounded-full hover:bg-[#f5f5f5] transition-colors z-10 min-touch-target"
+            className="absolute top-4 right-4 p-2 rounded-full hover:bg-card transition-colors z-10 min-touch-target"
           >
-            <X className="w-5 h-5 text-[#737373]" />
+            <X className="w-5 h-5 text-muted" />
           </button>
         )}
 
         <div className="p-6 overflow-y-auto flex-1 min-h-0">
           {/* Header */}
           <div className="text-center mb-6">
-            <div className="w-12 h-12 rounded-2xl bg-[#F44444]/10 flex items-center justify-center mx-auto mb-4">
-              <Sparkles className="w-6 h-6 text-[#F44444]" />
+            <div className="w-12 h-12 rounded-2xl bg-accent/10 flex items-center justify-center mx-auto mb-4">
+              <Sparkles className="w-6 h-6 text-accent" />
             </div>
-            <h1 className="text-2xl font-semibold text-[#0a0a0a] mb-2 tracking-tight">
+            <h1 className="text-2xl font-semibold text-foreground mb-2 tracking-tight">
               {step === "profile"
                 ? "Tell us about yourself"
                 : step === "topics"
                 ? "What are you interested in?"
                 : "Follow people to get started"}
             </h1>
-            <p className="text-[#737373] text-sm max-w-md mx-auto">
+            <p className="text-muted text-sm max-w-md mx-auto">
               {step === "profile"
                 ? "This helps us tailor your experience"
                 : step === "topics"
@@ -242,9 +266,9 @@ export default function OnboardModal({ isOpen, onClose }: OnboardModalProps) {
           {/* Progress indicator */}
           <div className="flex items-center justify-center gap-3 mb-6">
             <div className="flex items-center gap-2">
-              <div className={`h-2 rounded-full transition-all duration-300 ${step === "profile" ? "bg-[#F44444] w-10" : "bg-[#F44444] w-8"}`} />
-              <div className={`h-2 rounded-full transition-all duration-300 ${step === "topics" ? "bg-[#F44444] w-10" : step === "people" ? "bg-[#F44444] w-8" : "bg-[#e5e5e5] w-8"}`} />
-              <div className={`h-2 rounded-full transition-all duration-300 ${step === "people" ? "bg-[#F44444] w-10" : "bg-[#e5e5e5] w-8"}`} />
+              <div className={`h-2 rounded-full transition-all duration-300 ${step === "profile" ? "bg-accent w-10" : "bg-accent w-8"}`} />
+              <div className={`h-2 rounded-full transition-all duration-300 ${step === "topics" ? "bg-accent w-10" : step === "people" ? "bg-accent w-8" : "bg-border w-8"}`} />
+              <div className={`h-2 rounded-full transition-all duration-300 ${step === "people" ? "bg-accent w-10" : "bg-border w-8"}`} />
             </div>
           </div>
 
@@ -252,8 +276,8 @@ export default function OnboardModal({ isOpen, onClose }: OnboardModalProps) {
           {step === "profile" ? (
             <div className="space-y-5 mb-6">
               <div>
-                <label className="block text-xs font-semibold text-[#525252] mb-2 tracking-wide uppercase">
-                  Gender <span className="text-[#F44444]">*</span>
+                <label className="block text-xs font-semibold text-muted-strong mb-2 tracking-wide uppercase">
+                  Gender <span className="text-accent">*</span>
                 </label>
                 <div className="flex gap-2">
                   {[
@@ -266,8 +290,8 @@ export default function OnboardModal({ isOpen, onClose }: OnboardModalProps) {
                       onClick={() => setGender(option.value)}
                       className={`py-3 px-4 rounded-xl border-2 text-sm font-medium transition-all duration-150 text-left ${
                         gender === option.value
-                          ? "border-[#F44444] bg-[#F44444]/5 text-[#F44444]"
-                          : "border-[#f0f0f0] text-[#525252] hover:border-[#d5d5d5]"
+                          ? "border-accent bg-accent/5 text-accent"
+                          : "border-subtle text-muted-strong hover:border-border-strong"
                       }`}
                     >
                       {option.label}
@@ -277,14 +301,14 @@ export default function OnboardModal({ isOpen, onClose }: OnboardModalProps) {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#525252] mb-2 tracking-wide uppercase">
-                  Birth year <span className="text-[#F44444]">*</span>
+                <label className="block text-xs font-semibold text-muted-strong mb-2 tracking-wide uppercase">
+                  Birth year <span className="text-accent">*</span>
                 </label>
                 <div className="relative">
                   <select
                     value={birthYear}
                     onChange={(e) => setBirthYear(e.target.value)}
-                    className="w-full px-4 py-3 rounded-xl border border-[#e5e5e5] text-sm focus:outline-none focus:border-[#F44444] focus:ring-1 focus:ring-[#F44444] transition-all text-[#0a0a0a] bg-white appearance-none cursor-pointer"
+                    className="w-full px-4 py-3 rounded-xl border border-border text-sm focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent transition-all text-foreground bg-background appearance-none cursor-pointer"
                   >
                     <option value="" disabled>Select your birth year</option>
                     {Array.from(
@@ -297,7 +321,7 @@ export default function OnboardModal({ isOpen, onClose }: OnboardModalProps) {
                     ))}
                   </select>
                   <div className="absolute inset-y-0 right-4 flex items-center pointer-events-none">
-                    <svg className="w-4 h-4 text-[#737373]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7"></path></svg>
+                    <svg className="w-4 h-4 text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7"></path></svg>
                   </div>
                 </div>
               </div>
@@ -311,13 +335,13 @@ export default function OnboardModal({ isOpen, onClose }: OnboardModalProps) {
                   placeholder="Search topics..."
                   value={topicFilter}
                   onChange={(e) => setTopicFilter(e.target.value)}
-                  className="w-full px-4 py-2.5 rounded-xl border border-[#e5e5e5] text-sm focus:outline-none focus:border-[#F44444] focus:ring-1 focus:ring-[#F44444] transition-all"
+                  className="w-full px-4 py-2.5 rounded-xl border border-border text-sm focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent transition-all"
                 />
               </div>
               
               {loadingTopics ? (
                 <div className="flex items-center justify-center py-12">
-                  <div className="w-8 h-8 border-2 border-[#F44444] border-t-transparent rounded-full animate-spin" />
+                  <div className="w-8 h-8 border-2 border-accent border-t-transparent rounded-full animate-spin" />
                 </div>
               ) : (
                 <div className="grid grid-cols-3 gap-3 mb-6">
@@ -335,19 +359,19 @@ export default function OnboardModal({ isOpen, onClose }: OnboardModalProps) {
                           onClick={() => toggleTopic(topic.id)}
                           className={`group p-3 rounded-xl border-2 transition-all duration-200 text-left ${
                             isSelected
-                              ? "border-[#F44444] bg-[#F44444]/5"
-                              : "border-[#f0f0f0] hover:border-[#d5d5d5] hover:bg-[#fafafa]"
+                              ? "border-accent bg-accent/5"
+                              : "border-subtle hover:border-border-strong hover:bg-surface-raised"
                           }`}
                         >
                           <div className="flex items-start justify-between mb-2">
-                            {IconComponent && <IconComponent className="w-6 h-6 text-[#0a0a0a]" />}
+                            {IconComponent && <IconComponent className="w-6 h-6 text-foreground" />}
                             {isSelected && (
-                              <div className="w-5 h-5 rounded-full bg-[#F44444] flex items-center justify-center shadow-sm">
+                              <div className="w-5 h-5 rounded-full bg-accent flex items-center justify-center shadow-sm">
                                 <Check className="w-3 h-3 text-white" strokeWidth={3} />
                               </div>
                             )}
                           </div>
-                          <p className={`text-xs font-semibold leading-tight ${isSelected ? "text-[#F44444]" : "text-[#0a0a0a] group-hover:text-[#525252]"}`}>
+                          <p className={`text-xs font-semibold leading-tight ${isSelected ? "text-accent" : "text-foreground group-hover:text-muted-strong"}`}>
                             {topic.label}
                           </p>
                         </button>
@@ -360,10 +384,10 @@ export default function OnboardModal({ isOpen, onClose }: OnboardModalProps) {
             <div className="space-y-3 mb-6 max-h-[300px] overflow-y-auto pr-2">
               {loadingPeople ? (
                 <div className="flex items-center justify-center py-12">
-                  <div className="w-8 h-8 border-2 border-[#F44444] border-t-transparent rounded-full animate-spin" />
+                  <div className="w-8 h-8 border-2 border-accent border-t-transparent rounded-full animate-spin" />
                 </div>
               ) : suggestedPeople.length === 0 ? (
-                <div className="text-center py-8 text-[#737373] text-sm">
+                <div className="text-center py-8 text-muted text-sm">
                   No suggested users available
                 </div>
               ) : (
@@ -372,34 +396,25 @@ export default function OnboardModal({ isOpen, onClose }: OnboardModalProps) {
                 return (
                   <div
                     key={person.id}
-                    className="flex items-center justify-between p-3 rounded-xl border border-[#f0f0f0] hover:border-[#e5e5e5] hover:shadow-sm transition-all duration-200 bg-white"
+                    className="flex items-center justify-between p-3 rounded-xl border border-subtle hover:border-border hover:shadow-sm transition-all duration-200 bg-background"
                   >
                     <div className="flex items-center gap-3">
-                      <div className="w-12 h-12 rounded-full overflow-hidden bg-[#f5f5f5] ring-2 ring-[#f0f0f0]">
-                        <Image
-                          src={person.avatar}
-                          alt={person.name}
-                          width={48}
-                          height={48}
-                          className="object-cover w-full h-full"
-                          unoptimized
-                        />
-                      </div>
+                      <Avatar src={person.avatar} name={person.name} alt={person.name} size={48} className="ring-2 ring-subtle" />
                       <div>
                         <div className="flex items-center gap-1">
-                          <span className="font-semibold text-[#0a0a0a] text-sm">{person.name}</span>
+                          <span className="font-semibold text-foreground text-sm">{person.name}</span>
                           {person.verified && <VerifiedBadge />}
                         </div>
-                        <p className="text-xs text-[#737373] font-medium">{person.title}</p>
-                        <p className="text-[10px] text-[#a3a3a3]">@{person.handle}</p>
+                        <p className="text-xs text-muted font-medium">{person.title}</p>
+                        <p className="text-[10px] text-muted">@{person.handle}</p>
                       </div>
                     </div>
                     <button
                       onClick={() => toggleFollow(person.id)}
                       className={`px-4 py-2 rounded-full text-xs font-semibold transition-all duration-200 ${
                         isFollowing
-                          ? "bg-[#f5f5f5] text-[#0a0a0a] border border-[#e5e5e5] hover:bg-[#e5e5e5]"
-                          : "bg-[#F44444] text-white hover:bg-[#d64d3c] hover:shadow-md"
+                          ? "bg-card text-foreground border border-border hover:bg-border"
+                          : "bg-accent-strong text-white hover:bg-accent-strong-hover hover:shadow-md"
                       }`}
                     >
                       {isFollowing ? "Following" : "Follow"}
@@ -412,7 +427,7 @@ export default function OnboardModal({ isOpen, onClose }: OnboardModalProps) {
           )}
 
           {/* Actions */}
-          <div className="flex flex-col gap-2 pt-4 border-t border-[#f0f0f0]">
+          <div className="flex flex-col gap-2 pt-4 border-t border-subtle">
             <button
               onClick={handleContinue}
               disabled={
@@ -420,7 +435,7 @@ export default function OnboardModal({ isOpen, onClose }: OnboardModalProps) {
                 (step === "profile" && (!gender || !birthYear || parseInt(birthYear, 10) < 1900 || parseInt(birthYear, 10) > new Date().getFullYear())) ||
                 (step === "topics" && selectedTopics.size === 0)
               }
-              className="w-full flex items-center justify-center gap-2 px-6 py-3 bg-[#F44444] text-white rounded-xl text-sm font-semibold hover:bg-[#d64d3c] transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full flex items-center justify-center gap-2 px-6 py-3 bg-accent-strong text-white rounded-xl text-sm font-semibold hover:bg-accent-strong-hover transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {saving ? "Saving..." : step === "people" ? "Get Started" : "Continue"}
               {!saving && step !== "people" && <ArrowRight className="w-4 h-4" />}
@@ -428,7 +443,7 @@ export default function OnboardModal({ isOpen, onClose }: OnboardModalProps) {
             {step !== "profile" && (
               <button
                 onClick={handleSkip}
-                className="w-full py-2.5 text-sm font-medium text-[#737373] hover:text-[#0a0a0a] transition-colors rounded-xl hover:bg-[#fafafa]"
+                className="w-full py-2.5 text-sm font-medium text-muted hover:text-foreground transition-colors rounded-xl hover:bg-surface-raised"
               >
                 Skip for now
               </button>
@@ -436,13 +451,13 @@ export default function OnboardModal({ isOpen, onClose }: OnboardModalProps) {
           </div>
 
           {step === "topics" && selectedTopics.size > 0 && (
-            <p className="text-center text-sm text-[#F44444] font-medium mt-2">
+            <p className="text-center text-sm text-accent font-medium mt-2">
               {selectedTopics.size} topic{selectedTopics.size !== 1 ? "s" : ""} selected
             </p>
           )}
 
           {step === "people" && followedUsers.size > 0 && (
-            <p className="text-center text-sm text-[#F44444] font-medium mt-2">
+            <p className="text-center text-sm text-accent font-medium mt-2">
               {followedUsers.size} person{followedUsers.size !== 1 ? "s" : ""} to follow
             </p>
           )}

@@ -5,21 +5,21 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, useEffect, useRef, useContext, createContext, useMemo, useCallback } from "react";
 import { createPortal } from "react-dom";
-import { SessionProvider, signIn as nextAuthSignIn, signOut as nextAuthSignOut, useSession } from "next-auth/react";
+import { signIn as nextAuthSignIn, signOut as nextAuthSignOut, useSession } from "next-auth/react";
 import { motion, AnimatePresence, useAnimation, useMotionValue } from "framer-motion";
 import { useGesture } from "@use-gesture/react";
 import {
-  Activity, Search, Users, Bell, Mail, Bookmark, BarChart3, Settings, User,
+  Activity, Search, Users, Bell, Mail, Bookmark, BarChart3, Settings, User, Home,
   Plus, PenLine, CircleDashed, Eye, EyeOff, X, ChevronLeft, ChevronRight, Heart, Send, MessageCircle,
   Bold, Italic, AlignLeft, AlignCenter, AlignRight, Link as LinkIcon, Link2, List, ListOrdered, Smile, MapPin, Hash, AtSign,
   Clock, ImagePlus, Menu as MenuIcon, Play, Loader2, FileText, Pencil, Trash2,
   Share2, TrendingUp, ChevronUp, Globe, ChevronDown, Volume2, VolumeX, MoreVertical,
 } from "lucide-react";
-import { FollowingContext, CreatePostContext, CreateStoryContext, AuthContext, StoryContext, MobileContext, getAuthSubtitle, type UserRoleType, type UserProfile, type InteractionContext } from "@/app/lib/contexts";
+import { FollowingContext, CreatePostContext, CreateStoryContext, AuthContext, StoryContext, MobileContext, HostContext, getAuthSubtitle, type UserRoleType, type UserProfile, type InteractionContext } from "@/app/lib/contexts";
 import Cropper from "react-easy-crop";
 import type { Area } from "react-easy-crop";
 import { getCroppedBlob } from "@/app/lib/crop-image";
-import { users, navItems } from "@/app/lib/data";
+import { users, navItems, bottomNavEntries } from "@/app/lib/data";
 import { AlbizLogo, VerifiedBadge } from "@/app/lib/shared-components";
 import { Avatar } from "@/app/components/Avatar";
 import { api } from "@/app/lib/api";
@@ -30,14 +30,14 @@ import AvatarCropModal from "@/app/components/AvatarCropModal";
 import CircleWelcomeModal from "@/app/components/CircleWelcomeModal";
 import CreateContentModal from "@/app/components/CreateContentModal";
 import ArticleCreator from "@/app/components/ArticleCreator";
-import { isNative, initNativeApp, haptic, copyToClipboard } from "@/app/lib/capacitor";
+import { isNative, initNativeApp, haptic, copyToClipboard, showToast } from "@/app/lib/capacitor";
 import { signInWithGoogle } from "@/lib/google-signin";
 import { signInWithApple } from "@/lib/apple-signin";
 import { Share as CapacitorShare } from '@capacitor/share';
 import { App as CapacitorApp } from '@capacitor/app';
-import { Toast } from "@capacitor/toast";
 import { usePushNotifications } from "@/app/lib/use-push-notifications";
 import { PushPromptBanner } from "@/app/components/PushPromptBanner";
+
 import { useContentTranslation } from "@/app/lib/useContentTranslation";
 import { normalizeStoryStickers, type StickerElement } from "@/app/lib/storySticker";
 import { StoryStickerContent } from "@/app/(main)/stories/StoryStickerContent";
@@ -106,7 +106,7 @@ function AdStoryViewer({ ad, onClose }: { ad: any; onClose: () => void }) {
 
         {/* Progress bar */}
         <div className="absolute top-3 inset-x-3 h-0.5 bg-white/30 rounded-full overflow-hidden">
-          <div className="h-full bg-white rounded-full transition-none" style={{ width: `${progress}%` }} />
+          <div className="h-full bg-background rounded-full transition-none" style={{ width: `${progress}%` }} />
         </div>
 
         {/* Header */}
@@ -135,7 +135,7 @@ function AdStoryViewer({ ad, onClose }: { ad: any; onClose: () => void }) {
           {ad.description && <p className="text-white/70 text-sm mb-4 line-clamp-2">{ad.description}</p>}
           <button
             onClick={handleCta}
-            className="w-full py-3 rounded-2xl bg-white text-[#0a0a0a] text-sm font-semibold hover:bg-white/90 transition-colors"
+            className="w-full py-3 rounded-2xl bg-background text-foreground text-sm font-semibold hover:bg-white/90 transition-colors"
           >
             {ad.ctaText || "Learn More"}
           </button>
@@ -486,9 +486,9 @@ function StoryViewer({ onClose, viewingUserId, isAuthModalOpen }: { onClose: () 
           // Fallback: copy to clipboard
           const success = await copyToClipboard(url);
           if (success) {
-            alert("Link copied to clipboard!");
+            showToast("Link copied");
           } else {
-            alert("Sharing is not supported on this device.");
+            showToast("Sharing is not supported on this device");
           }
         }
       } catch (err) {
@@ -540,7 +540,7 @@ function StoryViewer({ onClose, viewingUserId, isAuthModalOpen }: { onClose: () 
       <div className="absolute top-0 left-0 right-0 z-30 flex gap-1 px-3 pt-3 md:max-w-md md:mx-auto">
         {userStories.map((_, i) => (
           <div key={i} className="flex-1 h-0.5 rounded-full bg-white/30 overflow-hidden">
-            <div className="h-full bg-white rounded-full transition-all duration-100 ease-linear" style={{ width: `${i < current ? 100 : i === current ? progress : 0}%` }} />
+            <div className="h-full bg-background rounded-full transition-all duration-100 ease-linear" style={{ width: `${i < current ? 100 : i === current ? progress : 0}%` }} />
           </div>
         ))}
       </div>
@@ -593,7 +593,7 @@ function StoryViewer({ onClose, viewingUserId, isAuthModalOpen }: { onClose: () 
                     <div className="h-px bg-white/10 mx-4" />
                     <button
                       onClick={() => { handleDeleteStory(); setShowOwnerMenu(false); }}
-                      className="w-full flex items-center gap-3 px-4 py-3 text-[#F44444] text-sm hover:bg-white/5 transition-colors"
+                      className="w-full flex items-center gap-3 px-4 py-3 text-accent text-sm hover:bg-white/5 transition-colors"
                     >
                       <Trash2 className="w-4 h-4 flex-shrink-0" />
                       Delete
@@ -698,7 +698,7 @@ function StoryViewer({ onClose, viewingUserId, isAuthModalOpen }: { onClose: () 
                 ? "rounded-2xl overflow-hidden shadow-[0_2px_16px_rgba(0,0,0,0.22)]"
                 : el.type === "music"
                 ? "bg-black/80 backdrop-blur-md rounded-full px-3 py-1.5 flex items-center gap-2 shadow-[0_2px_12px_rgba(0,0,0,0.35)]"
-                : "bg-white rounded-full px-3 py-1.5 flex items-center gap-1.5 shadow-[0_2px_10px_rgba(0,0,0,0.18)]";
+                : "bg-background rounded-full px-3 py-1.5 flex items-center gap-1.5 shadow-[0_2px_10px_rgba(0,0,0,0.18)]";
             return (
               <div key={el.id} className={`absolute ${bg}`} style={style}>
                 <StoryStickerContent
@@ -771,7 +771,7 @@ function StoryViewer({ onClose, viewingUserId, isAuthModalOpen }: { onClose: () 
                       ))}
                       {story.views > 3 && (
                         <div className="w-7 h-7 rounded-full bg-white/20 ring-2 ring-black/80 flex items-center justify-center">
-                          <span className="text-[9px] text-white font-semibold">+{story.views - 3}</span>
+                          <span className="text-[11px] text-white font-semibold">+{story.views - 3}</span>
                         </div>
                       )}
                     </>
@@ -810,14 +810,14 @@ function StoryViewer({ onClose, viewingUserId, isAuthModalOpen }: { onClose: () 
                           }}
                         />
                         {replyText && (
-                          <button onClick={submitReplyOrAnswer} className="text-[#F44444] text-xs font-semibold">Send</button>
+                          <button onClick={submitReplyOrAnswer} className="text-accent text-xs font-semibold">Send</button>
                         )}
                       </>
                     )}
                   </div>
                 ) : null}
                 <button onClick={toggleLike} className="p-2 hover:bg-white/10 rounded-full transition-colors">
-                  <Heart className={`w-6 h-6 ${liked.has(current) ? "text-[#F44444] fill-[#F44444]" : "text-white"}`} />
+                  <Heart className={`w-6 h-6 ${liked.has(current) ? "text-accent fill-accent" : "text-white"}`} />
                 </button>
                 <button onClick={handleShare} className="p-2 hover:bg-white/10 rounded-full transition-colors">
                   <Share2 className="w-5 h-5 text-white" />
@@ -893,20 +893,20 @@ function StoryViewer({ onClose, viewingUserId, isAuthModalOpen }: { onClose: () 
               <div className="flex border-b border-white/10">
                 <button
                   onClick={() => setInsightsTab("viewers")}
-                  className={`flex-1 py-2.5 text-xs font-medium text-center transition-colors ${insightsTab === "viewers" ? "text-white border-b-2 border-[#F44444]" : "text-white/40"}`}
+                  className={`flex-1 py-2.5 text-xs font-medium text-center transition-colors ${insightsTab === "viewers" ? "text-white border-b-2 border-accent" : "text-white/40"}`}
                 >
                   Viewers
                 </button>
                 <button
                   onClick={() => setInsightsTab("activity")}
-                  className={`flex-1 py-2.5 text-xs font-medium text-center transition-colors ${insightsTab === "activity" ? "text-white border-b-2 border-[#F44444]" : "text-white/40"}`}
+                  className={`flex-1 py-2.5 text-xs font-medium text-center transition-colors ${insightsTab === "activity" ? "text-white border-b-2 border-accent" : "text-white/40"}`}
                 >
                   Activity
                 </button>
                 {activeQuestion && (
                   <button
                     onClick={() => setInsightsTab("responses")}
-                    className={`flex-1 py-2.5 text-xs font-medium text-center transition-colors ${insightsTab === "responses" ? "text-white border-b-2 border-[#F44444]" : "text-white/40"}`}
+                    className={`flex-1 py-2.5 text-xs font-medium text-center transition-colors ${insightsTab === "responses" ? "text-white border-b-2 border-accent" : "text-white/40"}`}
                   >
                     Responses
                   </button>
@@ -954,7 +954,7 @@ function StoryViewer({ onClose, viewingUserId, isAuthModalOpen }: { onClose: () 
                               <div className="flex items-center gap-1.5">
                                 <span className="text-white text-sm font-medium truncate">{viewer.name}</span>
                                 {viewer.verified && <VerifiedBadge className="scale-75" />}
-                                <span className="px-1.5 py-0.5 rounded text-[9px] font-semibold bg-[#F44444]/20 text-[#F44444] flex-shrink-0">Circle</span>
+                                <span className="px-1.5 py-0.5 rounded text-[11px] font-semibold bg-accent/20 text-accent flex-shrink-0">Circle</span>
                               </div>
                               <span className="text-white/40 text-xs">{viewer.viewedAt}</span>
                             </div>
@@ -985,12 +985,12 @@ function StoryViewer({ onClose, viewingUserId, isAuthModalOpen }: { onClose: () 
                               <div className="flex items-center gap-1.5">
                                 <span className="text-white text-sm font-medium truncate">{viewer.name}</span>
                                 {viewer.verified && <VerifiedBadge className="scale-75" />}
-                                <span className="px-1.5 py-0.5 rounded text-[9px] font-semibold bg-[#F44444]/20 text-[#F44444] flex-shrink-0">Circle</span>
+                                <span className="px-1.5 py-0.5 rounded text-[11px] font-semibold bg-accent/20 text-accent flex-shrink-0">Circle</span>
                               </div>
                               <span className="text-white/40 text-xs">{viewer.viewedAt}</span>
                             </div>
                             <div className="flex items-center gap-2 flex-shrink-0">
-                              {viewer.likedStory && <Heart className="w-3.5 h-3.5 text-[#F44444] fill-[#F44444]" />}
+                              {viewer.likedStory && <Heart className="w-3.5 h-3.5 text-accent fill-accent" />}
                             </div>
                           </Link>
                         ))}
@@ -1019,7 +1019,7 @@ function StoryViewer({ onClose, viewingUserId, isAuthModalOpen }: { onClose: () 
                         {/* Likes section */}
                         <div>
                           <div className="flex items-center gap-2 mb-2">
-                            <Heart className="w-3.5 h-3.5 text-[#F44444]" />
+                            <Heart className="w-3.5 h-3.5 text-accent" />
                             <span className="text-xs text-white/50 font-medium">{insightsData.stats?.likes || 0} likes</span>
                           </div>
                           <div className="space-y-1">
@@ -1027,14 +1027,14 @@ function StoryViewer({ onClose, viewingUserId, isAuthModalOpen }: { onClose: () 
                               <Link key={liker.id} href={`/${liker.handle}?from=${encodeURIComponent(pathname)}`} onClick={onClose} className="flex items-center gap-2.5 py-1.5 hover:opacity-80 transition-opacity">
                                 <Avatar src={liker.avatar} name={liker.name} size={32} className="ring-1 ring-white/20" />
                                 <span className="text-white text-xs font-medium truncate">{liker.name}</span>
-                                <Heart className="w-3 h-3 text-[#F44444] fill-[#F44444] ml-auto flex-shrink-0" />
+                                <Heart className="w-3 h-3 text-accent fill-accent ml-auto flex-shrink-0" />
                               </Link>
                             ))}
                             {insightsData.likes.other?.map((liker: any) => (
                               <div key={liker.id} className="flex items-center gap-2.5 py-1.5">
                                 <Avatar src={liker.avatar} name={liker.name} size={32} className="ring-1 ring-white/20" />
                                 <span className="text-white text-xs font-medium truncate">{liker.name}</span>
-                                <Heart className="w-3 h-3 text-[#F44444] fill-[#F44444] ml-auto flex-shrink-0" />
+                                <Heart className="w-3 h-3 text-accent fill-accent ml-auto flex-shrink-0" />
                               </div>
                             ))}
                           </div>
@@ -1066,7 +1066,7 @@ function StoryViewer({ onClose, viewingUserId, isAuthModalOpen }: { onClose: () 
                         {/* Derived likes list */}
                         <div>
                           <div className="flex items-center gap-2 mb-2">
-                            <Heart className="w-3.5 h-3.5 text-[#F44444]" />
+                            <Heart className="w-3.5 h-3.5 text-accent" />
                             <span className="text-xs text-white/50 font-medium">{story.likes} likes</span>
                           </div>
                           <div className="space-y-1">
@@ -1074,7 +1074,7 @@ function StoryViewer({ onClose, viewingUserId, isAuthModalOpen }: { onClose: () 
                               <Link key={viewer.id} href={`/${viewer.handle}?from=${encodeURIComponent(pathname)}`} onClick={onClose} className="flex items-center gap-2.5 py-1.5 hover:opacity-80 transition-opacity">
                                 <Avatar src={viewer.avatar} name={viewer.name} size={32} className="ring-1 ring-white/20" />
                                 <span className="text-white text-xs font-medium truncate">{viewer.name}</span>
-                                <Heart className="w-3 h-3 text-[#F44444] fill-[#F44444] ml-auto flex-shrink-0" />
+                                <Heart className="w-3 h-3 text-accent fill-accent ml-auto flex-shrink-0" />
                               </Link>
                             ))}
                             {story.likes > storyCircleViewers.filter(v => v.likedStory).length && (
@@ -1114,7 +1114,7 @@ function StoryViewer({ onClose, viewingUserId, isAuthModalOpen }: { onClose: () 
                     <Bookmark className="w-4 h-4" />
                     <span className="text-xs font-medium">Archive</span>
                   </button>
-                  <button onClick={handleDeleteStory} className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl bg-[#F44444]/10 hover:bg-[#F44444]/20 transition-colors text-[#F44444]">
+                  <button onClick={handleDeleteStory} className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl bg-accent/10 hover:bg-accent/20 transition-colors text-accent">
                     <Trash2 className="w-4 h-4" />
                     <span className="text-xs font-medium">Delete</span>
                   </button>
@@ -1174,7 +1174,7 @@ function StoryViewer({ onClose, viewingUserId, isAuthModalOpen }: { onClose: () 
                   <button
                     onClick={createNewHighlightWithStory}
                     disabled={highlightSaving}
-                    className="px-3 py-2 rounded-xl bg-[#F44444] text-white text-sm font-medium hover:bg-[#d63636] transition-colors disabled:opacity-50"
+                    className="px-3 py-2 rounded-xl bg-accent-strong text-white text-sm font-medium hover:bg-accent-strong-hover transition-colors disabled:opacity-50"
                   >
                     {highlightSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : "Create"}
                   </button>
@@ -1227,34 +1227,34 @@ function CreateButtons({ collapsed }: { collapsed: boolean }) {
   };
 
   const menuPortal = showMenu && typeof document !== "undefined" && createPortal(
-    <div ref={menuRef} className="fixed z-[100] bg-white rounded-2xl shadow-[0_4px_24px_rgba(0,0,0,0.12)] border border-[#f0f0f0] overflow-hidden min-w-[140px]" style={{ top: menuPos.top, left: menuPos.left }}>
+    <div ref={menuRef} className="fixed z-[100] bg-background rounded-2xl shadow-[0_4px_24px_rgba(0,0,0,0.12)] border border-subtle overflow-hidden min-w-[140px]" style={{ top: menuPos.top, left: menuPos.left }}>
       <button
         onClick={() => { setShowMenu(false); setShowCreatePost(true); }}
-        className="flex items-center gap-3 w-full px-4 py-3 text-[#0a0a0a] hover:bg-[#fafafa] transition-colors cursor-pointer"
+        className="flex items-center gap-3 w-full px-4 py-3 text-foreground hover:bg-surface-raised transition-colors cursor-pointer"
       >
-        <PenLine className="w-[18px] h-[18px] text-[#737373]" />
+        <PenLine className="w-[18px] h-[18px] text-muted" />
         <span className="text-sm font-medium">Post</span>
       </button>
       {canWriteArticles && (
         <>
-          <div className="h-px bg-[#f0f0f0]" />
+          <div className="h-px bg-subtle" />
           <button
             onClick={() => { setShowMenu(false); setShowCreateArticle(true); }}
-            className="flex items-center gap-3 w-full px-4 py-3 text-[#0a0a0a] hover:bg-[#fafafa] transition-colors cursor-pointer"
+            className="flex items-center gap-3 w-full px-4 py-3 text-foreground hover:bg-surface-raised transition-colors cursor-pointer"
           >
-            <FileText className="w-[18px] h-[18px] text-[#737373]" />
+            <FileText className="w-[18px] h-[18px] text-muted" />
             <span className="text-sm font-medium">Article</span>
           </button>
         </>
       )}
       {isCircle && (
         <>
-          <div className="h-px bg-[#f0f0f0]" />
+          <div className="h-px bg-subtle" />
           <button
             onClick={() => { setShowMenu(false); setShowStoryCreator(true); }}
-            className="flex items-center gap-3 w-full px-4 py-3 text-[#0a0a0a] hover:bg-[#fafafa] transition-colors cursor-pointer"
+            className="flex items-center gap-3 w-full px-4 py-3 text-foreground hover:bg-surface-raised transition-colors cursor-pointer"
           >
-            <CircleDashed className="w-[18px] h-[18px] text-[#737373]" />
+            <CircleDashed className="w-[18px] h-[18px] text-muted" />
             <span className="text-sm font-medium">Story</span>
           </button>
         </>
@@ -1263,37 +1263,67 @@ function CreateButtons({ collapsed }: { collapsed: boolean }) {
     document.body
   );
 
+  // Our own brand colours stay — the filled accent "Create" pill and the
+  // bordered "Story" pill are unchanged from before. What was actually broken
+  // is the breakpoint: both used to show starting at `lg` (80px rail) sized
+  // for `xl` (160px+), so they visibly overflowed and got clipped between the
+  // two. Story and the full "Create" pill now wait for xl, same as every
+  // other piece of expanded-only content in this rail (the role badges, the
+  // Upgrade-to-Circle card, the Studio buttons above are all `hidden xl:...`
+  // too — this brings Create/Story in line with that, rather than being the
+  // one exception that broke at lg). The lg gap is filled by the same
+  // circular FAB already used for the /messages collapsed state, reused
+  // rather than inventing a third look for it.
   return (
-    <div className="flex flex-col items-center space-y-2 mt-4 relative">
-      {!collapsed && isCircle && (
-        <button onClick={() => { setShowStoryCreator(true); }} className="hidden lg:block w-40 py-2 rounded-full border border-[#e5e5e5] text-[#0a0a0a] font-medium hover:bg-[#fafafa] transition-colors cursor-pointer">Story</button>
-      )}
+    <div className="flex flex-col items-center space-y-1.5 mt-3 relative flex-shrink-0 w-full">
+      {menuPortal}
       {collapsed ? (
-        <>
-          {menuPortal}
-          <button
-            ref={buttonRef}
-            onClick={handleCreateClick}
-            className="w-10 h-10 rounded-full bg-[#F44444] text-white font-medium hover:bg-[#d64d3c] transition-all duration-300 flex items-center justify-center cursor-pointer"
-          >
-            <Plus className="w-5 h-5" />
-          </button>
-        </>
+        <button
+          ref={buttonRef}
+          onClick={handleCreateClick}
+          className="w-10 h-10 rounded-full bg-accent-strong text-white font-medium hover:bg-accent-strong-hover transition-all duration-300 flex items-center justify-center cursor-pointer"
+        >
+          <Plus className="w-5 h-5" />
+        </button>
       ) : (
         <>
-          {menuPortal}
-          {/* md: icon FAB */}
+          {/* lg icon-only zone: Story used to simply vanish here (hidden until
+              xl), while Create got a shortcut — leaving Circle members unable
+              to quick-create a story at this width even though they could at
+              both narrower (collapsed) and wider (xl). Bordered/hollow, same
+              as its full-pill version at xl, so it still reads as the
+              secondary action next to Create's filled one. */}
+          {isCircle && (
+            <button
+              onClick={() => { setShowStoryCreator(true); }}
+              className="xl:hidden w-10 h-10 rounded-full border border-border text-foreground font-medium hover:bg-surface-raised transition-colors cursor-pointer flex items-center justify-center"
+              aria-label="Create a story"
+              title="Story"
+            >
+              <CircleDashed className="w-5 h-5" />
+            </button>
+          )}
           <button
             ref={buttonRef}
             onClick={handleCreateClick}
-            className="w-10 h-10 rounded-full bg-[#F44444] text-white font-medium hover:bg-[#d64d3c] transition-all duration-300 flex items-center justify-center cursor-pointer lg:hidden"
+            className="xl:hidden w-10 h-10 rounded-full bg-accent-strong text-white font-medium hover:bg-accent-strong-hover transition-all duration-300 flex items-center justify-center cursor-pointer"
+            aria-label="Create"
+            title="Create"
           >
             <Plus className="w-5 h-5" />
           </button>
-          {/* lg: full-width text buttons */}
+
+          {isCircle && (
+            <button
+              onClick={() => { setShowStoryCreator(true); }}
+              className="hidden xl:block xl:w-full py-1.5 text-sm rounded-full border border-border text-foreground font-medium hover:bg-surface-raised transition-colors cursor-pointer"
+            >
+              Story
+            </button>
+          )}
           <button
             onClick={handleCreateClick}
-            className="hidden lg:flex w-40 py-2 rounded-full bg-[#F44444] text-white font-medium hover:bg-[#d64d3c] transition-all duration-300 items-center justify-center gap-1.5 cursor-pointer"
+            className="hidden xl:flex xl:w-full py-1.5 text-sm rounded-full bg-accent-strong text-white font-medium hover:bg-accent-strong-hover transition-all duration-300 items-center justify-center gap-1.5 cursor-pointer"
           >
             Create
             <ChevronDown className="w-3.5 h-3.5" />
@@ -1327,6 +1357,7 @@ function LeftSidebar({ setShowCircleUpgrade }: { setShowCircleUpgrade: (show: bo
   const isCircle = userRole === "CIRCLE" || userRole === "ADMIN";
   const isAuthor = userRole === "AUTHOR";
   const isEditor = userRole === "EDITOR";
+  const isUploader = userRole === "UPLOADER";
   const canCreatePost = isCircle;
   const isNormal = userRole === "NORMAL";
   const collapsed = pathname === "/messages";
@@ -1344,65 +1375,99 @@ function LeftSidebar({ setShowCircleUpgrade }: { setShowCircleUpgrade: (show: bo
 
   return (
     <>
-      <aside className={`hidden md:flex flex-col items-center px-2 py-4 border-r border-[#e5e5e5] overflow-y-auto flex-shrink-0 bg-white transition-all duration-300 ease-out ${collapsed ? "w-20" : "md:w-20 lg:w-72 lg:items-stretch lg:px-4"
+      {/* The rail is a four-zone column: wordmark, profile header, scrolling
+          nav, and a pinned footer. Scrolling used to be on the aside itself,
+          which meant a short viewport pushed the create button, theme switch
+          and logo below the fold with no way to reach them but scrolling past
+          the whole nav. Only the nav scrolls now, so the footer is always on
+          screen. */}
+      <aside className={`hidden lg:flex flex-col items-center px-2 py-4 border-r border-border overflow-hidden flex-shrink-0 bg-background transition-all duration-300 ease-out ${collapsed ? "w-20" : "lg:w-20 xl:w-72 xl:items-stretch xl:px-4"
         }`}>
+        {/* Instagram-reference: the wordmark anchors the TOP of the rail,
+            not the bottom — it used to sit at the very end, past everything
+            else. Icon alone on the icon-only rail, icon + name at xl, the
+            same pairing already used in the mobile header and admin sidebar
+            (AlbizLogo + a text label), so this is an existing pattern, not a
+            new one. Links home like Instagram's own logo does. */}
+        <Link
+          href="/"
+          className={`flex items-center gap-2 mb-4 flex-shrink-0 ${collapsed ? "" : "xl:self-stretch xl:px-2"}`}
+          aria-label="Albiz home"
+        >
+          <AlbizLogo size={28} />
+          {!collapsed && <span className="hidden xl:block text-lg font-bold text-foreground">Albiz</span>}
+        </Link>
+
         {isSignedIn && isCircle ? (
           <>
-            <div className="flex flex-col items-center mb-4">
+            <div className="flex flex-col items-center mb-3 flex-shrink-0">
               <div className="relative mb-2">
                 {hasActiveStory ? (
                   <div>
                     <button onClick={() => { setStoryViewingUserId(currentUserId); setShowStoryViewer(true); }} className="cursor-pointer">
-                      <div className={`story-ring-wrapper ${collapsed ? "w-12 h-12" : "w-12 h-12 lg:w-24 lg:h-24"}`}>
+                      <div className={`story-ring-wrapper ${collapsed ? "w-12 h-12" : "w-12 h-12 xl:w-16 xl:h-16"}`}>
                         <div className="story-ring-gradient" />
                         <div className="story-ring-gap" />
-                        <div className={`rounded-full overflow-hidden relative ${collapsed ? "w-12 h-12" : "w-12 h-12 lg:w-24 lg:h-24"}`}>
+                        <div className={`rounded-full overflow-hidden relative ${collapsed ? "w-12 h-12" : "w-12 h-12 xl:w-16 xl:h-16"}`}>
                           <Avatar src={userProfile?.avatar} name={userProfile?.name} size={96} className="!w-full !h-full" />
                         </div>
                       </div>
                     </button>
-                    <button
-                      onClick={(e) => { e.stopPropagation(); document.getElementById("avatar-upload-circle")?.click(); }}
-                      className={`absolute inset-0 rounded-full cursor-pointer ${collapsed ? "w-12 h-12" : "w-12 h-12 lg:w-24 lg:h-24"}`}
-                      title="Change profile picture"
-                    />
+                    {/* UX-32: a full-size "change profile picture" overlay used
+                        to sit on top of this button, so tapping your own avatar
+                        opened a file picker and your active story could not be
+                        opened at all. Upload now lives on the "+" menu. */}
                   </div>
                 ) : (
                   <div>
-                    <button
-                      onClick={() => document.getElementById("avatar-upload-circle")?.click()}
-                      className={`rounded-full overflow-hidden ring-2 ring-[#e5e5e5] ring-offset-2 ring-offset-white transition-all duration-300 cursor-pointer ${collapsed ? "w-12 h-12" : "w-12 h-12 lg:w-24 lg:h-24"}`}
-                      title="Change profile picture"
+                    {/* UX-32: clicking your own picture opens your profile.
+                        Uploading a new one is on the "+" control beside it and
+                        in Settings. */}
+                    <Link
+                      href={profileHref}
+                      className={`block rounded-full overflow-hidden ring-2 ring-border ring-offset-2 ring-offset-background transition-all duration-300 cursor-pointer ${collapsed ? "w-12 h-12" : "w-12 h-12 xl:w-16 xl:h-16"}`}
+                      title="View your profile"
                     >
                       <Avatar src={userProfile?.avatar} name={userProfile?.name} size={96} className="!w-full !h-full" />
-                    </button>
+                    </Link>
                   </div>
                 )}
                 {!collapsed && (
-                  <div className="hidden lg:flex absolute bottom-1 -right-1 z-10">
+                  <div className="hidden xl:flex absolute -bottom-0.5 -right-0.5 z-10">
                     <button
                       ref={avatarPlusRef}
                       onClick={(e) => { e.stopPropagation(); setShowAvatarMenu(prev => !prev); }}
-                      className="w-7 h-7 rounded-full bg-[#F44444] flex items-center justify-center hover:bg-[#d64d3c] transition-colors cursor-pointer ring-2 ring-white shadow-md"
+                      className="w-5 h-5 rounded-full bg-accent flex items-center justify-center hover:bg-accent-hover transition-colors cursor-pointer ring-[1.5px] ring-background shadow-sm"
                     >
-                      <Plus className="w-4 h-4 text-white" />
+                      <Plus className="w-3 h-3 text-white" />
                     </button>
                     {showAvatarMenu && (
-                      <div ref={avatarMenuRef} className="absolute bottom-full right-0 mb-2 bg-white rounded-2xl shadow-[0_4px_24px_rgba(0,0,0,0.12)] border border-[#f0f0f0] overflow-hidden min-w-[130px] z-50">
+                      <div ref={avatarMenuRef} className="absolute top-full left-1/2 -translate-x-1/2 mt-2 bg-background rounded-2xl shadow-[0_4px_24px_rgba(0,0,0,0.12)] border border-subtle overflow-hidden min-w-[150px] z-50">
                         <button
                           onClick={() => { setShowAvatarMenu(false); setShowCreatePost(true); }}
-                          className="flex items-center gap-3 w-full px-4 py-3 text-[#0a0a0a] hover:bg-[#fafafa] transition-colors cursor-pointer"
+                          className="flex items-center gap-3 w-full px-4 py-3 text-foreground hover:bg-surface-raised transition-colors cursor-pointer"
                         >
-                          <PenLine className="w-[15px] h-[15px] text-[#737373]" />
+                          <PenLine className="w-[15px] h-[15px] text-muted" />
                           <span className="text-sm font-medium">Post</span>
                         </button>
-                        <div className="h-px bg-[#f0f0f0]" />
+                        <div className="h-px bg-subtle" />
                         <button
                           onClick={() => { setShowAvatarMenu(false); setShowStoryCreator(true); }}
-                          className="flex items-center gap-3 w-full px-4 py-3 text-[#0a0a0a] hover:bg-[#fafafa] transition-colors cursor-pointer"
+                          className="flex items-center gap-3 w-full px-4 py-3 text-foreground hover:bg-surface-raised transition-colors cursor-pointer"
                         >
-                          <CircleDashed className="w-[15px] h-[15px] text-[#737373]" />
+                          <CircleDashed className="w-[15px] h-[15px] text-muted" />
                           <span className="text-sm font-medium">Story</span>
+                        </button>
+                        <div className="h-px bg-subtle" />
+                        {/* UX-32: the avatar itself now navigates, so the
+                            upload path moves here. Same hidden input and crop
+                            flow as before. */}
+                        <button
+                          onClick={() => { setShowAvatarMenu(false); document.getElementById("avatar-upload-circle")?.click(); }}
+                          className="flex items-center gap-3 w-full px-4 py-3 text-foreground hover:bg-surface-raised transition-colors cursor-pointer"
+                        >
+                          <ImagePlus className="w-[15px] h-[15px] text-muted" />
+                          <span className="text-sm font-medium">Change photo</span>
                         </button>
                       </div>
                     )}
@@ -1428,37 +1493,55 @@ function LeftSidebar({ setShowCircleUpgrade }: { setShowCircleUpgrade: (show: bo
               </div>
               {!collapsed && (
                 <>
-                  <div className="hidden lg:flex items-center gap-1.5">
+                  <div className="hidden xl:flex items-center gap-1.5">
                     <span className="font-semibold">{userProfile?.name || "User"}</span>
                     {userProfile?.verified && <VerifiedBadge />}
                   </div>
-                  <span className="hidden lg:block text-[#737373] text-sm">{userProfile?.title}</span>
+                  <span className="hidden xl:block text-muted text-sm">{userProfile?.title}</span>
                 </>
               )}
             </div>
             {!collapsed && (
-              <div className="hidden lg:flex items-center justify-center gap-3 mb-4">
-                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#FFF0F0] text-[#F44444] text-xs font-semibold leading-none"><AlbizLogo size={10} /> Circle</span>
-                <span className="w-px h-4 bg-[#e5e5e5]" />
+              <div className="hidden xl:flex items-center justify-center gap-3 mb-3 flex-shrink-0">
+                {/* Was bg-[#FFF0F0] — a near-white pink that stayed light under
+                    the dark theme, leaving a glowing pill in the rail.
+                    --accent-tint is the token for exactly this and is defined
+                    for both themes. */}
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-accent-tint text-accent text-xs font-semibold leading-none"><AlbizLogo size={10} /> Circle</span>
+                <span className="w-px h-4 bg-border" />
                 <button
                   onClick={() => { if (hasActiveStory) { setStoryViewingUserId(currentUserId); setShowStoryViewer(true); } }}
                   disabled={!hasActiveStory}
-                  className={`text-sm leading-none transition-colors ${hasActiveStory ? "text-[#737373] hover:text-[#0a0a0a] cursor-pointer" : "text-[#d5d5d5] cursor-not-allowed"}`}
+                  className={`text-sm leading-none transition-colors ${hasActiveStory ? "text-muted hover:text-foreground cursor-pointer" : "text-muted cursor-not-allowed"}`}
                 >My Stories</button>
               </div>
             )}
           </>
         ) : isSignedIn && isNormal ? (
           <>
-            <div className="flex flex-col items-center mb-4">
+            <div className="flex flex-col items-center mb-3 flex-shrink-0">
               <div className="relative mb-2">
-                <button
-                  onClick={() => document.getElementById("avatar-upload")?.click()}
-                  className={`w-12 h-12 rounded-full overflow-hidden ring-2 ring-[#e5e5e5] ring-offset-2 ring-offset-white transition-all duration-300 cursor-pointer ${collapsed ? "" : "lg:w-24 lg:h-24"}`}
-                  title="Change profile picture"
+                {/* UX-32: the NORMAL-member sidebar had the same problem as the
+                    Circle one — a 96px avatar whose only action was a file
+                    picker. It navigates to the profile now (as the AUTHOR
+                    branch below already did), with upload on its own control. */}
+                <Link
+                  href={profileHref}
+                  className={`block w-12 h-12 rounded-full overflow-hidden ring-2 ring-border ring-offset-2 ring-offset-background transition-all duration-300 cursor-pointer ${collapsed ? "" : "xl:w-16 xl:h-16"}`}
+                  title="View your profile"
                 >
                   <Avatar src={userProfile?.avatar} name={userProfile?.name} size={96} className="!w-full !h-full" />
-                </button>
+                </Link>
+                {!collapsed && (
+                  <button
+                    onClick={(e) => { e.stopPropagation(); document.getElementById("avatar-upload")?.click(); }}
+                    className="hidden xl:flex absolute bottom-1 -right-1 z-10 w-7 h-7 rounded-full bg-accent items-center justify-center hover:bg-accent-hover transition-colors cursor-pointer ring-2 ring-background shadow-md"
+                    title="Change photo"
+                    aria-label="Change your profile photo"
+                  >
+                    <ImagePlus className="w-4 h-4 text-white" />
+                  </button>
+                )}
                 <input
                   id="avatar-upload"
                   type="file"
@@ -1479,23 +1562,23 @@ function LeftSidebar({ setShowCircleUpgrade }: { setShowCircleUpgrade: (show: bo
               </div>
               {!collapsed && (
                 <>
-                  <div className="hidden lg:flex items-center gap-1.5">
+                  <div className="hidden xl:flex items-center gap-1.5">
                     <span className="font-semibold text-sm">{userProfile?.name || "User"}</span>
                   </div>
-                  {userProfile?.title && <span className="hidden lg:block text-[#737373] text-xs">{userProfile.title}</span>}
-                  <span className="hidden lg:inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-full bg-[#f5f5f5] text-[#737373] text-[10px] font-medium">
+                  {userProfile?.title && <span className="hidden xl:block text-muted text-xs">{userProfile.title}</span>}
+                  <span className="hidden xl:inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-full bg-card text-muted text-[10px] font-medium">
                     Free account
                   </span>
                 </>
               )}
             </div>
             {!collapsed && (
-              <div className="hidden lg:block mx-3 mb-4">
-                <div className="rounded-xl border border-[#e5e5e5] p-3 bg-[#fafafa]">
-                  <p className="text-xs text-[#525252] mb-2">Unlock messaging, analytics, and more</p>
+              <div className="hidden xl:block mx-3 mb-4">
+                <div className="rounded-xl border border-border p-3 bg-surface-raised">
+                  <p className="text-xs text-muted-strong mb-2">Unlock messaging, analytics, and more</p>
                   <button
                     onClick={() => setShowCircleUpgrade(true)}
-                    className="w-full py-1.5 rounded-full bg-[#F44444] text-white text-xs font-medium hover:bg-[#d64d3c] transition-colors cursor-pointer"
+                    className="w-full py-1.5 rounded-full bg-accent-strong text-white text-xs font-medium hover:bg-accent-strong-hover transition-colors cursor-pointer"
                   >
                     Upgrade to Circle
                   </button>
@@ -1505,31 +1588,31 @@ function LeftSidebar({ setShowCircleUpgrade }: { setShowCircleUpgrade: (show: bo
           </>
         ) : isSignedIn && isAuthor ? (
           <>
-            <div className="flex flex-col items-center mb-4">
+            <div className="flex flex-col items-center mb-3 flex-shrink-0">
               <div className="relative mb-2">
                 <Link href="/authors">
-                  <div className={`w-12 h-12 rounded-full overflow-hidden ring-2 ring-[#e5e5e5] ring-offset-2 ring-offset-white transition-all duration-300 cursor-pointer hover:ring-[#F44444]/40 ${collapsed ? "" : "lg:w-24 lg:h-24"}`}>
+                  <div className={`w-12 h-12 rounded-full overflow-hidden ring-2 ring-border ring-offset-2 ring-offset-background transition-all duration-300 cursor-pointer hover:ring-accent/40 ${collapsed ? "" : "xl:w-16 xl:h-16"}`}>
                     <Avatar src={userProfile?.avatar} name={userProfile?.name} size={96} className="!w-full !h-full" />
                   </div>
                 </Link>
               </div>
               {!collapsed && (
                 <>
-                  <div className="hidden lg:flex items-center gap-1.5">
+                  <div className="hidden xl:flex items-center gap-1.5">
                     <span className="font-semibold text-sm">{userProfile?.name || "Author"}</span>
                   </div>
-                  {userProfile?.title && <span className="hidden lg:block text-[#737373] text-xs">{userProfile.title}</span>}
-                  <span className="hidden lg:inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-full bg-[#F5F3FF] text-[#8B5CF6] text-[10px] font-medium">
+                  {userProfile?.title && <span className="hidden xl:block text-muted text-xs">{userProfile.title}</span>}
+                  <span className="hidden xl:inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-full bg-[#F5F3FF] text-[#8B5CF6] text-[10px] font-medium">
                     Author
                   </span>
                 </>
               )}
             </div>
             {!collapsed && (
-              <div className="hidden lg:block mx-3 mb-4">
+              <div className="hidden xl:block mx-3 mb-4">
                 <Link
                   href="/authors"
-                  className="flex items-center justify-center gap-2 w-full py-1.5 rounded-full bg-[#F44444] text-white text-xs font-medium hover:bg-[#d64d3c] transition-colors"
+                  className="flex items-center justify-center gap-2 w-full py-1.5 rounded-full bg-accent-strong text-white text-xs font-medium hover:bg-accent-strong-hover transition-colors"
                 >
                   <PenLine className="w-3 h-3" />
                   Author Studio
@@ -1539,28 +1622,28 @@ function LeftSidebar({ setShowCircleUpgrade }: { setShowCircleUpgrade: (show: bo
           </>
         ) : isSignedIn && isEditor ? (
           <>
-            <div className="flex flex-col items-center mb-4">
+            <div className="flex flex-col items-center mb-3 flex-shrink-0">
               <div className="relative mb-2">
                 <Link href="/editor">
-                  <div className={`w-12 h-12 rounded-full overflow-hidden ring-2 ring-[#e5e5e5] ring-offset-2 ring-offset-white transition-all duration-300 cursor-pointer hover:ring-[#0EA5E9]/40 ${collapsed ? "" : "lg:w-24 lg:h-24"}`}>
+                  <div className={`w-12 h-12 rounded-full overflow-hidden ring-2 ring-border ring-offset-2 ring-offset-background transition-all duration-300 cursor-pointer hover:ring-[#0EA5E9]/40 ${collapsed ? "" : "xl:w-16 xl:h-16"}`}>
                     <Avatar src={userProfile?.avatar} name={userProfile?.name} size={96} className="!w-full !h-full" />
                   </div>
                 </Link>
               </div>
               {!collapsed && (
                 <>
-                  <div className="hidden lg:flex items-center gap-1.5">
+                  <div className="hidden xl:flex items-center gap-1.5">
                     <span className="font-semibold text-sm">{userProfile?.name || "Editor"}</span>
                   </div>
-                  {userProfile?.title && <span className="hidden lg:block text-[#737373] text-xs">{userProfile.title}</span>}
-                  <span className="hidden lg:inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-full bg-[#F0F9FF] text-[#0EA5E9] text-[10px] font-medium">
+                  {userProfile?.title && <span className="hidden xl:block text-muted text-xs">{userProfile.title}</span>}
+                  <span className="hidden xl:inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-full bg-[#F0F9FF] text-[#0EA5E9] text-[10px] font-medium">
                     Editor
                   </span>
                 </>
               )}
             </div>
             {!collapsed && (
-              <div className="hidden lg:block mx-3 mb-4">
+              <div className="hidden xl:block mx-3 mb-4">
                 <Link
                   href="/editor"
                   className="flex items-center justify-center gap-2 w-full py-1.5 rounded-full bg-[#0EA5E9] text-white text-xs font-medium hover:bg-[#0284c7] transition-colors"
@@ -1571,26 +1654,84 @@ function LeftSidebar({ setShowCircleUpgrade }: { setShowCircleUpgrade: (show: bo
               </div>
             )}
           </>
+        ) : isSignedIn && isUploader ? (
+          /* UX-20 follow-up: UPLOADER had no branch at all, so it fell through
+             to the signed-out block below and a signed-in uploader was shown
+             "Not signed in" plus Sign in / Sign up buttons — permanently, not
+             as a flash. Mirrors the EDITOR branch, pointing at /uploader. */
+          <>
+            <div className="flex flex-col items-center mb-3 flex-shrink-0">
+              <div className="relative mb-2">
+                <Link href="/uploader">
+                  <div className={`w-12 h-12 rounded-full overflow-hidden ring-2 ring-border ring-offset-2 ring-offset-background transition-all duration-300 cursor-pointer hover:ring-[#8B5CF6]/40 ${collapsed ? "" : "xl:w-16 xl:h-16"}`}>
+                    <Avatar src={userProfile?.avatar} name={userProfile?.name} size={96} className="!w-full !h-full" />
+                  </div>
+                </Link>
+              </div>
+              {!collapsed && (
+                <>
+                  <div className="hidden xl:flex items-center gap-1.5">
+                    <span className="font-semibold text-sm">{userProfile?.name || "Uploader"}</span>
+                  </div>
+                  {userProfile?.title && <span className="hidden xl:block text-muted text-xs">{userProfile.title}</span>}
+                  <span className="hidden xl:inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-full bg-[#F5F3FF] text-[#7C3AED] text-[10px] font-medium">
+                    Uploader
+                  </span>
+                </>
+              )}
+            </div>
+            {!collapsed && (
+              <div className="hidden xl:block mx-3 mb-4">
+                <Link
+                  href="/uploader"
+                  className="flex items-center justify-center gap-2 w-full py-1.5 rounded-full bg-[#7C3AED] text-white text-xs font-medium hover:bg-[#6D28D9] transition-colors"
+                >
+                  <Play className="w-3 h-3" />
+                  Uploader Studio
+                </Link>
+              </div>
+            )}
+          </>
+        ) : isSignedIn ? (
+          /* Any signed-in role without a branch of its own: show who they are
+             and a way to their profile. Never the signed-out block. */
+          <div className="flex flex-col items-center mb-3 flex-shrink-0">
+            <div className="relative mb-2">
+              <Link
+                href={profileHref}
+                className={`block w-12 h-12 rounded-full overflow-hidden ring-2 ring-border ring-offset-2 ring-offset-background transition-all duration-300 cursor-pointer ${collapsed ? "" : "xl:w-16 xl:h-16"}`}
+                title="View your profile"
+              >
+                <Avatar src={userProfile?.avatar} name={userProfile?.name} size={96} className="!w-full !h-full" />
+              </Link>
+            </div>
+            {!collapsed && (
+              <div className="hidden xl:flex flex-col items-center gap-0.5">
+                <span className="font-semibold text-sm">{userProfile?.name || "Your account"}</span>
+                {userProfile?.title && <span className="text-muted text-xs">{userProfile.title}</span>}
+              </div>
+            )}
+          </div>
         ) : (
-          <div className="flex flex-col items-center mb-4">
+          <div className="flex flex-col items-center mb-3 flex-shrink-0">
             <div className="relative mb-2 cursor-pointer" onClick={() => openAuthModal("signin")}>
-              <div className={`w-12 h-12 rounded-full bg-[#f0f0f0] ring-2 ring-[#e5e5e5] ring-offset-2 ring-offset-white transition-all duration-300 flex items-center justify-center hover:ring-[#F44444]/40 ${collapsed ? "" : "lg:w-24 lg:h-24"}`}>
-                <User className={`text-[#a3a3a3] ${collapsed ? "w-5 h-5" : "w-5 h-5 lg:w-10 lg:h-10"}`} />
+              <div className={`w-12 h-12 rounded-full bg-subtle ring-2 ring-border ring-offset-2 ring-offset-background transition-all duration-300 flex items-center justify-center hover:ring-accent/40 ${collapsed ? "" : "xl:w-16 xl:h-16"}`}>
+                <User className={`text-muted ${collapsed ? "w-5 h-5" : "w-5 h-5 xl:w-10 xl:h-10"}`} />
               </div>
             </div>
             {!collapsed && (
-              <div className="hidden lg:flex flex-col items-center gap-2 mt-1">
-                <span className="text-sm text-[#737373]">Not signed in</span>
+              <div className="hidden xl:flex flex-col items-center gap-2 mt-1">
+                <span className="text-sm text-muted">Not signed in</span>
                 <div className="flex gap-2">
-                  <button onClick={() => openAuthModal("signin")} className="px-4 py-1.5 rounded-full bg-[#F44444] text-white text-sm font-medium hover:bg-[#d64d3c] transition-colors cursor-pointer">Sign in</button>
-                  <button onClick={() => openAuthModal("signup")} className="px-4 py-1.5 rounded-full border border-[#e5e5e5] text-[#0a0a0a] text-sm font-medium hover:bg-[#fafafa] transition-colors cursor-pointer">Sign up</button>
+                  <button onClick={() => openAuthModal("signin")} className="px-4 py-1.5 rounded-full bg-accent-strong text-white text-sm font-medium hover:bg-accent-strong-hover transition-colors cursor-pointer">Sign in</button>
+                  <button onClick={() => openAuthModal("signup")} className="px-4 py-1.5 rounded-full border border-border text-foreground text-sm font-medium hover:bg-surface-raised transition-colors cursor-pointer">Sign up</button>
                 </div>
               </div>
             )}
           </div>
         )}
 
-        <nav className="flex flex-col items-center space-y-1">
+        <nav className="sidebar-nav-scroll flex flex-col items-center space-y-0.5 py-1 flex-1 min-h-0 overflow-y-auto" style={{maskImage:'linear-gradient(to bottom,transparent 0,#000 8px,#000 calc(100% - 8px),transparent 100%)',WebkitMaskImage:'linear-gradient(to bottom,transparent 0,#000 8px,#000 calc(100% - 8px),transparent 100%)'}}>
           {navRoutes.map((item) => {
             if (!isCircle && (item.label === "Messages" || item.label === "Profile" || item.label === "Analytics")) return null;
             if (!isSignedIn && (item.label === "Saved" || item.label === "Settings" || item.label === "Notifications")) return null;
@@ -1599,14 +1740,26 @@ function LeftSidebar({ setShowCircleUpgrade }: { setShowCircleUpgrade: (show: bo
               <Link
                 key={item.label}
                 href={item.href}
-                className={`w-10 flex items-center justify-center gap-3 p-2 rounded-full transition-all duration-200 ${collapsed ? "" : "lg:w-40 lg:justify-start lg:px-4 lg:py-2"
-                  } ${item.active ? "bg-[#f0f0f0] text-[#0a0a0a]" : "text-[#525252] hover:bg-[#fafafa] hover:text-[#0a0a0a]"}`}
+                // UX-27: the visible label is `hidden xl:block`, so between md
+                // and xl this rail is icon-only with no accessible name at all.
+                aria-label={isNotif && unreadNotifCount > 0 ? `${item.label}, ${unreadNotifCount} unread` : item.label}
+                aria-current={item.active ? "page" : undefined}
+                // xl:w-full rather than a second hardcoded xl:w-40: the rail is
+                // items-stretch at xl, so a full-width row lines its left edge
+                // up with the Story/Create buttons by construction instead of
+                // relying on two independent width values staying equal.
+                className={`w-10 flex items-center justify-center gap-2.5 p-2 rounded-full transition-all duration-200 ${collapsed ? "" : "xl:w-full xl:justify-start xl:px-4 xl:py-1.5"
+                  } ${item.active ? "bg-subtle text-foreground" : "text-muted-strong hover:bg-surface-raised hover:text-foreground"}`}
               >
                 <div className={isNotif ? "relative" : undefined}>
-                  <item.icon className="w-5 h-5 flex-shrink-0" />
-                  {isNotif && unreadNotifCount > 0 && <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-[#F44444]" />}
+                  {/* Instagram-reference: the active route's icon goes bold
+                      rather than relying on the background tint alone —
+                      the same strokeWidth convention the mobile bottom nav
+                      already uses (pathname === "/" ? 2.5 : 2). */}
+                  <item.icon className="w-5 h-5 flex-shrink-0" strokeWidth={item.active ? 2.5 : 2} />
+                  {isNotif && unreadNotifCount > 0 && <span aria-hidden="true" className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-accent" />}
                 </div>
-                {!collapsed && <span className="hidden lg:block font-medium">{item.label}</span>}
+                {!collapsed && <span className={`hidden xl:block text-sm ${item.active ? "font-bold" : "font-medium"}`}>{item.label}</span>}
               </Link>
             );
           })}
@@ -1617,10 +1770,13 @@ function LeftSidebar({ setShowCircleUpgrade }: { setShowCircleUpgrade: (show: bo
         )}
 
 
-        <div className="flex-1" />
-        <div className="flex flex-col items-center flex-shrink-0 mt-6">
-          <AlbizLogo size={40} />
-        </div>
+        {/* The nav's flex-1 now takes the slack that this spacer used to. The
+            wordmark moved to the top of the rail (Instagram-reference), so
+            this footer is just the one settings-style row left behind it —
+            a border-top divider stands in for Instagram's own separation
+            between its nav list and its "More" row. */}
+        <div className="flex flex-col items-center flex-shrink-0 mt-2 pt-3 border-t border-subtle w-full" />
+
       </aside>
       <AvatarCropModal
         isOpen={!!cropImageSrc}
@@ -1641,8 +1797,37 @@ function LeftSidebar({ setShowCircleUpgrade }: { setShowCircleUpgrade: (show: bo
   );
 }
 
+// UX-28: the mobile header showed only a logo and two icons, so no route in the
+// app announced where you were — and with the bottom nav unlabelled too (UX-27),
+// a phone user had nothing to orient by. Anything not matched here is the
+// single-segment /[handle] profile route.
+const MOBILE_ROUTE_TITLES: [string, string][] = [
+  ["/explore", "Explore"],
+  ["/circle", "Circle"],
+  ["/shorts", "Shorts"],
+  ["/messages", "Messages"],
+  ["/notifications", "Notifications"],
+  ["/saved", "Saved"],
+  ["/analytics", "Analytics"],
+  ["/settings", "Settings"],
+  ["/profile", "Profile"],
+  ["/hashtag", "Hashtag"],
+];
+
+function mobileRouteTitle(pathname: string): string {
+  // "Home" here matches the bottom-nav label, because on a phone the header and
+  // the nav are on screen together. The desktop sidebar still reads
+  // "Activities" (from navItems) and is never shown alongside the bottom nav,
+  // so the two never contradict each other on one screen. Whether the feed
+  // should be called Activities or Home at all is a naming decision for the
+  // product owner — see the open questions in docs/phase-completion-plan.md.
+  if (pathname === "/") return "Home";
+  const hit = MOBILE_ROUTE_TITLES.find(([p]) => pathname === p || pathname.startsWith(`${p}/`));
+  return hit ? hit[1] : "Profile";
+}
+
 function MobileHeader({ onOpenDrawer }: { onOpenDrawer: () => void }) {
-  const { isSignedIn, userRole } = useContext(AuthContext);
+  const { isSignedIn, userRole, openAuthModal, unreadNotifCount } = useContext(AuthContext);
   const pathname = usePathname();
   const isSettings = pathname === "/settings";
   const isCircle = userRole === "CIRCLE" || userRole === "ADMIN";
@@ -1657,13 +1842,52 @@ function MobileHeader({ onOpenDrawer }: { onOpenDrawer: () => void }) {
   if (hideForChat) return null;
 
   return (
-    <header className="md:hidden flex-shrink-0 z-40 bg-white/95 backdrop-blur-md border-b border-[#f0f0f0] px-4 h-12 pt-safe relative flex items-center justify-between">
-      <button onClick={onOpenDrawer} className="z-10 p-1 -ml-1 rounded-full hover:bg-[#f5f5f5] active:scale-95 transition-all min-touch-target">
-        <AlbizLogo size={24} />
-      </button>
+    <header className="lg:hidden flex-shrink-0 z-40 bg-background/95 backdrop-blur-md border-b border-subtle px-4 h-12 pt-safe relative flex items-center justify-between">
+      <div className="flex items-center gap-2.5 z-10 min-w-0">
+        <button
+          onClick={onOpenDrawer}
+          aria-label="Open navigation menu"
+          className="p-1 -ml-1 rounded-full hover:bg-card active:scale-95 transition-all min-touch-target"
+        >
+          <AlbizLogo size={24} />
+        </button>
+        <span className="text-[15px] font-semibold text-foreground truncate">{mobileRouteTitle(pathname)}</span>
+      </div>
       <div className="flex items-center gap-0.5 z-10">
-        {isSignedIn && <Link href="/notifications" className="p-2 hover:bg-[#f5f5f5] rounded-full min-touch-target"><Bell className="w-[18px] h-[18px] text-[#525252]" /></Link>}
-        {isSignedIn && !isSettings && <Link href="/settings" className="p-2 hover:bg-[#f5f5f5] rounded-full min-touch-target"><Settings className="w-[18px] h-[18px] text-[#525252]" /></Link>}
+
+
+        {isSignedIn && (
+          <Link
+            href="/notifications"
+            aria-label={unreadNotifCount > 0 ? `Notifications, ${unreadNotifCount} unread` : "Notifications"}
+            className="relative p-2 hover:bg-card rounded-full min-touch-target"
+          >
+            <Bell className="w-[18px] h-[18px] text-muted-strong" />
+            {/* UX-28: unreadNotifCount was already polled and held in context,
+                and the desktop sidebar rendered it — mobile just dropped it.
+                #D12B2B rather than #F44444: white on the brand red is 3.6:1,
+                below AA, and this label is 10px. */}
+            {unreadNotifCount > 0 && (
+              <span
+                aria-hidden="true"
+                className="absolute top-0.5 right-0.5 min-w-[16px] h-[16px] px-1 rounded-full bg-accent-strong text-white text-[10px] font-bold leading-[16px] text-center"
+              >
+                {unreadNotifCount > 99 ? "99+" : unreadNotifCount}
+              </span>
+            )}
+          </Link>
+        )}
+        {isSignedIn && !isSettings && <Link href="/settings" aria-label="Settings" className="p-2 hover:bg-card rounded-full min-touch-target"><Settings className="w-[18px] h-[18px] text-muted-strong" /></Link>}
+        {/* UX-17: a permanent, non-blocking way in, now that the automatic
+            sign-in modal is gone. The drawer and bottom-nav avatar still work. */}
+        {!isSignedIn && (
+          <button
+            onClick={() => openAuthModal("signin")}
+            className="ml-1 px-3.5 h-8 rounded-full border border-border bg-background text-[13px] font-semibold text-foreground hover:bg-surface-raised active:scale-95 transition-all"
+          >
+            Sign in
+          </button>
+        )}
       </div>
     </header>
   );
@@ -1676,12 +1900,22 @@ function MobileDrawer({ isOpen, onClose }: { isOpen: boolean; onClose: () => voi
 
   const isNormal = userRole === "NORMAL";
 
-  // Items NOT in bottom nav
-  const bottomNavLabels = ["Activities", "Explore", "Messages", "Profile"];
+  // UX-31: items NOT already in this role's bottom nav.
+  // The list used to be hardcoded as ["Activities", "Explore", "Messages",
+  // "Profile"], which is only correct for a Circle member: a NORMAL user saw
+  // Shorts, Circle and Saved in both the drawer and the bottom nav, and had
+  // Messages hidden from the drawer even though it is not in their bottom nav
+  // either. Deriving it from the shared definition fixes both directions.
+  const bottomNavLabels = useMemo(
+    () => new Set(bottomNavEntries({ isCircle, isSignedIn }).map(entry => entry.label)),
+    [isCircle, isSignedIn]
+  );
   const drawerItems = navItems.filter((item) => {
-    if (bottomNavLabels.includes(item.label)) return false;
-    if (!isCircle && (item.label === "Analytics")) return false;
-    if (!isSignedIn && (item.label === "Saved" || item.label === "Settings" || item.label === "Notifications")) return false;
+    if (bottomNavLabels.has(item.label)) return false;
+    // Role-gated routes, mirroring the desktop sidebar: a role must not reach
+    // a route here that it cannot reach anywhere else.
+    if (!isCircle && (item.label === "Analytics" || item.label === "Messages")) return false;
+    if (!isSignedIn && (item.label === "Saved" || item.label === "Settings" || item.label === "Notifications" || item.label === "Profile")) return false;
     return true;
   });
 
@@ -1694,7 +1928,7 @@ function MobileDrawer({ isOpen, onClose }: { isOpen: boolean; onClose: () => voi
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className="md:hidden fixed inset-0 z-[60] bg-black/40 backdrop-blur-sm"
+            className="lg:hidden fixed inset-0 z-[60] bg-black/40 backdrop-blur-sm"
             onClick={onClose}
           />
           <motion.div
@@ -1710,25 +1944,33 @@ function MobileDrawer({ isOpen, onClose }: { isOpen: boolean; onClose: () => voi
                 onClose();
               }
             }}
-            className="md:hidden fixed top-0 left-0 bottom-0 w-[280px] max-w-[85vw] bg-white z-[70] shadow-2xl flex flex-col pt-safe overflow-hidden"
+            className="lg:hidden fixed top-0 left-0 bottom-0 w-[280px] max-w-[85vw] bg-background z-[70] shadow-2xl flex flex-col pt-safe overflow-hidden"
           >
-            <div className="p-5 border-b border-[#f0f0f0] flex flex-col gap-4">
+            <div className="p-5 border-b border-subtle flex flex-col gap-4">
               <div className="flex items-start justify-between">
-                <Avatar src={userProfile?.avatar} name={userProfile?.name} size={56} className="ring-2 ring-[#F44444] ring-offset-2 ring-offset-white" />
-                <button onClick={onClose} className="p-2 -mr-2 text-[#a3a3a3] hover:text-[#0a0a0a] transition-colors rounded-full hover:bg-[#f5f5f5]">
+                <Avatar src={userProfile?.avatar} name={userProfile?.name} size={56} className="ring-2 ring-accent ring-offset-2 ring-offset-background" />
+                <button onClick={onClose} className="p-2 -mr-2 text-muted hover:text-foreground transition-colors rounded-full hover:bg-card">
                   <X className="w-5 h-5" />
                 </button>
               </div>
               <div className="flex flex-col">
                 <div className="flex items-center gap-1.5">
-                  <span className="font-bold text-[17px] text-[#0a0a0a]">{userProfile?.name || "Welcome"}</span>
+                  <span className="font-bold text-[17px] text-foreground">{userProfile?.name || "Welcome"}</span>
                   {userProfile?.verified && <VerifiedBadge />}
                 </div>
-                {userProfile?.handle && <span className="text-[#737373] text-[15px]">@{userProfile.handle}</span>}
+                {userProfile?.handle && <span className="text-muted text-[15px]">@{userProfile.handle}</span>}
               </div>
             </div>
 
             <nav className="flex-1 overflow-y-auto py-3 px-3 flex flex-col gap-1">
+              {/* UX-31: now that the drawer no longer repeats the bottom nav,
+                  an anonymous visitor has nothing left to list — say why
+                  instead of leaving an empty panel above the sign-in buttons. */}
+              {drawerItems.length === 0 && !isSignedIn && (
+                <p className="px-4 py-3 text-[14px] leading-relaxed text-muted-strong">
+                  Sign in to reach your notifications, saved posts and settings.
+                </p>
+              )}
               {drawerItems.map((item) => {
                 const isActive = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
                 return (
@@ -1736,7 +1978,7 @@ function MobileDrawer({ isOpen, onClose }: { isOpen: boolean; onClose: () => voi
                     key={item.label}
                     href={item.href}
                     onClick={onClose}
-                    className={`flex items-center gap-4 px-4 py-3.5 rounded-xl transition-all duration-200 active:scale-[0.98] ${isActive ? "bg-[#f5f5f5] text-[#0a0a0a]" : "text-[#525252] hover:bg-[#fafafa] hover:text-[#0a0a0a]"
+                    className={`flex items-center gap-4 px-4 py-3.5 rounded-xl transition-all duration-200 active:scale-[0.98] ${isActive ? "bg-card text-foreground" : "text-muted-strong hover:bg-surface-raised hover:text-foreground"
                       }`}
                   >
                     <item.icon className="w-[22px] h-[22px] flex-shrink-0" strokeWidth={isActive ? 2.5 : 2} />
@@ -1747,18 +1989,18 @@ function MobileDrawer({ isOpen, onClose }: { isOpen: boolean; onClose: () => voi
             </nav>
 
             {!isSignedIn && (
-              <div className="p-4 border-t border-[#f0f0f0] flex flex-col gap-3">
-                <button onClick={() => { onClose(); openAuthModal("signin"); }} className="w-full py-3 rounded-full bg-[#F44444] text-white font-bold text-[15px] active:scale-95 transition-all">Sign in</button>
-                <button onClick={() => { onClose(); openAuthModal("signup"); }} className="w-full py-3 rounded-full border border-[#e5e5e5] text-[#0a0a0a] font-bold text-[15px] active:scale-95 transition-all hover:bg-[#fafafa]">Sign up</button>
+              <div className="p-4 border-t border-subtle flex flex-col gap-3">
+                <button onClick={() => { onClose(); openAuthModal("signin"); }} className="w-full py-3 rounded-full bg-accent-strong text-white font-bold text-[15px] active:scale-95 transition-all">Sign in</button>
+                <button onClick={() => { onClose(); openAuthModal("signup"); }} className="w-full py-3 rounded-full border border-border text-foreground font-bold text-[15px] active:scale-95 transition-all hover:bg-surface-raised">Sign up</button>
               </div>
             )}
             {isSignedIn && isNormal && (
-              <div className="p-4 border-t border-[#f0f0f0]">
-                <div className="rounded-xl border border-[#e5e5e5] p-3 bg-[#fafafa]">
-                  <p className="text-xs text-[#525252] mb-2 font-medium">Unlock messaging, analytics, and more</p>
+              <div className="p-4 border-t border-subtle">
+                <div className="rounded-xl border border-border p-3 bg-surface-raised">
+                  <p className="text-xs text-muted-strong mb-2 font-medium">Unlock messaging, analytics, and more</p>
                   <button
                     onClick={() => { onClose(); window.dispatchEvent(new Event("albiz-circle-upgrade")); }}
-                    className="w-full py-2 rounded-full bg-[#F44444] text-white text-xs font-bold hover:bg-[#d64d3c] active:scale-95 transition-all"
+                    className="w-full py-2 rounded-full bg-accent-strong text-white text-xs font-bold hover:bg-accent-strong-hover active:scale-95 transition-all"
                   >
                     Upgrade to Circle
                   </button>
@@ -1811,19 +2053,11 @@ function SwipeablePageContainer({ children, isCircle, isSignedIn, profileHref: p
     }
   }, [pathname, controls, x]);
 
-  // Build the swipeable routes array
-  const getRoutes = () => {
-    const routes = ["/", "/explore"];
-    if (isCircle) {
-      if (isSignedIn) routes.push("/messages");
-      routes.push(profileBasePath);
-    } else {
-      routes.push("/circle", "/shorts");
-      if (isSignedIn) routes.push("/saved");
-      routes.push(profileBasePath);
-    }
-    return routes;
-  };
+  // Build the swipeable routes array.
+  // UX-31: same shared definition as the bottom nav and the drawer, so the
+  // swipe order can never disagree with the tabs the user can see.
+  const getRoutes = () =>
+    bottomNavEntries({ isCircle, isSignedIn, profileHref: profileBasePath }).map(entry => entry.href);
 
   // Find the current route index in the swipeable routes array
   const findRouteIndex = (routes: string[]) => {
@@ -1952,7 +2186,7 @@ function SwipeablePageContainer({ children, isCircle, isSignedIn, profileHref: p
     <motion.div
       animate={controls}
       style={{ x, width: "100%", height: "100%", touchAction: "pan-y" }}
-      className="flex-1 w-full bg-white relative flex flex-col"
+      className="flex-1 min-w-0 min-h-0 w-full max-w-full bg-background relative flex flex-col"
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
@@ -1965,11 +2199,16 @@ function SwipeablePageContainer({ children, isCircle, isSignedIn, profileHref: p
 function MobileBottomNav() {
   const pathname = usePathname();
   const { userRole, isSignedIn, openAuthModal, userProfile } = useContext(AuthContext);
-  const { setShowStoryCreator, setShowCreatePost, setShowCreateArticle, setShowCreateContent } = useContext(StoryContext);
+  const { setShowCreateContent } = useContext(StoryContext);
   const isCircle = userRole === "CIRCLE" || userRole === "ADMIN";
-  const [showCreateMenu, setShowCreateMenu] = useState(false);
+  // UX-31: the slots below are driven by the shared role-aware definition in
+  // app/lib/data.ts, so the drawer, the swipe order and this nav can no longer
+  // drift apart. The centre FAB is not a route and so is not in the list.
+  const navLabels = useMemo(
+    () => new Set(bottomNavEntries({ isCircle, isSignedIn }).map(entry => entry.label)),
+    [isCircle, isSignedIn]
+  );
   const [visible, setVisible] = useState(true);
-  const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const check = () => {
@@ -1980,17 +2219,6 @@ function MobileBottomNav() {
     window.addEventListener('resize', check);
     return () => window.removeEventListener('resize', check);
   }, []);
-
-  useEffect(() => {
-    if (!showCreateMenu) return;
-    function handleTap(e: MouseEvent | TouchEvent) {
-      const target = e.target as Node;
-      if (showCreateMenu && menuRef.current && !menuRef.current.contains(target)) setShowCreateMenu(false);
-    }
-    document.addEventListener("mousedown", handleTap);
-    document.addEventListener("touchstart", handleTap);
-    return () => { document.removeEventListener("mousedown", handleTap); document.removeEventListener("touchstart", handleTap); };
-  }, [showCreateMenu]);
 
   const [hideForChat, setHideForChat] = useState(false);
 
@@ -2008,81 +2236,73 @@ function MobileBottomNav() {
     ? pathname === `/${trimmedHandle}` || pathname.startsWith(`/${trimmedHandle}/`)
     : pathname === "/profile";
 
-  const navLink = (href: string, icon: any, active: boolean) => (
-    <Link href={href} onClick={() => haptic.light()} className={`flex flex-col items-center justify-center transition-colors active:scale-90 min-touch-target ${active ? "text-[#0a0a0a]" : "text-[#a3a3a3]"}`}>
+  // UX-27: these were icon-only, with no text and no accessible name — five
+  // unlabelled glyphs, one of which (a heartbeat line) stood for Home. The
+  // label doubles as the accessible name, and aria-current exposes the active
+  // tab. Inactive colour moved from #a3a3a3 (2.5:1 on white, below the WCAG AA
+  // floor) to #737373 (4.7:1); lucide icons inherit currentColor, so this
+  // lifts the icon contrast too.
+  const navLink = (href: string, icon: any, active: boolean, label: string) => (
+    <Link
+      href={href}
+      aria-label={label}
+      aria-current={active ? "page" : undefined}
+      onClick={() => haptic.light()}
+      className={`flex flex-col items-center justify-center gap-[3px] transition-colors active:scale-90 min-touch-target ${active ? "text-foreground" : "text-muted"}`}
+    >
       {icon}
+      <span className={`text-[11px] leading-none ${active ? "font-bold" : "font-medium"}`}>{label}</span>
     </Link>
   );
 
   return (
-    <nav className="md:hidden flex-shrink-0 bg-white/95 backdrop-blur-md border-t border-[#f0f0f0] z-[45] pb-safe">
-      <div className="flex items-center justify-between px-2 h-[56px] relative">
+    <nav className="lg:hidden flex-shrink-0 bg-background/95 backdrop-blur-md border-t border-subtle z-[45] pb-safe">
+      <div className="flex items-center justify-between px-2 h-[62px] relative">
         <div className="flex-1 flex justify-center">
-          {navLink("/", <Activity className="w-[24px] h-[24px]" strokeWidth={pathname === "/" ? 2.5 : 2} />, pathname === "/")}
+          {navLink("/", <Home className="w-[23px] h-[23px]" strokeWidth={pathname === "/" ? 2.5 : 2} />, pathname === "/", "Home")}
         </div>
         <div className="flex-1 flex justify-center">
-          {navLink("/explore", <Search className="w-[24px] h-[24px]" strokeWidth={pathname.startsWith("/explore") ? 2.5 : 2} />, pathname.startsWith("/explore"))}
+          {navLink("/explore", <Search className="w-[23px] h-[23px]" strokeWidth={pathname.startsWith("/explore") ? 2.5 : 2} />, pathname.startsWith("/explore"), "Explore")}
         </div>
 
         {/* Center Item: FAB for Circle, Circle icon for others */}
-        <div className="flex-1 flex justify-center relative" ref={menuRef}>
+        {/* UX-30: the FAB used to render an inline Post/Article/Story menu
+            behind `showCreateMenu`, but nothing ever set that flag — the menu,
+            its rotate-45 icon animation and its outside-tap dismiss handler
+            were unreachable. `CreateContentModal` is the one create affordance
+            here; the dead menu is gone rather than wired up, so there is a
+            single create surface on mobile. */}
+        <div className="flex-1 flex justify-center relative">
           {isCircle ? (
-            <>
-              {showCreateMenu && (
-                <div className="absolute bottom-full mb-4 left-1/2 -translate-x-1/2 bg-white rounded-2xl shadow-[0_8px_30px_rgba(0,0,0,0.12)] border border-[#f0f0f0] overflow-hidden min-w-[140px] z-50">
-                  <button
-                    onClick={() => { setShowCreateMenu(false); setShowCreatePost(true); }}
-                    className="flex items-center gap-3 w-full px-4 py-3.5 text-[#0a0a0a] hover:bg-[#fafafa] transition-colors active:bg-[#f0f0f0]"
-                  >
-                    <PenLine className="w-5 h-5 text-[#737373]" />
-                    <span className="text-[15px] font-bold">Post</span>
-                  </button>
-                  <div className="h-px bg-[#f0f0f0] mx-4" />
-                  <button
-                    onClick={() => { setShowCreateMenu(false); setShowCreateArticle(true); }}
-                    className="flex items-center gap-3 w-full px-4 py-3.5 text-[#0a0a0a] hover:bg-[#fafafa] transition-colors active:bg-[#f0f0f0]"
-                  >
-                    <FileText className="w-5 h-5 text-[#737373]" />
-                    <span className="text-[15px] font-bold">Article</span>
-                  </button>
-                  <div className="h-px bg-[#f0f0f0] mx-4" />
-                  <button
-                    onClick={() => { setShowCreateMenu(false); setShowStoryCreator(true); }}
-                    className="flex items-center gap-3 w-full px-4 py-3.5 text-[#0a0a0a] hover:bg-[#fafafa] transition-colors active:bg-[#f0f0f0]"
-                  >
-                    <CircleDashed className="w-5 h-5 text-[#737373]" />
-                    <span className="text-[15px] font-bold">Story</span>
-                  </button>
-                </div>
-              )}
-              <button
-                onClick={() => {
-                  setShowCreateContent(true);
-                }}
-                className="w-[48px] h-[48px] rounded-full bg-gradient-to-br from-[#F44444] to-[#ff6b6b] flex items-center justify-center shadow-lg shadow-[#F44444]/30 active:scale-95 transition-transform text-white -mt-5 ring-[3px] ring-white"
-              >
-                <Plus className={`w-6 h-6 transition-transform duration-200 ${showCreateMenu ? "rotate-45" : ""}`} strokeWidth={2.5} />
-              </button>
-            </>
+            <button
+              onClick={() => {
+                setShowCreateContent(true);
+              }}
+              aria-label="Create a post, article or story"
+              className="w-[48px] h-[48px] rounded-full bg-gradient-to-br from-accent to-[#ff6b6b] flex items-center justify-center shadow-lg shadow-accent/30 active:scale-95 transition-transform text-white -mt-5 ring-[3px] ring-background"
+            >
+              <Plus className="w-6 h-6" strokeWidth={2.5} />
+            </button>
           ) : (
-            navLink("/circle", <Users className="w-[24px] h-[24px]" strokeWidth={pathname.startsWith("/circle") ? 2.5 : 2} />, pathname.startsWith("/circle"))
+            navLabels.has("Circle") &&
+            navLink("/circle", <Users className="w-[23px] h-[23px]" strokeWidth={pathname.startsWith("/circle") ? 2.5 : 2} />, pathname.startsWith("/circle"), "Circle")
           )}
         </div>
 
         {/* Shorts Item: For normal and anonymous users */}
-        {!isCircle && (
+        {navLabels.has("Shorts") && (
           <div className="flex-1 flex justify-center">
-            {navLink("/shorts", <Play className="w-[24px] h-[24px]" strokeWidth={pathname.startsWith("/shorts") ? 2.5 : 2} />, pathname.startsWith("/shorts"))}
+            {navLink("/shorts", <Play className="w-[23px] h-[23px]" strokeWidth={pathname.startsWith("/shorts") ? 2.5 : 2} />, pathname.startsWith("/shorts"), "Shorts")}
           </div>
         )}
 
         {/* 5th Item: Messages for Circle, Saved for Normal */}
-        {isSignedIn && (
+        {(navLabels.has("Messages") || navLabels.has("Saved")) && (
           <div className="flex-1 flex justify-center">
-            {isCircle ? (
-              navLink("/messages", <Mail className="w-[24px] h-[24px]" strokeWidth={pathname.startsWith("/messages") ? 2.5 : 2} />, pathname.startsWith("/messages"))
+            {navLabels.has("Messages") ? (
+              navLink("/messages", <Mail className="w-[23px] h-[23px]" strokeWidth={pathname.startsWith("/messages") ? 2.5 : 2} />, pathname.startsWith("/messages"), "Messages")
             ) : (
-              navLink("/saved", <Bookmark className="w-[24px] h-[24px]" strokeWidth={pathname.startsWith("/saved") ? 2.5 : 2} />, pathname.startsWith("/saved"))
+              navLink("/saved", <Bookmark className="w-[23px] h-[23px]" strokeWidth={pathname.startsWith("/saved") ? 2.5 : 2} />, pathname.startsWith("/saved"), "Saved")
             )}
           </div>
         )}
@@ -2090,19 +2310,24 @@ function MobileBottomNav() {
           {isSignedIn ? (
             <Link
               href={profileHref}
+              aria-label="Your profile"
+              aria-current={profileActive ? "page" : undefined}
               onClick={() => haptic.light()}
-              className="flex items-center justify-center active:scale-90 transition-transform"
+              className={`flex flex-col items-center justify-center gap-[3px] active:scale-90 transition-transform ${profileActive ? "text-foreground" : "text-muted"}`}
             >
-              <Avatar src={userProfile?.avatar} name={userProfile?.name} alt="Profile" size={26} className={profileActive ? "ring-2 ring-[#0a0a0a] ring-offset-1" : "ring-1 ring-[#e5e5e5]"} />
+              <Avatar src={userProfile?.avatar} name={userProfile?.name} alt="" size={23} className={profileActive ? "ring-2 ring-foreground ring-offset-1" : "ring-1 ring-border"} />
+              <span className={`text-[11px] leading-none ${profileActive ? "font-bold" : "font-medium"}`}>You</span>
             </Link>
           ) : (
             <button
               onClick={() => { haptic.light(); openAuthModal("signin"); }}
-              className="flex items-center justify-center active:scale-90 transition-transform"
+              aria-label="Sign in"
+              className="flex flex-col items-center justify-center gap-[3px] text-muted active:scale-90 transition-transform"
             >
-              <div className="w-[26px] h-[26px] rounded-full bg-[#f0f0f0] ring-1 ring-[#e5e5e5] flex items-center justify-center">
-                <User className="w-4 h-4 text-[#a3a3a3]" />
+              <div className="w-[23px] h-[23px] rounded-full bg-subtle ring-1 ring-border flex items-center justify-center">
+                <User className="w-[14px] h-[14px] text-muted" />
               </div>
+              <span className="text-[11px] leading-none font-medium">Sign in</span>
             </button>
           )}
         </div>
@@ -2306,7 +2531,7 @@ function SignInModal({ onClose, onSwitch, onShowOnboard, context }: { onClose: (
     <div className="fixed inset-0 z-[300] flex items-end justify-center md:items-center md:justify-center">
       <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={onClose} />
       <div
-        className={`relative bg-white w-full md:max-w-md md:mx-4 overflow-hidden flex flex-col max-h-[95dvh] md:max-h-[90dvh] ${isMobile
+        className={`relative bg-background w-full md:max-w-md md:mx-4 overflow-hidden flex flex-col max-h-[95dvh] md:max-h-[90dvh] ${isMobile
           ? "rounded-t-3xl animate-slide-up"
           : "rounded-2xl shadow-2xl animate-scale-in"
           }`}
@@ -2320,40 +2545,40 @@ function SignInModal({ onClose, onSwitch, onShowOnboard, context }: { onClose: (
                   <AlbizLogo size={48} />
                 </div>
               )}
-              <h2 className="text-xl font-bold text-center text-[#0a0a0a] mb-1">Welcome back</h2>
-              <p className="text-sm text-[#737373] text-center mb-6">{getAuthSubtitle("signin", context)}</p>
+              <h2 className="text-xl font-bold text-center text-foreground mb-1">Welcome back</h2>
+              <p className="text-sm text-muted text-center mb-6">{getAuthSubtitle("signin", context)}</p>
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div>
-                  <label className="text-xs font-medium text-[#525252] block mb-1.5">Email</label>
-                  <input type="email" value={email} onChange={e => { setEmail(e.target.value); setError(""); setEmailError(""); }} placeholder="you@example.com" className="w-full px-4 py-2.5 rounded-xl bg-[#f5f5f5] border border-[#e5e5e5] text-sm outline-none focus:ring-2 focus:ring-[#F44444]/20 transition-all" autoFocus />
-                  {emailError && <p className="text-xs text-[#F44444] mt-1">{emailError}</p>}
+                  <label className="text-xs font-medium text-muted-strong block mb-1.5">Email</label>
+                  <input type="email" value={email} onChange={e => { setEmail(e.target.value); setError(""); setEmailError(""); }} placeholder="you@example.com" className="w-full px-4 py-2.5 rounded-xl bg-card border border-border text-sm outline-none focus:ring-2 focus:ring-accent/20 transition-all" autoFocus />
+                  {emailError && <p className="text-xs text-accent mt-1">{emailError}</p>}
                 </div>
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
-                    <label className="text-xs font-medium text-[#525252]">Password</label>
-                    <button type="button" onClick={() => { setForgotEmail(email); setView("forgot"); }} className="text-xs text-[#737373] hover:text-[#F44444] transition-colors cursor-pointer">Forgot password?</button>
+                    <label className="text-xs font-medium text-muted-strong">Password</label>
+                    <button type="button" onClick={() => { setForgotEmail(email); setView("forgot"); }} className="text-xs text-muted hover:text-accent transition-colors cursor-pointer">Forgot password?</button>
                   </div>
                   <div className="relative">
-                    <input type={showPassword ? "text" : "password"} value={password} onChange={e => { setPassword(e.target.value); setError(""); setPasswordError(""); }} placeholder="Enter your password" className="w-full px-4 py-2.5 rounded-xl bg-[#f5f5f5] border border-[#e5e5e5] text-sm outline-none focus:ring-2 focus:ring-[#F44444]/20 transition-all pr-10" />
-                    <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 text-[#a3a3a3] hover:text-[#525252]">
+                    <input type={showPassword ? "text" : "password"} value={password} onChange={e => { setPassword(e.target.value); setError(""); setPasswordError(""); }} placeholder="Enter your password" className="w-full px-4 py-2.5 rounded-xl bg-card border border-border text-sm outline-none focus:ring-2 focus:ring-accent/20 transition-all pr-10" />
+                    <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted hover:text-muted-strong">
                       {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
                   </div>
-                  {passwordError && <p className="text-xs text-[#F44444] mt-1">{passwordError}</p>}
+                  {passwordError && <p className="text-xs text-accent mt-1">{passwordError}</p>}
                 </div>
-                {error && <p className="text-xs text-[#F44444] text-center mt-2">{error}</p>}
-                <button type="submit" disabled={loading} className="w-full py-2.5 rounded-xl bg-[#F44444] text-white font-medium hover:bg-[#d64d3c] transition-colors cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2">
+                {error && <p className="text-xs text-accent text-center mt-2">{error}</p>}
+                <button type="submit" disabled={loading} className="w-full py-2.5 rounded-xl bg-accent-strong text-white font-medium hover:bg-accent-strong-hover transition-colors cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2">
                   {loading && <Loader2 className="w-4 h-4 animate-spin" />}
                   Sign in
                 </button>
               </form>
               <div className="flex items-center my-4">
-                <div className="flex-1 h-px bg-[#e5e5e5]"></div>
-                <span className="px-3 text-xs text-[#a3a3a3] font-medium">OR</span>
-                <div className="flex-1 h-px bg-[#e5e5e5]"></div>
+                <div className="flex-1 h-px bg-border"></div>
+                <span className="px-3 text-xs text-muted font-medium">OR</span>
+                <div className="flex-1 h-px bg-border"></div>
               </div>
-              <button type="button" disabled={socialLoading !== null} onClick={async () => { setSocialLoading("google"); const r = await signInWithGoogle("/"); if (!r.ok && r.error) setError(r.error); else if (r.ok) { await update(); onClose(); if (r.showOnboard) onShowOnboard?.(); } setSocialLoading(null); }} className="w-full py-2.5 rounded-xl border border-[#e5e5e5] bg-white text-[#0a0a0a] font-semibold hover:bg-[#fafafa] hover:border-[#d5d5d5] hover:shadow-sm active:scale-[0.98] transition-all cursor-pointer flex items-center justify-center gap-2.5 disabled:opacity-50">
-                {socialLoading === "google" ? <Loader2 className="w-5 h-5 animate-spin text-[#737373]" /> : (
+              <button type="button" disabled={socialLoading !== null} onClick={async () => { setSocialLoading("google"); const r = await signInWithGoogle("/"); if (!r.ok && r.error) setError(r.error); else if (r.ok) { await update(); onClose(); if (r.showOnboard) onShowOnboard?.(); } setSocialLoading(null); }} className="w-full py-2.5 rounded-xl border border-border bg-background text-foreground font-semibold hover:bg-surface-raised hover:border-border-strong hover:shadow-sm active:scale-[0.98] transition-all cursor-pointer flex items-center justify-center gap-2.5 disabled:opacity-50">
+                {socialLoading === "google" ? <Loader2 className="w-5 h-5 animate-spin text-muted" /> : (
                   <svg className="w-5 h-5" viewBox="0 0 24 24">
                     <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
                     <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
@@ -2363,8 +2588,8 @@ function SignInModal({ onClose, onSwitch, onShowOnboard, context }: { onClose: (
                 )}
                 Continue with Google
               </button>
-              <button type="button" disabled={socialLoading !== null} onClick={async () => { setSocialLoading("apple"); const r = await signInWithApple("/"); if (!r.ok && r.error) setError(r.error); else if (r.ok) { await update(); onClose(); if (r.showOnboard) onShowOnboard?.(); } setSocialLoading(null); }} className="w-full mt-3 py-2.5 rounded-xl bg-[#0a0a0a] text-white font-semibold hover:bg-[#1a1a1a] hover:shadow-sm active:scale-[0.98] transition-all cursor-pointer flex items-center justify-center gap-2.5 disabled:opacity-50">
-                {socialLoading === "apple" ? <Loader2 className="w-5 h-5 animate-spin text-[#a3a3a3]" /> : (
+              <button type="button" disabled={socialLoading !== null} onClick={async () => { setSocialLoading("apple"); const r = await signInWithApple("/"); if (!r.ok && r.error) setError(r.error); else if (r.ok) { await update(); onClose(); if (r.showOnboard) onShowOnboard?.(); } setSocialLoading(null); }} className="w-full mt-3 py-2.5 rounded-xl bg-foreground text-white font-semibold hover:bg-[#1a1a1a] hover:shadow-sm active:scale-[0.98] transition-all cursor-pointer flex items-center justify-center gap-2.5 disabled:opacity-50">
+                {socialLoading === "apple" ? <Loader2 className="w-5 h-5 animate-spin text-muted" /> : (
                   <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
                     <path d="M17.05 12.04c-.03-2.6 2.13-3.85 2.23-3.91-1.22-1.78-3.11-2.02-3.78-2.05-1.61-.16-3.14.95-3.96.95-.81 0-2.07-.93-3.4-.9-1.75.03-3.36 1.02-4.26 2.58-1.81 3.15-.46 7.81 1.3 10.37.86 1.25 1.89 2.66 3.23 2.61 1.29-.05 1.78-.84 3.34-.84 1.56 0 2 .84 3.37.81 1.39-.02 2.27-1.28 3.12-2.54.98-1.46 1.39-2.87 1.41-2.95-.03-.01-2.71-1.04-2.74-4.13zM14.6 4.39c.71-.87 1.2-2.07 1.06-3.27-1.03.04-2.27.69-3.01 1.55-.66.76-1.24 1.98-1.08 3.15 1.15.09 2.32-.58 3.03-1.43z" />
                   </svg>
@@ -2372,16 +2597,16 @@ function SignInModal({ onClose, onSwitch, onShowOnboard, context }: { onClose: (
                 Continue with Apple
               </button>
             </div>
-            <div className="px-8 pt-5 pb-8 bg-[#fafafa] border-t border-[#f0f0f0] text-center">
-              <span className="text-sm text-[#737373]">Don&apos;t have an account? </span>
-              <button onClick={onSwitch} className="text-sm text-[#F44444] font-semibold hover:text-[#d64d3c] cursor-pointer transition-colors">Sign up</button>
+            <div className="px-8 pt-5 pb-8 bg-surface-raised border-t border-subtle text-center">
+              <span className="text-sm text-muted">Don&apos;t have an account? </span>
+              <button onClick={onSwitch} className="text-sm text-accent font-semibold hover:text-accent-hover cursor-pointer transition-colors">Sign up</button>
             </div>
           </div>
         )}
 
         {view === "forgot" && (
           <div className="px-8 pt-8 pb-12" style={{ paddingBottom: 'calc(2.5rem + env(safe-area-inset-bottom, 0px))' }}>
-            <button type="button" onClick={() => setView("form")} className="flex items-center gap-1.5 text-xs text-[#737373] hover:text-[#0a0a0a] mb-6 transition-colors cursor-pointer">
+            <button type="button" onClick={() => setView("form")} className="flex items-center gap-1.5 text-xs text-muted hover:text-foreground mb-6 transition-colors cursor-pointer">
               <ChevronLeft className="w-3.5 h-3.5" /> Back
             </button>
             {!(isNative && isKeyboardOpen) && (
@@ -2389,14 +2614,14 @@ function SignInModal({ onClose, onSwitch, onShowOnboard, context }: { onClose: (
                 <AlbizLogo size={40} />
               </div>
             )}
-            <h2 className="text-xl font-bold text-center text-[#0a0a0a] mb-1">Forgot your password?</h2>
-            <p className="text-sm text-[#737373] text-center mb-6">Enter your email and we&apos;ll send you a reset link.</p>
+            <h2 className="text-xl font-bold text-center text-foreground mb-1">Forgot your password?</h2>
+            <p className="text-sm text-muted text-center mb-6">Enter your email and we&apos;ll send you a reset link.</p>
             <form onSubmit={handleForgot} className="space-y-4">
               <div>
-                <label className="text-xs font-medium text-[#525252] block mb-1.5">Email</label>
-                <input type="email" value={forgotEmail} onChange={e => setForgotEmail(e.target.value)} placeholder="you@example.com" className="w-full px-4 py-2.5 rounded-xl bg-[#f5f5f5] border border-[#e5e5e5] text-sm outline-none focus:ring-2 focus:ring-[#F44444]/20 transition-all" autoFocus />
+                <label className="text-xs font-medium text-muted-strong block mb-1.5">Email</label>
+                <input type="email" value={forgotEmail} onChange={e => setForgotEmail(e.target.value)} placeholder="you@example.com" className="w-full px-4 py-2.5 rounded-xl bg-card border border-border text-sm outline-none focus:ring-2 focus:ring-accent/20 transition-all" autoFocus />
               </div>
-              <button type="submit" disabled={forgotLoading || !forgotEmail.trim()} className="w-full py-2.5 rounded-xl bg-[#F44444] text-white font-medium hover:bg-[#d64d3c] transition-colors cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2">
+              <button type="submit" disabled={forgotLoading || !forgotEmail.trim()} className="w-full py-2.5 rounded-xl bg-accent-strong text-white font-medium hover:bg-accent-strong-hover transition-colors cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2">
                 {forgotLoading && <Loader2 className="w-4 h-4 animate-spin" />}
                 Send reset link
               </button>
@@ -2411,15 +2636,15 @@ function SignInModal({ onClose, onSwitch, onShowOnboard, context }: { onClose: (
                 <AlbizLogo size={40} />
               </div>
             )}
-            <h2 className="text-xl font-bold text-[#0a0a0a] mb-2">Check your email</h2>
-            <p className="text-sm text-[#737373] mb-6">If an account exists for <span className="text-[#0a0a0a] font-medium">{forgotEmail || email}</span>, you&apos;ll receive a password reset link shortly.</p>
-            <button onClick={onClose} className="w-full py-2.5 rounded-xl bg-[#0a0a0a] text-white font-medium hover:bg-[#262626] transition-colors cursor-pointer">Done</button>
+            <h2 className="text-xl font-bold text-foreground mb-2">Check your email</h2>
+            <p className="text-sm text-muted mb-6">If an account exists for <span className="text-foreground font-medium">{forgotEmail || email}</span>, you&apos;ll receive a password reset link shortly.</p>
+            <button onClick={onClose} className="w-full py-2.5 rounded-xl bg-foreground text-white font-medium hover:bg-body transition-colors cursor-pointer">Done</button>
           </div>
         )}
 
         {view === "2fa" && (
           <div className="px-8 pt-8 pb-12" style={{ paddingBottom: 'calc(2.5rem + env(safe-area-inset-bottom, 0px))' }}>
-            <button type="button" onClick={() => setView("form")} className="flex items-center gap-1.5 text-xs text-[#737373] hover:text-[#0a0a0a] mb-6 transition-colors cursor-pointer">
+            <button type="button" onClick={() => setView("form")} className="flex items-center gap-1.5 text-xs text-muted hover:text-foreground mb-6 transition-colors cursor-pointer">
               <ChevronLeft className="w-3.5 h-3.5" /> Back
             </button>
             {!(isNative && isKeyboardOpen) && (
@@ -2427,23 +2652,23 @@ function SignInModal({ onClose, onSwitch, onShowOnboard, context }: { onClose: (
                 <AlbizLogo size={40} />
               </div>
             )}
-            <h2 className="text-xl font-bold text-center text-[#0a0a0a] mb-1">Enter verification code</h2>
-            <p className="text-sm text-[#737373] text-center mb-6">We sent a 6-digit code to <span className="text-[#0a0a0a] font-medium">{email}</span>.</p>
+            <h2 className="text-xl font-bold text-center text-foreground mb-1">Enter verification code</h2>
+            <p className="text-sm text-muted text-center mb-6">We sent a 6-digit code to <span className="text-foreground font-medium">{email}</span>.</p>
             <form onSubmit={handleVerifyCode} className="space-y-4">
               <div>
-                <label className="text-xs font-medium text-[#525252] block mb-1.5">Code</label>
-                <input type="text" inputMode="numeric" maxLength={6} value={twoFactorCode} onChange={e => { setTwoFactorCode(e.target.value.replace(/\D/g, "")); setTwoFactorError(""); }} placeholder="123456" className="w-full px-4 py-2.5 rounded-xl bg-[#f5f5f5] border border-[#e5e5e5] text-sm tracking-[0.3em] text-center outline-none focus:ring-2 focus:ring-[#F44444]/20 transition-all" autoFocus />
-                {twoFactorError && <p className="text-xs text-[#F44444] mt-1">{twoFactorError}</p>}
+                <label className="text-xs font-medium text-muted-strong block mb-1.5">Code</label>
+                <input type="text" inputMode="numeric" maxLength={6} value={twoFactorCode} onChange={e => { setTwoFactorCode(e.target.value.replace(/\D/g, "")); setTwoFactorError(""); }} placeholder="123456" className="w-full px-4 py-2.5 rounded-xl bg-card border border-border text-sm tracking-[0.3em] text-center outline-none focus:ring-2 focus:ring-accent/20 transition-all" autoFocus />
+                {twoFactorError && <p className="text-xs text-accent mt-1">{twoFactorError}</p>}
               </div>
-              <button type="submit" disabled={loading} className="w-full py-2.5 rounded-xl bg-[#F44444] text-white font-medium hover:bg-[#d64d3c] transition-colors cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2">
+              <button type="submit" disabled={loading} className="w-full py-2.5 rounded-xl bg-accent-strong text-white font-medium hover:bg-accent-strong-hover transition-colors cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2">
                 {loading && <Loader2 className="w-4 h-4 animate-spin" />}
                 Verify
               </button>
               <div className="text-center">
-                <button type="button" onClick={handleResendCode} disabled={resendingCode} className="text-xs text-[#737373] hover:text-[#F44444] transition-colors cursor-pointer disabled:opacity-50">
+                <button type="button" onClick={handleResendCode} disabled={resendingCode} className="text-xs text-muted hover:text-accent transition-colors cursor-pointer disabled:opacity-50">
                   {resendingCode ? "Sending..." : "Resend code"}
                 </button>
-                {resendMessage && <p className="text-xs text-[#a3a3a3] mt-1">{resendMessage}</p>}
+                {resendMessage && <p className="text-xs text-muted mt-1">{resendMessage}</p>}
               </div>
             </form>
           </div>
@@ -2452,9 +2677,9 @@ function SignInModal({ onClose, onSwitch, onShowOnboard, context }: { onClose: (
         {!(isNative && isKeyboardOpen) && (
           <button
             onClick={onClose}
-            className={`absolute z-10 right-4 p-1.5 hover:bg-[#f5f5f5] rounded-lg animate-in fade-in duration-300 top-4`}
+            className={`absolute z-10 right-4 p-1.5 hover:bg-card rounded-lg animate-in fade-in duration-300 top-4`}
           >
-            <X className="w-5 h-5 text-[#737373]" />
+            <X className="w-5 h-5 text-muted" />
           </button>
         )}
       </div>
@@ -2543,7 +2768,7 @@ function SignUpModal({ onClose, onSwitch, onShowOnboard, context }: { onClose: (
   return (
     <div className="fixed inset-0 z-[300] flex items-end justify-center md:items-center md:justify-center">
       <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={onClose} />
-      <div className={`relative bg-white w-full md:max-w-md md:mx-4 overflow-hidden flex flex-col max-h-[95dvh] md:max-h-[90dvh] ${isMobile
+      <div className={`relative bg-background w-full md:max-w-md md:mx-4 overflow-hidden flex flex-col max-h-[95dvh] md:max-h-[90dvh] ${isMobile
         ? "rounded-t-3xl animate-slide-up"
         : "rounded-2xl shadow-2xl animate-scale-in"
         }`}>
@@ -2556,67 +2781,67 @@ function SignUpModal({ onClose, onSwitch, onShowOnboard, context }: { onClose: (
                   <AlbizLogo size={48} />
                 </div>
               )}
-              <h2 className="text-xl font-bold text-center text-[#0a0a0a] mb-1">Create your account</h2>
-              <p className="text-sm text-[#737373] text-center mb-6">{getAuthSubtitle("signup", context)}</p>
+              <h2 className="text-xl font-bold text-center text-foreground mb-1">Create your account</h2>
+              <p className="text-sm text-muted text-center mb-6">{getAuthSubtitle("signup", context)}</p>
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div>
-                  <label className="text-xs font-medium text-[#525252] block mb-1.5">Full name</label>
+                  <label className="text-xs font-medium text-muted-strong block mb-1.5">Full name</label>
                   <input
                     type="text"
                     value={name}
                     onChange={e => { setName(e.target.value); setError(""); }}
                     placeholder="Your name"
-                    className="w-full px-4 py-2.5 rounded-xl bg-[#f5f5f5] border border-[#e5e5e5] text-sm outline-none focus:ring-2 focus:ring-[#F44444]/20 transition-all"
+                    className="w-full px-4 py-2.5 rounded-xl bg-card border border-border text-sm outline-none focus:ring-2 focus:ring-accent/20 transition-all"
                     autoFocus
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-medium text-[#525252] block mb-1.5">Email</label>
+                  <label className="text-xs font-medium text-muted-strong block mb-1.5">Email</label>
                   <input
                     type="email"
                     value={email}
                     onChange={e => { setEmail(e.target.value); setError(""); }}
                     placeholder="you@example.com"
-                    className="w-full px-4 py-2.5 rounded-xl bg-[#f5f5f5] border border-[#e5e5e5] text-sm outline-none focus:ring-2 focus:ring-[#F44444]/20 transition-all"
+                    className="w-full px-4 py-2.5 rounded-xl bg-card border border-border text-sm outline-none focus:ring-2 focus:ring-accent/20 transition-all"
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-medium text-[#525252] block mb-1.5">Password</label>
+                  <label className="text-xs font-medium text-muted-strong block mb-1.5">Password</label>
                   <div className="relative">
                     <input
                       type={showPassword ? "text" : "password"}
                       value={password}
                       onChange={e => { setPassword(e.target.value); setError(""); }}
                       placeholder="At least 6 characters"
-                      className="w-full px-4 py-2.5 rounded-xl bg-[#f5f5f5] border border-[#e5e5e5] text-sm outline-none focus:ring-2 focus:ring-[#F44444]/20 transition-all pr-10"
+                      className="w-full px-4 py-2.5 rounded-xl bg-card border border-border text-sm outline-none focus:ring-2 focus:ring-accent/20 transition-all pr-10"
                     />
-                    <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 text-[#a3a3a3] hover:text-[#525252]">
+                    <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted hover:text-muted-strong">
                       {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
                   </div>
                 </div>
-                {error && <p className="text-xs text-[#F44444] text-center">{error}</p>}
+                {error && <p className="text-xs text-accent text-center">{error}</p>}
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full py-2.5 rounded-xl bg-[#F44444] text-white font-medium hover:bg-[#d64d3c] transition-colors cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
+                  className="w-full py-2.5 rounded-xl bg-accent-strong text-white font-medium hover:bg-accent-strong-hover transition-colors cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
                 >
                   {loading && <Loader2 className="w-4 h-4 animate-spin" />}
                   Create account
                 </button>
               </form>
               <div className="flex items-center my-4">
-                <div className="flex-1 h-px bg-[#e5e5e5]"></div>
-                <span className="px-3 text-xs text-[#a3a3a3] font-medium">OR</span>
-                <div className="flex-1 h-px bg-[#e5e5e5]"></div>
+                <div className="flex-1 h-px bg-border"></div>
+                <span className="px-3 text-xs text-muted font-medium">OR</span>
+                <div className="flex-1 h-px bg-border"></div>
               </div>
               <button
                 type="button"
                 disabled={socialLoading !== null}
                 onClick={async () => { setSocialLoading("google"); const r = await signInWithGoogle("/"); if (!r.ok && r.error) setError(r.error); else if (r.ok) { await update(); onClose(); if (r.showOnboard) onShowOnboard?.(); } setSocialLoading(null); }}
-                className="w-full py-2.5 rounded-xl border border-[#e5e5e5] bg-white text-[#0a0a0a] font-semibold hover:bg-[#fafafa] hover:border-[#d5d5d5] hover:shadow-sm active:scale-[0.98] transition-all cursor-pointer flex items-center justify-center gap-2.5 disabled:opacity-50"
+                className="w-full py-2.5 rounded-xl border border-border bg-background text-foreground font-semibold hover:bg-surface-raised hover:border-border-strong hover:shadow-sm active:scale-[0.98] transition-all cursor-pointer flex items-center justify-center gap-2.5 disabled:opacity-50"
               >
-                {socialLoading === "google" ? <Loader2 className="w-5 h-5 animate-spin text-[#737373]" /> : (
+                {socialLoading === "google" ? <Loader2 className="w-5 h-5 animate-spin text-muted" /> : (
                   <svg className="w-5 h-5" viewBox="0 0 24 24">
                     <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
                     <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
@@ -2626,8 +2851,8 @@ function SignUpModal({ onClose, onSwitch, onShowOnboard, context }: { onClose: (
                 )}
                 Continue with Google
               </button>
-              <button type="button" disabled={socialLoading !== null} onClick={async () => { setSocialLoading("apple"); const r = await signInWithApple("/"); if (!r.ok && r.error) setError(r.error); else if (r.ok) { await update(); onClose(); if (r.showOnboard) onShowOnboard?.(); } setSocialLoading(null); }} className="w-full mt-3 py-2.5 rounded-xl bg-[#0a0a0a] text-white font-semibold hover:bg-[#1a1a1a] hover:shadow-sm active:scale-[0.98] transition-all cursor-pointer flex items-center justify-center gap-2.5 disabled:opacity-50">
-                {socialLoading === "apple" ? <Loader2 className="w-5 h-5 animate-spin text-[#a3a3a3]" /> : (
+              <button type="button" disabled={socialLoading !== null} onClick={async () => { setSocialLoading("apple"); const r = await signInWithApple("/"); if (!r.ok && r.error) setError(r.error); else if (r.ok) { await update(); onClose(); if (r.showOnboard) onShowOnboard?.(); } setSocialLoading(null); }} className="w-full mt-3 py-2.5 rounded-xl bg-foreground text-white font-semibold hover:bg-[#1a1a1a] hover:shadow-sm active:scale-[0.98] transition-all cursor-pointer flex items-center justify-center gap-2.5 disabled:opacity-50">
+                {socialLoading === "apple" ? <Loader2 className="w-5 h-5 animate-spin text-muted" /> : (
                   <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
                     <path d="M17.05 12.04c-.03-2.6 2.13-3.85 2.23-3.91-1.22-1.78-3.11-2.02-3.78-2.05-1.61-.16-3.14.95-3.96.95-.81 0-2.07-.93-3.4-.9-1.75.03-3.36 1.02-4.26 2.58-1.81 3.15-.46 7.81 1.3 10.37.86 1.25 1.89 2.66 3.23 2.61 1.29-.05 1.78-.84 3.34-.84 1.56 0 2 .84 3.37.81 1.39-.02 2.27-1.28 3.12-2.54.98-1.46 1.39-2.87 1.41-2.95-.03-.01-2.71-1.04-2.74-4.13zM14.6 4.39c.71-.87 1.2-2.07 1.06-3.27-1.03.04-2.27.69-3.01 1.55-.66.76-1.24 1.98-1.08 3.15 1.15.09 2.32-.58 3.03-1.43z" />
                   </svg>
@@ -2635,9 +2860,9 @@ function SignUpModal({ onClose, onSwitch, onShowOnboard, context }: { onClose: (
                 Continue with Apple
               </button>
             </div>
-            <div className="px-8 pt-5 pb-8 bg-[#fafafa] border-t border-[#f0f0f0] text-center">
-              <span className="text-sm text-[#737373]">Already have an account? </span>
-              <button onClick={onSwitch} className="text-sm text-[#F44444] font-semibold hover:text-[#d64d3c] cursor-pointer transition-colors">Sign in</button>
+            <div className="px-8 pt-5 pb-8 bg-surface-raised border-t border-subtle text-center">
+              <span className="text-sm text-muted">Already have an account? </span>
+              <button onClick={onSwitch} className="text-sm text-accent font-semibold hover:text-accent-hover cursor-pointer transition-colors">Sign in</button>
             </div>
           </div>
         )}
@@ -2645,28 +2870,28 @@ function SignUpModal({ onClose, onSwitch, onShowOnboard, context }: { onClose: (
         {view === "sent" && (
           <div className="px-8 pt-8 pb-8 text-center">
             <div className="flex justify-center mb-6"><AlbizLogo size={40} /></div>
-            <h2 className="text-xl font-bold text-[#0a0a0a] mb-2">Check your email</h2>
-            <p className="text-sm text-[#737373] mb-6">
-              We sent a verification link to <span className="text-[#0a0a0a] font-medium">{email}</span>. Click the link in the email to activate your account before signing in.
+            <h2 className="text-xl font-bold text-foreground mb-2">Check your email</h2>
+            <p className="text-sm text-muted mb-6">
+              We sent a verification link to <span className="text-foreground font-medium">{email}</span>. Click the link in the email to activate your account before signing in.
             </p>
             <button
               onClick={handleResend}
               disabled={resendLoading}
-              className="w-full py-2.5 rounded-xl bg-[#F44444] text-white font-medium hover:bg-[#d64d3c] transition-colors cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2 mb-2"
+              className="w-full py-2.5 rounded-xl bg-accent-strong text-white font-medium hover:bg-accent-strong-hover transition-colors cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2 mb-2"
             >
               {resendLoading && <Loader2 className="w-4 h-4 animate-spin" />}
               {resendLoading ? "Sending…" : "Resend verification email"}
             </button>
             <button
               onClick={onSwitch}
-              className="w-full py-2.5 rounded-xl bg-[#fafafa] border border-[#e5e5e5] text-[#0a0a0a] font-medium hover:bg-[#f5f5f5] transition-colors cursor-pointer"
+              className="w-full py-2.5 rounded-xl bg-surface-raised border border-border text-foreground font-medium hover:bg-card transition-colors cursor-pointer"
             >
               Back to sign in
             </button>
             {resendMessage && (
-              <p className="text-xs text-[#737373] mt-3">{resendMessage}</p>
+              <p className="text-xs text-muted mt-3">{resendMessage}</p>
             )}
-            <p className="text-xs text-[#a3a3a3] mt-4">
+            <p className="text-xs text-muted mt-4">
               The link expires in 24 hours. Check your spam folder if you don&apos;t see it.
             </p>
           </div>
@@ -2675,9 +2900,9 @@ function SignUpModal({ onClose, onSwitch, onShowOnboard, context }: { onClose: (
         {!(isNative && isKeyboardOpen) && (
           <button
             onClick={onClose}
-            className={`absolute z-10 right-4 p-1.5 hover:bg-[#f5f5f5] rounded-lg animate-in fade-in duration-300 top-4`}
+            className={`absolute z-10 right-4 p-1.5 hover:bg-card rounded-lg animate-in fade-in duration-300 top-4`}
           >
-            <X className="w-5 h-5 text-[#737373]" />
+            <X className="w-5 h-5 text-muted" />
           </button>
         )}
       </div>
@@ -2687,6 +2912,7 @@ function SignUpModal({ onClose, onSwitch, onShowOnboard, context }: { onClose: (
 
 function StoryCreator({ onClose, onPublish }: { onClose: () => void; onPublish: () => void }) {
   const { currentUserId, userProfile } = useContext(AuthContext);
+  useEffect(() => { document.body.style.overflow = "hidden"; return () => { document.body.style.overflow = ""; }; }, []);
   const [visibility, setVisibility] = useState<"public" | "circle">("public");
   const [textOverlay, setTextOverlay] = useState("");
   const [textStyle, setTextStyle] = useState({ bold: false, italic: false, align: "center" as "left" | "center" | "right" });
@@ -2955,7 +3181,7 @@ function StoryCreator({ onClose, onPublish }: { onClose: () => void; onPublish: 
         });
       }
       if (isNative) {
-        Toast.show({ text: "Draft saved" });
+        showToast("Draft saved");
         onClose();
       } else {
         setEditingDraftId(null);
@@ -3136,12 +3362,12 @@ function StoryCreator({ onClose, onPublish }: { onClose: () => void; onPublish: 
         if (!isSelected) {
           return (
             <div className="min-w-[180px]">
-              <div className="bg-[#F44444] px-4 py-3">
+              <div className="bg-accent px-4 py-3">
                 <p className="text-sm font-semibold text-white text-center">{c.question || "What do you think?"}</p>
               </div>
-              <div className="bg-white px-3 pb-3 pt-2 space-y-1.5">
+              <div className="bg-background px-3 pb-3 pt-2 space-y-1.5">
                 {(c.options.length ? c.options : ["Option 1", "Option 2"]).map((o: string, i: number) => (
-                  <div key={i} className="bg-[#f5f5f5] rounded-full px-3 py-2 text-sm text-center font-medium text-[#0a0a0a]">{o || `Option ${i + 1}`}</div>
+                  <div key={i} className="bg-card rounded-full px-3 py-2 text-sm text-center font-medium text-foreground">{o || `Option ${i + 1}`}</div>
                 ))}
               </div>
             </div>
@@ -3149,7 +3375,7 @@ function StoryCreator({ onClose, onPublish }: { onClose: () => void; onPublish: 
         }
         return (
           <div className="min-w-[200px]" onMouseDown={stopDrag} onTouchStart={stopDrag} onClick={(e) => e.stopPropagation()}>
-            <div className="bg-[#F44444] px-4 py-3">
+            <div className="bg-accent px-4 py-3">
               <input
                 value={c.question}
                 onChange={(e) => updateStickerContent("poll", { question: e.target.value })}
@@ -3158,24 +3384,24 @@ function StoryCreator({ onClose, onPublish }: { onClose: () => void; onPublish: 
                 className="w-full text-sm font-semibold text-white text-center bg-transparent outline-none placeholder:text-white/50"
               />
             </div>
-            <div className="bg-white px-3 pb-3 pt-2 space-y-1.5">
+            <div className="bg-background px-3 pb-3 pt-2 space-y-1.5">
               {c.options.map((o: string, i: number) => (
                 <div key={i} className="flex items-center gap-1">
                   <input
                     value={o}
                     onChange={(e) => updateStickerContent("poll", { options: c.options.map((x: string, j: number) => (j === i ? e.target.value : x)) })}
                     placeholder={`Option ${i + 1}`}
-                    className="flex-1 bg-[#f5f5f5] rounded-full px-3 py-2 text-sm outline-none text-center font-medium text-[#0a0a0a] placeholder:text-[#a3a3a3]"
+                    className="flex-1 bg-card rounded-full px-3 py-2 text-sm outline-none text-center font-medium text-foreground placeholder:text-muted"
                   />
                   {c.options.length > 2 && (
-                    <button type="button" onClick={() => updateStickerContent("poll", { options: c.options.filter((_: string, j: number) => j !== i) })} className="text-[#a3a3a3] hover:text-[#F44444] flex-shrink-0">
+                    <button type="button" onClick={() => updateStickerContent("poll", { options: c.options.filter((_: string, j: number) => j !== i) })} className="text-muted hover:text-accent flex-shrink-0">
                       <X className="w-3 h-3" />
                     </button>
                   )}
                 </div>
               ))}
               {c.options.length < 4 && (
-                <button type="button" onClick={() => updateStickerContent("poll", { options: [...c.options, ""] })} className="w-full rounded-full px-3 py-2 text-sm text-center text-[#a3a3a3] border border-dashed border-[#d5d5d5] font-medium">
+                <button type="button" onClick={() => updateStickerContent("poll", { options: [...c.options, ""] })} className="w-full rounded-full px-3 py-2 text-sm text-center text-muted border border-dashed border-border-strong font-medium">
                   Add another option...
                 </button>
               )}
@@ -3188,18 +3414,18 @@ function StoryCreator({ onClose, onPublish }: { onClose: () => void; onPublish: 
         if (!isSelected) {
           return (
             <div className="min-w-[180px]">
-              <div className="bg-[#F44444] px-4 py-3">
+              <div className="bg-accent px-4 py-3">
                 <p className="text-sm font-semibold text-white text-center">{c.prompt || "Ask me anything"}</p>
               </div>
-              <div className="bg-white px-3 pb-3 pt-2">
-                <div className="bg-[#f5f5f5] rounded-full px-3 py-2 text-sm text-[#a3a3a3] text-center">Reply below...</div>
+              <div className="bg-background px-3 pb-3 pt-2">
+                <div className="bg-card rounded-full px-3 py-2 text-sm text-muted text-center">Reply below...</div>
               </div>
             </div>
           );
         }
         return (
           <div className="min-w-[200px]" onMouseDown={stopDrag} onTouchStart={stopDrag} onClick={(e) => e.stopPropagation()}>
-            <div className="bg-[#F44444] px-4 py-3">
+            <div className="bg-accent px-4 py-3">
               <input
                 value={c.prompt}
                 onChange={(e) => updateStickerContent("question", { prompt: e.target.value })}
@@ -3208,18 +3434,18 @@ function StoryCreator({ onClose, onPublish }: { onClose: () => void; onPublish: 
                 className="w-full text-sm font-semibold text-white text-center bg-transparent outline-none placeholder:text-white/50"
               />
             </div>
-            <div className="bg-white px-3 pb-3 pt-2">
-              <div className="bg-[#f5f5f5] rounded-full px-3 py-2 text-sm text-[#a3a3a3] text-center">Reply below...</div>
+            <div className="bg-background px-3 pb-3 pt-2">
+              <div className="bg-card rounded-full px-3 py-2 text-sm text-muted text-center">Reply below...</div>
             </div>
           </div>
         );
       }
       case "hashtag": {
         const c = stickerContent.hashtag;
-        if (!isSelected) return <span className="text-[#F44444] text-xs font-semibold">#{c.tag || "trending"}</span>;
+        if (!isSelected) return <span className="text-accent text-xs font-semibold">#{c.tag || "trending"}</span>;
         return (
           <span className="relative" onMouseDown={stopDrag} onTouchStart={stopDrag}>
-            <button type="button" onClick={() => setShowHashtagPicker(true)} className="text-[#F44444] text-xs font-semibold">
+            <button type="button" onClick={() => setShowHashtagPicker(true)} className="text-accent text-xs font-semibold">
               #{c.tag || "trending"}
             </button>
             {showHashtagPicker && (
@@ -3234,10 +3460,10 @@ function StoryCreator({ onClose, onPublish }: { onClose: () => void; onPublish: 
       }
       case "link": {
         const c = stickerContent.link;
-        if (!isSelected) return (<><Link2 className="w-3 h-3 text-[#F44444]" /><span className="text-xs font-medium text-[#0a0a0a]">Link</span></>);
+        if (!isSelected) return (<><Link2 className="w-3 h-3 text-accent" /><span className="text-xs font-medium text-foreground">Link</span></>);
         return (
           <span className="flex items-center gap-1" onMouseDown={stopDrag} onTouchStart={stopDrag}>
-            <Link2 className="w-3 h-3 text-[#F44444] flex-shrink-0" />
+            <Link2 className="w-3 h-3 text-accent flex-shrink-0" />
             <input
               value={c.url}
               onChange={(e) => updateStickerContent("link", { url: e.target.value })}
@@ -3245,7 +3471,7 @@ function StoryCreator({ onClose, onPublish }: { onClose: () => void; onPublish: 
               onClick={(e) => e.stopPropagation()}
               onFocus={(e) => e.stopPropagation()}
               onKeyDown={(e) => e.stopPropagation()}
-              className="w-32 bg-transparent text-xs font-medium text-[#0a0a0a] outline-none"
+              className="w-32 bg-transparent text-xs font-medium text-foreground outline-none"
             />
           </span>
         );
@@ -3270,11 +3496,11 @@ function StoryCreator({ onClose, onPublish }: { onClose: () => void; onPublish: 
       }
       case "mention": {
         const c = stickerContent.mention;
-        if (c.handle) return <span className="text-xs font-medium text-[#0a0a0a]">@{c.handle}</span>;
-        if (!isSelected) return <span className="text-xs font-medium text-[#0a0a0a]">@username</span>;
+        if (c.handle) return <span className="text-xs font-medium text-foreground">@{c.handle}</span>;
+        if (!isSelected) return <span className="text-xs font-medium text-foreground">@username</span>;
         return (
           <span className="relative" onMouseDown={stopDrag} onTouchStart={stopDrag}>
-            <button type="button" onClick={() => setShowMentionPicker(true)} className="text-xs font-medium text-[#0a0a0a]">Tag someone</button>
+            <button type="button" onClick={() => setShowMentionPicker(true)} className="text-xs font-medium text-foreground">Tag someone</button>
             {showMentionPicker && (
               <MentionPicker
                 excludeUserId={currentUserId}
@@ -3286,7 +3512,7 @@ function StoryCreator({ onClose, onPublish }: { onClose: () => void; onPublish: 
         );
       }
       case "time":
-        return <span className="text-[#0a0a0a] text-xs font-semibold">{new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit", hour12: true })}</span>;
+        return <span className="text-foreground text-xs font-semibold">{new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit", hour12: true })}</span>;
       default:
         return null;
     }
@@ -3295,22 +3521,22 @@ function StoryCreator({ onClose, onPublish }: { onClose: () => void; onPublish: 
   const [activePanel, setActivePanel] = useState<"text" | "stickers" | "location" | null>(null);
 
   return (
-    <div className="fixed inset-0 z-[200] bg-black flex flex-col md:flex-row md:items-center md:justify-center md:bg-black/40 md:backdrop-blur-sm md:p-4">
+    <div className="fixed inset-0 z-[200] bg-black flex flex-col lg:flex-row lg:items-center lg:justify-center lg:bg-black/80 lg:backdrop-blur-md lg:p-4" onClick={onClose}>
       <input ref={storyFileRef} type="file" accept="image/*" multiple onChange={handleStoryFileSelect} className="hidden" tabIndex={-1} aria-hidden="true" />
 
       {/* ── MOBILE: Full-screen story canvas ── */}
-      <div className="flex-1 md:hidden flex flex-col relative">
+      <div className="flex-1 lg:hidden flex flex-col relative" onClick={(e) => e.stopPropagation()}>
         {/* Top bar */}
         <div className="absolute top-0 left-0 right-0 z-30 flex items-center justify-between px-3 pt-3 pb-8" style={{ background: "linear-gradient(to bottom, rgba(0,0,0,0.5), transparent)" }}>
           <button onClick={onClose} className="p-2 rounded-full bg-black/30 backdrop-blur-sm"><X className="w-5 h-5 text-white" /></button>
           <div className="flex items-center gap-1.5">
-            <button onClick={() => setActivePanel(activePanel === "text" ? null : "text")} className={`p-2 rounded-full backdrop-blur-sm ${activePanel === "text" ? "bg-white text-[#0a0a0a]" : "bg-black/30 text-white"}`}>
+            <button onClick={() => setActivePanel(activePanel === "text" ? null : "text")} className={`p-2 rounded-full backdrop-blur-sm ${activePanel === "text" ? "bg-background text-foreground" : "bg-black/30 text-white"}`}>
               <Bold className="w-5 h-5" />
             </button>
-            <button onClick={() => setActivePanel(activePanel === "stickers" ? null : "stickers")} className={`p-2 rounded-full backdrop-blur-sm ${activePanel === "stickers" ? "bg-white text-[#0a0a0a]" : "bg-black/30 text-white"}`}>
+            <button onClick={() => setActivePanel(activePanel === "stickers" ? null : "stickers")} className={`p-2 rounded-full backdrop-blur-sm ${activePanel === "stickers" ? "bg-background text-foreground" : "bg-black/30 text-white"}`}>
               <Smile className="w-5 h-5" />
             </button>
-            <button onClick={() => setActivePanel(activePanel === "location" ? null : "location")} className={`p-2 rounded-full backdrop-blur-sm ${activePanel === "location" || storyLocation ? "bg-white text-[#0a0a0a]" : "bg-black/30 text-white"}`}>
+            <button onClick={() => setActivePanel(activePanel === "location" ? null : "location")} className={`p-2 rounded-full backdrop-blur-sm ${activePanel === "location" || storyLocation ? "bg-background text-foreground" : "bg-black/30 text-white"}`}>
               <MapPin className="w-5 h-5" />
             </button>
             <button onClick={() => storyFileRef.current?.click()} className="p-2 rounded-full bg-black/30 backdrop-blur-sm text-white">
@@ -3362,11 +3588,11 @@ function StoryCreator({ onClose, onPublish }: { onClose: () => void; onPublish: 
           {/* Stickers on canvas */}
           {stickerEl("poll", renderStickerBody("poll"), "rounded-2xl overflow-hidden shadow-[0_2px_16px_rgba(0,0,0,0.22)]")}
           {stickerEl("question", renderStickerBody("question"), "rounded-2xl overflow-hidden shadow-[0_2px_16px_rgba(0,0,0,0.22)]")}
-          {storyLocation && stickerEl("location", <><MapPin className="w-3 h-3 text-[#F44444]" /><span className="text-xs font-medium text-[#0a0a0a]">{storyLocation}</span></>, "bg-white rounded-full px-3 py-1.5 flex items-center gap-1.5 shadow-[0_2px_10px_rgba(0,0,0,0.18)]", true)}
-          {stickerEl("time", renderStickerBody("time"), "bg-white rounded-full px-3 py-1.5 shadow-[0_2px_10px_rgba(0,0,0,0.18)]")}
-          {stickerEl("hashtag", renderStickerBody("hashtag"), "bg-white rounded-full px-3 py-1.5 shadow-[0_2px_10px_rgba(0,0,0,0.18)]")}
-          {stickerEl("mention", renderStickerBody("mention"), "bg-white rounded-full px-3 py-1.5 flex items-center gap-1.5 shadow-[0_2px_10px_rgba(0,0,0,0.18)]")}
-          {stickerEl("link", renderStickerBody("link"), "bg-white rounded-full px-3 py-1.5 flex items-center gap-1.5 shadow-[0_2px_10px_rgba(0,0,0,0.18)]")}
+          {storyLocation && stickerEl("location", <><MapPin className="w-3 h-3 text-accent" /><span className="text-xs font-medium text-foreground">{storyLocation}</span></>, "bg-background rounded-full px-3 py-1.5 flex items-center gap-1.5 shadow-[0_2px_10px_rgba(0,0,0,0.18)]", true)}
+          {stickerEl("time", renderStickerBody("time"), "bg-background rounded-full px-3 py-1.5 shadow-[0_2px_10px_rgba(0,0,0,0.18)]")}
+          {stickerEl("hashtag", renderStickerBody("hashtag"), "bg-background rounded-full px-3 py-1.5 shadow-[0_2px_10px_rgba(0,0,0,0.18)]")}
+          {stickerEl("mention", renderStickerBody("mention"), "bg-background rounded-full px-3 py-1.5 flex items-center gap-1.5 shadow-[0_2px_10px_rgba(0,0,0,0.18)]")}
+          {stickerEl("link", renderStickerBody("link"), "bg-background rounded-full px-3 py-1.5 flex items-center gap-1.5 shadow-[0_2px_10px_rgba(0,0,0,0.18)]")}
           {stickerEl("music", renderStickerBody("music"), "bg-black/80 backdrop-blur-md rounded-full px-3 py-1.5 flex items-center gap-2 shadow-[0_2px_12px_rgba(0,0,0,0.35)]")}
 
           {textOverlay && (
@@ -3405,24 +3631,24 @@ function StoryCreator({ onClose, onPublish }: { onClose: () => void; onPublish: 
         {activePanel === "text" && (
           <div className="absolute bottom-0 left-0 right-0 z-40 bg-black/80 backdrop-blur-md rounded-t-2xl p-4" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center gap-1 mb-3 overflow-x-auto">
-              <button onClick={() => setTextStyle(s => ({ ...s, bold: !s.bold }))} className={`p-2 rounded-lg ${textStyle.bold ? "bg-white text-[#0a0a0a]" : "text-white/70"}`}><Bold className="w-4 h-4" /></button>
-              <button onClick={() => setTextStyle(s => ({ ...s, italic: !s.italic }))} className={`p-2 rounded-lg ${textStyle.italic ? "bg-white text-[#0a0a0a]" : "text-white/70"}`}><Italic className="w-4 h-4" /></button>
+              <button onClick={() => setTextStyle(s => ({ ...s, bold: !s.bold }))} className={`p-2 rounded-lg ${textStyle.bold ? "bg-background text-foreground" : "text-white/70"}`}><Bold className="w-4 h-4" /></button>
+              <button onClick={() => setTextStyle(s => ({ ...s, italic: !s.italic }))} className={`p-2 rounded-lg ${textStyle.italic ? "bg-background text-foreground" : "text-white/70"}`}><Italic className="w-4 h-4" /></button>
               <div className="w-px h-5 bg-white/20 mx-1" />
-              <button onClick={() => setTextStyle(s => ({ ...s, align: "left" }))} className={`p-2 rounded-lg ${textStyle.align === "left" ? "bg-white text-[#0a0a0a]" : "text-white/70"}`}><AlignLeft className="w-4 h-4" /></button>
-              <button onClick={() => setTextStyle(s => ({ ...s, align: "center" }))} className={`p-2 rounded-lg ${textStyle.align === "center" ? "bg-white text-[#0a0a0a]" : "text-white/70"}`}><AlignCenter className="w-4 h-4" /></button>
-              <button onClick={() => setTextStyle(s => ({ ...s, align: "right" }))} className={`p-2 rounded-lg ${textStyle.align === "right" ? "bg-white text-[#0a0a0a]" : "text-white/70"}`}><AlignRight className="w-4 h-4" /></button>
+              <button onClick={() => setTextStyle(s => ({ ...s, align: "left" }))} className={`p-2 rounded-lg ${textStyle.align === "left" ? "bg-background text-foreground" : "text-white/70"}`}><AlignLeft className="w-4 h-4" /></button>
+              <button onClick={() => setTextStyle(s => ({ ...s, align: "center" }))} className={`p-2 rounded-lg ${textStyle.align === "center" ? "bg-background text-foreground" : "text-white/70"}`}><AlignCenter className="w-4 h-4" /></button>
+              <button onClick={() => setTextStyle(s => ({ ...s, align: "right" }))} className={`p-2 rounded-lg ${textStyle.align === "right" ? "bg-background text-foreground" : "text-white/70"}`}><AlignRight className="w-4 h-4" /></button>
               <div className="w-px h-5 bg-white/20 mx-1" />
               {textColors.map(color => (
-                <button key={color} onClick={() => setTextColor(color)} className={`w-7 h-7 rounded-full border-2 ${textColor === color ? "border-white scale-110" : "border-transparent"}`} style={{ backgroundColor: color }} />
+                <button key={color} onClick={() => setTextColor(color)} className={`w-7 h-7 rounded-full border-2 ${textColor === color ? "border-background scale-110" : "border-transparent"}`} style={{ backgroundColor: color }} />
               ))}
             </div>
             <div className="flex items-center gap-1 mb-3 overflow-x-auto">
               <span className="text-white/50 text-[10px] font-medium flex-shrink-0 mr-1">Background</span>
-              <button onClick={() => setTextBackgroundColor(null)} className={`w-6 h-6 rounded-full border-2 flex items-center justify-center ${!textBackgroundColor ? "border-white" : "border-white/30"}`}>
+              <button onClick={() => setTextBackgroundColor(null)} className={`w-6 h-6 rounded-full border-2 flex items-center justify-center ${!textBackgroundColor ? "border-background" : "border-white/30"}`}>
                 <div className="w-full h-full rounded-full bg-[repeating-linear-gradient(45deg,transparent,transparent_2px,#F44444_2px,#F44444_3px)]" />
               </button>
               {textColors.map(color => (
-                <button key={color} onClick={() => setTextBackgroundColor(color)} className={`w-6 h-6 rounded-full border-2 ${textBackgroundColor === color ? "border-white scale-110" : "border-transparent"}`} style={{ backgroundColor: color }} />
+                <button key={color} onClick={() => setTextBackgroundColor(color)} className={`w-6 h-6 rounded-full border-2 ${textBackgroundColor === color ? "border-background scale-110" : "border-transparent"}`} style={{ backgroundColor: color }} />
               ))}
             </div>
             <textarea
@@ -3440,7 +3666,7 @@ function StoryCreator({ onClose, onPublish }: { onClose: () => void; onPublish: 
           <div className="absolute bottom-0 left-0 right-0 z-40 bg-black/80 backdrop-blur-md rounded-t-2xl p-4" onClick={(e) => e.stopPropagation()}>
             <div className="grid grid-cols-4 gap-2">
               {stickers.map(sticker => (
-                <button key={sticker.id} onClick={() => toggleSticker(sticker.id)} className={`flex flex-col items-center gap-1.5 p-3 rounded-xl transition-all ${activeStickers.includes(sticker.id) ? "bg-[#F44444] text-white" : "bg-white/10 text-white/70"}`}>
+                <button key={sticker.id} onClick={() => toggleSticker(sticker.id)} className={`flex flex-col items-center gap-1.5 p-3 rounded-xl transition-all ${activeStickers.includes(sticker.id) ? "bg-accent-strong text-white" : "bg-white/10 text-white/70"}`}>
                   <sticker.icon className="w-5 h-5" /><span className="text-[10px] font-medium">{sticker.label}</span>
                 </button>
               ))}
@@ -3479,7 +3705,7 @@ function StoryCreator({ onClose, onPublish }: { onClose: () => void; onPublish: 
             ) : null}
             {storyLocation && (
               <div className="flex items-center gap-2 mt-3">
-                <button onClick={() => setActivePanel(null)} className="flex-1 py-2 rounded-full bg-[#F44444] text-white text-xs font-medium">Done</button>
+                <button onClick={() => setActivePanel(null)} className="flex-1 py-2 rounded-full bg-accent-strong text-white text-xs font-medium">Done</button>
                 <button onClick={() => { setStoryLocation(""); setLocationGeo(null); }} className="px-3 py-2 rounded-full bg-white/10 text-white/70 text-xs">Clear</button>
               </div>
             )}
@@ -3489,7 +3715,7 @@ function StoryCreator({ onClose, onPublish }: { onClose: () => void; onPublish: 
         {/* Image controls — show when image is loaded and no panel is open */}
         {uploadedMedia.length > 0 && !activePanel && !selectedElement && (
           <div className="absolute left-3 bottom-16 z-30 flex flex-col gap-1.5">
-            <button onClick={() => setImgFit(f => f === "contain" ? "cover" : "contain")} className={`w-8 h-8 rounded-full backdrop-blur-sm flex items-center justify-center text-[9px] font-bold ${imgFit === "cover" ? "bg-white text-[#0a0a0a]" : "bg-black/40 text-white"}`}>
+            <button onClick={() => setImgFit(f => f === "contain" ? "cover" : "contain")} className={`w-8 h-8 rounded-full backdrop-blur-sm flex items-center justify-center text-[11px] font-bold ${imgFit === "cover" ? "bg-background text-foreground" : "bg-black/40 text-white"}`}>
               {imgFit === "contain" ? "Fill" : "Fit"}
             </button>
             <button onClick={() => setImgPos(prev => ({ ...prev, scale: Math.min(3, prev.scale + 0.15) }))} className="w-8 h-8 rounded-full bg-black/40 backdrop-blur-sm flex items-center justify-center text-white text-lg font-bold">+</button>
@@ -3519,7 +3745,7 @@ function StoryCreator({ onClose, onPublish }: { onClose: () => void; onPublish: 
                     {draftSaved ? "Saved!" : savingDraft ? "Saving..." : "Save Draft"}
                   </button>
                 )}
-                <button onClick={handlePostStory} disabled={!uploadedMedia.length || posting} className="px-5 py-2 rounded-full bg-[#F44444] text-white text-sm font-medium disabled:opacity-40 flex items-center gap-1.5">
+                <button onClick={handlePostStory} disabled={!uploadedMedia.length || posting} className="px-5 py-2 rounded-full bg-accent-strong text-white text-sm font-medium disabled:opacity-40 flex items-center gap-1.5">
                   {posting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                   {uploading ? "Uploading..." : posting ? "Posting..." : "Post"}
                 </button>
@@ -3543,7 +3769,7 @@ function StoryCreator({ onClose, onPublish }: { onClose: () => void; onPublish: 
                           <img src={d.imageUrl} alt="" className="object-cover w-full h-full" />
                           <div className="absolute inset-0 bg-black/30 group-hover:bg-black/50 transition-colors flex flex-col items-center justify-center gap-1">
                             <Pencil className="w-3.5 h-3.5 text-white" />
-                            <span className="text-[8px] text-white font-medium">Edit</span>
+                            <span className="text-[11px] text-white font-medium">Edit</span>
                           </div>
                         </button>
                         <button onClick={(e) => handleDeleteDraft(d.id, e)} className="absolute top-0.5 right-0.5 w-4 h-4 bg-black/60 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
@@ -3560,16 +3786,16 @@ function StoryCreator({ onClose, onPublish }: { onClose: () => void; onPublish: 
       </div>
 
       {/* ── DESKTOP: Split panel layout ── */}
-      <div className="hidden md:flex relative bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden animate-scale-in flex-col">
-        <div className="flex items-center justify-between p-5 border-b border-[#f0f0f0] flex-shrink-0">
-          <span className="text-lg font-semibold text-[#0a0a0a]">{editingDraftId ? "Edit Draft" : "Create Story"}</span>
-          <button onClick={onClose} className="p-1.5 hover:bg-[#f5f5f5] rounded-lg transition-colors"><X className="w-5 h-5 text-[#737373]" /></button>
+      <div className="hidden lg:flex relative bg-background rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden animate-scale-in flex-col" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between p-5 border-b border-subtle flex-shrink-0">
+          <span className="text-lg font-semibold text-foreground">{editingDraftId ? "Edit Draft" : "Create Story"}</span>
+          <button onClick={onClose} className="p-1.5 hover:bg-card rounded-lg transition-colors"><X className="w-5 h-5 text-muted" /></button>
         </div>
         <div className="flex flex-row flex-1 overflow-hidden">
-          <div className="w-[360px] flex-shrink-0 p-6">
+          <div className="w-[360px] flex-shrink-0 p-6 overflow-y-auto">
             <div
               data-story-canvas
-              className="relative w-full aspect-[9/16] rounded-2xl overflow-hidden bg-black select-none cursor-grab active:cursor-grabbing"
+              className="relative w-full aspect-[9/16] max-h-[min(60vh,500px)] rounded-2xl overflow-hidden bg-black select-none cursor-grab active:cursor-grabbing"
               onMouseMove={handleImgDragMove}
               onMouseUp={handleImgDragEnd}
               onMouseLeave={handleImgDragEnd}
@@ -3593,11 +3819,11 @@ function StoryCreator({ onClose, onPublish }: { onClose: () => void; onPublish: 
               </div>
               {stickerEl("poll", renderStickerBody("poll"), "rounded-2xl overflow-hidden shadow-[0_2px_16px_rgba(0,0,0,0.22)]")}
               {stickerEl("question", renderStickerBody("question"), "rounded-2xl overflow-hidden shadow-[0_2px_16px_rgba(0,0,0,0.22)]")}
-              {storyLocation && stickerEl("location", <><MapPin className="w-3 h-3 text-[#F44444]" /><span className="text-xs font-medium text-[#0a0a0a]">{storyLocation}</span></>, "bg-white rounded-full px-3 py-1.5 flex items-center gap-1.5 shadow-[0_2px_10px_rgba(0,0,0,0.18)]", true)}
-              {stickerEl("time", renderStickerBody("time"), "bg-white rounded-full px-3 py-1.5 shadow-[0_2px_10px_rgba(0,0,0,0.18)]")}
-              {stickerEl("hashtag", renderStickerBody("hashtag"), "bg-white rounded-full px-3 py-1.5 shadow-[0_2px_10px_rgba(0,0,0,0.18)]")}
-              {stickerEl("mention", renderStickerBody("mention"), "bg-white rounded-full px-3 py-1.5 flex items-center gap-1.5 shadow-[0_2px_10px_rgba(0,0,0,0.18)]")}
-              {stickerEl("link", renderStickerBody("link"), "bg-white rounded-full px-3 py-1.5 flex items-center gap-1.5 shadow-[0_2px_10px_rgba(0,0,0,0.18)]")}
+              {storyLocation && stickerEl("location", <><MapPin className="w-3 h-3 text-accent" /><span className="text-xs font-medium text-foreground">{storyLocation}</span></>, "bg-background rounded-full px-3 py-1.5 flex items-center gap-1.5 shadow-[0_2px_10px_rgba(0,0,0,0.18)]", true)}
+              {stickerEl("time", renderStickerBody("time"), "bg-background rounded-full px-3 py-1.5 shadow-[0_2px_10px_rgba(0,0,0,0.18)]")}
+              {stickerEl("hashtag", renderStickerBody("hashtag"), "bg-background rounded-full px-3 py-1.5 shadow-[0_2px_10px_rgba(0,0,0,0.18)]")}
+              {stickerEl("mention", renderStickerBody("mention"), "bg-background rounded-full px-3 py-1.5 flex items-center gap-1.5 shadow-[0_2px_10px_rgba(0,0,0,0.18)]")}
+              {stickerEl("link", renderStickerBody("link"), "bg-background rounded-full px-3 py-1.5 flex items-center gap-1.5 shadow-[0_2px_10px_rgba(0,0,0,0.18)]")}
               {stickerEl("music", renderStickerBody("music"), "bg-black/80 backdrop-blur-md rounded-full px-3 py-1.5 flex items-center gap-2 shadow-[0_2px_12px_rgba(0,0,0,0.35)]")}
               {textOverlay && (
                 <div
@@ -3634,88 +3860,88 @@ function StoryCreator({ onClose, onPublish }: { onClose: () => void; onPublish: 
             {uploadedMedia.length > 0 && (
               <div className="flex items-center justify-between mt-3">
                 <div className="flex items-center gap-1.5">
-                  <button onClick={() => setImgFit(f => f === "contain" ? "cover" : "contain")} className={`px-3 py-1 text-xs font-medium rounded-full transition-colors ${imgFit === "cover" ? "bg-[#F44444] text-white" : "bg-[#f5f5f5] text-[#525252] hover:bg-[#ebebeb]"}`}>
+                  <button onClick={() => setImgFit(f => f === "contain" ? "cover" : "contain")} className={`px-3 py-1 text-xs font-medium rounded-full transition-colors ${imgFit === "cover" ? "bg-accent-strong text-white" : "bg-card text-muted-strong hover:bg-card-hover"}`}>
                     {imgFit === "contain" ? "Fill" : "Fit"}
                   </button>
-                  <button onClick={() => { setImgPos({ x: 0, y: 0, scale: 1 }); setImgFit("contain"); }} className="px-3 py-1 text-xs font-medium rounded-full bg-[#f5f5f5] text-[#525252] hover:bg-[#ebebeb]">
+                  <button onClick={() => { setImgPos({ x: 0, y: 0, scale: 1 }); setImgFit("contain"); }} className="px-3 py-1 text-xs font-medium rounded-full bg-card text-muted-strong hover:bg-card-hover">
                     Reset
                   </button>
                 </div>
                 <div className="flex items-center gap-1">
-                  <button onClick={() => setImgPos(prev => ({ ...prev, scale: Math.max(0.3, prev.scale - 0.15) }))} className="w-7 h-7 rounded-full bg-[#f5f5f5] hover:bg-[#ebebeb] flex items-center justify-center text-[#525252] text-sm font-bold">−</button>
-                  <span className="text-xs text-[#737373] w-10 text-center">{Math.round(imgPos.scale * 100)}%</span>
-                  <button onClick={() => setImgPos(prev => ({ ...prev, scale: Math.min(3, prev.scale + 0.15) }))} className="w-7 h-7 rounded-full bg-[#f5f5f5] hover:bg-[#ebebeb] flex items-center justify-center text-[#525252] text-sm font-bold">+</button>
+                  <button onClick={() => setImgPos(prev => ({ ...prev, scale: Math.max(0.3, prev.scale - 0.15) }))} className="w-7 h-7 rounded-full bg-card hover:bg-card-hover flex items-center justify-center text-muted-strong text-sm font-bold">−</button>
+                  <span className="text-xs text-muted w-10 text-center">{Math.round(imgPos.scale * 100)}%</span>
+                  <button onClick={() => setImgPos(prev => ({ ...prev, scale: Math.min(3, prev.scale + 0.15) }))} className="w-7 h-7 rounded-full bg-card hover:bg-card-hover flex items-center justify-center text-muted-strong text-sm font-bold">+</button>
                 </div>
               </div>
             )}
-            {!uploadedMedia.length && <p className="text-xs text-[#a3a3a3] text-center mt-2">Upload a photo to start</p>}
-            {uploadedMedia.length > 0 && <p className="text-[10px] text-[#a3a3a3] text-center mt-1.5">Drag to reposition, scroll to zoom</p>}
+            {!uploadedMedia.length && <p className="text-xs text-muted text-center mt-2">Upload a photo to start</p>}
+            {uploadedMedia.length > 0 && <p className="text-[10px] text-muted text-center mt-1.5">Drag to reposition, scroll to zoom</p>}
           </div>
-          <div className="flex-1 p-6 overflow-y-auto border-l border-[#f0f0f0]">
+          <div className="flex-1 p-6 overflow-y-auto border-l border-subtle">
             <div className="mb-6">
-              <h3 className="text-sm font-semibold text-[#0a0a0a] mb-3">Media</h3>
+              <h3 className="text-sm font-semibold text-foreground mb-3">Media</h3>
               <div className="flex gap-2 flex-wrap">
-                <button onClick={() => storyFileRef.current?.click()} className="w-24 h-20 rounded-xl border-2 border-dashed border-[#e5e5e5] hover:border-[#d5d5d5] transition-colors flex flex-col items-center justify-center gap-1 text-[#737373] cursor-pointer">
+                <button onClick={() => storyFileRef.current?.click()} className="w-24 h-20 rounded-xl border-2 border-dashed border-border hover:border-border-strong transition-colors flex flex-col items-center justify-center gap-1 text-muted cursor-pointer">
                   {uploading ? <Loader2 className="w-5 h-5 animate-spin" /> : <><ImagePlus className="w-5 h-5" /><span className="text-xs">Add media</span></>}
                 </button>
                 {uploadedMedia.map((media, index) => (
-                  <div key={index} className="relative w-24 h-20 rounded-xl overflow-hidden ring-2 ring-[#F44444]">
+                  <div key={index} className="relative w-24 h-20 rounded-xl overflow-hidden ring-2 ring-accent">
                     <img src={media} alt="" className="object-cover w-full h-full" />
-                    <button onClick={() => setUploadedMedia(prev => prev.filter((_, i) => i !== index))} className="absolute top-1 right-1 w-5 h-5 bg-[#525252] hover:bg-[#737373] rounded-full flex items-center justify-center cursor-pointer"><X className="w-3 h-3 text-white" /></button>
+                    <button onClick={() => setUploadedMedia(prev => prev.filter((_, i) => i !== index))} className="absolute top-1 right-1 w-5 h-5 bg-muted-strong hover:bg-muted rounded-full flex items-center justify-center cursor-pointer"><X className="w-3 h-3 text-white" /></button>
                   </div>
                 ))}
               </div>
-              {uploadError && <p className="text-xs text-[#F44444] mt-2">{uploadError}</p>}
+              {uploadError && <p className="text-xs text-accent mt-2">{uploadError}</p>}
             </div>
             <div className="mb-6">
-              <h3 className="text-sm font-semibold text-[#0a0a0a] mb-3">Text Overlay</h3>
+              <h3 className="text-sm font-semibold text-foreground mb-3">Text Overlay</h3>
               <div className="flex items-center gap-1 mb-3 flex-wrap">
-                <button onClick={() => setTextStyle(s => ({ ...s, bold: !s.bold }))} className={`p-2 rounded-lg ${textStyle.bold ? "bg-[#F44444] text-white" : "hover:bg-[#f5f5f5] text-[#525252]"}`}><Bold className="w-4 h-4" /></button>
-                <button onClick={() => setTextStyle(s => ({ ...s, italic: !s.italic }))} className={`p-2 rounded-lg ${textStyle.italic ? "bg-[#F44444] text-white" : "hover:bg-[#f5f5f5] text-[#525252]"}`}><Italic className="w-4 h-4" /></button>
-                <div className="w-px h-6 bg-[#e5e5e5] mx-1" />
-                <button onClick={() => setTextStyle(s => ({ ...s, align: "left" }))} className={`p-2 rounded-lg ${textStyle.align === "left" ? "bg-[#F44444] text-white" : "hover:bg-[#f5f5f5] text-[#525252]"}`}><AlignLeft className="w-4 h-4" /></button>
-                <button onClick={() => setTextStyle(s => ({ ...s, align: "center" }))} className={`p-2 rounded-lg ${textStyle.align === "center" ? "bg-[#F44444] text-white" : "hover:bg-[#f5f5f5] text-[#525252]"}`}><AlignCenter className="w-4 h-4" /></button>
-                <button onClick={() => setTextStyle(s => ({ ...s, align: "right" }))} className={`p-2 rounded-lg ${textStyle.align === "right" ? "bg-[#F44444] text-white" : "hover:bg-[#f5f5f5] text-[#525252]"}`}><AlignRight className="w-4 h-4" /></button>
-                <div className="w-px h-6 bg-[#e5e5e5] mx-1" />
+                <button onClick={() => setTextStyle(s => ({ ...s, bold: !s.bold }))} className={`p-2 rounded-lg ${textStyle.bold ? "bg-accent-strong text-white" : "hover:bg-card text-muted-strong"}`}><Bold className="w-4 h-4" /></button>
+                <button onClick={() => setTextStyle(s => ({ ...s, italic: !s.italic }))} className={`p-2 rounded-lg ${textStyle.italic ? "bg-accent-strong text-white" : "hover:bg-card text-muted-strong"}`}><Italic className="w-4 h-4" /></button>
+                <div className="w-px h-6 bg-border mx-1" />
+                <button onClick={() => setTextStyle(s => ({ ...s, align: "left" }))} className={`p-2 rounded-lg ${textStyle.align === "left" ? "bg-accent-strong text-white" : "hover:bg-card text-muted-strong"}`}><AlignLeft className="w-4 h-4" /></button>
+                <button onClick={() => setTextStyle(s => ({ ...s, align: "center" }))} className={`p-2 rounded-lg ${textStyle.align === "center" ? "bg-accent-strong text-white" : "hover:bg-card text-muted-strong"}`}><AlignCenter className="w-4 h-4" /></button>
+                <button onClick={() => setTextStyle(s => ({ ...s, align: "right" }))} className={`p-2 rounded-lg ${textStyle.align === "right" ? "bg-accent-strong text-white" : "hover:bg-card text-muted-strong"}`}><AlignRight className="w-4 h-4" /></button>
+                <div className="w-px h-6 bg-border mx-1" />
                 {textColors.map(color => (
-                  <button key={color} onClick={() => setTextColor(color)} className={`w-6 h-6 rounded-full border-2 ${textColor === color ? "border-[#F44444] scale-110" : "border-transparent"}`} style={{ backgroundColor: color, boxShadow: color === "#ffffff" ? "inset 0 0 0 1px #e5e5e5" : undefined }} />
+                  <button key={color} onClick={() => setTextColor(color)} className={`w-6 h-6 rounded-full border-2 ${textColor === color ? "border-accent scale-110" : "border-transparent"}`} style={{ backgroundColor: color, boxShadow: color === "#ffffff" ? "inset 0 0 0 1px #e5e5e5" : undefined }} />
                 ))}
               </div>
               <div className="flex items-center gap-1 mb-3 flex-wrap">
-                <span className="text-[#a3a3a3] text-[11px] font-medium mr-1">Background</span>
-                <button onClick={() => setTextBackgroundColor(null)} className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${!textBackgroundColor ? "border-[#F44444]" : "border-[#e5e5e5]"}`}>
+                <span className="text-muted text-[11px] font-medium mr-1">Background</span>
+                <button onClick={() => setTextBackgroundColor(null)} className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${!textBackgroundColor ? "border-accent" : "border-border"}`}>
                   <div className="w-full h-full rounded-full bg-[repeating-linear-gradient(45deg,transparent,transparent_2px,#F44444_2px,#F44444_3px)]" />
                 </button>
                 {textColors.map(color => (
-                  <button key={color} onClick={() => setTextBackgroundColor(color)} className={`w-5 h-5 rounded-full border-2 ${textBackgroundColor === color ? "border-[#F44444] scale-110" : "border-transparent"}`} style={{ backgroundColor: color, boxShadow: color === "#ffffff" ? "inset 0 0 0 1px #e5e5e5" : undefined }} />
+                  <button key={color} onClick={() => setTextBackgroundColor(color)} className={`w-5 h-5 rounded-full border-2 ${textBackgroundColor === color ? "border-accent scale-110" : "border-transparent"}`} style={{ backgroundColor: color, boxShadow: color === "#ffffff" ? "inset 0 0 0 1px #e5e5e5" : undefined }} />
                 ))}
               </div>
-              <textarea value={textOverlay} onChange={(e) => setTextOverlay(e.target.value)} placeholder="Add text to your story..." className="w-full bg-[#f8f9fa] rounded-xl p-4 text-sm resize-none outline-none min-h-[80px]" style={{ textAlign: textStyle.align }} />
+              <textarea value={textOverlay} onChange={(e) => setTextOverlay(e.target.value)} placeholder="Add text to your story..." className="w-full bg-subtle rounded-xl p-4 text-sm text-foreground resize-none outline-none min-h-[80px]" style={{ textAlign: textStyle.align }} />
             </div>
             {/* Location */}
             <div className="mb-6">
-              <h3 className="text-sm font-semibold text-[#0a0a0a] mb-3">Location</h3>
+              <h3 className="text-sm font-semibold text-foreground mb-3">Location</h3>
               <input
                 type="text"
                 value={storyLocation}
                 onChange={(e) => { setStoryLocation(e.target.value); setLocationGeo(null); }}
                 placeholder="Search for a location..."
-                className="w-full bg-[#f8f9fa] rounded-xl px-4 py-3 text-sm outline-none placeholder:text-[#a3a3a3] mb-2"
+                className="w-full bg-subtle rounded-xl px-4 py-3 text-sm text-foreground outline-none placeholder:text-muted mb-2"
               />
               {placeSearchLoading ? (
                 <div className="flex justify-center py-2">
-                  <div className="w-4 h-4 border-2 border-[#efefef] border-t-[#F44444] rounded-full animate-spin" />
+                  <div className="w-4 h-4 border-2 border-subtle border-t-accent rounded-full animate-spin" />
                 </div>
               ) : placeSearchStatus === "not-configured" ? (
-                <p className="text-[#a3a3a3] text-xs">Location search isn't set up yet — you can still type a location manually.</p>
+                <p className="text-muted text-xs">Location search isn't set up yet — you can still type a location manually.</p>
               ) : placeSearchStatus === "failed" ? (
-                <p className="text-[#a3a3a3] text-xs">Location search is temporarily unavailable — you can still type it manually.</p>
+                <p className="text-muted text-xs">Location search is temporarily unavailable — you can still type it manually.</p>
               ) : placeSuggestions.length > 0 ? (
                 <div className="flex flex-col gap-1 max-h-36 overflow-y-auto">
                   {placeSuggestions.map((s) => (
-                    <button key={s.placeId} onClick={() => selectPlace(s)} className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg hover:bg-[#f8f9fa] text-left transition-colors">
-                      <MapPin className="w-3.5 h-3.5 text-[#a3a3a3] flex-shrink-0" />
-                      <span className="text-xs text-[#0a0a0a] truncate">{s.description}</span>
+                    <button key={s.placeId} onClick={() => selectPlace(s)} className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg hover:bg-subtle text-left transition-colors">
+                      <MapPin className="w-3.5 h-3.5 text-muted flex-shrink-0" />
+                      <span className="text-xs text-foreground truncate">{s.description}</span>
                     </button>
                   ))}
                 </div>
@@ -3723,10 +3949,10 @@ function StoryCreator({ onClose, onPublish }: { onClose: () => void; onPublish: 
             </div>
 
             <div className="mb-6">
-              <h3 className="text-sm font-semibold text-[#0a0a0a] mb-3">Stickers & Elements</h3>
+              <h3 className="text-sm font-semibold text-foreground mb-3">Stickers & Elements</h3>
               <div className="grid grid-cols-4 gap-2">
                 {stickers.map(sticker => (
-                  <button key={sticker.id} onClick={() => toggleSticker(sticker.id)} className={`flex flex-col items-center gap-1.5 p-3 rounded-xl transition-all cursor-pointer ${activeStickers.includes(sticker.id) ? "bg-[#F44444] text-white" : "bg-[#f8f9fa] text-[#525252] hover:bg-[#f0f0f0]"}`}>
+                  <button key={sticker.id} onClick={() => toggleSticker(sticker.id)} className={`flex flex-col items-center gap-1.5 p-3 rounded-xl transition-all cursor-pointer ${activeStickers.includes(sticker.id) ? "bg-accent-strong text-white" : "bg-subtle text-muted-strong hover:bg-card"}`}>
                     <sticker.icon className="w-5 h-5" /><span className="text-xs font-medium">{sticker.label}</span>
                   </button>
                 ))}
@@ -3734,29 +3960,29 @@ function StoryCreator({ onClose, onPublish }: { onClose: () => void; onPublish: 
             </div>
           </div>
         </div>
-        <div className="flex items-center justify-between px-6 py-4 border-t border-[#f0f0f0] flex-shrink-0">
+        <div className="flex items-center justify-between px-6 py-4 border-t border-subtle flex-shrink-0">
           <div className="flex items-center gap-2">
-            <button onClick={() => setVisibility("public")} className={`px-4 py-2 text-sm font-medium rounded-full transition-all cursor-pointer ${visibility === "public" ? "bg-[#F44444] text-white" : "bg-white text-[#525252] border border-[#e5e5e5]"}`}>Public</button>
-            <button onClick={() => setVisibility("circle")} className={`px-4 py-2 text-sm font-medium rounded-full transition-all cursor-pointer ${visibility === "circle" ? "bg-[#F44444] text-white" : "bg-white text-[#525252] border border-[#e5e5e5]"}`}>Circle only</button>
+            <button onClick={() => setVisibility("public")} className={`px-4 py-2 text-sm font-medium rounded-full transition-all cursor-pointer ${visibility === "public" ? "bg-accent-strong text-white" : "bg-background text-muted-strong border border-border"}`}>Public</button>
+            <button onClick={() => setVisibility("circle")} className={`px-4 py-2 text-sm font-medium rounded-full transition-all cursor-pointer ${visibility === "circle" ? "bg-accent-strong text-white" : "bg-background text-muted-strong border border-border"}`}>Circle only</button>
           </div>
           <div className="flex items-center gap-2">
             {(uploadError || postError) && (
-              <span className="text-xs text-[#F44444]">{uploadError || postError}</span>
+              <span className="text-xs text-accent">{uploadError || postError}</span>
             )}
             {draftSaved && (
               <span className="text-xs text-[#22c55e] font-medium">Draft saved</span>
             )}
-            <button onClick={() => { refreshDrafts(); setShowDrafts(v => !v); }} className={`px-3 py-2 text-sm font-medium rounded-full cursor-pointer transition-colors ${drafts.length > 0 ? "text-[#525252] border border-[#e5e5e5] hover:bg-[#f5f5f5]" : "text-[#a3a3a3] border border-[#e5e5e5] hover:bg-[#f5f5f5]"}`}>
+            <button onClick={() => { refreshDrafts(); setShowDrafts(v => !v); }} className={`px-3 py-2 text-sm font-medium rounded-full cursor-pointer transition-colors ${drafts.length > 0 ? "text-muted-strong border border-border hover:bg-card" : "text-muted border border-border hover:bg-card"}`}>
               Drafts{drafts.length > 0 ? ` (${drafts.length})` : ""}
             </button>
-            <button onClick={onClose} className="px-4 py-2 text-sm font-medium text-[#525252] border border-[#e5e5e5] rounded-full hover:bg-[#f5f5f5] cursor-pointer">Cancel</button>
+            <button onClick={onClose} className="px-4 py-2 text-sm font-medium text-muted-strong border border-border rounded-full hover:bg-card cursor-pointer">Cancel</button>
             {uploadedMedia.length > 0 && (
-              <button onClick={handleSaveDraft} disabled={savingDraft} className="px-4 py-2 text-sm font-medium text-[#525252] border border-[#e5e5e5] rounded-full hover:bg-[#f5f5f5] cursor-pointer disabled:opacity-40 flex items-center gap-1.5">
+              <button onClick={handleSaveDraft} disabled={savingDraft} className="px-4 py-2 text-sm font-medium text-muted-strong border border-border rounded-full hover:bg-card cursor-pointer disabled:opacity-40 flex items-center gap-1.5">
                 {savingDraft && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                 {draftSaved ? "Saved!" : savingDraft ? "Saving..." : "Save Draft"}
               </button>
             )}
-            <button onClick={handlePostStory} disabled={!uploadedMedia.length || posting} className="px-5 py-2 text-sm font-medium bg-[#F44444] text-white rounded-full hover:bg-[#d64d3c] cursor-pointer disabled:opacity-40 flex items-center gap-1.5">
+            <button onClick={handlePostStory} disabled={!uploadedMedia.length || posting} className="px-5 py-2 text-sm font-medium bg-accent-strong text-white rounded-full hover:bg-accent-strong-hover cursor-pointer disabled:opacity-40 flex items-center gap-1.5">
               {posting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
               {posting ? "Posting..." : "Post Story"}
             </button>
@@ -3765,17 +3991,17 @@ function StoryCreator({ onClose, onPublish }: { onClose: () => void; onPublish: 
 
         {/* Drafts panel — desktop */}
         {showDrafts && (
-          <div className="px-6 py-3 border-t border-[#f0f0f0] flex-shrink-0">
+          <div className="px-6 py-3 border-t border-subtle flex-shrink-0">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-sm font-semibold text-[#0a0a0a]">Drafts</span>
-              <button onClick={() => setShowDrafts(false)} className="text-xs text-[#737373] hover:text-[#0a0a0a]">Close</button>
+              <span className="text-sm font-semibold text-foreground">Drafts</span>
+              <button onClick={() => setShowDrafts(false)} className="text-xs text-muted hover:text-foreground">Close</button>
             </div>
             {drafts.length === 0 ? (
-              <p className="text-[#a3a3a3] text-xs text-center py-4">No drafts yet. Upload an image and click "Save Draft" to save for later.</p>
+              <p className="text-muted text-xs text-center py-4">No drafts yet. Upload an image and click "Save Draft" to save for later.</p>
             ) : (
               <div className="flex gap-2 overflow-x-auto pb-1">
                 {drafts.map(d => (
-                  <div key={d.id} className={`flex-shrink-0 relative w-20 h-28 rounded-xl overflow-hidden group cursor-pointer border transition-colors ${editingDraftId === d.id ? "border-[#F44444] ring-2 ring-[#F44444]/20" : "border-[#e5e5e5] hover:border-[#F44444]"}`}>
+                  <div key={d.id} className={`flex-shrink-0 relative w-20 h-28 rounded-xl overflow-hidden group cursor-pointer border transition-colors ${editingDraftId === d.id ? "border-accent ring-2 ring-accent/20" : "border-border hover:border-accent"}`}>
                     <button onClick={() => handleEditDraft(d)} className="w-full h-full">
                       <img src={d.imageUrl} alt="" className="object-cover w-full h-full" />
                       <div className="absolute inset-0 bg-black/20 group-hover:bg-black/40 transition-colors flex flex-col items-center justify-center gap-1">
@@ -3786,7 +4012,7 @@ function StoryCreator({ onClose, onPublish }: { onClose: () => void; onPublish: 
                     <button onClick={(e) => handleDeleteDraft(d.id, e)} className="absolute top-1 right-1 w-5 h-5 bg-black/60 hover:bg-black/80 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
                       <X className="w-3 h-3 text-white" />
                     </button>
-                    {d.textOverlay && <span className="absolute bottom-1 left-1 right-1 text-[8px] text-white truncate drop-shadow pointer-events-none">{d.textOverlay}</span>}
+                    {d.textOverlay && <span className="absolute bottom-1 left-1 right-1 text-[11px] text-white truncate drop-shadow pointer-events-none">{d.textOverlay}</span>}
                   </div>
                 ))}
               </div>
@@ -4142,9 +4368,9 @@ function CreatePostModal({ onClose }: { onClose: () => void }) {
 
     return (
       <div className="fixed inset-0 z-[300] flex items-center justify-center p-4 bg-black/75">
-        <div className="w-full max-w-xl bg-white rounded-2xl overflow-hidden shadow-2xl">
+        <div className="w-full max-w-xl bg-background rounded-2xl overflow-hidden shadow-2xl">
           {/* Crop area */}
-          <div className="relative w-full bg-[#fafafa]" style={{ height: 420 }}>
+          <div className="relative w-full bg-surface-raised" style={{ height: 420 }}>
             <div
               className="absolute inset-0"
               style={{
@@ -4173,24 +4399,24 @@ function CreatePostModal({ onClose }: { onClose: () => void }) {
           </div>
 
           {/* Controls */}
-          <div className="px-5 pt-4 pb-5 border-t border-[#f0f0f0]">
+          <div className="px-5 pt-4 pb-5 border-t border-subtle">
             <div className="flex items-center justify-center gap-2 mb-4">
               {CROP_ASPECTS.map(opt => (
                 <button
                   key={opt.label}
                   onClick={() => { setCropAspect(opt.value); setCropPos({ x: 0, y: 0 }); setCropZoom(1); }}
-                  className={`px-5 py-1.5 rounded-full text-sm font-medium transition-colors ${Math.abs(cropAspect - opt.value) < 0.01 ? "bg-[#F44444] text-white" : "bg-[#f5f5f5] text-[#737373] hover:bg-[#ebebeb]"}`}
+                  className={`px-5 py-1.5 rounded-full text-sm font-medium transition-colors ${Math.abs(cropAspect - opt.value) < 0.01 ? "bg-accent-strong text-white" : "bg-card text-muted hover:bg-card-hover"}`}
                 >
                   {opt.label}
                 </button>
               ))}
             </div>
             <div className="flex items-center justify-between">
-              <button onClick={handleCropCancel} className="px-4 py-2 rounded-xl text-sm text-[#737373] hover:text-[#0a0a0a] transition-colors">Cancel</button>
+              <button onClick={handleCropCancel} className="px-4 py-2 rounded-xl text-sm text-muted hover:text-foreground transition-colors">Cancel</button>
               <button
                 onClick={handleCropConfirm}
                 disabled={!cropPixelArea || cropProcessing}
-                className="px-6 py-2 rounded-full bg-[#F44444] text-white text-sm font-semibold disabled:opacity-40 flex items-center gap-2 hover:bg-[#d63c3c] transition-colors"
+                className="px-6 py-2 rounded-full bg-accent-strong text-white text-sm font-semibold disabled:opacity-40 flex items-center gap-2 hover:bg-accent-strong-hover transition-colors"
               >
                 {cropProcessing && <Loader2 className="w-4 h-4 animate-spin" />}
                 Choose
@@ -4205,26 +4431,26 @@ function CreatePostModal({ onClose }: { onClose: () => void }) {
   return (
     <div className="fixed inset-0 z-[200] flex items-center justify-center p-2 md:p-4">
       <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative bg-white rounded-xl md:rounded-2xl shadow-2xl w-full max-w-xl max-h-[95vh] md:max-h-[90vh] overflow-y-auto animate-scale-in">
+      <div className="relative bg-background rounded-xl md:rounded-2xl shadow-2xl w-full max-w-xl max-h-[95vh] md:max-h-[90vh] overflow-y-auto animate-scale-in">
         <input ref={fileInputRef} type="file" accept="image/*,video/*" multiple onChange={handleFileSelect} className="hidden" />
 
         {/* Header */}
-        <div className="flex items-center justify-between p-3 md:p-5 border-b border-[#f0f0f0]">
-          <span className="text-lg md:text-xl font-semibold text-[#0a0a0a]">{editingDraftId ? "Edit Draft" : "Create Post"}</span>
-          <button onClick={onClose} className="p-1.5 md:p-2 hover:bg-[#f5f5f5] rounded-lg transition-colors">
-            <X className="w-5 h-5 text-[#737373]" />
+        <div className="flex items-center justify-between p-3 md:p-5 border-b border-subtle">
+          <span className="text-lg md:text-xl font-semibold text-foreground">{editingDraftId ? "Edit Draft" : "Create Post"}</span>
+          <button onClick={onClose} className="p-1.5 md:p-2 hover:bg-card rounded-lg transition-colors">
+            <X className="w-5 h-5 text-muted" />
           </button>
         </div>
 
         {/* User Info + Drafts */}
         <div className="flex items-center justify-between px-3 md:px-5 py-3 md:py-4">
           <div className="flex items-center gap-2 md:gap-3">
-            <div className="w-10 h-10 md:w-12 md:h-12 rounded-full overflow-hidden ring-2 ring-[#F44444] ring-offset-2 ring-offset-white">
+            <div className="w-10 h-10 md:w-12 md:h-12 rounded-full overflow-hidden ring-2 ring-accent ring-offset-2 ring-offset-background">
               <Avatar src={userProfile?.avatar} name={userProfile?.name} size={48} className="!w-full !h-full" />
             </div>
-            <span className="font-semibold text-sm md:text-base text-[#0a0a0a]">{userProfile?.name || "You"}</span>
+            <span className="font-semibold text-sm md:text-base text-foreground">{userProfile?.name || "You"}</span>
           </div>
-          <button onClick={toggleDrafts} className="text-[#F44444] font-medium text-xs md:text-sm hover:underline flex items-center gap-1">
+          <button onClick={toggleDrafts} className="text-accent font-medium text-xs md:text-sm hover:underline flex items-center gap-1">
             <FileText className="w-3.5 h-3.5" />
             Drafts
           </button>
@@ -4233,30 +4459,30 @@ function CreatePostModal({ onClose }: { onClose: () => void }) {
         {/* Drafts Panel */}
         {showDrafts && (
           <div className="px-3 md:px-5 pb-3">
-            <div className="rounded-xl border border-[#e5e5e5] overflow-hidden">
+            <div className="rounded-xl border border-border overflow-hidden">
               {loadingDrafts ? (
-                <div className="py-6 flex items-center justify-center"><Loader2 className="w-4 h-4 animate-spin text-[#a3a3a3]" /></div>
+                <div className="py-6 flex items-center justify-center"><Loader2 className="w-4 h-4 animate-spin text-muted" /></div>
               ) : drafts.length > 0 ? (
-                <div className="divide-y divide-[#f0f0f0] max-h-[200px] overflow-y-auto">
+                <div className="divide-y divide-subtle max-h-[200px] overflow-y-auto">
                   {drafts.map(d => (
-                    <div key={d.id} className="flex items-center gap-2 px-3 py-2.5 hover:bg-[#fafafa] transition-colors group">
+                    <div key={d.id} className="flex items-center gap-2 px-3 py-2.5 hover:bg-surface-raised transition-colors group">
                       <button onClick={() => loadDraft(d)} className="flex-1 min-w-0 text-left">
-                        <p className="text-xs text-[#0a0a0a] truncate">{d.content || d.title || "Untitled draft"}</p>
-                        <p className="text-[10px] text-[#a3a3a3] mt-0.5">{d.date}</p>
+                        <p className="text-xs text-foreground truncate">{d.content || d.title || "Untitled draft"}</p>
+                        <p className="text-[10px] text-muted mt-0.5">{d.date}</p>
                       </button>
                       <div className="flex items-center gap-0.5 flex-shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
-                        <button onClick={() => loadDraft(d)} className="p-1 hover:bg-[#e5e5e5] rounded transition-colors" title="Edit">
-                          <Pencil className="w-3 h-3 text-[#525252]" />
+                        <button onClick={() => loadDraft(d)} className="p-1 hover:bg-border rounded transition-colors" title="Edit">
+                          <Pencil className="w-3 h-3 text-muted-strong" />
                         </button>
                         <button onClick={() => deleteDraft(d.id)} className="p-1 hover:bg-[#FFE5E5] rounded transition-colors" title="Delete">
-                          <Trash2 className="w-3 h-3 text-[#F44444]" />
+                          <Trash2 className="w-3 h-3 text-accent" />
                         </button>
                       </div>
                     </div>
                   ))}
                 </div>
               ) : (
-                <p className="text-xs text-[#a3a3a3] text-center py-4">No drafts saved yet</p>
+                <p className="text-xs text-muted text-center py-4">No drafts saved yet</p>
               )}
             </div>
           </div>
@@ -4265,19 +4491,19 @@ function CreatePostModal({ onClose }: { onClose: () => void }) {
         {/* Formatting Toolbar */}
         <div className="px-3 md:px-5 pb-2">
           <div className="flex items-center gap-0.5 md:gap-1">
-            <button onMouseDown={e => e.preventDefault()} onClick={() => execFormat("bold")} className="p-1.5 md:p-2 hover:bg-[#f5f5f5] rounded-lg transition-colors text-[#525252]" title="Bold">
+            <button onMouseDown={e => e.preventDefault()} onClick={() => execFormat("bold")} className="p-1.5 md:p-2 hover:bg-card rounded-lg transition-colors text-muted-strong" title="Bold">
               <Bold className="w-4 h-4 md:w-5 md:h-5" />
             </button>
-            <button onMouseDown={e => e.preventDefault()} onClick={() => execFormat("italic")} className="p-1.5 md:p-2 hover:bg-[#f5f5f5] rounded-lg transition-colors text-[#525252]" title="Italic">
+            <button onMouseDown={e => e.preventDefault()} onClick={() => execFormat("italic")} className="p-1.5 md:p-2 hover:bg-card rounded-lg transition-colors text-muted-strong" title="Italic">
               <Italic className="w-4 h-4 md:w-5 md:h-5" />
             </button>
-            <button onMouseDown={e => e.preventDefault()} onClick={() => setShowLinkInput(!showLinkInput)} className={`p-1.5 md:p-2 hover:bg-[#f5f5f5] rounded-lg transition-colors ${showLinkInput ? "text-[#F44444] bg-[#f5f5f5]" : "text-[#525252]"}`} title="Link">
+            <button onMouseDown={e => e.preventDefault()} onClick={() => setShowLinkInput(!showLinkInput)} className={`p-1.5 md:p-2 hover:bg-card rounded-lg transition-colors ${showLinkInput ? "text-accent bg-card" : "text-muted-strong"}`} title="Link">
               <LinkIcon className="w-4 h-4 md:w-5 md:h-5" />
             </button>
-            <button onMouseDown={e => e.preventDefault()} onClick={() => execFormat("insertUnorderedList")} className="p-1.5 md:p-2 hover:bg-[#f5f5f5] rounded-lg transition-colors text-[#525252]" title="Bullet List">
+            <button onMouseDown={e => e.preventDefault()} onClick={() => execFormat("insertUnorderedList")} className="p-1.5 md:p-2 hover:bg-card rounded-lg transition-colors text-muted-strong" title="Bullet List">
               <List className="w-4 h-4 md:w-5 md:h-5" />
             </button>
-            <button onMouseDown={e => e.preventDefault()} onClick={() => execFormat("insertOrderedList")} className="p-1.5 md:p-2 hover:bg-[#f5f5f5] rounded-lg transition-colors text-[#525252]" title="Numbered List">
+            <button onMouseDown={e => e.preventDefault()} onClick={() => execFormat("insertOrderedList")} className="p-1.5 md:p-2 hover:bg-card rounded-lg transition-colors text-muted-strong" title="Numbered List">
               <ListOrdered className="w-4 h-4 md:w-5 md:h-5" />
             </button>
           </div>
@@ -4288,12 +4514,12 @@ function CreatePostModal({ onClose }: { onClose: () => void }) {
                 value={linkUrl}
                 onChange={e => setLinkUrl(e.target.value)}
                 placeholder="https://example.com"
-                className="flex-1 px-3 py-1.5 text-xs rounded-lg border border-[#e5e5e5] bg-[#fafafa] outline-none focus:border-[#F44444]"
+                className="flex-1 px-3 py-1.5 text-xs rounded-lg border border-border bg-surface-raised outline-none focus:border-accent"
                 autoFocus
                 onKeyDown={e => { if (e.key === "Enter" && linkUrl.trim()) { execFormat("createLink", linkUrl.trim()); setLinkUrl(""); setShowLinkInput(false); } if (e.key === "Escape") { setShowLinkInput(false); setLinkUrl(""); } }}
               />
-              <button onClick={() => { if (linkUrl.trim()) { execFormat("createLink", linkUrl.trim()); setLinkUrl(""); setShowLinkInput(false); } }} className="px-3 py-1.5 text-xs font-medium bg-[#F44444] text-white rounded-lg hover:bg-[#d63c3c]">Add</button>
-              <button onClick={() => { setShowLinkInput(false); setLinkUrl(""); }} className="px-2 py-1.5 text-xs text-[#737373] hover:text-[#0a0a0a]">
+              <button onClick={() => { if (linkUrl.trim()) { execFormat("createLink", linkUrl.trim()); setLinkUrl(""); setShowLinkInput(false); } }} className="px-3 py-1.5 text-xs font-medium bg-accent-strong text-white rounded-lg hover:bg-accent-strong-hover">Add</button>
+              <button onClick={() => { setShowLinkInput(false); setLinkUrl(""); }} className="px-2 py-1.5 text-xs text-muted hover:text-foreground">
                 <X className="w-3.5 h-3.5" />
               </button>
             </div>
@@ -4302,7 +4528,7 @@ function CreatePostModal({ onClose }: { onClose: () => void }) {
 
         {/* Text Input */}
         <div className="px-3 md:px-5 pb-3 md:pb-4">
-          <div className="bg-[#f5f5f5] rounded-xl p-3 md:p-4 min-h-[100px] md:min-h-[120px]">
+          <div className="bg-card rounded-xl p-3 md:p-4 min-h-[100px] md:min-h-[120px]">
             <div
               ref={editorRef}
               contentEditable
@@ -4311,7 +4537,7 @@ function CreatePostModal({ onClose }: { onClose: () => void }) {
               onKeyDown={handleEditorKeyDown}
               onBlur={() => setTimeout(() => setHashtagQuery(null), 150)}
               data-placeholder="What's on your mind?"
-              className="w-full bg-transparent text-[#262626] text-sm md:text-base outline-none min-h-[80px] md:min-h-[100px] empty:before:content-[attr(data-placeholder)] empty:before:text-[#c5c5c5] empty:before:pointer-events-none [&_b]:font-bold [&_i]:italic [&_a]:text-[#F44444] [&_a]:underline [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5"
+              className="w-full bg-transparent text-body text-sm md:text-base outline-none min-h-[80px] md:min-h-[100px] empty:before:content-[attr(data-placeholder)] empty:before:text-muted empty:before:pointer-events-none [&_b]:font-bold [&_i]:italic [&_a]:text-accent [&_a]:underline [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5"
             />
           </div>
         </div>
@@ -4325,16 +4551,16 @@ function CreatePostModal({ onClose }: { onClose: () => void }) {
           return (
             <div className="px-3 md:px-5 pb-2">
               <div
-                className="bg-white rounded-xl border border-[#e5e5e5] shadow-[0_2px_12px_rgba(0,0,0,0.08)] overflow-hidden"
+                className="bg-background rounded-xl border border-border shadow-[0_2px_12px_rgba(0,0,0,0.08)] overflow-hidden"
                 onMouseDown={e => e.preventDefault()}
               >
                 {filtered.slice(0, 6).map((tag, i) => (
                   <button
                     key={tag}
                     onClick={() => selectHashtag(tag)}
-                    className={`w-full text-left px-3 py-2.5 text-sm transition-colors flex items-center gap-2.5 border-b border-[#f5f5f5] last:border-0 ${i === hashtagIndex ? "bg-[#fafafa] text-[#0a0a0a]" : "text-[#262626] hover:bg-[#fafafa]"}`}
+                    className={`w-full text-left px-3 py-2.5 text-sm transition-colors flex items-center gap-2.5 border-b border-card last:border-0 ${i === hashtagIndex ? "bg-surface-raised text-foreground" : "text-body hover:bg-surface-raised"}`}
                   >
-                    <span className="text-[#F44444] font-semibold text-sm">#</span>
+                    <span className="text-accent font-semibold text-sm">#</span>
                     <span>{tag}</span>
                   </button>
                 ))}
@@ -4349,38 +4575,38 @@ function CreatePostModal({ onClose }: { onClose: () => void }) {
             {uploadedImages.map((img, index) => (
               <div key={index} className="relative w-24 h-20 md:w-32 md:h-28 rounded-xl overflow-hidden">
                 <Image src={img} alt={`Upload ${index + 1}`} width={128} height={112} className="object-cover w-full h-full" unoptimized />
-                <button onClick={() => removeImage(index)} className="absolute top-1 right-1 md:top-2 md:right-2 w-5 h-5 md:w-6 md:h-6 bg-[#525252] hover:bg-[#737373] rounded-full flex items-center justify-center transition-colors">
+                <button onClick={() => removeImage(index)} className="absolute top-1 right-1 md:top-2 md:right-2 w-5 h-5 md:w-6 md:h-6 bg-muted-strong hover:bg-muted rounded-full flex items-center justify-center transition-colors">
                   <X className="w-3 h-3 md:w-3.5 md:h-3.5 text-white" />
                 </button>
               </div>
             ))}
             {uploading && (
-              <div className="w-24 h-20 md:w-32 md:h-28 rounded-xl border-2 border-[#e5e5e5] flex items-center justify-center">
-                <Loader2 className="w-5 h-5 text-[#a3a3a3] animate-spin" />
+              <div className="w-24 h-20 md:w-32 md:h-28 rounded-xl border-2 border-border flex items-center justify-center">
+                <Loader2 className="w-5 h-5 text-muted animate-spin" />
               </div>
             )}
             {!uploading && uploadedImages.length < maxFiles && (
-              <button onClick={() => fileInputRef.current?.click()} className="w-24 h-20 md:w-32 md:h-28 rounded-xl border-2 border-dashed border-[#e5e5e5] hover:border-[#d5d5d5] transition-colors flex flex-col items-center justify-center gap-1 text-[#737373] cursor-pointer">
+              <button onClick={() => fileInputRef.current?.click()} className="w-24 h-20 md:w-32 md:h-28 rounded-xl border-2 border-dashed border-border hover:border-border-strong transition-colors flex flex-col items-center justify-center gap-1 text-muted cursor-pointer">
                 <ImagePlus className="w-4 h-4 md:w-5 md:h-5" />
                 <span className="text-[10px] md:text-xs">{uploadedImages.length ? "Add More" : "Add Image"}</span>
               </button>
             )}
           </div>
           {uploadError
-            ? <p className="text-[10px] md:text-xs text-[#F44444] mt-2">{uploadError}</p>
+            ? <p className="text-[10px] md:text-xs text-accent mt-2">{uploadError}</p>
             : uploadedImages.length > 0
-              ? <p className="text-[10px] md:text-xs text-[#737373] mt-2">{uploadedImages.length}/{maxFiles} files added</p>
-              : <p className="text-[10px] md:text-xs text-[#a3a3a3] mt-1.5">Supports JPG, PNG and WebP up to 10 MB</p>
+              ? <p className="text-[10px] md:text-xs text-muted mt-2">{uploadedImages.length}/{maxFiles} files added</p>
+              : <p className="text-[10px] md:text-xs text-muted mt-1.5">Supports JPG, PNG and WebP up to 10 MB</p>
           }
         </div>
 
         {/* Action Icons */}
         <div className="px-3 md:px-5 pb-3 md:pb-4">
           <div className="flex items-center gap-1 md:gap-2">
-            <button onClick={() => fileInputRef.current?.click()} className="p-2 md:p-2.5 hover:bg-[#f5f5f5] rounded-lg transition-colors text-[#737373]" title="Upload Image">
+            <button onClick={() => fileInputRef.current?.click()} className="p-2 md:p-2.5 hover:bg-card rounded-lg transition-colors text-muted" title="Upload Image">
               <ImagePlus className="w-4 h-4 md:w-5 md:h-5" />
             </button>
-            <button onMouseDown={e => e.preventDefault()} onClick={() => setShowLocationInput(!showLocationInput)} className={`p-2 md:p-2.5 hover:bg-[#f5f5f5] rounded-lg transition-colors ${location || showLocationInput ? "text-[#F44444]" : "text-[#737373]"}`} title="Location">
+            <button onMouseDown={e => e.preventDefault()} onClick={() => setShowLocationInput(!showLocationInput)} className={`p-2 md:p-2.5 hover:bg-card rounded-lg transition-colors ${location || showLocationInput ? "text-accent" : "text-muted"}`} title="Location">
               <MapPin className="w-4 h-4 md:w-5 md:h-5" />
             </button>
             <button
@@ -4392,7 +4618,7 @@ function CreatePostModal({ onClose }: { onClose: () => void }) {
                 setHashtagQuery({ search: "" });
                 setHashtagIndex(0);
               }}
-              className={`p-2 md:p-2.5 hover:bg-[#f5f5f5] rounded-lg transition-colors ${hashtagQuery !== null ? "text-[#F44444]" : "text-[#737373]"}`}
+              className={`p-2 md:p-2.5 hover:bg-card rounded-lg transition-colors ${hashtagQuery !== null ? "text-accent" : "text-muted"}`}
               title="Hashtag"
             >
               <Hash className="w-4 h-4 md:w-5 md:h-5" />
@@ -4401,40 +4627,40 @@ function CreatePostModal({ onClose }: { onClose: () => void }) {
           {/* Selected location chip */}
           {location && !showLocationInput && (
             <div className="flex items-center gap-1.5 mt-2">
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#F44444]/5 text-[#F44444] text-xs font-medium">
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-accent/5 text-accent text-xs font-medium">
                 <MapPin className="w-3 h-3" />
                 {location}
-                <button onClick={() => setLocation("")} className="ml-0.5 hover:text-[#d63c3c]"><X className="w-3 h-3" /></button>
+                <button onClick={() => setLocation("")} className="ml-0.5 hover:text-accent-hover"><X className="w-3 h-3" /></button>
               </span>
             </div>
           )}
           {/* Location picker */}
           {showLocationInput && (
-            <div className="mt-2 rounded-xl border border-[#e5e5e5] overflow-hidden">
-              <div className="flex items-center gap-2 px-3 py-2 border-b border-[#f0f0f0]">
-                <MapPin className="w-3.5 h-3.5 text-[#a3a3a3] flex-shrink-0" />
+            <div className="mt-2 rounded-xl border border-border overflow-hidden">
+              <div className="flex items-center gap-2 px-3 py-2 border-b border-subtle">
+                <MapPin className="w-3.5 h-3.5 text-muted flex-shrink-0" />
                 <input
                   value={locationSearch}
                   onChange={e => setLocationSearch(e.target.value)}
                   placeholder="Search location..."
-                  className="flex-1 text-xs outline-none bg-transparent text-[#0a0a0a] placeholder:text-[#c5c5c5]"
+                  className="flex-1 text-xs outline-none bg-transparent text-foreground placeholder:text-muted"
                   autoFocus
                   onKeyDown={e => {
                     if (e.key === "Enter" && locationSearch.trim()) { selectLocation(locationSearch.trim()); }
                     if (e.key === "Escape") { setShowLocationInput(false); setLocationSearch(""); }
                   }}
                 />
-                <button onClick={() => { setShowLocationInput(false); setLocationSearch(""); }} className="text-[#a3a3a3] hover:text-[#525252]"><X className="w-3.5 h-3.5" /></button>
+                <button onClick={() => { setShowLocationInput(false); setLocationSearch(""); }} className="text-muted hover:text-muted-strong"><X className="w-3.5 h-3.5" /></button>
               </div>
               <div className="max-h-[140px] overflow-y-auto">
                 {filteredLocations.map(loc => (
-                  <button key={loc} onClick={() => selectLocation(loc)} className="w-full text-left px-3 py-2 text-xs text-[#262626] hover:bg-[#fafafa] transition-colors flex items-center gap-2">
-                    <MapPin className="w-3 h-3 text-[#a3a3a3] flex-shrink-0" />
+                  <button key={loc} onClick={() => selectLocation(loc)} className="w-full text-left px-3 py-2 text-xs text-body hover:bg-surface-raised transition-colors flex items-center gap-2">
+                    <MapPin className="w-3 h-3 text-muted flex-shrink-0" />
                     {loc}
                   </button>
                 ))}
                 {locationSearch.trim() && !filteredLocations.includes(locationSearch.trim()) && (
-                  <button onClick={() => selectLocation(locationSearch.trim())} className="w-full text-left px-3 py-2 text-xs text-[#F44444] hover:bg-[#fafafa] transition-colors flex items-center gap-2">
+                  <button onClick={() => selectLocation(locationSearch.trim())} className="w-full text-left px-3 py-2 text-xs text-accent hover:bg-surface-raised transition-colors flex items-center gap-2">
                     <MapPin className="w-3 h-3 flex-shrink-0" />
                     Use "{locationSearch.trim()}"
                   </button>
@@ -4445,22 +4671,22 @@ function CreatePostModal({ onClose }: { onClose: () => void }) {
         </div>
 
         {/* Footer */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 px-3 md:px-5 py-3 md:py-4 border-t border-[#f0f0f0]">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 px-3 md:px-5 py-3 md:py-4 border-t border-subtle">
           <div className="flex items-center justify-center sm:justify-start gap-2 flex-wrap">
-            <button onClick={() => setVisibility("public")} className={`px-3 md:px-4 py-1.5 md:py-2 text-xs md:text-sm font-medium rounded-full transition-all ${visibility === "public" ? "bg-[#F44444] text-white" : "bg-white text-[#525252] border border-[#e5e5e5] hover:bg-[#f5f5f5]"}`}>Public</button>
-            <button onClick={() => setVisibility("circle")} className={`px-3 md:px-4 py-1.5 md:py-2 text-xs md:text-sm font-medium rounded-full transition-all ${visibility === "circle" ? "bg-[#F44444] text-white" : "bg-white text-[#525252] border border-[#e5e5e5] hover:bg-[#f5f5f5]"}`}>Circle only</button>
+            <button onClick={() => setVisibility("public")} className={`px-3 md:px-4 py-1.5 md:py-2 text-xs md:text-sm font-medium rounded-full transition-all ${visibility === "public" ? "bg-accent-strong text-white" : "bg-background text-muted-strong border border-border hover:bg-card"}`}>Public</button>
+            <button onClick={() => setVisibility("circle")} className={`px-3 md:px-4 py-1.5 md:py-2 text-xs md:text-sm font-medium rounded-full transition-all ${visibility === "circle" ? "bg-accent-strong text-white" : "bg-background text-muted-strong border border-border hover:bg-card"}`}>Circle only</button>
             {/* Distribution scope picker */}
             <div className="relative" ref={scopeMenuRef}>
               <button
                 onClick={() => setShowScopeMenu(v => !v)}
-                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#525252] border border-[#e5e5e5] rounded-full hover:bg-[#f5f5f5] transition-colors"
+                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-muted-strong border border-border rounded-full hover:bg-card transition-colors"
               >
-                <Globe className="w-3.5 h-3.5 text-[#737373]" />
+                <Globe className="w-3.5 h-3.5 text-muted" />
                 <span>{contentScope === "GLOBAL" ? "Everywhere" : contentScope === "REGIONAL" ? "My region" : "My country"}</span>
-                <ChevronDown className="w-3 h-3 text-[#a3a3a3]" />
+                <ChevronDown className="w-3 h-3 text-muted" />
               </button>
               {showScopeMenu && (
-                <div className="absolute bottom-full mb-2 left-0 w-44 bg-white rounded-xl shadow-[0_4px_20px_rgba(0,0,0,0.12)] border border-[#e5e5e5] py-1 z-50">
+                <div className="absolute bottom-full mb-2 left-0 w-44 bg-background rounded-xl shadow-[0_4px_20px_rgba(0,0,0,0.12)] border border-border py-1 z-50">
                   {([
                     { value: "GLOBAL", label: "Everywhere", sub: "All countries" },
                     { value: "REGIONAL", label: "My region", sub: "Nearby countries" },
@@ -4469,10 +4695,10 @@ function CreatePostModal({ onClose }: { onClose: () => void }) {
                     <button
                       key={opt.value}
                       onClick={() => { setContentScope(opt.value); setShowScopeMenu(false); }}
-                      className={`w-full text-left px-3 py-2.5 hover:bg-[#f5f5f5] transition-colors ${contentScope === opt.value ? "text-[#0a0a0a]" : "text-[#525252]"}`}
+                      className={`w-full text-left px-3 py-2.5 hover:bg-card transition-colors ${contentScope === opt.value ? "text-foreground" : "text-muted-strong"}`}
                     >
                       <div className="text-xs font-medium">{opt.label}</div>
-                      <div className="text-[11px] text-[#a3a3a3] mt-0.5">{opt.sub}</div>
+                      <div className="text-[11px] text-muted mt-0.5">{opt.sub}</div>
                     </button>
                   ))}
                 </div>
@@ -4480,9 +4706,9 @@ function CreatePostModal({ onClose }: { onClose: () => void }) {
             </div>
           </div>
           <div className="flex items-center justify-center sm:justify-end gap-2 md:gap-3">
-            <span className={`text-xs md:text-sm tabular-nums ${charCount > maxChars ? "text-[#F44444] font-medium" : charCount > maxChars * 0.9 ? "text-[#F59E0B]" : "text-[#737373]"}`}>{charCount}/{maxChars}</span>
-            <button onClick={handleSaveDraft} className="px-3 md:px-4 py-1.5 md:py-2 text-xs md:text-sm font-medium text-[#525252] border border-[#e5e5e5] rounded-full hover:bg-[#f5f5f5] transition-colors cursor-pointer">Save draft</button>
-            <button onClick={handlePost} disabled={posting || charCount > maxChars} className="px-4 md:px-5 py-1.5 md:py-2 text-xs md:text-sm font-medium bg-[#F44444] text-white rounded-full hover:bg-[#d64d3c] transition-colors cursor-pointer disabled:opacity-40 flex items-center gap-1.5">
+            <span className={`text-xs md:text-sm tabular-nums ${charCount > maxChars ? "text-accent font-medium" : charCount > maxChars * 0.9 ? "text-[#F59E0B]" : "text-muted"}`}>{charCount}/{maxChars}</span>
+            <button onClick={handleSaveDraft} className="px-3 md:px-4 py-1.5 md:py-2 text-xs md:text-sm font-medium text-muted-strong border border-border rounded-full hover:bg-card transition-colors cursor-pointer">Save draft</button>
+            <button onClick={handlePost} disabled={posting || charCount > maxChars} className="px-4 md:px-5 py-1.5 md:py-2 text-xs md:text-sm font-medium bg-accent-strong text-white rounded-full hover:bg-accent-strong-hover transition-colors cursor-pointer disabled:opacity-40 flex items-center gap-1.5">
               {posting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
               Post
             </button>
@@ -4558,7 +4784,7 @@ function OverlayAdManager() {
             transition={{ type: "spring", stiffness: 300, damping: 28, duration: 0.15 }}
             className="fixed inset-0 z-[301] flex items-center justify-center p-4 pointer-events-none"
           >
-            <div className="relative bg-white rounded-2xl overflow-hidden shadow-2xl w-full max-w-[340px] pointer-events-auto">
+            <div className="relative bg-background rounded-2xl overflow-hidden shadow-2xl w-full max-w-[340px] pointer-events-auto">
               <button
                 onClick={dismiss}
                 className="absolute top-3 right-3 z-10 w-7 h-7 rounded-full bg-black/40 hover:bg-black/60 transition-colors flex items-center justify-center cursor-pointer"
@@ -4575,7 +4801,7 @@ function OverlayAdManager() {
                   <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
                 </div>
               ) : (
-                <div className="h-20 bg-[#f5f5f5]" />
+                <div className="h-20 bg-card" />
               )}
 
               <div className="p-4">
@@ -4583,17 +4809,17 @@ function OverlayAdManager() {
                   {ad.sponsor?.logo ? (
                     <Image src={ad.sponsor.logo} alt={ad.sponsor.name} width={18} height={18} className="rounded-full object-cover flex-shrink-0" />
                   ) : (
-                    <div className="w-[18px] h-[18px] rounded-full bg-[#f0f0f0] flex items-center justify-center text-[8px] font-bold text-[#737373] flex-shrink-0">
+                    <div className="w-[18px] h-[18px] rounded-full bg-subtle flex items-center justify-center text-[11px] font-bold text-muted flex-shrink-0">
                       {(ad.sponsor?.name || "A").charAt(0)}
                     </div>
                   )}
-                  <span className="text-xs text-[#737373] truncate">{ad.sponsor?.name}</span>
+                  <span className="text-xs text-muted truncate">{ad.sponsor?.name}</span>
                 </div>
-                <p className="text-sm font-semibold text-[#0a0a0a] leading-tight mb-1.5">{ad.title}</p>
-                {ad.description && <p className="text-xs text-[#737373] mb-3 line-clamp-2 leading-relaxed">{ad.description}</p>}
+                <p className="text-sm font-semibold text-foreground leading-tight mb-1.5">{ad.title}</p>
+                {ad.description && <p className="text-xs text-muted mb-3 line-clamp-2 leading-relaxed">{ad.description}</p>}
                 <button
                   onClick={handleCta}
-                  className="w-full py-2.5 rounded-full bg-[#F44444] text-white text-sm font-medium hover:bg-[#d64d3c] transition-colors cursor-pointer"
+                  className="w-full py-2.5 rounded-full bg-accent-strong text-white text-sm font-medium hover:bg-accent-strong-hover transition-colors cursor-pointer"
                 >
                   {ad.ctaText || "Learn More"}
                 </button>
@@ -4638,16 +4864,13 @@ function AuthSyncWrapper({ children, onInit }: { children: React.ReactNode, onIn
      
   }, [status, session]);
 
-  if (status === "loading") {
-    return (
-      <div className="h-screen bg-white flex items-center justify-center">
-        <div className="animate-pulse">
-          <AlbizLogo size={48} />
-        </div>
-      </div>
-    );
-  }
-
+  // UX-20, gate 2 of 3 removed. This returned a full-screen pulsing logo for
+  // the entire session round trip, on every route in the group, and did so
+  // during SSR too. With SessionProvider hydrated from the server
+  // (app/providers.tsx) `status` is already resolved on the first render, so
+  // this branch had nothing left to wait for. If a later client-side refetch
+  // does report "loading", the right behaviour is to keep showing the content
+  // we already have rather than blank the app.
   return <>{children}</>;
 }
 
@@ -4658,11 +4881,37 @@ function PushNotificationsSetup() {
 }
 
 export default function MainLayout({ children }: { children: React.ReactNode }) {
-  const [isSignedIn, setIsSignedIn] = useState(false);
-  const [userRole, setUserRole] = useState<UserRoleType>(null);
-  const [currentUserId, setCurrentUserId] = useState(0);
-  const [canPost, setCanPost] = useState(false);
-  const [userProfile, setUserProfile] = useState<UserProfile>(null);
+  // UX-20: MainLayout no longer renders its own SessionProvider (the root
+  // layout's provider already covers every route, and it is hydrated with a
+  // server-resolved session). Being a child of that provider means the session
+  // is readable here on the very first render, so the auth state below is
+  // *seeded* from it rather than left false until an effect runs. That is what
+  // removes the flash: without this seeding, dropping the loading gate would
+  // paint one frame of signed-out chrome to a signed-in user.
+  // AuthSyncWrapper still owns reacting to later session changes.
+  const { data: initialSession } = useSession();
+  const seedUser = initialSession?.user as any;
+
+  const [isSignedIn, setIsSignedIn] = useState(!!seedUser?.id);
+  const [userRole, setUserRole] = useState<UserRoleType>(seedUser?.role ?? null);
+  const [currentUserId, setCurrentUserId] = useState<number>(seedUser?.id ?? 0);
+  const [canPost, setCanPost] = useState(
+    seedUser?.role === "CIRCLE" || seedUser?.role === "ADMIN" ? true : !!seedUser?.canPost
+  );
+  const [userProfile, setUserProfile] = useState<UserProfile>(
+    seedUser?.id
+      ? {
+        name: seedUser.name || "",
+        avatar: seedUser.avatar || seedUser.image || "",
+        title: seedUser.title || "",
+        handle: (seedUser.handle || "").trim(),
+        verified: seedUser.verified || false,
+        isPremium: seedUser.isPremium || false,
+        email: seedUser.email || "",
+        circleWelcomeSeen: seedUser.circleWelcomeSeen ?? true,
+      }
+      : null
+  );
   const [unreadNotifCount, setUnreadNotifCount] = useState(0);
   const [authModal, setAuthModal] = useState<{ mode: "signin" | "signup"; context?: InteractionContext } | null>(null);
   const [showOnboard, setShowOnboard] = useState(false);
@@ -4673,10 +4922,42 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
       setShowOnboard(false);
     }
   }, [showOnboard, currentUserId]);
+
+  // UX-37: interest collection used to hang off the email-verification path
+  // only — a `verified=true` parameter, a `fromEmailVerification` session flag,
+  // or a check inside the sign-in handlers. A user returning on a new device,
+  // or any flow that missed those triggers, never saw it, and the feed then
+  // treats every topic as selected, so the ranked feed gets no signal at all.
+  // This asks the same question once per account, on the first authenticated
+  // session where interests are empty, regardless of how the user got here.
+  const onboardCheckedFor = useRef(0);
+  useEffect(() => {
+    if (!isSignedIn || currentUserId <= 0) return;
+    if (onboardCheckedFor.current === currentUserId) return;
+    onboardCheckedFor.current = currentUserId;
+
+    // Same per-user guard the modal writes on close, so dismissing it sticks.
+    if (localStorage.getItem(`albiz_onboarded_${currentUserId}`)) return;
+
+    let cancelled = false;
+    fetch(`/api/interests?userId=${currentUserId}`)
+      .then(res => res.json())
+      .then(data => {
+        if (cancelled) return;
+        const interests = Array.isArray(data) ? data : data?.interests;
+        if (!interests || interests.length === 0) setShowOnboard(true);
+      })
+      .catch(() => { });
+    return () => { cancelled = true; };
+  }, [isSignedIn, currentUserId]);
   const [following, setFollowing] = useState<Set<number>>(new Set());
+  // Mirror of `following` for toggleFollow (UX-38): it needs the current value
+  // to build an optimistic update and a rollback without reading state inside
+  // an updater.
+  const followingRef = useRef<Set<number>>(new Set());
+  useEffect(() => { followingRef.current = following; }, [following]);
   const [isMobile, setIsMobile] = useState(false);
   const [hasClosedAuthModal, setHasClosedAuthModal] = useState(false);
-  const [authInitialized, setAuthInitialized] = useState(false);
   const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(false);
   const touchStartX = useRef(0);
   const router = useRouter();
@@ -4686,7 +4967,10 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
     touchStartX.current = e.touches[0].clientX;
   };
   const handleTouchMove = (e: React.TouchEvent) => {
-    if (isCircle && touchStartX.current < 20 && e.touches[0].clientX - touchStartX.current > 50) {
+    // UX-31: the edge-swipe used to be Circle-only, leaving NORMAL users with
+    // the logo as their single way into the drawer. Anonymous visitors are
+    // still excluded — their drawer holds no navigation, only sign-in.
+    if (isSignedIn && touchStartX.current < 20 && e.touches[0].clientX - touchStartX.current > 50) {
       setIsMobileDrawerOpen(true);
     }
   };
@@ -4704,17 +4988,8 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
         window.history.replaceState({}, '', window.location.pathname);
 
         if (isSignedIn && currentUserId > 0) {
-          // User is signed in, check for interests
-          fetch(`/api/interests?userId=${currentUserId}`)
-            .then(res => res.json())
-            .then(data => {
-              const interests = Array.isArray(data) ? data : data?.interests;
-              if (!interests || interests.length === 0) {
-                setShowOnboard(true);
-              }
-            })
-            .catch(() => { });
-          // Clear the session storage
+          // UX-37: the interest check moved to the single trigger above, which
+          // covers this path and every other way a user arrives signed in.
           sessionStorage.removeItem('fromEmailVerification');
         } else {
           // User not signed in, show sign-in modal
@@ -4794,39 +5069,25 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
     return () => clearInterval(id);
   }, [isSignedIn, currentUserId]);
 
-  // Auto show sign-in modal for anonymous users on mobile (only if they haven't closed it)
-  useEffect(() => {
-    if (isMobile && authInitialized && !isSignedIn && !authModal && !hasClosedAuthModal) {
-      // Add a small delay to ensure the page has loaded
-      const timer = setTimeout(() => {
-        setAuthModal({ mode: "signin" });
-      }, 500);
-
-      return () => clearTimeout(timer);
-    }
-  }, [isMobile, authInitialized, isSignedIn, authModal, hasClosedAuthModal]);
+  // NOTE (UI/UX audit UX-17): an effect used to open the sign-in modal
+  // automatically, 500ms after load, for every anonymous visitor under 1024px.
+  // It covered the content before it had been seen — including for anyone
+  // arriving from a shared article link — and because the "already dismissed"
+  // flag lives in component state, it came back on every reload.
+  //
+  // Auth is still reachable from the mobile drawer, the bottom-nav avatar and
+  // the header Sign in control, and `requireGuestAuth` still prompts on follow,
+  // like, save, comment and message. Those are intent-driven; this was not.
+  // Please do not reintroduce an unprompted modal here.
 
   // Reset the flag when user signs in
   useEffect(() => {
     if (isSignedIn) {
       setHasClosedAuthModal(false);
 
-      // Check if user came from email verification
-      const fromEmailVerification = sessionStorage.getItem('fromEmailVerification');
-      if (fromEmailVerification === 'true' && currentUserId > 0) {
-        // Check for interests and show onboarding if needed
-        fetch(`/api/interests?userId=${currentUserId}`)
-          .then(res => res.json())
-          .then(data => {
-            const interests = Array.isArray(data) ? data : data?.interests;
-            if (!interests || interests.length === 0) {
-              setShowOnboard(true);
-            }
-          })
-          .catch(() => { });
-        // Clear the session storage
-        sessionStorage.removeItem('fromEmailVerification');
-      }
+      // UX-37: onboarding is triggered by the interests check above, not by
+      // the verification flag — this just clears the flag.
+      sessionStorage.removeItem('fromEmailVerification');
     }
   }, [isSignedIn, currentUserId]);
 
@@ -4861,18 +5122,45 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
     }).catch(() => { });
   }, [currentUserId, isSignedIn, showStoryCreator, showStoryViewer]);
 
+  // UX-38: this used to fire the request from inside the setFollowing updater
+  // and swallow every failure, so a rate-limited or failed follow left the UI
+  // claiming success. The request now runs outside the updater (React may
+  // invoke an updater twice), and a failure restores the previous state and
+  // says so.
   const toggleFollow = useCallback((rawUserId: number | string) => {
     const userId = Number(rawUserId);
-    setFollowing(prev => {
-      const next = new Set(prev);
-      if (next.has(userId)) {
-        next.delete(userId);
-        api.unfollow(currentUserId, userId).catch(() => { });
-      } else {
-        next.add(userId);
-        api.follow(currentUserId, userId).catch(() => { });
-      }
-      return next;
+    if (!Number.isFinite(userId) || userId <= 0) return;
+
+    const wasFollowing = followingRef.current.has(userId);
+    const optimistic = new Set(followingRef.current);
+    if (wasFollowing) optimistic.delete(userId);
+    else optimistic.add(userId);
+
+    // Keep the ref in step immediately so rapid taps read the pending state.
+    followingRef.current = optimistic;
+    setFollowing(optimistic);
+
+    const request = wasFollowing
+      ? api.unfollow(currentUserId, userId)
+      : api.follow(currentUserId, userId);
+
+    request.catch((error: Error & { status?: number }) => {
+      setFollowing(prev => {
+        const reverted = new Set(prev);
+        if (wasFollowing) reverted.add(userId);
+        else reverted.delete(userId);
+        followingRef.current = reverted;
+        return reverted;
+      });
+      // The follow route answers 429 with its own reason when the rate limiter
+      // or abuse detection trips — worth repeating verbatim.
+      showToast(
+        error?.status === 429 && error.message
+          ? error.message
+          : wasFollowing
+            ? "Could not unfollow. Check your connection and try again."
+            : "Could not follow. Check your connection and try again."
+      );
     });
   }, [currentUserId]);
 
@@ -4927,9 +5215,14 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
 
   const pathname = usePathname();
   const isMessages = pathname === "/messages";
-  const [domainChecked, setDomainChecked] = useState(false);
-  const [isCustomDomain, setIsCustomDomain] = useState(false);
-  const [domainLoaderVisible, setDomainLoaderVisible] = useState(true);
+  // UX-20: seeded from the server's Host-header decision so the first client
+  // render agrees with the server HTML — no hydration mismatch, and no gate.
+  // domainChecked starts true because there is nothing left to wait for; it is
+  // kept only because the loader-fade effect below still reads it.
+  const { isCustomDomain: serverIsCustomDomain } = useContext(HostContext);
+  const [domainChecked, setDomainChecked] = useState(true);
+  const [isCustomDomain, setIsCustomDomain] = useState(serverIsCustomDomain);
+  const [domainLoaderVisible, setDomainLoaderVisible] = useState(serverIsCustomDomain);
   const [showCircleUpgrade, setShowCircleUpgrade] = useState(false);
   const [showCircleUpgradeSuccess, setShowCircleUpgradeSuccess] = useState(false);
   const [circleUpgradeLoading, setCircleUpgradeLoading] = useState(false);
@@ -4940,19 +5233,19 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
     return () => window.removeEventListener("albiz-circle-upgrade", handleUpgrade);
   }, []);
 
+  // UX-20: the host decision now arrives from the server (see
+  // resolveIsCustomDomain in app/layout.tsx), so this no longer has to run
+  // before anything can render. What remains client-side is only what the
+  // server cannot know: the ?_customDomain=1 override, whether we are inside
+  // the Capacitor shell, and the signed-in exemption.
   useEffect(() => {
-    const host = window.location.hostname;
-    const urlParams = new URLSearchParams(window.location.search);
-    const isCustomDomainParam = urlParams.get("_customDomain") === "1";
-    const allowedDomains = process.env.NEXT_PUBLIC_ALLOWED_DOMAINS?.split(",") || ["localhost", "localhost:3000", "albizmedia.com", "www.albizmedia.com"];
-    // Also allow IP addresses (for Capacitor dev) and native apps
-    const isIP = /^\d+\.\d+\.\d+\.\d+$/.test(host);
-    const isNativeApp = typeof (window as any).Capacitor !== 'undefined';
-    const isCustom = (!allowedDomains.includes(host) && !allowedDomains.includes(window.location.host) && !host.endsWith(".vercel.app") && !isIP && !isNativeApp) || isCustomDomainParam;
+    const isCustomDomainParam = new URLSearchParams(window.location.search).get("_customDomain") === "1";
+    const isNativeApp = typeof (window as any).Capacitor !== "undefined";
+    const isCustom = (serverIsCustomDomain && !isNativeApp) || isCustomDomainParam;
     setIsCustomDomain(isSignedIn ? false : isCustom);
     setDomainChecked(true);
     if (!isCustom || isSignedIn) setDomainLoaderVisible(false);
-  }, [isSignedIn]);
+  }, [isSignedIn, serverIsCustomDomain]);
 
   // Fade out the loader once the profile content has had time to render
   useEffect(() => {
@@ -5044,29 +5337,26 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
     return () => document.removeEventListener("click", handleClick, true);
   }, [isCustomDomain]);
 
-  // Before domain check completes, show the loader (prevents sidebar flash on web)
-  if (!domainChecked && !isNative) {
-    return (
-      <div className="h-screen bg-white flex items-center justify-center">
-        <div className="animate-pulse">
-          <AlbizLogo size={48} />
-        </div>
-      </div>
-    );
-  }
+  // UX-20, gate 1 of 3 removed. This used to return a full-screen pulsing logo
+  // until a client effect had decided whether we were on a custom domain — and
+  // because the condition was also false during SSR, the server emitted that
+  // loader instead of the page for every member route. The decision now comes
+  // from the request Host header (app/layout.tsx), so there is nothing to wait
+  // for and the branch below can be taken on the first render, server included.
 
   if (isCustomDomain && !isSignedIn) {
     return (
-      <SessionProvider>
+      <>
         <AuthContext.Provider value={authValue}>
           <FollowingContext.Provider value={followingContextValue}>
             <MobileContext.Provider value={mobileValue}>
-              <AuthSyncWrapper onInit={() => setAuthInitialized(true)}>
-                <div className="h-screen bg-white overflow-y-auto relative">
-                  {authInitialized ? children : null}
+              <AuthSyncWrapper>
+                <div className="h-screen bg-background overflow-y-auto relative">
+                  {/* UX-20, gate 3 of 3 removed: children no longer wait on auth. */}
+                  {children}
                   {/* Branded loading overlay */}
                   <div
-                    className={`fixed inset-0 z-[100] bg-white flex flex-col items-center justify-center transition-opacity duration-500 ${domainLoaderVisible ? "opacity-100" : "opacity-0 pointer-events-none"
+                    className={`fixed inset-0 z-[100] bg-background flex flex-col items-center justify-center transition-opacity duration-500 ${domainLoaderVisible ? "opacity-100" : "opacity-0 pointer-events-none"
                       }`}
                   >
                     <div className="relative flex flex-col items-center gap-5">
@@ -5085,7 +5375,7 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
                         {[0, 1, 2].map(i => (
                           <div
                             key={i}
-                            className="w-1.5 h-1.5 rounded-full bg-[#F44444]"
+                            className="w-1.5 h-1.5 rounded-full bg-accent"
                             style={{
                               animation: "domainLoaderDot 1s ease-in-out infinite",
                               animationDelay: `${i * 0.15}s`,
@@ -5111,37 +5401,38 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
             </MobileContext.Provider>
           </FollowingContext.Provider>
         </AuthContext.Provider>
-      </SessionProvider>
+      </>
     );
   }
 
   return (
-    <SessionProvider>
+    <>
       <AuthContext.Provider value={authValue}>
         <FollowingContext.Provider value={followingContextValue}>
           <MobileContext.Provider value={mobileValue}>
             <StoryContext.Provider value={storyValue}>
-              <AuthSyncWrapper onInit={() => setAuthInitialized(true)}>
+              <AuthSyncWrapper>
                 <PushNotificationsSetup />
                 <div
-                  className={`fixed inset-0 bg-white flex flex-col overflow-hidden ${isMessages ? "" : "md:px-4 lg:px-8 xl:px-16"}`}
+                  className={`fixed inset-0 bg-background flex flex-col overflow-hidden ${isMessages ? "" : "lg:px-8 xl:px-16"}`}
                   onTouchStart={handleTouchStart}
                   onTouchMove={handleTouchMove}
                 >
                   <PushPromptBanner />
                   <MobileHeader onOpenDrawer={() => setIsMobileDrawerOpen(true)} />
-                  {isCircle && !isMobileDrawerOpen && (
+                  {/* UX-31: handle follows the same rule as the edge-swipe. */}
+                  {isSignedIn && !isMobileDrawerOpen && (
                     <button
                       onClick={() => setIsMobileDrawerOpen(true)}
-                      className="md:hidden fixed left-0 top-1/2 -translate-y-1/2 z-[45] bg-white/90 backdrop-blur-md shadow-[4px_0_12px_rgba(0,0,0,0.1)] border border-[#f0f0f0] border-l-0 rounded-r-xl py-3 px-1.5 flex items-center justify-center active:scale-95 transition-transform"
+                      className="lg:hidden fixed left-0 top-1/2 -translate-y-1/2 z-[45] bg-background/90 backdrop-blur-md shadow-[4px_0_12px_rgba(0,0,0,0.1)] border border-subtle border-l-0 rounded-r-xl py-3 px-1.5 flex items-center justify-center active:scale-95 transition-transform"
                     >
-                      <ChevronRight className="w-5 h-5 text-[#F44444]" />
+                      <ChevronRight className="w-5 h-5 text-accent" />
                     </button>
                   )}
-                  <div className={`mx-auto flex flex-col md:flex-row flex-1 min-h-0 overflow-hidden w-full ${isMessages ? "" : "max-w-[1280px]"}`}>
+                  <div className={`mx-auto flex flex-col lg:flex-row flex-1 min-h-0 min-w-0 overflow-hidden w-full max-w-full ${isMessages ? "" : "max-w-[1280px]"}`}>
                     <LeftSidebar setShowCircleUpgrade={setShowCircleUpgrade} />
                     <SwipeablePageContainer isCircle={isCircle} isSignedIn={isSignedIn} profileHref={userProfile?.handle?.trim() ? `/${userProfile.handle.trim()}` : "/profile"}>
-                      {authInitialized ? children : null}
+                      {children}
                     </SwipeablePageContainer>
                   </div>
                   <MobileBottomNav />
@@ -5162,15 +5453,15 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
                   {showCircleUpgradeSuccess && (
                     <div className="fixed inset-0 z-[100] flex items-center justify-center">
                       <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setShowCircleUpgradeSuccess(false)} />
-                      <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-md mx-4 overflow-hidden animate-scale-in">
+                      <div className="relative bg-background rounded-2xl shadow-2xl w-full max-w-md mx-4 overflow-hidden animate-scale-in">
                         <div className="px-8 pt-8 pb-6 text-center">
                           <div className="w-16 h-16 bg-[#22c55e]/10 rounded-full flex items-center justify-center mx-auto mb-4">
                             <svg className="w-8 h-8 text-[#22c55e]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
                             </svg>
                           </div>
-                          <h2 className="text-xl font-bold text-[#0a0a0a] mb-2">Upgrade Request Submitted!</h2>
-                          <p className="text-sm text-[#737373] mb-6">
+                          <h2 className="text-xl font-bold text-foreground mb-2">Upgrade Request Submitted!</h2>
+                          <p className="text-sm text-muted mb-6">
                             Your Circle upgrade request has been submitted successfully. You'll receive an email confirmation shortly.
                           </p>
                           <button
@@ -5198,6 +5489,6 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
           </MobileContext.Provider>
         </FollowingContext.Provider>
       </AuthContext.Provider>
-    </SessionProvider>
+    </>
   );
 }

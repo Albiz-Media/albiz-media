@@ -75,14 +75,14 @@ const STATUS_BADGE: Record<string, string> = {
   pending:    "bg-[#F59E0B]/10 text-[#D97706]",
   processing: "bg-[#3B82F6]/10 text-[#3B82F6]",
   completed:  "bg-[#22c55e]/10 text-[#22c55e]",
-  failed:     "bg-[#F44444]/10 text-[#F44444]",
-  dead:       "bg-[#525252]/10 text-[#525252]",
+  failed:     "bg-accent/10 text-accent",
+  dead:       "bg-muted-strong/10 text-muted-strong",
 };
 
 const RUN_STATUS_STYLE: Record<string, string> = {
   success: "text-[#22c55e]",
   partial: "text-[#F59E0B]",
-  failed:  "text-[#F44444]",
+  failed:  "text-accent",
 };
 
 const QUEUE_STATS = [
@@ -138,9 +138,9 @@ function formatDuration(ms: number): string {
 function QueueCard({ label, value, color, neutral }: { label: string; value: number; color: string; neutral?: boolean }) {
   const highlighted = value > 0 && !neutral;
   return (
-    <div className="rounded-xl border border-[#e5e5e5] bg-white p-4 transition-all duration-300 hover:shadow-[0_2px_8px_rgba(0,0,0,0.04)]">
+    <div className="rounded-xl border border-border bg-background p-4 transition-all duration-300 hover:shadow-[0_2px_8px_rgba(0,0,0,0.04)]">
       <div className="flex items-start justify-between mb-2">
-        <p className="text-[11px] font-medium text-[#737373]">{label}</p>
+        <p className="text-[11px] font-medium text-muted">{label}</p>
         <div
           className="w-1.5 h-1.5 rounded-full mt-1 flex-shrink-0 transition-colors"
           style={{ backgroundColor: highlighted ? color : "#e5e5e5" }}
@@ -158,7 +158,7 @@ function QueueCard({ label, value, color, neutral }: { label: string; value: num
 
 function JobStatusBadge({ status }: { status: string }) {
   return (
-    <span className={`px-2.5 py-1 rounded-full text-[10px] font-semibold capitalize ${STATUS_BADGE[status] ?? "bg-[#f5f5f5] text-[#525252]"}`}>
+    <span className={`px-2.5 py-1 rounded-full text-[10px] font-semibold capitalize ${STATUS_BADGE[status] ?? "bg-card text-muted-strong"}`}>
       {status}
     </span>
   );
@@ -167,7 +167,7 @@ function JobStatusBadge({ status }: { status: string }) {
 function SignalIcon({ status }: { status: "ok" | "warn" | "error" }) {
   if (status === "ok")    return <CheckCircle className="w-4 h-4 text-[#22c55e] flex-shrink-0" />;
   if (status === "warn")  return <AlertTriangle className="w-4 h-4 text-[#F59E0B] flex-shrink-0" />;
-  return <XCircle className="w-4 h-4 text-[#F44444] flex-shrink-0" />;
+  return <XCircle className="w-4 h-4 text-accent flex-shrink-0" />;
 }
 
 // ── System Tab ─────────────────────────────────────────────────────────────────
@@ -219,42 +219,42 @@ function SystemTab() {
   return (
     <div className="space-y-6">
       {/* Health Signals */}
-      <div className="rounded-xl border border-[#e5e5e5] bg-white">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-[#f0f0f0]">
-          <span className="text-sm font-semibold text-[#0a0a0a]">Health signals</span>
+      <div className="rounded-xl border border-border bg-background">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-subtle">
+          <span className="text-sm font-semibold text-foreground">Health signals</span>
           <button
             onClick={fetchHealth}
             disabled={loading}
-            className="flex items-center gap-1.5 p-1.5 rounded-lg border border-[#e5e5e5] text-[#525252] hover:bg-[#fafafa] disabled:opacity-40 transition-colors"
+            className="flex items-center gap-1.5 p-1.5 rounded-lg border border-border text-muted-strong hover:bg-surface-raised disabled:opacity-40 transition-colors"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
           </button>
         </div>
 
         {loading && !health ? (
-          <div className="divide-y divide-[#f0f0f0]">
+          <div className="divide-y divide-subtle">
             {Array.from({ length: 4 }).map((_, i) => (
               <div key={i} className="flex items-center gap-3 px-5 py-3.5 animate-pulse">
-                <div className="w-4 h-4 rounded-full bg-[#ebebeb]" />
+                <div className="w-4 h-4 rounded-full bg-card-hover" />
                 <div className="flex-1 space-y-1">
-                  <div className="h-3 bg-[#ebebeb] rounded w-32" />
-                  <div className="h-3 bg-[#ebebeb] rounded w-20" />
+                  <div className="h-3 bg-card-hover rounded w-32" />
+                  <div className="h-3 bg-card-hover rounded w-20" />
                 </div>
               </div>
             ))}
           </div>
         ) : error ? (
           <div className="px-5 py-8 text-center">
-            <p className="text-sm text-[#F44444]">{error}</p>
+            <p className="text-sm text-accent">{error}</p>
           </div>
         ) : (
-          <div className="divide-y divide-[#f0f0f0]">
+          <div className="divide-y divide-subtle">
             {(health?.signals ?? []).map((sig) => (
               <div key={sig.name} className="flex items-center gap-3 px-5 py-3.5">
                 <SignalIcon status={sig.status} />
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-[#0a0a0a]">{sig.name}</p>
-                  <p className="text-xs text-[#737373]">{sig.detail}</p>
+                  <p className="text-sm font-medium text-foreground">{sig.name}</p>
+                  <p className="text-xs text-muted">{sig.detail}</p>
                 </div>
               </div>
             ))}
@@ -263,15 +263,15 @@ function SystemTab() {
       </div>
 
       {/* Manual Maintenance Trigger */}
-      <div className="rounded-xl border border-[#e5e5e5] bg-white p-5">
+      <div className="rounded-xl border border-border bg-background p-5">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <p className="text-sm font-semibold text-[#0a0a0a] mb-1">Manual maintenance</p>
-            <p className="text-xs text-[#737373]">
+            <p className="text-sm font-semibold text-foreground mb-1">Manual maintenance</p>
+            <p className="text-xs text-muted">
               Immediately prune old tasks and enqueue all maintenance tasks. The daily schedule runs at 3am UTC automatically.
             </p>
             {triggerResult && (
-              <p className={`text-xs mt-2 font-medium ${triggerResult.status === "success" ? "text-[#22c55e]" : triggerResult.status === "partial" ? "text-[#F59E0B]" : "text-[#F44444]"}`}>
+              <p className={`text-xs mt-2 font-medium ${triggerResult.status === "success" ? "text-[#22c55e]" : triggerResult.status === "partial" ? "text-[#F59E0B]" : "text-accent"}`}>
                 {triggerResult.message}
               </p>
             )}
@@ -288,31 +288,31 @@ function SystemTab() {
       </div>
 
       {/* Maintenance History */}
-      <div className="rounded-xl border border-[#e5e5e5] bg-white">
-        <div className="px-5 py-4 border-b border-[#f0f0f0]">
-          <span className="text-sm font-semibold text-[#0a0a0a]">Maintenance history</span>
+      <div className="rounded-xl border border-border bg-background">
+        <div className="px-5 py-4 border-b border-subtle">
+          <span className="text-sm font-semibold text-foreground">Maintenance history</span>
         </div>
 
         {loading && !health ? (
-          <div className="divide-y divide-[#f0f0f0]">
+          <div className="divide-y divide-subtle">
             {Array.from({ length: 5 }).map((_, i) => (
               <div key={i} className="flex items-center gap-4 px-5 py-3.5 animate-pulse">
                 <div className="flex-1 space-y-1.5">
-                  <div className="h-3 bg-[#ebebeb] rounded w-40" />
-                  <div className="h-3 bg-[#ebebeb] rounded w-24" />
+                  <div className="h-3 bg-card-hover rounded w-40" />
+                  <div className="h-3 bg-card-hover rounded w-24" />
                 </div>
-                <div className="w-16 h-3 bg-[#ebebeb] rounded" />
+                <div className="w-16 h-3 bg-card-hover rounded" />
               </div>
             ))}
           </div>
         ) : !health?.recentRuns?.length ? (
           <div className="py-12 text-center">
-            <Clock className="w-7 h-7 text-[#d4d4d4] mx-auto mb-3" />
-            <p className="text-sm text-[#a3a3a3]">No maintenance runs recorded yet</p>
-            <p className="text-xs text-[#d4d4d4] mt-1">Runs after 3am UTC daily, or trigger manually above</p>
+            <Clock className="w-7 h-7 text-muted mx-auto mb-3" />
+            <p className="text-sm text-muted">No maintenance runs recorded yet</p>
+            <p className="text-xs text-muted mt-1">Runs after 3am UTC daily, or trigger manually above</p>
           </div>
         ) : (
-          <div className="divide-y divide-[#f0f0f0]">
+          <div className="divide-y divide-subtle">
             {health.recentRuns.map((run) => {
               const results = run.results as Record<string, unknown> | null;
               const enqueuedCount = Array.isArray(results?.enqueuedTasks) ? (results!.enqueuedTasks as string[]).length : 0;
@@ -323,23 +323,23 @@ function SystemTab() {
                 <div key={run.id} className="flex items-center gap-4 px-5 py-3.5">
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
-                      <span className="text-sm font-medium text-[#0a0a0a]">{taskLabel}</span>
-                      <span className={`text-[11px] font-semibold capitalize ${RUN_STATUS_STYLE[run.status] ?? "text-[#a3a3a3]"}`}>
+                      <span className="text-sm font-medium text-foreground">{taskLabel}</span>
+                      <span className={`text-[11px] font-semibold capitalize ${RUN_STATUS_STYLE[run.status] ?? "text-muted"}`}>
                         {run.status}
                       </span>
                     </div>
-                    <p className="text-xs text-[#737373] mt-0.5">
+                    <p className="text-xs text-muted mt-0.5">
                       {enqueuedCount > 0 && `${enqueuedCount} task${enqueuedCount !== 1 ? "s" : ""} enqueued`}
                       {enqueuedCount > 0 && prunedJobs != null && " · "}
                       {prunedJobs != null && `${prunedJobs} old tasks pruned`}
-                      {run.error && <span className="text-[#F44444]"> · {run.error.slice(0, 80)}</span>}
+                      {run.error && <span className="text-accent"> · {run.error.slice(0, 80)}</span>}
                     </p>
                   </div>
 
                   <div className="text-right flex-shrink-0 space-y-0.5">
-                    <p className="text-xs text-[#a3a3a3]">{relativeTime(run.startedAt)}</p>
+                    <p className="text-xs text-muted">{relativeTime(run.startedAt)}</p>
                     {run.duration != null && (
-                      <p className="text-[10px] text-[#d4d4d4]">{formatDuration(run.duration)}</p>
+                      <p className="text-[10px] text-muted">{formatDuration(run.duration)}</p>
                     )}
                   </div>
                 </div>
@@ -432,9 +432,9 @@ function QueueTab() {
   return (
     <div className="space-y-6">
       {error && (
-        <div className="rounded-xl border border-[#e5e5e5] bg-white p-6 text-center">
-          <p className="text-sm font-medium text-[#0a0a0a] mb-1">Failed to load system task queue</p>
-          <p className="text-xs text-[#a3a3a3] font-mono">{error}</p>
+        <div className="rounded-xl border border-border bg-background p-6 text-center">
+          <p className="text-sm font-medium text-foreground mb-1">Failed to load system task queue</p>
+          <p className="text-xs text-muted font-mono">{error}</p>
         </div>
       )}
 
@@ -442,9 +442,9 @@ function QueueTab() {
       <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-8 gap-3">
         {loading && !data ? (
           Array.from({ length: 8 }).map((_, i) => (
-            <div key={i} className="rounded-xl border border-[#e5e5e5] bg-white p-4 animate-pulse">
-              <div className="h-3 bg-[#ebebeb] rounded w-16 mb-3" />
-              <div className="h-7 bg-[#ebebeb] rounded w-10 mt-3" />
+            <div key={i} className="rounded-xl border border-border bg-background p-4 animate-pulse">
+              <div className="h-3 bg-card-hover rounded w-16 mb-3" />
+              <div className="h-7 bg-card-hover rounded w-10 mt-3" />
             </div>
           ))
         ) : (
@@ -483,7 +483,7 @@ function QueueTab() {
           {(stats.completed ?? 0) > 0 && (
             <button
               onClick={() => setPurgeTarget("completed")}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[#e5e5e5] bg-white text-xs font-medium text-[#525252] hover:bg-[#fafafa] transition-colors"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-border bg-background text-xs font-medium text-muted-strong hover:bg-surface-raised transition-colors"
             >
               <Trash2 className="w-3.5 h-3.5" />
               Clear completed
@@ -492,19 +492,19 @@ function QueueTab() {
           {(stats.dead ?? 0) > 0 && (
             <button
               onClick={() => setPurgeTarget("dead")}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[#F44444]/20 bg-[#FFF0F0] text-xs font-medium text-[#F44444] hover:bg-[#FFE0E0] transition-colors"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-accent/20 bg-[#FFF0F0] text-xs font-medium text-accent hover:bg-[#FFE0E0] transition-colors"
             >
               <Trash2 className="w-3.5 h-3.5" />
               Clear dead
             </button>
           )}
 
-          <div className="hidden sm:block w-px h-4 bg-[#e5e5e5] mx-1" />
+          <div className="hidden sm:block w-px h-4 bg-border mx-1" />
 
           <button
             onClick={fetchData}
             disabled={loading}
-            className="flex items-center justify-center p-1.5 rounded-full border border-[#e5e5e5] bg-white text-[#525252] hover:bg-[#fafafa] disabled:opacity-50 transition-colors"
+            className="flex items-center justify-center p-1.5 rounded-full border border-border bg-background text-muted-strong hover:bg-surface-raised disabled:opacity-50 transition-colors"
             title="Refresh task queue"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
@@ -513,33 +513,33 @@ function QueueTab() {
       </div>
 
       {/* Jobs table */}
-      <div className="rounded-xl border border-[#e5e5e5] bg-white relative">
+      <div className="rounded-xl border border-border bg-background relative">
         {loading && jobs.length > 0 && (
           <div className="absolute inset-0 bg-white/60 backdrop-blur-[1px] z-10 flex items-center justify-center rounded-xl">
-            <Loader2 className="w-5 h-5 text-[#F44444] animate-spin" />
+            <Loader2 className="w-5 h-5 text-accent animate-spin" />
           </div>
         )}
 
-        <div className="flex items-center gap-4 px-5 py-2.5 border-b border-[#f0f0f0]">
-          <span className="flex-1 text-[10px] font-semibold text-[#a3a3a3] uppercase tracking-widest">Type</span>
-          <span className="w-24 text-[10px] font-semibold text-[#a3a3a3] uppercase tracking-widest">Status</span>
-          <span className="hidden sm:block w-16 text-center text-[10px] font-semibold text-[#a3a3a3] uppercase tracking-widest">Tries</span>
-          <span className="hidden md:block w-28 text-right text-[10px] font-semibold text-[#a3a3a3] uppercase tracking-widest">Time</span>
+        <div className="flex items-center gap-4 px-5 py-2.5 border-b border-subtle">
+          <span className="flex-1 text-[10px] font-semibold text-muted uppercase tracking-widest">Type</span>
+          <span className="w-24 text-[10px] font-semibold text-muted uppercase tracking-widest">Status</span>
+          <span className="hidden sm:block w-16 text-center text-[10px] font-semibold text-muted uppercase tracking-widest">Tries</span>
+          <span className="hidden md:block w-28 text-right text-[10px] font-semibold text-muted uppercase tracking-widest">Time</span>
           <span className="w-8" />
         </div>
 
         {loading && jobs.length === 0 && (
-          <div className="divide-y divide-[#f0f0f0]">
+          <div className="divide-y divide-subtle">
             {Array.from({ length: 8 }).map((_, i) => (
               <div key={i} className="flex items-center gap-4 px-5 py-3.5 animate-pulse">
                 <div className="flex-1 space-y-1.5">
-                  <div className="h-3.5 bg-[#ebebeb] rounded" style={{ width: `${25 + (i % 5) * 12}%` }} />
-                  <div className="h-3 bg-[#ebebeb] rounded w-40 hidden lg:block" />
+                  <div className="h-3.5 bg-card-hover rounded" style={{ width: `${25 + (i % 5) * 12}%` }} />
+                  <div className="h-3 bg-card-hover rounded w-40 hidden lg:block" />
                 </div>
-                <div className="w-24 h-5 bg-[#ebebeb] rounded-full" />
-                <div className="hidden sm:block w-16 h-4 bg-[#ebebeb] rounded" />
-                <div className="hidden md:block w-28 h-3 bg-[#ebebeb] rounded" />
-                <div className="w-8 h-7 bg-[#ebebeb] rounded-lg" />
+                <div className="w-24 h-5 bg-card-hover rounded-full" />
+                <div className="hidden sm:block w-16 h-4 bg-card-hover rounded" />
+                <div className="hidden md:block w-28 h-3 bg-card-hover rounded" />
+                <div className="w-8 h-7 bg-card-hover rounded-lg" />
               </div>
             ))}
           </div>
@@ -547,12 +547,12 @@ function QueueTab() {
 
         {!loading && jobs.length === 0 && (
           <div className="py-16 text-center">
-            <Activity className="w-8 h-8 text-[#d4d4d4] mx-auto mb-3" />
-            <p className="text-sm text-[#a3a3a3]">No system tasks match the current filters</p>
+            <Activity className="w-8 h-8 text-muted mx-auto mb-3" />
+            <p className="text-sm text-muted">No system tasks match the current filters</p>
           </div>
         )}
 
-        <div className="divide-y divide-[#f0f0f0]">
+        <div className="divide-y divide-subtle">
           {jobs.map((job, i) => {
             const canRetry = job.status === "dead" || job.status === "failed";
             const timeRef  = job.completedAt ?? job.startedAt ?? job.createdAt;
@@ -562,12 +562,12 @@ function QueueTab() {
             return (
               <div
                 key={job.id}
-                className={`flex items-center gap-4 px-5 py-3.5 hover:bg-[#fafafa] transition-colors ${isLast ? "rounded-b-xl" : ""}`}
+                className={`flex items-center gap-4 px-5 py-3.5 hover:bg-surface-raised transition-colors ${isLast ? "rounded-b-xl" : ""}`}
               >
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-[#0a0a0a] truncate">{label}</p>
+                  <p className="text-sm font-medium text-foreground truncate">{label}</p>
                   {job.lastError && (
-                    <p className="text-[11px] text-[#F44444] truncate mt-0.5">{job.lastError}</p>
+                    <p className="text-[11px] text-accent truncate mt-0.5">{job.lastError}</p>
                   )}
                 </div>
 
@@ -576,11 +576,11 @@ function QueueTab() {
                 </div>
 
                 <div className="hidden sm:block w-16 text-center flex-shrink-0">
-                  <span className="text-xs text-[#525252] tabular-nums">{job.attempts} / {job.maxAttempts}</span>
+                  <span className="text-xs text-muted-strong tabular-nums">{job.attempts} / {job.maxAttempts}</span>
                 </div>
 
                 <div className="hidden md:block w-28 text-right flex-shrink-0">
-                  <span className="text-xs text-[#a3a3a3]">{relativeTime(timeRef)}</span>
+                  <span className="text-xs text-muted">{relativeTime(timeRef)}</span>
                 </div>
 
                 <div className="w-8 flex justify-end flex-shrink-0">
@@ -589,7 +589,7 @@ function QueueTab() {
                       onClick={() => retryJob(job.id)}
                       disabled={retrying === job.id}
                       title="Retry task"
-                      className="p-1.5 rounded-lg hover:bg-[#f0f0f0] text-[#3B82F6] disabled:opacity-40 transition-colors"
+                      className="p-1.5 rounded-lg hover:bg-subtle text-[#3B82F6] disabled:opacity-40 transition-colors"
                     >
                       {retrying === job.id
                         ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -607,20 +607,20 @@ function QueueTab() {
       {/* Pagination */}
       {pages > 1 && (
         <div className="flex items-center justify-between">
-          <p className="text-xs text-[#a3a3a3]">{total.toLocaleString()} tasks</p>
+          <p className="text-xs text-muted">{total.toLocaleString()} tasks</p>
           <div className="flex items-center gap-2">
             <button
               onClick={() => setPage(p => Math.max(1, p - 1))}
               disabled={page === 1}
-              className="p-1.5 rounded-lg border border-[#e5e5e5] text-[#525252] hover:bg-[#fafafa] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+              className="p-1.5 rounded-lg border border-border text-muted-strong hover:bg-surface-raised disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
             >
               <ChevronLeft className="w-3.5 h-3.5" />
             </button>
-            <span className="text-xs text-[#525252] tabular-nums">{page} / {pages}</span>
+            <span className="text-xs text-muted-strong tabular-nums">{page} / {pages}</span>
             <button
               onClick={() => setPage(p => Math.min(pages, p + 1))}
               disabled={page >= pages}
-              className="p-1.5 rounded-lg border border-[#e5e5e5] text-[#525252] hover:bg-[#fafafa] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+              className="p-1.5 rounded-lg border border-border text-muted-strong hover:bg-surface-raised disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
             >
               <ChevronRight className="w-3.5 h-3.5" />
             </button>
@@ -653,7 +653,7 @@ export default function AdminJobsPage() {
   return (
     <div className="p-6 max-w-[1400px] mx-auto space-y-6">
       <div className="flex items-center justify-between">
-        <span className="text-xl font-semibold text-[#0a0a0a]">System Tasks</span>
+        <span className="text-xl font-semibold text-foreground">System Tasks</span>
         <AdminPillTabs
           tabs={PAGE_TABS}
           activeTab={activeTab}

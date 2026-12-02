@@ -73,19 +73,19 @@ export default function AvatarCropModal({ isOpen, imageSrc, onClose, onCropCompl
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-4">
-      <div className="w-full max-w-md bg-white rounded-2xl overflow-hidden shadow-xl max-h-[90dvh] flex flex-col">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-[#e5e5e5]">
-          <h3 className="text-base font-semibold text-[#0a0a0a]">Adjust photo</h3>
+      <div className="w-full max-w-md bg-background rounded-2xl overflow-hidden shadow-xl max-h-[90dvh] flex flex-col">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-border">
+          <h3 className="text-base font-semibold text-foreground">Adjust photo</h3>
           <button
             onClick={handleClose}
             disabled={saving}
-            className="text-[#737373] hover:text-[#0a0a0a] transition-colors disabled:opacity-50 min-touch-target p-2 -mr-2 rounded-full hover:bg-[#f5f5f5]"
+            className="text-muted hover:text-foreground transition-colors disabled:opacity-50 min-touch-target p-2 -mr-2 rounded-full hover:bg-card"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <div className="relative w-full h-80 bg-[#0a0a0a]">
+        <div className="relative w-full h-80 bg-foreground">
           <Cropper
             image={imageSrc}
             crop={crop}
@@ -99,9 +99,9 @@ export default function AvatarCropModal({ isOpen, imageSrc, onClose, onCropCompl
           />
         </div>
 
-        <div className="px-5 py-4 border-t border-[#e5e5e5] space-y-4">
+        <div className="px-5 py-4 border-t border-border space-y-4">
           <div className="flex items-center gap-3">
-            <ZoomOut className="w-4 h-4 text-[#737373] flex-shrink-0" />
+            <ZoomOut className="w-4 h-4 text-muted flex-shrink-0" />
             <input
               type="range"
               min={1}
@@ -109,23 +109,23 @@ export default function AvatarCropModal({ isOpen, imageSrc, onClose, onCropCompl
               step={0.01}
               value={zoom}
               onChange={(e) => setZoom(Number(e.target.value))}
-              className="flex-1 accent-[#F44444]"
+              className="flex-1 accent-accent"
             />
-            <ZoomIn className="w-4 h-4 text-[#737373] flex-shrink-0" />
+            <ZoomIn className="w-4 h-4 text-muted flex-shrink-0" />
           </div>
 
           <div className="flex gap-2">
             <button
               onClick={handleClose}
               disabled={saving}
-              className="flex-1 px-4 py-2.5 rounded-xl border border-[#e5e5e5] text-sm font-medium text-[#0a0a0a] hover:bg-[#f5f5f5] transition-colors disabled:opacity-50"
+              className="flex-1 px-4 py-2.5 rounded-xl border border-border text-sm font-medium text-foreground hover:bg-card transition-colors disabled:opacity-50"
             >
               Cancel
             </button>
             <button
               onClick={handleSave}
               disabled={saving || !croppedArea}
-              className="flex-1 px-4 py-2.5 rounded-xl bg-[#F44444] text-sm font-medium text-white hover:bg-[#d63c3c] transition-colors disabled:opacity-50"
+              className="flex-1 px-4 py-2.5 rounded-xl bg-accent-strong text-sm font-medium text-white hover:bg-accent-strong-hover transition-colors disabled:opacity-50"
             >
               {saving ? "Saving…" : "Save"}
             </button>

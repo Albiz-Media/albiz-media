@@ -119,34 +119,34 @@ function CustomDropdown({
           }
         }}
         disabled={disabled}
-        className={`w-full px-3 py-2 bg-[#fafafa] rounded-lg border text-sm outline-none transition-all flex items-center justify-between ${error ? 'border-[#F44444]' : 'border-[#e5e5e5] focus:border-[#F44444]/40 focus:bg-white'
+        className={`w-full px-3 py-2 bg-surface-raised rounded-lg border text-sm outline-none transition-all flex items-center justify-between ${error ? 'border-accent' : 'border-border focus:border-accent/40 focus:bg-background'
           } ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
       >
-        <span className={selectedOption ? 'text-[#0a0a0a]' : 'text-[#a3a3a3]'} style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '85%' }}>
+        <span className={selectedOption ? 'text-foreground' : 'text-muted'} style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '85%' }}>
           {selectedOption?.label || placeholder}
         </span>
-        <ChevronDown className={`w-4 h-4 text-[#a3a3a3] transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+        <ChevronDown className={`w-4 h-4 text-muted transition-transform ${isOpen ? 'rotate-180' : ''}`} />
       </button>
 
       {isOpen && !disabled && (
-        <div className="absolute z-50 w-full mt-1 bg-white border border-[#e5e5e5] rounded-lg shadow-lg">
+        <div className="absolute z-50 w-full mt-1 bg-background border border-border rounded-lg shadow-lg overflow-hidden">
           {isSearchable && (
-            <div className="p-2 border-b border-[#e5e5e5] sticky top-0 bg-white z-10">
+            <div className="p-2 border-b border-border sticky top-0 bg-background z-10">
               <div className="relative">
-                <Search className="w-4 h-4 text-[#a3a3a3] absolute left-3 top-1/2 -translate-y-1/2" />
+                <Search className="w-4 h-4 text-muted absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search..."
-                  className="w-full pl-9 pr-3 py-1.5 text-sm rounded-md bg-[#fafafa] border border-[#e5e5e5] outline-none focus:border-[#a3a3a3]"
+                  className="w-full pl-9 pr-3 py-1.5 text-sm rounded-md bg-surface-raised border border-border outline-none focus:border-[#a3a3a3]"
                   autoFocus
                   onClick={(e) => e.stopPropagation()}
                 />
               </div>
             </div>
           )}
-          <div className="max-h-60 overflow-y-auto">
+          <div className="max-h-[40dvh] overflow-y-auto overscroll-contain sm:max-h-60">
             {filteredOptions.length > 0 ? (
               filteredOptions.map((option) => (
                 <button
@@ -157,14 +157,14 @@ function CustomDropdown({
                     setIsOpen(false);
                     setSearchQuery('');
                   }}
-                  className={`w-full px-3 py-2 text-left text-sm hover:bg-[#fafafa] transition-colors ${option.value === value ? 'bg-[#F44444]/10 text-[#F44444] font-medium' : 'text-[#0a0a0a]'
+                  className={`w-full min-h-11 px-3 py-2 text-left text-sm hover:bg-surface-raised transition-colors ${option.value === value ? 'bg-accent/10 text-accent font-medium' : 'text-foreground'
                     }`}
                 >
                   {option.label}
                 </button>
               ))
             ) : (
-              <div className="px-3 py-4 text-center text-sm text-[#737373]">
+              <div className="px-3 py-4 text-center text-sm text-muted">
                 No results found
               </div>
             )}
@@ -173,7 +173,7 @@ function CustomDropdown({
       )}
 
       {error && (
-        <p className="text-xs text-[#F44444] mt-1 flex items-center gap-1">
+        <p className="text-xs text-accent mt-1 flex items-center gap-1">
           <AlertCircle className="w-3 h-3" />
           {error}
         </p>
@@ -512,32 +512,32 @@ export default function CircleUpgradeForm({ onSubmit, loading = false, onClose, 
   const verification = formData.verification!;
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center">
+    <div className="fixed inset-0 z-[100] flex items-end justify-center p-0 sm:items-center sm:p-4">
       <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" />
-      <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-2xl mx-4 max-h-[90vh] overflow-y-auto">
+      <div className="relative bg-background w-full max-w-2xl max-h-[92dvh] overflow-y-auto overscroll-contain rounded-t-2xl sm:rounded-2xl shadow-2xl sm:max-h-[90dvh]">
         {/* Header */}
-        <div className="sticky top-0 z-10 bg-white border-b border-[#e5e5e5] px-6 py-4 flex items-center justify-between">
-          <div>
-            <h2 className="text-xl font-bold text-[#0a0a0a]">Upgrade to Circle</h2>
-            <p className="text-sm text-[#737373]">Join our exclusive community of professionals</p>
+        <div className="sticky top-0 z-10 bg-background border-b border-border px-4 py-4 sm:px-6 flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="text-xl font-bold text-foreground">Upgrade to Circle</h2>
+            <p className="text-sm text-muted">Join our exclusive community of professionals</p>
           </div>
           <button
             onClick={onClose || (() => window.history.back())}
-            className="p-2 hover:bg-[#f5f5f5] rounded-lg transition-colors"
+            className="min-h-11 min-w-11 flex-shrink-0 flex items-center justify-center p-2 hover:bg-card rounded-lg transition-colors"
             disabled={loading}
           >
-            <X className="w-5 h-5 text-[#737373]" />
+            <X className="w-5 h-5 text-muted" />
           </button>
         </div>
 
         {/* Form */}
-        <form onSubmit={handleSubmit} className="p-6 space-y-6">
+        <form onSubmit={handleSubmit} className="p-4 space-y-6 sm:p-6">
           {/* Account Type Selector */}
           <div className="space-y-2">
-            <label className="block text-xs font-semibold text-[#525252]">
+            <label className="block text-xs font-semibold text-muted-strong">
               Account Type *
             </label>
-            <div className="flex gap-2 p-1 bg-[#fafafa] rounded-xl border border-[#e5e5e5]">
+            <div className="flex gap-2 p-1 bg-surface-raised rounded-xl border border-border">
               <button
                 type="button"
                 onClick={() => {
@@ -557,8 +557,8 @@ export default function CircleUpgradeForm({ onSubmit, loading = false, onClose, 
                   }));
                 }}
                 className={`flex-1 py-2 text-sm font-semibold rounded-lg transition-all ${verification.accountType === 'company'
-                  ? 'bg-[#F44444] text-white shadow-sm'
-                  : 'text-[#525252] hover:bg-[#eaeaea]/50'
+                  ? 'bg-accent-strong text-white shadow-sm'
+                  : 'text-muted-strong hover:bg-[#eaeaea]/50'
                   }`}
               >
                 Company Account
@@ -582,8 +582,8 @@ export default function CircleUpgradeForm({ onSubmit, loading = false, onClose, 
                   }));
                 }}
                 className={`flex-1 py-2 text-sm font-semibold rounded-lg transition-all ${verification.accountType === 'individual'
-                  ? 'bg-[#F44444] text-white shadow-sm'
-                  : 'text-[#525252] hover:bg-[#eaeaea]/50'
+                  ? 'bg-accent-strong text-white shadow-sm'
+                  : 'text-muted-strong hover:bg-[#eaeaea]/50'
                   }`}
               >
                 Individual Account
@@ -593,27 +593,27 @@ export default function CircleUpgradeForm({ onSubmit, loading = false, onClose, 
 
           {/* Basic Information Section */}
           <div className="space-y-4">
-            <h3 className="text-lg font-semibold text-[#0a0a0a] flex items-center gap-2">
+            <h3 className="text-lg font-semibold text-foreground flex items-center gap-2">
               <User className="w-5 h-5" />
               Basic Information
             </h3>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-medium text-[#525252] mb-1.5">
+                <label className="block text-xs font-medium text-muted-strong mb-1.5">
                   Full Name *
                 </label>
                 <input
                   type="text"
                   value={formData.fullName}
                   onChange={(e) => handleInputChange('fullName', e.target.value)}
-                  className={`w-full px-3 py-2 rounded-lg border text-sm outline-none focus:ring-2 focus:ring-[#F44444]/20 transition-all ${errors.fullName ? 'border-[#F44444]' : 'border-[#e5e5e5]'
+                  className={`w-full px-3 py-2 rounded-lg border text-sm outline-none focus:ring-2 focus:ring-accent/20 transition-all ${errors.fullName ? 'border-accent' : 'border-border'
                     }`}
                   placeholder="John Doe"
                   disabled={loading}
                 />
                 {errors.fullName && (
-                  <p className="text-xs text-[#F44444] mt-1 flex items-center gap-1">
+                  <p className="text-xs text-accent mt-1 flex items-center gap-1">
                     <AlertCircle className="w-3 h-3" />
                     {errors.fullName}
                   </p>
@@ -621,20 +621,20 @@ export default function CircleUpgradeForm({ onSubmit, loading = false, onClose, 
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[#525252] mb-1.5">
+                <label className="block text-xs font-medium text-muted-strong mb-1.5">
                   Professional Title *
                 </label>
                 <input
                   type="text"
                   value={formData.professionalTitle}
                   onChange={(e) => handleInputChange('professionalTitle', e.target.value)}
-                  className={`w-full px-3 py-2 rounded-lg border text-sm outline-none focus:ring-2 focus:ring-[#F44444]/20 transition-all ${errors.professionalTitle ? 'border-[#F44444]' : 'border-[#e5e5e5]'
+                  className={`w-full px-3 py-2 rounded-lg border text-sm outline-none focus:ring-2 focus:ring-accent/20 transition-all ${errors.professionalTitle ? 'border-accent' : 'border-border'
                     }`}
                   placeholder="Software Engineer"
                   disabled={loading}
                 />
                 {errors.professionalTitle && (
-                  <p className="text-xs text-[#F44444] mt-1 flex items-center gap-1">
+                  <p className="text-xs text-accent mt-1 flex items-center gap-1">
                     <AlertCircle className="w-3 h-3" />
                     {errors.professionalTitle}
                   </p>
@@ -644,21 +644,21 @@ export default function CircleUpgradeForm({ onSubmit, loading = false, onClose, 
 
             {verification.accountType === 'company' ? (
               <div>
-                <label className="text-xs text-[#737373] mb-1.5 block">
+                <label className="text-xs text-muted mb-1.5 block">
                   Company *
                 </label>
                 <input
                   type="text"
                   value={formData.company}
                   onChange={(e) => handleInputChange('company', e.target.value)}
-                  className={`w-full px-3 py-2 bg-[#fafafa] rounded-lg border text-sm outline-none focus:border-[#F44444]/40 focus:bg-white transition-colors text-[#0a0a0a] placeholder:text-[#a3a3a3] ${errors.company ? 'border-[#F44444]' : 'border-[#e5e5e5]'
+                  className={`w-full px-3 py-2 bg-surface-raised rounded-lg border text-sm outline-none focus:border-accent/40 focus:bg-background transition-colors text-foreground placeholder:text-muted ${errors.company ? 'border-accent' : 'border-border'
                     }`}
                   placeholder="Acme Inc."
                   disabled={loading}
                   required
                 />
                 {errors.company && (
-                  <p className="text-xs text-[#F44444] mt-1 flex items-center gap-1">
+                  <p className="text-xs text-accent mt-1 flex items-center gap-1">
                     <AlertCircle className="w-3 h-3" />
                     {errors.company}
                   </p>
@@ -666,14 +666,14 @@ export default function CircleUpgradeForm({ onSubmit, loading = false, onClose, 
               </div>
             ) : (
               <div>
-                <label className="text-xs text-[#737373] mb-1.5 block">
+                <label className="text-xs text-muted mb-1.5 block">
                   Company / Institution (Optional)
                 </label>
                 <input
                   type="text"
                   value={formData.company}
                   onChange={(e) => handleInputChange('company', e.target.value)}
-                  className="w-full px-3 py-2 bg-[#fafafa] rounded-lg border border-[#e5e5e5] text-sm outline-none focus:border-[#F44444]/40 focus:bg-white transition-colors text-[#0a0a0a] placeholder:text-[#a3a3a3]"
+                  className="w-full px-3 py-2 bg-surface-raised rounded-lg border border-border text-sm outline-none focus:border-accent/40 focus:bg-background transition-colors text-foreground placeholder:text-muted"
                   placeholder="e.g. Self-employed, University, Acme Inc."
                   disabled={loading}
                 />
@@ -682,7 +682,7 @@ export default function CircleUpgradeForm({ onSubmit, loading = false, onClose, 
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="text-xs text-[#737373] mb-1.5 block">
+                <label className="text-xs text-muted mb-1.5 block">
                   Country *
                 </label>
                 <CustomDropdown
@@ -724,7 +724,7 @@ export default function CircleUpgradeForm({ onSubmit, loading = false, onClose, 
                 return (
                   <>
                     <div>
-                      <label className="text-xs text-[#737373] mb-1.5 block">
+                      <label className="text-xs text-muted mb-1.5 block">
                         District/State *
                       </label>
                       <CustomDropdown
@@ -741,7 +741,7 @@ export default function CircleUpgradeForm({ onSubmit, loading = false, onClose, 
                     </div>
 
                     <div>
-                      <label className="text-xs text-[#737373] mb-1.5 block">
+                      <label className="text-xs text-muted mb-1.5 block">
                         City *
                       </label>
                       <CustomDropdown
@@ -761,14 +761,14 @@ export default function CircleUpgradeForm({ onSubmit, loading = false, onClose, 
 
 
               <div>
-                <label className="block text-xs font-medium text-[#525252] mb-1.5">
+                <label className="block text-xs font-medium text-muted-strong mb-1.5">
                   Pincode (Optional)
                 </label>
                 <input
                   type="text"
                   value={formData.pincode}
                   onChange={(e) => handleInputChange('pincode', e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg border border-[#e5e5e5] text-sm outline-none focus:ring-2 focus:ring-[#F44444]/20 transition-all"
+                  className="w-full px-3 py-2 rounded-lg border border-border text-sm outline-none focus:ring-2 focus:ring-accent/20 transition-all"
                   placeholder="123456"
                   disabled={loading}
                 />
@@ -776,11 +776,11 @@ export default function CircleUpgradeForm({ onSubmit, loading = false, onClose, 
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#525252] mb-1.5">
+              <label className="block text-xs font-medium text-muted-strong mb-1.5">
                 Website (Optional)
               </label>
               <div className="relative">
-                <Globe className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#a3a3a3]" />
+                <Globe className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted" />
                 <input
                   type="url"
                   value={formData.website}
@@ -791,14 +791,14 @@ export default function CircleUpgradeForm({ onSubmit, loading = false, onClose, 
                       setErrors(prev => ({ ...prev, website: 'Invalid website format. Please enter a valid URL (e.g., https://example.com)' }));
                     }
                   }}
-                  className={`w-full pl-10 pr-3 py-2 rounded-lg border text-sm outline-none focus:ring-2 focus:ring-[#F44444]/20 transition-all ${errors.website ? 'border-[#F44444]' : 'border-[#e5e5e5]'
+                  className={`w-full pl-10 pr-3 py-2 rounded-lg border text-sm outline-none focus:ring-2 focus:ring-accent/20 transition-all ${errors.website ? 'border-accent' : 'border-border'
                     }`}
                   placeholder="https://johndoe.com"
                   disabled={loading}
                 />
               </div>
               {errors.website && (
-                <p className="text-xs text-[#F44444] mt-1 flex items-center gap-1">
+                <p className="text-xs text-accent mt-1 flex items-center gap-1">
                   <AlertCircle className="w-3 h-3" />
                   {errors.website}
                 </p>
@@ -806,11 +806,11 @@ export default function CircleUpgradeForm({ onSubmit, loading = false, onClose, 
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#525252] mb-1.5">
+              <label className="block text-xs font-medium text-muted-strong mb-1.5">
                 LinkedIn (Optional)
               </label>
               <div className="relative">
-                <Linkedin className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#a3a3a3]" />
+                <Linkedin className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted" />
                 <input
                   type="url"
                   value={formData.linkedin}
@@ -820,14 +820,14 @@ export default function CircleUpgradeForm({ onSubmit, loading = false, onClose, 
                       setErrors(prev => ({ ...prev, linkedin: 'Invalid LinkedIn URL. Please enter a valid LinkedIn profile URL (e.g., https://linkedin.com/in/your-profile)' }));
                     }
                   }}
-                  className={`w-full pl-10 pr-3 py-2 rounded-lg border text-sm outline-none focus:ring-2 focus:ring-[#F44444]/20 transition-all ${errors.linkedin ? 'border-[#F44444]' : 'border-[#e5e5e5]'
+                  className={`w-full pl-10 pr-3 py-2 rounded-lg border text-sm outline-none focus:ring-2 focus:ring-accent/20 transition-all ${errors.linkedin ? 'border-accent' : 'border-border'
                     }`}
                   placeholder="https://linkedin.com/in/johndoe"
                   disabled={loading}
                 />
               </div>
               {errors.linkedin && (
-                <p className="text-xs text-[#F44444] mt-1 flex items-center gap-1">
+                <p className="text-xs text-accent mt-1 flex items-center gap-1">
                   <AlertCircle className="w-3 h-3" />
                   {errors.linkedin}
                 </p>
@@ -835,34 +835,34 @@ export default function CircleUpgradeForm({ onSubmit, loading = false, onClose, 
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#525252] mb-1.5">
+              <label className="block text-xs font-medium text-muted-strong mb-1.5">
                 Bio
               </label>
               <textarea
                 value={formData.bio}
                 onChange={(e) => handleInputChange('bio', e.target.value)}
                 rows={3}
-                className="w-full px-3 py-2 rounded-lg border border-[#e5e5e5] text-sm outline-none focus:ring-2 focus:ring-[#F44444]/20 transition-all resize-none"
+                className="w-full px-3 py-2 rounded-lg border border-border text-sm outline-none focus:ring-2 focus:ring-accent/20 transition-all resize-none"
                 placeholder="Tell us about yourself and your professional background..."
                 disabled={loading}
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#525252] mb-1.5">
+              <label className="block text-xs font-medium text-muted-strong mb-1.5">
                 Why do you want to join Circle? *
               </label>
               <textarea
                 value={formData.reason}
                 onChange={(e) => handleInputChange('reason', e.target.value)}
                 rows={3}
-                className={`w-full px-3 py-2 rounded-lg border text-sm outline-none focus:ring-2 focus:ring-[#F44444]/20 transition-all resize-none ${errors.reason ? 'border-[#F44444]' : 'border-[#e5e5e5]'
+                className={`w-full px-3 py-2 rounded-lg border text-sm outline-none focus:ring-2 focus:ring-accent/20 transition-all resize-none ${errors.reason ? 'border-accent' : 'border-border'
                   }`}
                 placeholder="Share your motivation for joining our professional community..."
                 disabled={loading}
               />
               {errors.reason && (
-                <p className="text-xs text-[#F44444] mt-1 flex items-center gap-1">
+                <p className="text-xs text-accent mt-1 flex items-center gap-1">
                   <AlertCircle className="w-3 h-3" />
                   {errors.reason}
                 </p>
@@ -873,7 +873,7 @@ export default function CircleUpgradeForm({ onSubmit, loading = false, onClose, 
           {/* Verification Section */}
           <div className="space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-lg font-semibold text-[#0a0a0a] flex items-center gap-2">
+              <h3 className="text-lg font-semibold text-foreground flex items-center gap-2">
                 <FileText className="w-5 h-5" />
                 {verification.accountType === 'company' ? 'Company' : 'Individual'} Verification Documents
               </h3>
@@ -881,7 +881,7 @@ export default function CircleUpgradeForm({ onSubmit, loading = false, onClose, 
                 type="button"
                 onClick={addRegistrationEntry}
                 disabled={loading}
-                className="px-3 py-1.5 rounded-lg border border-[#e5e5e5] text-xs font-medium text-[#525252] hover:bg-[#fafafa] transition-colors flex items-center gap-1 disabled:opacity-50"
+                className="px-3 py-1.5 rounded-lg border border-border text-xs font-medium text-muted-strong hover:bg-surface-raised transition-colors flex items-center gap-1 disabled:opacity-50"
               >
                 <Plus className="w-3.5 h-3.5" />
                 Add Documents
@@ -889,23 +889,23 @@ export default function CircleUpgradeForm({ onSubmit, loading = false, onClose, 
             </div>
 
             {verification.registrations.map((reg, regIndex) => (
-              <div key={regIndex} className="space-y-4 p-4 rounded-xl border border-[#e5e5e5] bg-[#fafafa]">
+              <div key={regIndex} className="space-y-4 p-4 rounded-xl border border-border bg-surface-raised">
                 <div className="flex items-center justify-between">
-                  <h4 className="text-sm font-medium text-[#0a0a0a]">Document {regIndex + 1}</h4>
+                  <h4 className="text-sm font-medium text-foreground">Document {regIndex + 1}</h4>
                   {verification.registrations.length > 1 && (
                     <button
                       type="button"
                       onClick={() => removeRegistrationEntry(regIndex)}
                       disabled={loading}
-                      className="p-1.5 hover:bg-[#e5e5e5] rounded-lg transition-colors disabled:opacity-50"
+                      className="p-1.5 hover:bg-border rounded-lg transition-colors disabled:opacity-50"
                     >
-                      <Trash2 className="w-4 h-4 text-[#a3a3a3]" />
+                      <Trash2 className="w-4 h-4 text-muted" />
                     </button>
                   )}
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-[#525252] mb-1.5">
+                  <label className="block text-xs font-medium text-muted-strong mb-1.5">
                     Registration Type *
                   </label>
                   <CustomDropdown
@@ -919,7 +919,7 @@ export default function CircleUpgradeForm({ onSubmit, loading = false, onClose, 
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-[#525252] mb-1.5">
+                  <label className="block text-xs font-medium text-muted-strong mb-1.5">
                     Registration Number *
                   </label>
                   <input
@@ -932,13 +932,13 @@ export default function CircleUpgradeForm({ onSubmit, loading = false, onClose, 
                         setErrors(prev => ({ ...prev, [`registrationNumber_${regIndex}`]: err }));
                       }
                     }}
-                    className={`w-full px-3 py-2 rounded-lg border text-sm outline-none focus:ring-2 focus:ring-[#F44444]/20 transition-all ${errors[`registrationNumber_${regIndex}` as keyof FormErrors] ? 'border-[#F44444]' : 'border-[#e5e5e5]'
+                    className={`w-full px-3 py-2 rounded-lg border text-sm outline-none focus:ring-2 focus:ring-accent/20 transition-all ${errors[`registrationNumber_${regIndex}` as keyof FormErrors] ? 'border-accent' : 'border-border'
                       }`}
                     placeholder="Enter your registration number"
                     disabled={loading}
                   />
                   {errors[`registrationNumber_${regIndex}` as keyof FormErrors] && (
-                    <p className="text-xs text-[#F44444] mt-1 flex items-center gap-1">
+                    <p className="text-xs text-accent mt-1 flex items-center gap-1">
                       <AlertCircle className="w-3 h-3" />
                       {errors[`registrationNumber_${regIndex}` as keyof FormErrors]}
                     </p>
@@ -946,10 +946,10 @@ export default function CircleUpgradeForm({ onSubmit, loading = false, onClose, 
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-[#525252] mb-1.5">
+                  <label className="block text-xs font-medium text-muted-strong mb-1.5">
                     Upload Verification Documents *
                   </label>
-                  <p className="text-xs text-[#737373] mb-2">
+                  <p className="text-xs text-muted mb-2">
                     Upload multiple documents for this registration
                   </p>
                   <FileUpload
@@ -966,14 +966,14 @@ export default function CircleUpgradeForm({ onSubmit, loading = false, onClose, 
 
           {/* Submission Error */}
           {submissionError && (
-            <div className="bg-[#F44444]/10 border border-[#F44444]/20 rounded-xl p-4">
+            <div className="bg-accent/10 border border-accent/20 rounded-xl p-4">
               <div className="flex items-start gap-3">
-                <AlertCircle className="w-5 h-5 text-[#F44444] flex-shrink-0 mt-0.5" />
+                <AlertCircle className="w-5 h-5 text-accent flex-shrink-0 mt-0.5" />
                 <div>
-                  <p className="text-sm font-medium text-[#F44444] mb-1">
+                  <p className="text-sm font-medium text-accent mb-1">
                     Submission Error
                   </p>
-                  <p className="text-sm text-[#F44444]">
+                  <p className="text-sm text-accent">
                     {submissionError}
                   </p>
                 </div>
@@ -986,7 +986,7 @@ export default function CircleUpgradeForm({ onSubmit, loading = false, onClose, 
             <button
               type="button"
               onClick={onClose || (() => window.history.back())}
-              className="flex-1 px-4 py-2.5 rounded-xl border border-[#e5e5e5] text-[#0a0a0a] font-medium hover:bg-[#fafafa] transition-colors"
+              className="flex-1 px-4 py-2.5 rounded-xl border border-border text-foreground font-medium hover:bg-surface-raised transition-colors"
               disabled={loading}
             >
               Cancel
@@ -994,11 +994,11 @@ export default function CircleUpgradeForm({ onSubmit, loading = false, onClose, 
             <button
               type="submit"
               disabled={loading || !isFormValid()}
-              className="flex-1 px-4 py-2.5 rounded-xl bg-[#F44444] text-white font-medium hover:bg-[#d64d3c] transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+              className="flex-1 px-4 py-2.5 rounded-xl bg-accent-strong text-white font-medium hover:bg-accent-strong-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
             >
               {loading ? (
                 <>
-                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                  <div className="w-4 h-4 border-2 border-background border-t-transparent rounded-full animate-spin" />
                   Submitting...
                 </>
               ) : (

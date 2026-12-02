@@ -38,6 +38,25 @@ async function post<T>(path: string, data: any): Promise<T> {
   return res.json();
 }
 
+// UX-38: follow/unfollow/like/save all used to be written as
+// `fetch(...).then(r => r.json())`, with no status check. A 429 from the
+// follow rate limiter, a 401, or a 500 therefore RESOLVED, so every optimistic
+// rollback written against them was dead code and the UI kept showing an
+// action that never happened. These now reject, carrying the server's own
+// message and status so callers can roll back and say something useful.
+async function readMutation<T>(res: Response, path: string): Promise<T> {
+  const body = await res.json().catch(() => null);
+  if (!res.ok) {
+    const message =
+      (body && typeof body === "object" && (body.error || body.message)) ||
+      `API ${path}: ${res.status}`;
+    const error = new Error(String(message)) as Error & { status?: number };
+    error.status = res.status;
+    throw error;
+  }
+  return body as T;
+}
+
 export const api = {
   get,
   post,
@@ -315,28 +334,28 @@ export const api = {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ postId, collectionId }),
-    }).then(r => r.json()),
+    }).then(r => readMutation<any>(r, "/user/saved")),
 
   unsavePost: (postId: number) =>
     fetch(`${BASE}/user/saved`, {
       method: "DELETE",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ postId }),
-    }).then(r => r.json()),
+    }).then(r => readMutation<any>(r, "/user/saved")),
 
   saveShort: (shortId: number, collectionId?: number) =>
     fetch(`${BASE}/user/saved`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ shortId, collectionId }),
-    }).then(r => r.json()),
+    }).then(r => readMutation<any>(r, "/user/saved")),
 
   unsaveShort: (shortId: number) =>
     fetch(`${BASE}/user/saved`, {
       method: "DELETE",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ shortId }),
-    }).then(r => r.json()),
+    }).then(r => readMutation<any>(r, "/user/saved")),
 
   likeShort: (shortId: number, action: "like" | "unlike") =>
     fetch(`${BASE}/shorts/${shortId}/like`, {
@@ -520,7 +539,7 @@ export const api = {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ followerId, followingId }),
-    }).then(r => r.json()),
+    }).then(r => readMutation<any>(r, "/follow")),
 
   unfollow: (followerId: number, followingId: number) =>
     fetch(`${BASE}/follow?followingId=${followingId}`, {
@@ -528,7 +547,7 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       // Keep body for backward compatibility just in case, but rely on query param
       body: JSON.stringify({ followerId, followingId }),
-    }).then(r => r.json()),
+    }).then(r => readMutation<any>(r, "/follow")),
 
   // Domain
   getDomain: (userId: number) =>
@@ -667,15 +686,21 @@ export const api = {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action, userId }),
-    }).then(r => r.json()),
+    }).then(r => readMutation<any>(r, `/posts/${postId}/like`)),
 
   // Notifications
-  markNotificationsRead: (ids?: number[], userId?: number) =>
-    fetch(`${BASE}/notifications`, {
+  markNotificationsRead: async (ids?: number[], userId?: number) => {
+    const response = await fetch(`${BASE}/notifications`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(ids ? { ids, userId } : { action: "mark_all_read", userId }),
-    }).then(r => r.json()),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || data?.success === false) {
+      throw new Error(data?.error || `Could not update notifications (${response.status})`);
+    }
+    return data;
+  },
 
   // Admin
   adminUpdateUser: (userId: number, action: "ban" | "unban" | "promote_circle" | "verify") =>
@@ -741,6 +766,11 @@ export const api = {
   getFeed: (mode: "for-you" | "local" | "trending" | "following" | "news" | "ai" | "technology" = "for-you", cursor: string | number = 0, limit = 20) =>
     get<{ posts: any[]; nextCursor: string | number; hasMore: boolean; total: number }>(
       `/feed?mode=${mode}&cursor=${cursor}&limit=${limit}`
+    ),
+
+  searchPosts: (q: string, offset = 0, limit = 20) =>
+    get<{ posts: any[]; hasMore: boolean; total: number }>(
+      `/search/posts?q=${encodeURIComponent(q)}&offset=${offset}&limit=${limit}`
     ),
 
   // Record post impression — returns { ok, views? } where views is the new count string

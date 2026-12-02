@@ -9,11 +9,10 @@ import { Eye, EyeOff, ThumbsUp, MessageCircle, Share2, MoreVertical, Search, Sli
 import { FollowingContext, AuthContext, type InteractionContext } from "@/app/lib/contexts";
 import { users as fallbackUsers, posts as fallbackPosts, filterTabs, generateArticleContent, newsAuthors, newsArticles, generateNewsArticleContent, sponsoredPosts, generateSponsoredArticleContent } from "@/app/lib/data";
 import { api } from "@/app/lib/api";
-import { VerifiedBadge, SaveBookmarkButton, ReadButton, RecentStories, RightSidebar, CommentThread } from "@/app/lib/shared-components";
+import { VerifiedBadge, SaveBookmarkButton, ReadButton, RecentStories, RightSidebar, CommentThread, ShareSheet, SuggestedProfiles } from "@/app/lib/shared-components";
 import { useComments, type CommentsAdapter } from "@/app/lib/useComments";
 import { Avatar } from "@/app/components/Avatar";
-import { isNative, copyToClipboard } from "@/app/lib/capacitor";
-import { Toast } from "@capacitor/toast";
+import { isNative, copyToClipboard, showToast } from "@/app/lib/capacitor";
 import { rankPosts } from "@/app/lib/algorithm";
 import { getUserTimezone, formatDate } from "@/app/lib/format-date";
 import { useContentTranslation } from "@/app/lib/useContentTranslation";
@@ -85,54 +84,54 @@ function FeedHeader({ activeTab, setActiveTab, topics, onToggleTopic, onSetAllTo
   };
 
   return (
-    <div className="sticky top-0 bg-white z-30 pt-1 pb-3 md:py-4 -mx-4 px-4 md:-mx-4 md:px-4 lg:-mx-6 lg:px-6 border-b border-[#e5e5e5] md:border-b-0">
+    <div className="sticky top-0 bg-background z-30 pt-1 pb-3 md:py-4 -mx-4 px-4 md:-mx-4 md:px-4 lg:-mx-6 lg:px-6 border-b border-border md:border-b-0">
       <div className="flex items-center justify-between mb-3 md:mb-4">
         {showSearch ? (
           <div className="flex-1 flex items-center gap-2">
             <div className="flex-1 relative">
-              <Search className="w-4 h-4 text-[#737373] absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-muted absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 placeholder="Search posts..."
                 value={searchQuery}
                 onChange={(e) => handleSearchChange(e.target.value)}
                 autoFocus
-                className="w-full pl-9 pr-4 py-2 rounded-full bg-[#f5f5f5] text-sm outline-none focus:ring-2 focus:ring-[#F44444]/20 transition-all"
+                className="w-full pl-9 pr-4 py-2 rounded-full bg-card text-sm outline-none focus:ring-2 focus:ring-accent/20 transition-all"
               />
             </div>
-            <button onClick={() => { setShowSearch(false); setSearchQuery(""); handleSearchChange(""); }} className="p-2 hover:bg-[#f5f5f5] rounded-lg transition-colors">
-              <X className="w-5 h-5 text-[#737373]" />
+            <button onClick={() => { setShowSearch(false); setSearchQuery(""); handleSearchChange(""); }} className="p-2 hover:bg-card rounded-lg transition-colors">
+              <X className="w-5 h-5 text-muted" />
             </button>
           </div>
         ) : (
           <>
-            <h1 className="text-xl font-semibold text-[#0a0a0a]">Activities</h1>
+            <h1 className="text-xl font-semibold text-foreground">Activities</h1>
             <div className="flex items-center gap-1 md:gap-2">
-              <button onClick={() => setShowSearch(true)} className="p-2 hover:bg-[#f5f5f5] rounded-lg transition-colors" title="Search">
-                <Search className="w-5 h-5 text-[#737373]" />
+              <button onClick={() => setShowSearch(true)} className="p-2 hover:bg-card rounded-lg transition-colors" title="Search">
+                <Search className="w-5 h-5 text-muted" />
               </button>
               <div className="relative" ref={prefRef}>
                 <button
                   onClick={() => setShowPreferences(!showPreferences)}
-                  className={`p-2 rounded-lg transition-colors relative ${showPreferences ? "bg-[#f5f5f5]" : "hover:bg-[#f5f5f5]"}`}
+                  className={`p-2 rounded-lg transition-colors relative ${showPreferences ? "bg-card" : "hover:bg-card"}`}
                   title="Content Preferences"
                 >
-                  <SlidersHorizontal className="w-5 h-5 text-[#737373]" />
+                  <SlidersHorizontal className="w-5 h-5 text-muted" />
                   {topics.some(t => !t.selected) && (
-                    <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-[#F44444]" />
+                    <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-accent" />
                   )}
                 </button>
                 {showPreferences && (
-                  <div className="absolute right-0 top-full mt-2 w-56 bg-white rounded-xl shadow-[0_4px_20px_rgba(0,0,0,0.12)] border border-[#e5e5e5] py-2 z-30">
-                    <div className="px-3 py-2 border-b border-[#e5e5e5] mb-1 flex items-center justify-between">
-                      <span className="text-xs text-[#737373] font-medium">Content Preferences</span>
+                  <div className="absolute right-0 top-full mt-2 w-56 bg-background rounded-xl shadow-[0_4px_20px_rgba(0,0,0,0.12)] border border-border py-2 z-30">
+                    <div className="px-3 py-2 border-b border-border mb-1 flex items-center justify-between">
+                      <span className="text-xs text-muted font-medium">Content Preferences</span>
                       <button
                         onClick={() => onSetAllTopics(!topics.every(t => t.selected))}
                         className="flex items-center transition-colors"
                       >
-                        <div className={`w-3.5 h-3.5 rounded flex items-center justify-center ${topics.every(t => t.selected) ? "bg-[#F44444]" : topics.some(t => t.selected) ? "bg-[#F44444]/40" : "border border-[#d5d5d5]"}`}>
+                        <div className={`w-3.5 h-3.5 rounded flex items-center justify-center ${topics.every(t => t.selected) ? "bg-accent" : topics.some(t => t.selected) ? "bg-accent/40" : "border border-border-strong"}`}>
                           {topics.every(t => t.selected) && <Check className="w-2.5 h-2.5 text-white" />}
-                          {!topics.every(t => t.selected) && topics.some(t => t.selected) && <div className="w-1.5 h-px bg-white rounded" />}
+                          {!topics.every(t => t.selected) && topics.some(t => t.selected) && <div className="w-1.5 h-px bg-background rounded" />}
                         </div>
                       </button>
                     </div>
@@ -140,10 +139,10 @@ function FeedHeader({ activeTab, setActiveTab, topics, onToggleTopic, onSetAllTo
                       <button
                         key={topic.id}
                         onClick={() => onToggleTopic(topic.id)}
-                        className="w-full px-3 py-2 text-left text-sm hover:bg-[#f5f5f5] flex items-center justify-between"
+                        className="w-full px-3 py-2 text-left text-sm hover:bg-card flex items-center justify-between"
                       >
-                        <span className={topic.selected ? "text-[#0a0a0a]" : "text-[#737373]"}>{topic.label}</span>
-                        <div className={`w-4 h-4 rounded flex items-center justify-center ${topic.selected ? "bg-[#F44444]" : "border border-[#e5e5e5]"}`}>
+                        <span className={topic.selected ? "text-foreground" : "text-muted"}>{topic.label}</span>
+                        <div className={`w-4 h-4 rounded flex items-center justify-center ${topic.selected ? "bg-accent" : "border border-border"}`}>
                           {topic.selected && <Check className="w-3 h-3 text-white" />}
                         </div>
                       </button>
@@ -155,14 +154,14 @@ function FeedHeader({ activeTab, setActiveTab, topics, onToggleTopic, onSetAllTo
           </>
         )}
       </div>
-      <div className="flex gap-1.5 overflow-x-auto pb-1 -mx-4 px-4 md:-mx-4 md:px-4 lg:-mx-6 lg:px-6">
+      <div className="flex gap-1.5 overflow-x-auto scrollbar-none pb-1 -mx-4 px-4 md:-mx-4 md:px-4 lg:-mx-6 lg:px-6">
         {filterTabs.filter(tab => isSignedIn || tab !== "Following").map((tab, i) => (
           <button
             key={tab}
             onClick={() => setActiveTab(filterTabs.indexOf(tab))}
             className={`px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-colors ${filterTabs.indexOf(tab) === activeTab
-              ? "bg-[#F44444] text-white"
-              : "bg-[#f5f5f5] text-[#525252] hover:bg-[#ebebeb] hover:text-[#0a0a0a] border border-[#e5e5e5]"
+              ? "bg-accent-strong text-white"
+              : "bg-card text-muted-strong hover:bg-card-hover hover:text-foreground border border-border"
               }`}
           >
             {tab}
@@ -175,44 +174,44 @@ function FeedHeader({ activeTab, setActiveTab, topics, onToggleTopic, onSetAllTo
 
 function PostCardSkeleton({ withImage = false }: { withImage?: boolean }) {
   return (
-    <div className="rounded-xl border border-[#e5e5e5] p-3 md:p-4 bg-white animate-pulse">
+    <div className="rounded-xl border border-border p-3 md:p-4 bg-background animate-pulse">
       {/* author row — mirrors: avatar + name/date/title + follow button + menu dot */}
       <div className="flex items-start justify-between mb-2 md:mb-3 gap-2">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-8 h-8 md:w-9 md:h-9 rounded-full bg-[#ebebeb] flex-shrink-0 ring-1 ring-[#e5e5e5]" />
+          <div className="w-8 h-8 md:w-9 md:h-9 rounded-full bg-card-hover flex-shrink-0 ring-1 ring-border" />
           <div className="min-w-0">
             <div className="flex items-center gap-1.5 mb-1">
-              <div className="h-3 w-[100px] bg-[#ebebeb] rounded" />
-              <div className="h-3 w-[52px] bg-[#ebebeb] rounded" />
+              <div className="h-3 w-[100px] bg-card-hover rounded" />
+              <div className="h-3 w-[52px] bg-card-hover rounded" />
             </div>
-            <div className="h-2.5 w-[120px] bg-[#ebebeb] rounded" />
+            <div className="h-2.5 w-[120px] bg-card-hover rounded" />
           </div>
         </div>
         <div className="flex items-center gap-1.5 flex-shrink-0">
-          <div className="h-6 w-[60px] bg-[#ebebeb] rounded-full" />
-          <div className="w-6 h-6 bg-[#ebebeb] rounded" />
+          <div className="h-6 w-[60px] bg-card-hover rounded-full" />
+          <div className="w-6 h-6 bg-card-hover rounded" />
         </div>
       </div>
 
       {/* body text — mirrors text-sm content lines */}
       <div className="mb-2 md:mb-3 space-y-2">
-        <div className="h-3.5 w-full bg-[#ebebeb] rounded" />
-        <div className="h-3.5 w-[92%] bg-[#ebebeb] rounded" />
-        <div className="h-3.5 w-[76%] bg-[#ebebeb] rounded" />
+        <div className="h-3.5 w-full bg-card-hover rounded" />
+        <div className="h-3.5 w-[92%] bg-card-hover rounded" />
+        <div className="h-3.5 w-[76%] bg-card-hover rounded" />
       </div>
 
       {/* optional image — mirrors rounded-xl mb-3 */}
-      {withImage && <div className="h-[200px] w-full bg-[#ebebeb] rounded-xl mb-3" />}
+      {withImage && <div className="h-[200px] w-full bg-card-hover rounded-xl mb-3" />}
 
       {/* stats bar — mirrors border-t with eye/heart/comment/share + bookmark */}
-      <div className="flex items-center justify-between pt-1.5 md:pt-2 border-t border-[#f0f0f0]">
+      <div className="flex items-center justify-between pt-1.5 md:pt-2 border-t border-subtle">
         <div className="flex items-center gap-3 md:gap-4">
-          <div className="h-3 w-[34px] bg-[#ebebeb] rounded" />
-          <div className="h-3 w-[34px] bg-[#ebebeb] rounded" />
-          <div className="h-3 w-[34px] bg-[#ebebeb] rounded" />
-          <div className="h-6 w-[36px] bg-[#ebebeb] rounded-full" />
+          <div className="h-3 w-[34px] bg-card-hover rounded" />
+          <div className="h-3 w-[34px] bg-card-hover rounded" />
+          <div className="h-3 w-[34px] bg-card-hover rounded" />
+          <div className="h-6 w-[36px] bg-card-hover rounded-full" />
         </div>
-        <div className="w-6 h-6 bg-[#ebebeb] rounded" />
+        <div className="w-6 h-6 bg-card-hover rounded" />
       </div>
     </div>
   );
@@ -220,44 +219,44 @@ function PostCardSkeleton({ withImage = false }: { withImage?: boolean }) {
 
 function ArticleCardSkeleton() {
   return (
-    <div className="rounded-xl border border-[#e5e5e5] overflow-hidden bg-white animate-pulse">
+    <div className="rounded-xl border border-border overflow-hidden bg-background animate-pulse">
       <div className="flex flex-col sm:flex-row sm:items-stretch gap-4 p-4">
         {/* thumbnail — mirrors w-full sm:w-40 h-40 rounded-lg */}
-        <div className="w-full sm:w-40 h-40 sm:h-auto flex-shrink-0 rounded-lg bg-[#ebebeb]" />
+        <div className="w-full sm:w-40 h-40 sm:h-auto flex-shrink-0 rounded-lg bg-card-hover" />
 
         <div className="flex-1 min-w-0">
           {/* tags + menu row — mirrors flex justify-between mb-2 */}
           <div className="flex items-center justify-between mb-2">
             <div className="flex items-center gap-2">
-              <div className="h-3 w-[56px] bg-[#ebebeb] rounded" />
-              <div className="h-3 w-3 bg-[#ebebeb] rounded-full" />
-              <div className="h-3 w-[48px] bg-[#ebebeb] rounded" />
+              <div className="h-3 w-[56px] bg-card-hover rounded" />
+              <div className="h-3 w-3 bg-card-hover rounded-full" />
+              <div className="h-3 w-[48px] bg-card-hover rounded" />
             </div>
-            <div className="w-7 h-7 bg-[#ebebeb] rounded-lg" />
+            <div className="w-7 h-7 bg-card-hover rounded-lg" />
           </div>
 
           {/* title — mirrors text-base font-semibold mb-1.5 */}
           <div className="space-y-1.5 mb-1.5">
-            <div className="h-4 w-full bg-[#ebebeb] rounded" />
-            <div className="h-4 w-[78%] bg-[#ebebeb] rounded" />
+            <div className="h-4 w-full bg-card-hover rounded" />
+            <div className="h-4 w-[78%] bg-card-hover rounded" />
           </div>
 
           {/* description — mirrors text-xs mb-3 line-clamp-2 */}
           <div className="space-y-1.5 mb-3">
-            <div className="h-3 w-full bg-[#ebebeb] rounded" />
-            <div className="h-3 w-[62%] bg-[#ebebeb] rounded" />
+            <div className="h-3 w-full bg-card-hover rounded" />
+            <div className="h-3 w-[62%] bg-card-hover rounded" />
           </div>
 
           {/* author + actions row — mirrors flex justify-between */}
           <div className="flex items-center justify-between flex-wrap gap-2">
             <div className="flex items-center gap-2">
-              <div className="w-5 h-5 rounded-full bg-[#ebebeb]" />
-              <div className="h-3 w-[80px] bg-[#ebebeb] rounded" />
+              <div className="w-5 h-5 rounded-full bg-card-hover" />
+              <div className="h-3 w-[80px] bg-card-hover rounded" />
             </div>
             <div className="flex items-center gap-2">
-              <div className="w-7 h-7 bg-[#ebebeb] rounded-lg" />
-              <div className="w-7 h-7 bg-[#ebebeb] rounded-lg" />
-              <div className="h-7 w-[56px] bg-[#ebebeb] rounded-full" />
+              <div className="w-7 h-7 bg-card-hover rounded-lg" />
+              <div className="w-7 h-7 bg-card-hover rounded-lg" />
+              <div className="h-7 w-[56px] bg-card-hover rounded-full" />
             </div>
           </div>
         </div>
@@ -445,7 +444,9 @@ function PostCard({ post, users, initialLiked = false, initialSaved = false, sav
 
     api.likePost(post.id, newLiked ? "like" : "unlike", currentUserId)
       .then(res => { if (res.likes) setLikeCount(res.likes); })
-      .catch(() => { setLiked(prev); })
+      // UX-38: the rollback was already here but silent — and until the api
+      // client started rejecting on HTTP errors it never ran at all.
+      .catch(() => { setLiked(prev); showToast("Could not update your like"); })
       .finally(() => setLikeLoading(false));
   };
 
@@ -497,8 +498,11 @@ function PostCard({ post, users, initialLiked = false, initialSaved = false, sav
     if (isNative) {
       try {
         await CapacitorShare.share({ title, text, url });
-        setShareCount((prev: number) => prev + 1);
-        Toast.show({ text: "Post shared" });
+        // persistShare() both bumps the local count and records the share
+        // event. This branch previously only did the former, so shares made
+        // from the native app never reached /api/posts/[id]/share.
+        persistShare();
+        showToast("Post shared");
         return;
       } catch (err) {
         console.error("Share failed:", err);
@@ -521,6 +525,7 @@ function PostCard({ post, users, initialLiked = false, initialSaved = false, sav
     const url = typeof window !== "undefined" ? window.location.href + `#post-${post.id}` : "";
     copyToClipboard(url);
     setCopied(true);
+    showToast("Link copied");
     setTimeout(() => setCopied(false), 2000);
     setShowSharePopup(false);
     persistShare();
@@ -559,22 +564,22 @@ function PostCard({ post, users, initialLiked = false, initialSaved = false, sav
   };
 
   return (
-    <div ref={cardRef} id={`post-${post.id}`} className={`rounded-xl border p-3 md:p-4 transition-all duration-700 ${highlighted ? "animate-target-highlight border-[#F44444]/60 bg-[#F44444]/[0.04]" : "animate-fade-in border-[#e5e5e5] bg-white hover:border-[#d5d5d5]"}`}>
+    <div ref={cardRef} id={`post-${post.id}`} className={`rounded-xl border p-3 md:p-4 transition-all duration-700 ${highlighted ? "animate-target-highlight border-accent/60 bg-accent/[0.04]" : "animate-fade-in border-border bg-background hover:border-border-strong"}`}>
       <div className="flex items-start justify-between mb-2 md:mb-3 gap-2">
         <Link href={`/${postUser.handle}?from=${encodeURIComponent(pathname || '/')}`} className="flex items-center gap-2.5 min-w-0">
-          <Avatar src={postUser.avatar} name={postUser.name} alt={postUser.name} size={32} className="ring-1 ring-[#e5e5e5]" />
+          <Avatar src={postUser.avatar} name={postUser.name} alt={postUser.name} size={32} className="ring-1 ring-border" />
           <div className="min-w-0">
             <div className="flex items-center gap-1 flex-wrap">
-              <span className="font-medium text-[13px] md:text-sm text-[#0a0a0a]">{postUser.name}</span>
+              <span className="font-medium text-[13px] md:text-sm text-foreground">{postUser.name}</span>
               {postUser.verified && <VerifiedBadge className="scale-90" />}
-              <span className="text-[#a3a3a3] text-xs">{post.date}</span>
+              <span className="text-muted text-xs">{post.date}</span>
             </div>
-            <span className="text-xs text-[#737373] truncate block">{postUser.title}</span>
+            <span className="text-xs text-muted truncate block">{postUser.title}</span>
             {post.type === "post" && post.description && (
-              <span className="text-[10px] text-[#F44444] flex items-center gap-0.5 mt-0.5"><MapPin className="w-2.5 h-2.5" />{post.description}</span>
+              <span className="text-[10px] text-accent flex items-center gap-0.5 mt-0.5"><MapPin className="w-2.5 h-2.5" />{post.description}</span>
             )}
             {post.reason && post.source === "out-of-network" && (
-              <span className="text-[10px] text-[#a3a3a3] truncate block mt-0.5">{post.reason}</span>
+              <span className="text-[10px] text-muted truncate block mt-0.5">{post.reason}</span>
             )}
           </div>
         </Link>
@@ -588,35 +593,35 @@ function PostCard({ post, users, initialLiked = false, initialSaved = false, sav
                 toggleFollow(postUser.id);
               }, "follow")}
               className={`px-3 py-1.5 md:px-4 md:py-2 text-[13px] font-medium rounded-full transition-all duration-200 ${isFollowing
-                ? "bg-[#f5f5f5] text-[#0a0a0a] border border-[#e5e5e5] hover:bg-[#ebebeb]"
-                : "bg-[#F44444] text-white hover:bg-[#d64d3c]"
+                ? "bg-card text-foreground border border-border hover:bg-card-hover"
+                : "bg-accent-strong text-white hover:bg-accent-strong-hover"
                 }`}
             >
               {isFollowing ? "Following" : "Follow"}
             </button>
           )}
           <div className="relative">
-            <button onClick={() => setMenuOpen(!menuOpen)} className="p-1 hover:bg-[#f5f5f5] rounded transition-colors">
-              <MoreVertical className="w-4 h-4 text-[#737373]" />
+            <button onClick={() => setMenuOpen(!menuOpen)} className="p-1 hover:bg-card rounded transition-colors">
+              <MoreVertical className="w-4 h-4 text-muted" />
             </button>
             {menuOpen && (
-              <div className="absolute right-0 top-8 bg-white rounded-xl shadow-lg border border-[#e5e5e5] py-1 z-20 min-w-[140px]" onClick={e => e.stopPropagation()}>
+              <div className="absolute right-0 top-8 bg-background rounded-xl shadow-lg border border-border py-1 z-20 min-w-[140px]" onClick={e => e.stopPropagation()}>
                 {isCurrentUser && (
                   <>
-                    <button onClick={(e) => { e.stopPropagation(); setMenuOpen(false); window.location.href = `/${postUser.handle}`; }} className="w-full text-left px-3 py-2 text-xs text-[#0a0a0a] hover:bg-[#fafafa] flex items-center gap-2">
+                    <button onClick={(e) => { e.stopPropagation(); setMenuOpen(false); window.location.href = `/${postUser.handle}`; }} className="w-full text-left px-3 py-2 text-xs text-foreground hover:bg-surface-raised flex items-center gap-2">
                       <Eye className="w-3 h-3" /> View on profile
                     </button>
-                    <button onClick={(e) => { e.stopPropagation(); handleDeletePost(); }} className="w-full text-left px-3 py-2 text-xs text-[#F44444] hover:bg-[#fafafa] flex items-center gap-2">
+                    <button onClick={(e) => { e.stopPropagation(); handleDeletePost(); }} className="w-full text-left px-3 py-2 text-xs text-accent hover:bg-surface-raised flex items-center gap-2">
                       <Trash2 className="w-3 h-3" /> Delete
                     </button>
                   </>
                 )}
                 {!isCurrentUser && (
                   <>
-                    <button onClick={(e) => { e.stopPropagation(); handleNotInterested(); }} className="w-full text-left px-3 py-2 text-xs text-[#737373] hover:bg-[#fafafa] flex items-center gap-2">
+                    <button onClick={(e) => { e.stopPropagation(); handleNotInterested(); }} className="w-full text-left px-3 py-2 text-xs text-muted hover:bg-surface-raised flex items-center gap-2">
                       <EyeOff className="w-3 h-3" /> Not interested
                     </button>
-                    <button onClick={(e) => { e.stopPropagation(); handleMuteAuthor(); }} className="w-full text-left px-3 py-2 text-xs text-[#737373] hover:bg-[#fafafa] flex items-center gap-2">
+                    <button onClick={(e) => { e.stopPropagation(); handleMuteAuthor(); }} className="w-full text-left px-3 py-2 text-xs text-muted hover:bg-surface-raised flex items-center gap-2">
                       <BellOff className="w-3 h-3" /> Mute {postUser.name}
                     </button>
                   </>
@@ -627,17 +632,17 @@ function PostCard({ post, users, initialLiked = false, initialSaved = false, sav
         </div>
       </div>
       {post.type === "article" && "title" in post && (
-        <h3 className="font-semibold text-[#0a0a0a] mb-1">{post.title}</h3>
+        <h3 className="font-semibold text-foreground mb-1">{post.title}</h3>
       )}
       {post.type === "article" && "description" in post && (
-        <p className="text-sm text-[#525252] mb-2 md:mb-3" dir={isRtl ? "rtl" : undefined}>
+        <p className="text-sm text-muted-strong mb-2 md:mb-3" dir={isRtl ? "rtl" : undefined}>
           {showTranslated && translatedDescription ? translatedDescription : post.description}
         </p>
       )}
       {post.content && (
         <>
           <div
-            className="text-sm text-[#262626] mb-1 md:mb-2 [&_b]:font-bold [&_i]:italic [&_a]:text-[#F44444] [&_a]:underline [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5"
+            className="text-[15px] text-body mb-1 md:mb-2 [&_b]:font-bold [&_i]:italic [&_a]:text-accent [&_a]:underline [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5"
             dir={isRtl ? "rtl" : undefined}
             dangerouslySetInnerHTML={{
               __html: sanitizeHtml(showTranslated && translatedContent ? translatedContent : post.content).replace(/#(\w+)/g, '<span style="color:#F44444;font-weight:500">#$1</span>'),
@@ -646,14 +651,14 @@ function PostCard({ post, users, initialLiked = false, initialSaved = false, sav
           {hasTranslatableContent && (
             <div className="mb-2 md:mb-3">
               {showTranslated ? (
-                <button onClick={toggleOriginal} className="text-xs text-[#a3a3a3] hover:text-[#525252] transition-colors">
+                <button onClick={toggleOriginal} className="text-xs text-muted hover:text-muted-strong transition-colors">
                   Show original
                 </button>
               ) : (
                 <button
                   onClick={handleTranslate}
                   disabled={translateState === "loading"}
-                  className="text-xs text-[#a3a3a3] hover:text-[#525252] transition-colors disabled:opacity-60"
+                  className="text-xs text-muted hover:text-muted-strong transition-colors disabled:opacity-60"
                 >
                   {translateState === "loading" ? "Translating…" : "Translate"}
                 </button>
@@ -668,21 +673,21 @@ function PostCard({ post, users, initialLiked = false, initialSaved = false, sav
         </div>
       )}
       {/* Stats + Actions */}
-      <div className="flex items-center justify-between pt-1.5 md:pt-2 border-t border-[#f0f0f0]">
-        <div className="flex items-center gap-3 md:gap-4 text-[#737373]">
+      <div className="flex items-center justify-between pt-1.5 md:pt-2 border-t border-subtle">
+        <div className="flex items-center gap-3 md:gap-4 text-muted">
           <button
             onClick={() => handleInteraction(handleLike, "like")}
             disabled={likeLoading}
-            className={`flex items-center gap-1 text-xs transition-colors ${liked ? "text-[#F44444]" : "hover:text-[#525252]"} ${likeLoading ? "opacity-70 cursor-not-allowed" : ""}`}
+            className={`flex items-center gap-1 text-xs transition-colors ${liked ? "text-accent" : "hover:text-muted-strong"} ${likeLoading ? "opacity-70 cursor-not-allowed" : ""}`}
           >
-            <Heart className={`w-3.5 h-3.5 ${liked ? "fill-[#F44444]" : ""}`} />
+            <Heart className={`w-3.5 h-3.5 ${liked ? "fill-accent" : ""}`} />
             {likeCount}
           </button>
-          <button onClick={() => handleInteraction(commentsThread.toggleOpen, "comment")} className={`flex items-center gap-1 text-xs ${commentsThread.open ? "text-[#F44444]" : "text-[#737373]"}`}>
-            <MessageCircle className={`w-3.5 h-3.5 ${commentsThread.open ? "fill-[#F44444]/10" : ""}`} />
+          <button onClick={() => handleInteraction(commentsThread.toggleOpen, "comment")} className={`flex items-center gap-1 text-xs ${commentsThread.open ? "text-accent" : "text-muted"}`}>
+            <MessageCircle className={`w-3.5 h-3.5 ${commentsThread.open ? "fill-accent/10" : ""}`} />
             {commentCount}
           </button>
-          <button onClick={handleShare} className="flex items-center gap-1 text-xs text-[#737373] hover:text-[#525252] transition-colors">
+          <button onClick={handleShare} className="flex items-center gap-1 text-xs text-muted hover:text-muted-strong transition-colors">
             <Share2 className="w-3.5 h-3.5" />
           </button>
         </div>
@@ -690,24 +695,24 @@ function PostCard({ post, users, initialLiked = false, initialSaved = false, sav
       </div>
       {/* Comments Section */}
       {commentsThread.open && (
-        <div className="mt-3 pt-3 border-t border-[#f0f0f0]">
+        <div className="mt-3 pt-3 border-t border-subtle">
           {/* Comment Input */}
           <div className="flex items-center gap-2 mb-3">
             {currentUserData && (
-              <Avatar src={currentUserData.avatar} name={currentUserData.name} alt="" size={28} className="ring-1 ring-[#e5e5e5]" />
+              <Avatar src={currentUserData.avatar} name={currentUserData.name} alt="" size={28} className="ring-1 ring-border" />
             )}
-            <div className="flex-1 flex items-center gap-1.5 bg-[#f5f5f5] rounded-full px-3 py-1.5">
+            <div className="flex-1 flex items-center gap-1.5 bg-card rounded-full px-3 py-1.5">
               <input
                 value={commentText}
                 onChange={e => setCommentText(e.target.value)}
                 onKeyDown={e => { if (e.key === "Enter") submitComment(); }}
                 placeholder="Write a comment..."
-                className="flex-1 bg-transparent text-xs outline-none text-[#262626] placeholder:text-[#a3a3a3]"
+                className="flex-1 bg-transparent text-xs outline-none text-body placeholder:text-muted"
               />
               <button
                 onClick={submitComment}
                 disabled={!commentText.trim() || posting}
-                className="text-[#F44444] disabled:text-[#d5d5d5] transition-colors"
+                className="text-accent disabled:text-muted transition-colors"
               >
                 {posting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ArrowUp className="w-3.5 h-3.5" />}
               </button>
@@ -715,7 +720,7 @@ function PostCard({ post, users, initialLiked = false, initialSaved = false, sav
           </div>
           {/* Comments List */}
           {commentsThread.loading ? (
-            <div className="flex justify-center py-3"><Loader2 className="w-4 h-4 animate-spin text-[#a3a3a3]" /></div>
+            <div className="flex justify-center py-3"><Loader2 className="w-4 h-4 animate-spin text-muted" /></div>
           ) : commentsThread.comments.length > 0 ? (
             <div className="space-y-2.5 max-h-[240px] overflow-y-auto">
               {commentsThread.comments.map(c => (
@@ -735,7 +740,7 @@ function PostCard({ post, users, initialLiked = false, initialSaved = false, sav
                 <button
                   onClick={commentsThread.loadMore}
                   disabled={commentsThread.loadingMore}
-                  className="w-full text-xs text-[#737373] hover:text-[#0a0a0a] py-1.5 flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50"
+                  className="w-full text-xs text-muted hover:text-foreground py-1.5 flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50"
                 >
                   {commentsThread.loadingMore ? <Loader2 className="w-3 h-3 animate-spin" /> : null}
                   {commentsThread.loadingMore ? "Loading…" : "Load more comments"}
@@ -743,40 +748,40 @@ function PostCard({ post, users, initialLiked = false, initialSaved = false, sav
               )}
             </div>
           ) : (
-            <p className="text-xs text-[#a3a3a3] text-center py-2">No comments yet</p>
+            <p className="text-xs text-muted text-center py-2">No comments yet</p>
           )}
         </div>
       )}
       {showSharePopup && (
         <div className="fixed inset-0 z-[300] flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setShowSharePopup(false)} />
-          <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-sm p-6">
+          <div className="relative bg-background rounded-2xl shadow-2xl w-full max-w-sm p-6">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-semibold text-[#0a0a0a]">Share post</h3>
-              <button onClick={() => setShowSharePopup(false)} className="p-1.5 hover:bg-[#f5f5f5] rounded-lg transition-colors">
-                <X className="w-5 h-5 text-[#737373]" />
+              <h3 className="text-lg font-semibold text-foreground">Share post</h3>
+              <button onClick={() => setShowSharePopup(false)} className="p-1.5 hover:bg-card rounded-lg transition-colors">
+                <X className="w-5 h-5 text-muted" />
               </button>
             </div>
             <div className="space-y-2">
-              <button onClick={copyLink} className="w-full flex items-center gap-3 px-4 py-3 rounded-xl border border-[#e5e5e5] hover:bg-[#fafafa] transition-colors text-left">
-                <LinkIcon className="w-5 h-5 text-[#737373]" />
-                <span className="text-sm text-[#0a0a0a]">{copied ? "Copied!" : "Copy link"}</span>
+              <button onClick={copyLink} className="w-full flex items-center gap-3 px-4 py-3 rounded-xl border border-border hover:bg-surface-raised transition-colors text-left">
+                <LinkIcon className="w-5 h-5 text-muted" />
+                <span className="text-sm text-foreground">{copied ? "Copied!" : "Copy link"}</span>
               </button>
-              <button onClick={shareToWhatsApp} className="w-full flex items-center gap-3 px-4 py-3 rounded-xl border border-[#e5e5e5] hover:bg-[#fafafa] transition-colors text-left">
+              <button onClick={shareToWhatsApp} className="w-full flex items-center gap-3 px-4 py-3 rounded-xl border border-border hover:bg-surface-raised transition-colors text-left">
                 <MessageCircle className="w-5 h-5 text-[#25D366]" />
-                <span className="text-sm text-[#0a0a0a]">WhatsApp</span>
+                <span className="text-sm text-foreground">WhatsApp</span>
               </button>
-              <button onClick={shareToTwitter} className="w-full flex items-center gap-3 px-4 py-3 rounded-xl border border-[#e5e5e5] hover:bg-[#fafafa] transition-colors text-left">
+              <button onClick={shareToTwitter} className="w-full flex items-center gap-3 px-4 py-3 rounded-xl border border-border hover:bg-surface-raised transition-colors text-left">
                 <Share2 className="w-5 h-5 text-[#1DA1F2]" />
-                <span className="text-sm text-[#0a0a0a]">Twitter</span>
+                <span className="text-sm text-foreground">Twitter</span>
               </button>
-              <button onClick={shareToFacebook} className="w-full flex items-center gap-3 px-4 py-3 rounded-xl border border-[#e5e5e5] hover:bg-[#fafafa] transition-colors text-left">
+              <button onClick={shareToFacebook} className="w-full flex items-center gap-3 px-4 py-3 rounded-xl border border-border hover:bg-surface-raised transition-colors text-left">
                 <Share2 className="w-5 h-5 text-[#4267B2]" />
-                <span className="text-sm text-[#0a0a0a]">Facebook</span>
+                <span className="text-sm text-foreground">Facebook</span>
               </button>
-              <button onClick={shareToLinkedIn} className="w-full flex items-center gap-3 px-4 py-3 rounded-xl border border-[#e5e5e5] hover:bg-[#fafafa] transition-colors text-left">
+              <button onClick={shareToLinkedIn} className="w-full flex items-center gap-3 px-4 py-3 rounded-xl border border-border hover:bg-surface-raised transition-colors text-left">
                 <Briefcase className="w-5 h-5 text-[#0077B5]" />
-                <span className="text-sm text-[#0a0a0a]">LinkedIn</span>
+                <span className="text-sm text-foreground">LinkedIn</span>
               </button>
             </div>
           </div>
@@ -796,6 +801,7 @@ function ArticleCard({ post, users, onReadArticle, onSaveChange, initialSaved = 
   const authorLink = author ? `/author/${author.handle}` : null;
   const [shareCount, setShareCount] = useState(post.stats?.shares || 0);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [showSharePopup, setShowSharePopup] = useState(false);
 
   const cardRef = useRef<HTMLDivElement>(null);
   const enterTime = useRef<number | null>(null);
@@ -874,8 +880,11 @@ function ArticleCard({ post, users, onReadArticle, onSaveChange, initialSaved = 
     if (isNative) {
       try {
         await CapacitorShare.share({ title, text, url });
-        setShareCount((prev: number) => prev + 1);
-        Toast.show({ text: "Post shared" });
+        // persistShare() both bumps the local count and records the share
+        // event. This branch previously only did the former, so shares made
+        // from the native app never reached /api/posts/[id]/share.
+        persistShare();
+        showToast("Post shared");
         return;
       } catch (err) {
         console.error("Share failed:", err);
@@ -891,30 +900,10 @@ function ArticleCard({ post, users, onReadArticle, onSaveChange, initialSaved = 
       }
     }
 
-    const shareOptions = [
-      { name: "Twitter", url: `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}` },
-      { name: "Facebook", url: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}` },
-      { name: "LinkedIn", url: `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}` },
-      { name: "WhatsApp", url: `https://wa.me/?text=${encodeURIComponent(text)}` },
-      { name: "Telegram", url: `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(title)}` },
-      { name: "Copy Link", action: () => copyToClipboard(url).then(() => alert("Link copied to clipboard!")) },
-    ];
-
-    const selectedOption = prompt(
-      "Choose a platform:\n" +
-      shareOptions.map((opt, i) => `${i + 1}. ${opt.name}`).join("\n")
-    );
-
-    const index = selectedOption ? parseInt(selectedOption) - 1 : -1;
-    if (index >= 0 && index < shareOptions.length) {
-      const option = shareOptions[index];
-      if (option.action) {
-        option.action();
-      } else {
-        window.open(option.url, "_blank", "width=600,height=400");
-      }
-      persistShare();
-    }
+    // UX-05/UX-26: this used to be a window.prompt() asking the user to type a
+    // number to pick a platform, with a window.alert() confirming the copy.
+    // Both are blocking, unstyled, and look broken inside the native WebView.
+    setShowSharePopup(true);
   };
 
   return (
@@ -922,7 +911,7 @@ function ArticleCard({ post, users, onReadArticle, onSaveChange, initialSaved = 
       ref={cardRef}
       id={`post-${post.id}`}
       onClick={() => onReadArticle(post.id)}
-      className={`rounded-xl border overflow-hidden transition-all duration-700 cursor-pointer ${highlighted ? "animate-target-highlight border-[#F44444]/60 bg-[#F44444]/[0.04]" : "animate-fade-in border-[#e5e5e5] bg-white hover:border-[#d5d5d5] hover:shadow-[0_4px_12px_rgba(0,0,0,0.06)]"}`}
+      className={`rounded-xl border overflow-hidden transition-all duration-700 cursor-pointer ${highlighted ? "animate-target-highlight border-accent/60 bg-accent/[0.04]" : "animate-fade-in border-border bg-background hover:border-border-strong hover:shadow-[0_4px_12px_rgba(0,0,0,0.06)]"}`}
     >
       <div className="flex flex-col sm:flex-row sm:items-stretch gap-4 p-4">
         {post.image && (
@@ -935,24 +924,24 @@ function ArticleCard({ post, users, onReadArticle, onSaveChange, initialSaved = 
             <div className="flex items-center gap-2 text-xs flex-wrap">
               {post.tags?.map((tag: string, i: number) => (
                 <span key={tag}>
-                  <span className="text-[#F44444]">{tag}</span>
-                  {i < post.tags.length - 1 && <span className="text-[#a3a3a3] ml-2">&middot;</span>}
+                  <span className="text-accent">{tag}</span>
+                  {i < post.tags.length - 1 && <span className="text-muted ml-2">&middot;</span>}
                 </span>
               ))}
-              <span className="text-[#a3a3a3]">&middot;</span>
-              <span className="text-[#737373]">{post.date}</span>
+              <span className="text-muted">&middot;</span>
+              <span className="text-muted">{post.date}</span>
             </div>
             <div className="relative">
-              <button onClick={(e) => { e.stopPropagation(); setMenuOpen(!menuOpen); }} className="p-1.5 hover:bg-[#f5f5f5] rounded-lg transition-colors">
-                <MoreVertical className="w-4 h-4 text-[#737373]" />
+              <button onClick={(e) => { e.stopPropagation(); setMenuOpen(!menuOpen); }} className="p-1.5 hover:bg-card rounded-lg transition-colors">
+                <MoreVertical className="w-4 h-4 text-muted" />
               </button>
               {menuOpen && (
-                <div className="absolute right-0 top-9 bg-white rounded-xl shadow-[0_4px_20px_rgba(0,0,0,0.12)] border border-[#e5e5e5] py-1.5 z-20 min-w-[160px] animate-in fade-in slide-in-from-top-1 duration-150" onClick={e => e.stopPropagation()}>
-                  <button onClick={(e) => { e.stopPropagation(); setMenuOpen(false); api.notInterested(post.id).catch(() => { }); onRemove?.(post.id); }} className="w-full text-left px-3.5 py-2.5 text-xs text-[#525252] hover:bg-[#fafafa] flex items-center gap-2.5 transition-colors">
+                <div className="absolute right-0 top-9 bg-background rounded-xl shadow-[0_4px_20px_rgba(0,0,0,0.12)] border border-border py-1.5 z-20 min-w-[160px] animate-in fade-in slide-in-from-top-1 duration-150" onClick={e => e.stopPropagation()}>
+                  <button onClick={(e) => { e.stopPropagation(); setMenuOpen(false); api.notInterested(post.id).catch(() => { }); onRemove?.(post.id); }} className="w-full text-left px-3.5 py-2.5 text-xs text-muted-strong hover:bg-surface-raised flex items-center gap-2.5 transition-colors">
                     <EyeOff className="w-3.5 h-3.5" /> Not interested
                   </button>
                   {postUser && (
-                    <button onClick={(e) => { e.stopPropagation(); setMenuOpen(false); api.muteUser(postUser.id).catch(() => { }); onRemove?.(post.id); }} className="w-full text-left px-3.5 py-2.5 text-xs text-[#525252] hover:bg-[#fafafa] flex items-center gap-2.5 transition-colors">
+                    <button onClick={(e) => { e.stopPropagation(); setMenuOpen(false); api.muteUser(postUser.id).catch(() => { }); onRemove?.(post.id); }} className="w-full text-left px-3.5 py-2.5 text-xs text-muted-strong hover:bg-surface-raised flex items-center gap-2.5 transition-colors">
                       <BellOff className="w-3.5 h-3.5" /> Mute {postUser.name}
                     </button>
                   )}
@@ -960,27 +949,27 @@ function ArticleCard({ post, users, onReadArticle, onSaveChange, initialSaved = 
               )}
             </div>
           </div>
-          <h3 className="text-base font-semibold mb-1.5 leading-tight text-[#0a0a0a]">{post.title}</h3>
-          <p className="text-[#525252] text-xs mb-3 line-clamp-2">{post.description}</p>
+          <h3 className="text-base font-semibold mb-1.5 leading-tight text-foreground">{post.title}</h3>
+          <p className="text-muted-strong text-xs mb-3 line-clamp-2">{post.description}</p>
           <div className="flex items-center justify-between flex-wrap gap-2">
             <div className="flex items-center gap-2" onClick={(e) => { if (authorLink) e.stopPropagation(); }}>
               {authorLink ? (
                 <Link href={authorLink} className="flex items-center gap-2 hover:underline">
                   <Avatar src={displayAvatar} name={displayName} alt={displayName} size={20} />
-                  <span className="text-xs text-[#0a0a0a] font-medium">{displayName}</span>
+                  <span className="text-xs text-foreground font-medium">{displayName}</span>
                   <VerifiedBadge className="scale-75" />
                 </Link>
               ) : (
                 <>
                   <Avatar src={displayAvatar} name={displayName} alt={displayName} size={20} />
-                  <span className="text-xs text-[#737373]">{displayName}</span>
+                  <span className="text-xs text-muted">{displayName}</span>
                   {postUser?.verified && <VerifiedBadge className="scale-75" />}
                 </>
               )}
             </div>
             <div className="flex items-center gap-2">
-              <button onClick={handleShare} className="p-1.5 hover:bg-[#f5f5f5] rounded-lg transition-colors">
-                <Share2 className="w-4 h-4 text-[#737373]" />
+              <button onClick={handleShare} className="p-1.5 hover:bg-card rounded-lg transition-colors">
+                <Share2 className="w-4 h-4 text-muted" />
               </button>
               <div onClick={(e) => e.stopPropagation()}>
                 <SaveBookmarkButton postId={post.id} onSaveChange={onSaveChange} initialSaved={initialSaved} savedPostIds={savedPostIds} />
@@ -990,6 +979,15 @@ function ArticleCard({ post, users, onReadArticle, onSaveChange, initialSaved = 
           </div>
         </div>
       </div>
+      {showSharePopup && (
+        <ShareSheet
+          url={typeof window !== "undefined" ? window.location.href + `#article-${post.id}` : ""}
+          title={post.title || "Check out this article"}
+          heading="Share article"
+          onClose={() => setShowSharePopup(false)}
+          onShared={persistShare}
+        />
+      )}
     </div>
   );
 }
@@ -1028,23 +1026,23 @@ function CustomBannerAd({ ad, currentUserId }: { ad: any; currentUserId: number 
   };
 
   return (
-    <div ref={bannerRef} onClick={handleClick} className="mx-3 sm:mx-4 md:mx-6 mt-3 rounded-xl overflow-hidden border border-[#e5e5e5] cursor-pointer hover:border-[#d5d5d5] transition-colors">
+    <div ref={bannerRef} onClick={handleClick} className="mx-3 sm:mx-4 md:mx-6 mt-3 rounded-xl overflow-hidden border border-border cursor-pointer hover:border-border-strong transition-colors">
       <div className="flex items-stretch">
         {ad.image && (
           <div className="relative w-28 sm:w-40 flex-shrink-0 h-20">
             <Image src={ad.image} alt={ad.title} fill sizes="160px" className="object-cover" />
           </div>
         )}
-        <div className="flex-1 flex items-center justify-between px-4 py-3 bg-white gap-3 min-w-0">
+        <div className="flex-1 flex items-center justify-between px-4 py-3 bg-background gap-3 min-w-0">
           <div className="min-w-0">
             <div className="flex items-center gap-2 mb-0.5">
-              <span className="text-[10px] font-medium text-[#737373] px-1.5 py-0.5 rounded bg-[#f0f0f0]">Ad</span>
-              <span className="text-[10px] text-[#a3a3a3]">{ad.sponsor?.name}</span>
+              <span className="text-[10px] font-medium text-muted px-1.5 py-0.5 rounded bg-subtle">Ad</span>
+              <span className="text-[10px] text-muted">{ad.sponsor?.name}</span>
             </div>
-            <p className="text-sm font-semibold text-[#0a0a0a] leading-tight truncate">{ad.title}</p>
-            {ad.description && <p className="text-xs text-[#737373] mt-0.5 line-clamp-1">{ad.description}</p>}
+            <p className="text-sm font-semibold text-foreground leading-tight truncate">{ad.title}</p>
+            {ad.description && <p className="text-xs text-muted mt-0.5 line-clamp-1">{ad.description}</p>}
           </div>
-          <button className="flex-shrink-0 px-4 py-1.5 bg-[#F44444] text-white text-xs font-medium rounded-full hover:bg-[#d64d3c] transition-colors">
+          <button className="flex-shrink-0 px-4 py-1.5 bg-accent-strong text-white text-xs font-medium rounded-full hover:bg-accent-strong-hover transition-colors">
             {ad.ctaText || "Learn More"}
           </button>
         </div>
@@ -1058,6 +1056,7 @@ function SponsoredArticleCard({ post, onReadArticle, onSaveChange, initialSaved 
   const isDbAd = post.isDbAd === true;
   const author = newsAuthors.find(a => a.id === post.authorId);
   const [shareCount, setShareCount] = useState(post.stats?.shares || 0);
+  const [showSharePopup, setShowSharePopup] = useState(false);
   const cardRef = useRef<HTMLDivElement>(null);
   const firedImpression = useRef(false);
 
@@ -1114,8 +1113,11 @@ function SponsoredArticleCard({ post, onReadArticle, onSaveChange, initialSaved 
     if (isNative) {
       try {
         await CapacitorShare.share({ title, text, url });
-        setShareCount((prev: number) => prev + 1);
-        Toast.show({ text: "Post shared" });
+        // persistShare() both bumps the local count and records the share
+        // event. This branch previously only did the former, so shares made
+        // from the native app never reached /api/posts/[id]/share.
+        persistShare();
+        showToast("Post shared");
         return;
       } catch (err) {
         console.error("Share failed:", err);
@@ -1131,37 +1133,17 @@ function SponsoredArticleCard({ post, onReadArticle, onSaveChange, initialSaved 
       }
     }
 
-    const shareOptions = [
-      { name: "Twitter", url: `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}` },
-      { name: "Facebook", url: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}` },
-      { name: "LinkedIn", url: `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}` },
-      { name: "WhatsApp", url: `https://wa.me/?text=${encodeURIComponent(text)}` },
-      { name: "Telegram", url: `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(title)}` },
-      { name: "Copy Link", action: () => copyToClipboard(url).then(() => alert("Link copied to clipboard!")) },
-    ];
-
-    const selectedOption = prompt(
-      "Choose a platform:\n" +
-      shareOptions.map((opt, i) => `${i + 1}. ${opt.name}`).join("\n")
-    );
-
-    const index = selectedOption ? parseInt(selectedOption) - 1 : -1;
-    if (index >= 0 && index < shareOptions.length) {
-      const option = shareOptions[index];
-      if (option.action) {
-        option.action();
-      } else {
-        window.open(option.url, "_blank", "width=600,height=400");
-      }
-      persistShare();
-    }
+    // UX-05/UX-26: this used to be a window.prompt() asking the user to type a
+    // number to pick a platform, with a window.alert() confirming the copy.
+    // Both are blocking, unstyled, and look broken inside the native WebView.
+    setShowSharePopup(true);
   };
 
   return (
     <div
       ref={cardRef}
       onClick={handleAdClick}
-      className="rounded-xl border border-[#e5e5e5] overflow-hidden bg-white hover:border-[#d5d5d5] hover:shadow-[0_4px_12px_rgba(0,0,0,0.06)] transition-all cursor-pointer animate-fade-in relative"
+      className="rounded-xl border border-border overflow-hidden bg-background hover:border-border-strong hover:shadow-[0_4px_12px_rgba(0,0,0,0.06)] transition-all cursor-pointer animate-fade-in relative"
     >
       <div className="flex flex-col sm:flex-row sm:items-stretch gap-4 p-4">
         {post.image && (
@@ -1174,19 +1156,19 @@ function SponsoredArticleCard({ post, onReadArticle, onSaveChange, initialSaved 
             <div className="flex items-center gap-2 text-xs flex-wrap">
               {post.tags?.map((tag: string, i: number) => (
                 <span key={tag}>
-                  <span className="text-[#F44444]">{tag}</span>
-                  {i < post.tags.length - 1 && <span className="text-[#a3a3a3] ml-2">&middot;</span>}
+                  <span className="text-accent">{tag}</span>
+                  {i < post.tags.length - 1 && <span className="text-muted ml-2">&middot;</span>}
                 </span>
               ))}
-              <span className="text-[#a3a3a3]">&middot;</span>
-              <span className="text-[#737373]">{post.date}</span>
+              <span className="text-muted">&middot;</span>
+              <span className="text-muted">{post.date}</span>
             </div>
             <div className="flex items-center gap-1.5">
-              <span className="text-[10px] font-medium text-[#737373] tracking-wide uppercase px-1.5 py-0.5 rounded bg-[#f0f0f0]">Ad</span>
+              <span className="text-[10px] font-medium text-muted tracking-wide uppercase px-1.5 py-0.5 rounded bg-subtle">Ad</span>
             </div>
           </div>
-          <h3 className="text-base font-semibold mb-1.5 leading-tight text-[#0a0a0a]">{post.title}</h3>
-          <p className="text-[#525252] text-xs mb-3 line-clamp-2">{post.description}</p>
+          <h3 className="text-base font-semibold mb-1.5 leading-tight text-foreground">{post.title}</h3>
+          <p className="text-muted-strong text-xs mb-3 line-clamp-2">{post.description}</p>
           <div className="flex items-center justify-between flex-wrap gap-2">
             <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
               {isDbAd ? (
@@ -1196,12 +1178,12 @@ function SponsoredArticleCard({ post, onReadArticle, onSaveChange, initialSaved 
                       <Image src={post.sponsor.logo} alt={post.sponsor.name} width={20} height={20} className="object-cover w-full h-full" />
                     </div>
                   )}
-                  <span className="text-xs text-[#737373]">{post.sponsor?.name}</span>
+                  <span className="text-xs text-muted">{post.sponsor?.name}</span>
                 </span>
               ) : author ? (
                 <Link href={`/author/${author.handle}`} className="flex items-center gap-1.5 hover:underline">
                   <Avatar src={author.avatar} name={author.name} alt={author.name} size={20} />
-                  <span className="text-xs text-[#737373]">{author.name}</span>
+                  <span className="text-xs text-muted">{author.name}</span>
                   <VerifiedBadge className="scale-75" />
                 </Link>
               ) : null}
@@ -1209,8 +1191,8 @@ function SponsoredArticleCard({ post, onReadArticle, onSaveChange, initialSaved 
             <div className="flex items-center gap-2">
               {!isDbAd && (
                 <>
-                  <button onClick={handleShare} className="p-1.5 hover:bg-[#f5f5f5] rounded-lg transition-colors">
-                    <Share2 className="w-4 h-4 text-[#737373]" />
+                  <button onClick={handleShare} className="p-1.5 hover:bg-card rounded-lg transition-colors">
+                    <Share2 className="w-4 h-4 text-muted" />
                   </button>
                   <div onClick={(e) => e.stopPropagation()}>
                     <SaveBookmarkButton postId={post.id} onSaveChange={onSaveChange} initialSaved={initialSaved} savedPostIds={savedPostIds} />
@@ -1218,7 +1200,7 @@ function SponsoredArticleCard({ post, onReadArticle, onSaveChange, initialSaved 
                 </>
               )}
               {isDbAd ? (
-                <button onClick={(e) => { e.stopPropagation(); handleAdClick(); }} className="px-3 py-1 bg-[#F44444] text-white text-[11px] font-medium rounded-full hover:bg-[#d64d3c] transition-colors">
+                <button onClick={(e) => { e.stopPropagation(); handleAdClick(); }} className="px-3 py-1 bg-accent-strong text-white text-[11px] font-medium rounded-full hover:bg-accent-strong-hover transition-colors">
                   {post.ctaText || "Learn More"}
                 </button>
               ) : (
@@ -1228,6 +1210,15 @@ function SponsoredArticleCard({ post, onReadArticle, onSaveChange, initialSaved 
           </div>
         </div>
       </div>
+      {showSharePopup && (
+        <ShareSheet
+          url={typeof window !== "undefined" ? window.location.href + `#article-${post.id}` : ""}
+          title={post.title || "Check out this article"}
+          heading="Share"
+          onClose={() => setShowSharePopup(false)}
+          onShared={persistShare}
+        />
+      )}
     </div>
   );
 }
@@ -1252,6 +1243,7 @@ function ArticleDetailView({ postId, posts, users, onBack, onSaveChange, savedPo
   const [isLiked, setIsLiked] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
   const [shareCount, setShareCount] = useState(post?.stats?.shares || 0);
+  const [showSharePopup, setShowSharePopup] = useState(false);
   // Record impression when article detail opens
   useEffect(() => {
     if (!isSignedIn || !currentUserId || isSponsoredArticle || isNewsArticle) return;
@@ -1281,29 +1273,8 @@ function ArticleDetailView({ postId, posts, users, onBack, onSaveChange, savedPo
         return;
       }
 
-      const shareOptions = [
-        { name: "Twitter", url: `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}` },
-        { name: "Facebook", url: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}` },
-        { name: "LinkedIn", url: `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}` },
-        { name: "WhatsApp", url: `https://wa.me/?text=${encodeURIComponent(text)}` },
-        { name: "Copy Link", action: () => copyToClipboard(url).then(() => alert("Link copied to clipboard!")) },
-      ];
-
-      const selectedOption = prompt(
-        "Choose a platform:\n" +
-        shareOptions.map((opt, i) => `${i + 1}. ${opt.name}`).join("\n")
-      );
-
-      const index = selectedOption ? parseInt(selectedOption) - 1 : -1;
-      if (index >= 0 && index < shareOptions.length) {
-        const option = shareOptions[index];
-        if (option.action) {
-          option.action();
-        } else {
-          window.open(option.url, "_blank", "width=600,height=400");
-        }
-        persistShare();
-      }
+      // UX-05/UX-26: replaced a blocking window.prompt() platform picker.
+      setShowSharePopup(true);
     } catch (err) {
       console.error("Share error:", err);
     }
@@ -1334,19 +1305,19 @@ function ArticleDetailView({ postId, posts, users, onBack, onSaveChange, savedPo
   };
 
   return (
-    <main className="flex-1 min-w-0 bg-white overflow-y-auto animate-fade-in">
-      <header className="sticky top-0 z-30 bg-white border-b border-[#f0f0f0]">
+    <main className="flex-1 min-w-0 bg-background overflow-y-auto animate-fade-in">
+      <header className="sticky top-0 z-30 bg-background border-b border-subtle">
         <div className="px-4 sm:px-6 py-3 flex items-center justify-between">
-          <button onClick={onBack} className="p-2 -ml-2 hover:bg-[#f5f5f5] rounded-lg transition-colors flex items-center gap-2">
+          <button onClick={onBack} className="p-2 -ml-2 hover:bg-card rounded-lg transition-colors flex items-center gap-2">
             <ArrowLeft className="w-5 h-5" />
             <span className="text-sm font-medium hidden sm:inline">Back</span>
           </button>
           <div className="flex items-center gap-1">
-            <button onClick={() => handleInteraction(() => { setIsLiked(!isLiked); if (!isSponsoredArticle && !isNewsArticle) api.likePost(post.id, isLiked ? "unlike" : "like").catch(() => { }); }, "like")} className={`p-2 rounded-lg transition-colors ${isLiked ? "text-[#F44444]" : "text-[#737373] hover:bg-[#f5f5f5]"}`}>
+            <button onClick={() => handleInteraction(() => { const prevLiked = isLiked; setIsLiked(!isLiked); if (!isSponsoredArticle && !isNewsArticle) api.likePost(post.id, isLiked ? "unlike" : "like").catch(() => { setIsLiked(prevLiked); showToast("Could not update your like"); }); }, "like")} className={`p-2 rounded-lg transition-colors ${isLiked ? "text-accent" : "text-muted hover:bg-card"}`}>
               <Heart className={`w-5 h-5 ${isLiked ? "fill-current" : ""}`} />
             </button>
             <SaveBookmarkButton postId={post.id} onSaveChange={onSaveChange} initialSaved={savedPostIds?.has(post.id) || false} savedPostIds={savedPostIds || new Set()} popupPosition="top" />
-            <button onClick={handleShare} className="p-1.5 hover:bg-[#f5f5f5] rounded-lg transition-colors text-[#737373]">
+            <button onClick={handleShare} className="p-1.5 hover:bg-card rounded-lg transition-colors text-muted">
               <Share2 className="w-4 h-4" />
             </button>
           </div>
@@ -1356,57 +1327,57 @@ function ArticleDetailView({ postId, posts, users, onBack, onSaveChange, savedPo
       <article className="px-4 sm:px-6 py-8 max-w-2xl">
         <div className="flex items-center gap-2 text-sm mb-4 flex-wrap">
           {isSponsoredArticle && (
-            <span className="text-[10px] font-medium text-[#737373] tracking-wide uppercase px-1.5 py-0.5 rounded bg-[#f0f0f0]">Ad</span>
+            <span className="text-[10px] font-medium text-muted tracking-wide uppercase px-1.5 py-0.5 rounded bg-subtle">Ad</span>
           )}
           {post.tags?.map((tag: string, i: number) => (
             <span key={tag}>
-              <span className="text-[#F44444] font-medium">{tag}</span>
-              {i < post.tags.length - 1 && <span className="text-[#d5d5d5] ml-2">&middot;</span>}
+              <span className="text-accent font-medium">{tag}</span>
+              {i < post.tags.length - 1 && <span className="text-muted ml-2">&middot;</span>}
             </span>
           ))}
         </div>
 
-        <h1 className="text-2xl sm:text-3xl font-bold text-[#0a0a0a] leading-tight mb-6">{post.title}</h1>
+        <h1 className="text-2xl sm:text-3xl font-bold text-foreground leading-tight mb-6">{post.title}</h1>
 
-        <div className="flex items-center justify-between mb-8 pb-6 border-b border-[#e5e5e5]">
+        <div className="flex items-center justify-between mb-8 pb-6 border-b border-border">
           <div className="flex items-center gap-3">
             {authorLink ? (
               <Link href={authorLink}>
-                <Avatar src={displayAvatar} name={displayName} alt={displayName} size={48} className="ring-2 ring-[#F44444] ring-offset-2 ring-offset-white" />
+                <Avatar src={displayAvatar} name={displayName} alt={displayName} size={48} className="ring-2 ring-accent ring-offset-2 ring-offset-white" />
               </Link>
             ) : (
-              <Avatar src={displayAvatar} name={displayName} alt={displayName} size={48} className="ring-2 ring-[#F44444] ring-offset-2 ring-offset-white" />
+              <Avatar src={displayAvatar} name={displayName} alt={displayName} size={48} className="ring-2 ring-accent ring-offset-2 ring-offset-white" />
             )}
             <div>
               <div className="flex items-center gap-1.5">
                 {authorLink ? (
-                  <Link href={authorLink} className="font-semibold text-[#0a0a0a] hover:underline">{displayName}</Link>
+                  <Link href={authorLink} className="font-semibold text-foreground hover:underline">{displayName}</Link>
                 ) : (
-                  <span className="font-semibold text-[#0a0a0a]">{displayName}</span>
+                  <span className="font-semibold text-foreground">{displayName}</span>
                 )}
                 <VerifiedBadge />
               </div>
-              <span className="text-xs text-[#737373]">{displayTitle}</span>
+              <span className="text-xs text-muted">{displayTitle}</span>
             </div>
           </div>
           {!isCurrentUser && postUser && (
             <button
               onClick={() => handleInteraction(() => toggleFollow(postUser.id), "follow")}
-              className={`px-4 py-2 text-sm font-medium rounded-full transition-all ${isFollowing ? "bg-[#f5f5f5] text-[#0a0a0a] border border-[#e5e5e5]" : "bg-[#F44444] text-white hover:bg-[#d64d3c]"}`}
+              className={`px-4 py-2 text-sm font-medium rounded-full transition-all ${isFollowing ? "bg-card text-foreground border border-border" : "bg-accent-strong text-white hover:bg-accent-strong-hover"}`}
             >
               {isFollowing ? "Following" : "Follow"}
             </button>
           )}
         </div>
 
-        <div className="flex items-center gap-4 text-sm text-[#737373] mb-6">
+        <div className="flex items-center gap-4 text-sm text-muted mb-6">
           <div className="flex items-center gap-1.5"><Clock className="w-4 h-4" /><span>{post.date}</span></div>
           {isSponsoredArticle && sponsoredArticle && (
             <div className="flex items-center gap-1.5 ml-auto">
               <div className="w-5 h-5 rounded-full overflow-hidden">
                 <Image src={sponsoredArticle.sponsor.logo} alt={sponsoredArticle.sponsor.name} width={20} height={20} className="object-cover w-full h-full" />
               </div>
-              <span className="text-xs text-[#525252]">Sponsored by <span className="font-medium text-[#0a0a0a]">{sponsoredArticle.sponsor.name}</span></span>
+              <span className="text-xs text-muted-strong">Sponsored by <span className="font-medium text-foreground">{sponsoredArticle.sponsor.name}</span></span>
             </div>
           )}
         </div>
@@ -1420,19 +1391,19 @@ function ArticleDetailView({ postId, posts, users, onBack, onSaveChange, savedPo
         <div className="mb-10">
           {content.map((paragraph: string, i: number) =>
             paragraph.trim().startsWith("<") ? (
-              <div key={i} className="ProseMirror text-[#262626] leading-relaxed text-base sm:text-lg" dangerouslySetInnerHTML={{ __html: sanitizeHtml(paragraph) }} />
+              <div key={i} className="ProseMirror text-body leading-relaxed text-base sm:text-lg" dangerouslySetInnerHTML={{ __html: sanitizeHtml(paragraph) }} />
             ) : (
-              <p key={i} className="text-[#262626] leading-relaxed mb-5 text-base sm:text-lg">{paragraph}</p>
+              <p key={i} className="text-body leading-relaxed mb-5 text-base sm:text-lg">{paragraph}</p>
             )
           )}
         </div>
 
-        <div className="flex items-center justify-between py-4 border-t border-b border-[#e5e5e5] mb-8">
+        <div className="flex items-center justify-between py-4 border-t border-b border-border mb-8">
           <div className="flex items-center gap-4">
-            <button onClick={() => handleInteraction(() => { setIsLiked(!isLiked); if (!isSponsoredArticle && !isNewsArticle) api.likePost(post.id, isLiked ? "unlike" : "like").catch(() => { }); }, "like")} className={`flex items-center gap-2 px-3 py-2 rounded-full transition-colors ${isLiked ? "bg-[#F44444]/10 text-[#F44444]" : "hover:bg-[#f5f5f5] text-[#737373]"}`}>
+            <button onClick={() => handleInteraction(() => { const prevLiked = isLiked; setIsLiked(!isLiked); if (!isSponsoredArticle && !isNewsArticle) api.likePost(post.id, isLiked ? "unlike" : "like").catch(() => { setIsLiked(prevLiked); showToast("Could not update your like"); }); }, "like")} className={`flex items-center gap-2 px-3 py-2 rounded-full transition-colors ${isLiked ? "bg-accent/10 text-accent" : "hover:bg-card text-muted"}`}>
               <Heart className={`w-5 h-5 ${isLiked ? "fill-current" : ""}`} /><span className="text-sm font-medium">{post.stats.likes}</span>
             </button>
-            <button onClick={() => handleInteraction(() => {}, "comment")} className="flex items-center gap-2 px-3 py-2 rounded-full hover:bg-[#f5f5f5] text-[#737373] transition-colors">
+            <button onClick={() => handleInteraction(() => {}, "comment")} className="flex items-center gap-2 px-3 py-2 rounded-full hover:bg-card text-muted transition-colors">
               <MessageCircle className="w-5 h-5" /><span className="text-sm font-medium">{post.stats.comments}</span>
             </button>
           </div>
@@ -1441,23 +1412,23 @@ function ArticleDetailView({ postId, posts, users, onBack, onSaveChange, savedPo
 
         {relatedArticles.length > 0 && (
           <div className="mb-10">
-            <h2 className="text-lg font-semibold text-[#0a0a0a] mb-4">Related Stories</h2>
+            <h2 className="text-lg font-semibold text-foreground mb-4">Related Stories</h2>
             <div className="space-y-4">
               {relatedArticles.map((article: any) => {
                 const relAuthor = article.authorId ? newsAuthors.find(a => a.id === article.authorId) : null;
                 const relUser = article.userId ? users.find((u: any) => u.id === article.userId) : null;
                 const relName = relAuthor?.name || relUser?.name || "";
                 return (
-                  <button key={article.id} onClick={onBack} className="w-full flex gap-4 p-3 rounded-xl hover:bg-[#f5f5f5] transition-colors text-left">
+                  <button key={article.id} onClick={onBack} className="w-full flex gap-4 p-3 rounded-xl hover:bg-card transition-colors text-left">
                     {article.image && (
                       <div className="w-24 h-20 rounded-lg overflow-hidden flex-shrink-0">
                         <Image src={article.image} alt={article.title || ""} width={96} height={80} className="object-cover w-full h-full" />
                       </div>
                     )}
                     <div className="flex-1 min-w-0">
-                      <div className="text-xs text-[#F44444] mb-1">{article.tags?.slice(0, 2).join(" • ")}</div>
-                      <h3 className="font-medium text-sm text-[#0a0a0a] line-clamp-2 mb-1">{article.title}</h3>
-                      <span className="text-xs text-[#737373]">{relName}</span>
+                      <div className="text-xs text-accent mb-1">{article.tags?.slice(0, 2).join(" • ")}</div>
+                      <h3 className="font-medium text-sm text-foreground line-clamp-2 mb-1">{article.title}</h3>
+                      <span className="text-xs text-muted">{relName}</span>
                     </div>
                   </button>
                 );
@@ -1468,38 +1439,38 @@ function ArticleDetailView({ postId, posts, users, onBack, onSaveChange, savedPo
 
         {/* Author card at bottom */}
         {authorLink ? (
-          <Link href={authorLink} className="block bg-[#fafafa] rounded-2xl p-6 mb-8 hover:bg-[#f5f5f5] transition-colors">
+          <Link href={authorLink} className="block bg-surface-raised rounded-2xl p-6 mb-8 hover:bg-card transition-colors">
             <div className="flex items-start gap-4">
-              <Avatar src={displayAvatar} name={displayName} alt={displayName} size={64} className="ring-2 ring-[#F44444] ring-offset-2 ring-offset-[#fafafa] flex-shrink-0" />
+              <Avatar src={displayAvatar} name={displayName} alt={displayName} size={64} className="ring-2 ring-accent ring-offset-2 ring-offset-surface-raised flex-shrink-0" />
               <div className="flex-1">
                 <div className="flex items-center gap-1.5 mb-1">
-                  <span className="font-semibold text-lg text-[#0a0a0a]">{displayName}</span>
+                  <span className="font-semibold text-lg text-foreground">{displayName}</span>
                   <VerifiedBadge />
                 </div>
-                <p className="text-sm text-[#737373] mb-1">{displayTitle}</p>
-                {author && <p className="text-xs text-[#525252]">{author.bio}</p>}
+                <p className="text-sm text-muted mb-1">{displayTitle}</p>
+                {author && <p className="text-xs text-muted-strong">{author.bio}</p>}
               </div>
             </div>
           </Link>
         ) : postUser && (
-          <div className="bg-[#fafafa] rounded-2xl p-6 mb-8">
+          <div className="bg-surface-raised rounded-2xl p-6 mb-8">
             <Link href={`/${postUser.handle}?from=${encodeURIComponent(pathname || '/')}`} className="flex items-start gap-4 group">
-              <Avatar src={postUser.avatar} name={postUser.name} alt={postUser.name} size={64} className="ring-2 ring-[#F44444] ring-offset-2 ring-offset-[#fafafa] flex-shrink-0" />
+              <Avatar src={postUser.avatar} name={postUser.name} alt={postUser.name} size={64} className="ring-2 ring-accent ring-offset-2 ring-offset-surface-raised flex-shrink-0" />
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-1.5 mb-1">
-                  <span className="font-semibold text-lg text-[#0a0a0a] group-hover:text-[#F44444] transition-colors">{postUser.name}</span>
+                  <span className="font-semibold text-lg text-foreground group-hover:text-accent transition-colors">{postUser.name}</span>
                   <VerifiedBadge />
                 </div>
-                <p className="text-sm text-[#737373]">{postUser.title}</p>
-                {(postUser as any).bio && <p className="text-xs text-[#525252] mt-1 line-clamp-2">{(postUser as any).bio}</p>}
+                <p className="text-sm text-muted">{postUser.title}</p>
+                {(postUser as any).bio && <p className="text-xs text-muted-strong mt-1 line-clamp-2">{(postUser as any).bio}</p>}
               </div>
             </Link>
             {!isCurrentUser && (
-              <div className="flex items-center gap-3 mt-4 pt-4 border-t border-[#f0f0f0]">
-                <button onClick={() => handleInteraction(() => toggleFollow(postUser.id), "follow")} className={`px-4 py-2 text-sm font-medium rounded-full transition-all ${isFollowing ? "bg-white text-[#0a0a0a] border border-[#e5e5e5]" : "bg-[#F44444] text-white hover:bg-[#d64d3c]"}`}>
+              <div className="flex items-center gap-3 mt-4 pt-4 border-t border-subtle">
+                <button onClick={() => handleInteraction(() => toggleFollow(postUser.id), "follow")} className={`px-4 py-2 text-sm font-medium rounded-full transition-all ${isFollowing ? "bg-background text-foreground border border-border" : "bg-accent-strong text-white hover:bg-accent-strong-hover"}`}>
                   {isFollowing ? "Following" : "Follow"}
                 </button>
-                <Link href={`/${postUser.handle}?from=${encodeURIComponent(pathname || '/')}`} className="px-4 py-2 text-sm font-medium rounded-full border border-[#e5e5e5] text-[#525252] hover:bg-[#fafafa] transition-colors">
+                <Link href={`/${postUser.handle}?from=${encodeURIComponent(pathname || '/')}`} className="px-4 py-2 text-sm font-medium rounded-full border border-border text-muted-strong hover:bg-surface-raised transition-colors">
                   View profile
                 </Link>
               </div>
@@ -1507,33 +1478,111 @@ function ArticleDetailView({ postId, posts, users, onBack, onSaveChange, savedPo
           </div>
         )}
       </article>
+      {showSharePopup && (
+        <ShareSheet
+          url={typeof window !== "undefined" ? window.location.href : ""}
+          title={post?.title || "Check out this article"}
+          heading="Share article"
+          onClose={() => setShowSharePopup(false)}
+          onShared={persistShare}
+        />
+      )}
     </main>
+  );
+}
+
+// UX-18: what the feed shows when it has nothing to show.
+// This used to be the single line "No posts to show." — the first screen of
+// every new account, offering no creator to follow, no topic to pick and no
+// content to open. Everything below reuses what already exists:
+// SuggestedProfiles (backed by /api/users/suggested) and the feed's own topic
+// preference state. No new endpoint, no new feature.
+function FeedSetupCard({
+  topics,
+  onToggleTopic,
+  mode,
+}: {
+  topics: ContentTopic[];
+  onToggleTopic: (id: string) => void;
+  mode: "empty" | "following";
+}) {
+  return (
+    <div className="py-6 flex flex-col gap-7">
+      <div>
+        <h2 className="text-lg md:text-xl font-bold text-foreground">
+          {mode === "following" ? "Your Following feed is quiet" : "Set up your feed"}
+        </h2>
+        <p className="mt-1 text-sm text-muted-strong leading-relaxed">
+          {mode === "following"
+            ? "Posts from people you follow appear here. Follow a few more and this fills up."
+            : "Pick a few topics and follow some people. Your feed fills in straight away."}
+        </p>
+      </div>
+
+      <div>
+        <div className="text-xs font-semibold uppercase tracking-wide text-muted mb-2.5">Topics</div>
+        <div className="flex flex-wrap gap-2">
+          {topics.map((topic) => (
+            <button
+              key={topic.id}
+              onClick={() => onToggleTopic(topic.id)}
+              aria-pressed={topic.selected}
+              className={`min-h-9 px-3.5 rounded-full text-sm font-medium transition-colors ${topic.selected
+                ? "bg-accent-strong text-white"
+                : "border border-border text-muted-strong hover:bg-surface-raised"
+                }`}
+            >
+              {topic.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* The same component the desktop right rail uses. It renders nothing
+          when there is no one left to suggest, and prompts guests to sign in. */}
+      <SuggestedProfiles />
+
+      <div className="flex flex-col sm:flex-row gap-2.5">
+        <Link
+          href="/shorts"
+          className="flex-1 text-center py-3 rounded-xl border border-border text-sm font-semibold text-foreground hover:bg-surface-raised transition-colors"
+        >
+          Browse Shorts
+        </Link>
+        <Link
+          href="/explore"
+          className="flex-1 text-center py-3 rounded-xl border border-border text-sm font-semibold text-foreground hover:bg-surface-raised transition-colors"
+        >
+          Explore people
+        </Link>
+      </div>
+    </div>
   );
 }
 
 function ProfileSetupCard({ onDismiss }: { onDismiss: () => void }) {
   return (
-    <div className="rounded-xl border border-[#e5e5e5] bg-white p-4 relative">
+    <div className="rounded-xl border border-border bg-background p-4 relative">
       <button
         onClick={onDismiss}
-        className="absolute top-3 right-3 p-1 text-[#c5c5c5] hover:text-[#737373] transition-colors"
+        className="absolute top-3 right-3 p-1 text-muted hover:text-muted transition-colors"
       >
         <X className="w-3.5 h-3.5" />
       </button>
-      <p className="text-sm text-[#0a0a0a] pr-6 leading-snug">
+      <p className="text-sm text-foreground pr-6 leading-snug">
         Fill in your gender and birth year — it takes a second and helps Circle authors tailor content for people like you.
       </p>
       <div className="flex items-center gap-2 mt-3">
         <Link
           href="/settings?tab=0"
           onClick={onDismiss}
-          className="px-3.5 py-1.5 rounded-full bg-[#F44444] text-white text-xs font-medium hover:bg-[#d64d3c] transition-colors"
+          className="px-3.5 py-1.5 rounded-full bg-accent-strong text-white text-xs font-medium hover:bg-accent-strong-hover transition-colors"
         >
           Update profile
         </Link>
         <button
           onClick={onDismiss}
-          className="px-3.5 py-1.5 rounded-full border border-[#e5e5e5] text-xs font-medium text-[#525252] hover:bg-[#fafafa] transition-colors"
+          className="px-3.5 py-1.5 rounded-full border border-border text-xs font-medium text-muted-strong hover:bg-surface-raised transition-colors"
         >
           Not now
         </button>
@@ -1574,6 +1623,9 @@ export default function ActivitiesPage() {
   const [savedPostIds, setSavedPostIds] = useState<Set<number>>(new Set());
   const [blockedUserIds, setBlockedUserIds] = useState<Set<number>>(new Set());
   const [searchQuery, setSearchQuery] = useState("");
+  const [serverSearchResults, setServerSearchResults] = useState<any[] | null>(null);
+  const [serverSearchLoading, setServerSearchLoading] = useState(false);
+  const searchDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Served ads (from the admin Ads system) interleaved into the feed
   const [feedAds, setFeedAds] = useState<any[]>([]);
   const [adFrequency, setAdFrequency] = useState(5);
@@ -1829,6 +1881,24 @@ export default function ActivitiesPage() {
     return () => observer.disconnect();
   }, [xFeedCursor, xFeedHasMore, xFeedLoading, xFeedMode]);
 
+  useEffect(() => {
+    if (searchDebounceRef.current) clearTimeout(searchDebounceRef.current);
+    const q = searchQuery.trim();
+    if (q.length < 2) {
+      setServerSearchResults(null);
+      setServerSearchLoading(false);
+      return;
+    }
+    setServerSearchLoading(true);
+    searchDebounceRef.current = setTimeout(() => {
+      api.searchPosts(q)
+        .then(data => setServerSearchResults(data.posts ?? []))
+        .catch(() => setServerSearchResults(null))
+        .finally(() => setServerSearchLoading(false));
+    }, 350);
+    return () => { if (searchDebounceRef.current) clearTimeout(searchDebounceRef.current); };
+  }, [searchQuery]);
+
   const handleRemovePost = useCallback((postId: number) => {
     setRemovedPostIds(prev => new Set([...prev, postId]));
   }, []);
@@ -2000,30 +2070,29 @@ export default function ActivitiesPage() {
   // Apply content preference topic filters
   const prefFiltered = applyPreferences(filtered);
 
-  // Filter posts by search query
-  const searchFiltered = searchQuery.trim()
-    ? prefFiltered.filter(post => {
-      const query = searchQuery.toLowerCase();
+  // Filter posts by search query — use server results when available, else client-side
+  const searchFiltered = (() => {
+    const q = searchQuery.trim();
+    if (!q) return prefFiltered;
+    if (serverSearchResults !== null) return serverSearchResults;
+    return prefFiltered.filter(post => {
+      const query = q.toLowerCase();
       const title = (post.title || "").toLowerCase();
       const content = (post.content || "").toLowerCase();
       const tags = (post.tags || []).join(" ").toLowerCase();
 
-      // Handle different author structures for different post types
       let userName = "";
       let userHandle = "";
 
       if (post.authorId) {
-        // News articles use authorId to lookup newsAuthors
         const author = newsAuthors.find((a: any) => a.id === post.authorId);
         userName = author ? author.name.toLowerCase() : "";
       } else if (post.userId) {
-        // X-feed posts have user embedded; legacy posts look up in users array
         const user = post.user ?? users.find((u: any) => u.id === post.userId);
         userName = user ? user.name.toLowerCase() : "";
         userHandle = user ? (user.handle ?? "").toLowerCase() : "";
       }
 
-      // Also check sponsored post sponsor name
       let sponsorName = "";
       if (post.sponsor) {
         sponsorName = post.sponsor.name.toLowerCase();
@@ -2035,8 +2104,8 @@ export default function ActivitiesPage() {
         userName.includes(query) ||
         userHandle.includes(query) ||
         sponsorName.includes(query);
-    })
-    : prefFiltered;
+    });
+  })();
 
   // Interleave sponsored posts into the feed at positions: 1st slot, then every 5th
   // Don't show sponsored posts when searching
@@ -2099,18 +2168,18 @@ export default function ActivitiesPage() {
 
   return (
     <>
-      <main ref={pullContainerRef} className="flex-1 min-w-0 px-3 sm:px-4 md:px-6 bg-white overflow-y-auto overflow-x-hidden">
+      <main ref={pullContainerRef} className="flex-1 min-w-0 px-3 sm:px-4 md:px-6 bg-background overflow-y-auto overflow-x-hidden">
         {/* Pull-to-refresh indicator */}
         {(pullDistance > 0 || pullRefreshing) && (
           <div className="flex justify-center" style={{ height: pullRefreshing ? 40 : pullDistance, overflow: "hidden", transition: pullRefreshing ? "height 0.2s" : "none" }}>
             <div className="flex items-center justify-center py-2">
-              <Loader2 className="w-5 h-5 text-[#a3a3a3]" style={{ opacity: pullRefreshing ? 1 : Math.min(pullDistance / 64, 1), transform: `rotate(${pullDistance * 4}deg)`, animation: pullRefreshing ? "spin 1s linear infinite" : "none" }} />
+              <Loader2 className="w-5 h-5 text-muted" style={{ opacity: pullRefreshing ? 1 : Math.min(pullDistance / 64, 1), transform: `rotate(${pullDistance * 4}deg)`, animation: pullRefreshing ? "spin 1s linear infinite" : "none" }} />
             </div>
           </div>
         )}
         <FeedHeader activeTab={activeTab} setActiveTab={setActiveTab} topics={topics} onToggleTopic={toggleTopic} onSetAllTopics={setAllTopicsSelected} onSearchQuery={setSearchQuery} isSignedIn={isSignedIn} />
         {/* Stories row — visible on mobile/tablet, hidden on lg+ where RightSidebar shows them */}
-        <div className="lg:hidden pt-4">
+        <div className="xl:hidden pt-4">
           <RecentStories />
         </div>
         {/* Custom placement — top banner ad */}
@@ -2122,15 +2191,21 @@ export default function ActivitiesPage() {
             <FeedSkeleton />
           ) : feedWithAds.length === 0 && xFeedError ? (
             <div className="text-center py-12">
-              <p className="text-[#737373] text-sm mb-3">Failed to load posts.</p>
-              <button onClick={reloadFeed} className="text-sm text-[#0a0a0a] underline underline-offset-2">Try again</button>
+              <p className="text-muted text-sm mb-3">Failed to load posts.</p>
+              <button onClick={reloadFeed} className="text-sm text-foreground underline underline-offset-2">Try again</button>
+            </div>
+          ) : feedWithAds.length === 0 && searchQuery.trim() && serverSearchLoading ? (
+            <FeedSkeleton />
+          ) : feedWithAds.length === 0 && searchQuery.trim() ? (
+            <div className="text-center py-12">
+              <p className="text-muted text-sm">No posts match your search.</p>
             </div>
           ) : feedWithAds.length === 0 ? (
-            <div className="text-center py-12">
-              <p className="text-[#737373] text-sm">
-                {searchQuery.trim() ? "No posts match your search." : "No posts to show."}
-              </p>
-            </div>
+            <FeedSetupCard
+              topics={topics}
+              onToggleTopic={toggleTopic}
+              mode={filterTabs[activeTab] === "Following" ? "following" : "empty"}
+            />
           ) : (
             feedWithAds.map((item, idx) => (
               <React.Fragment key={item.type === "sponsored" ? `sponsored-${item.data.id}-${idx}` : `${item.data.type === "article" ? "article" : "post"}-${item.data.id}-${idx}`}>
@@ -2144,6 +2219,15 @@ export default function ActivitiesPage() {
                 ) : (
                   <PostCard post={item.data} users={users} initialLiked={likedPostIds.has(item.data.id)} initialSaved={savedPostIds.has(item.data.id)} onSaveChange={handleSaveChange} savedPostIds={savedPostIds} pathname={pathname} onRemove={handleRemovePost} highlighted={highlightedPostId === item.data.id} />
                 )}
+                {/* UX-19: creator discovery lived only in RightSidebar, which is
+                    hidden below lg — so phones and tablets had no way to grow the
+                    follow graph from the feed. lg:hidden keeps it from appearing
+                    twice on desktop, where the rail already shows it. */}
+                {idx === 2 && (
+                  <div className="lg:hidden pt-2">
+                    <SuggestedProfiles />
+                  </div>
+                )}
               </React.Fragment>
             ))
           )}
@@ -2151,7 +2235,7 @@ export default function ActivitiesPage() {
           {xFeedHasMore && <div ref={sentinelRef} className="h-4" />}
           {xFeedLoading && feedWithAds.length > 0 && (
             <div className="flex justify-center py-6">
-              <Loader2 className="w-5 h-5 animate-spin text-[#a3a3a3]" />
+              <Loader2 className="w-5 h-5 animate-spin text-muted" />
             </div>
           )}
         </div>

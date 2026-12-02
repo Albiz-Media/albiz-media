@@ -1,7 +1,8 @@
 // Shared translation service — the single place every content type (Post,
 // Article/News, Comment, Story) goes through to get text translated.
-// Backed by the NIA translation pipeline (Claude Haiku via OpenAI-compatible
-// chat completions API), matching the architecture used in NIA Forms.
+// Backed by the Nia AI gateway (Claude Haiku via its OpenAI-compatible
+// chat completions API — see lib/nia-client.ts), matching the architecture
+// used in NIA Forms.
 //
 // Two production concerns are handled here, once, instead of per-caller:
 //   1. Source language is NEVER hardcoded — the model auto-detects it on every
@@ -11,7 +12,8 @@
 //      being mangled via system prompt instructions (the model is instructed
 //      to preserve them verbatim).
 
-const NIA_BASE_URL = process.env.NIA_BASE_URL ?? "https://nia.naslabs.ai/api/v1";
+import { niaChatCompletion } from "@/lib/nia-client";
+
 const NIA_MODEL = process.env.NIA_TRANSLATE_MODEL ?? "anthropic/claude-haiku-4-5";
 
 export interface TranslateBatchResult {
@@ -113,40 +115,20 @@ export async function translateBatch(
   if (items.length === 0) return { translations: [], detectedSourceLanguage: null, ok: true };
 
   const texts = items.map((i) => i.text);
-  const apiKey = process.env.NIA_API_KEY;
-  if (!apiKey) {
-    console.error("[translation-service] NIA_API_KEY is not set — falling back to original content");
-    return { translations: texts, detectedSourceLanguage: null, ok: false };
-  }
 
   try {
     const payload = items.map((item, i) => ({ id: i, text: item.text }));
 
-    const res = await fetch(`${NIA_BASE_URL}/chat/completions`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: NIA_MODEL,
-        temperature: 0.2,
-        max_tokens: 4000,
-        messages: [
-          { role: "system", content: buildSystemPrompt(targetLanguage) },
-          { role: "user", content: JSON.stringify(payload) },
-        ],
-      }),
-      signal: AbortSignal.timeout(45_000),
+    const content = await niaChatCompletion({
+      model: NIA_MODEL,
+      temperature: 0.2,
+      maxTokens: 4000,
+      timeoutMs: 45_000,
+      messages: [
+        { role: "system", content: buildSystemPrompt(targetLanguage) },
+        { role: "user", content: JSON.stringify(payload) },
+      ],
     });
-
-    if (!res.ok) {
-      console.error("[translation-service] NIA request failed:", res.status, await res.text().catch(() => ""));
-      return { translations: texts, detectedSourceLanguage: null, ok: false };
-    }
-
-    const data = await res.json();
-    const content: string = data?.choices?.[0]?.message?.content ?? "";
 
     // Strip markdown code fences if the model wrapped the JSON
     const cleaned = content.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();

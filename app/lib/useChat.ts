@@ -77,6 +77,8 @@ export function useChat(
   activeConversationId: number | null
 ) {
   const [conversations, setConversations] = useState<ChatConversation[]>([]);
+  const [conversationsLoading, setConversationsLoading] = useState(true);
+  const [conversationsError, setConversationsError] = useState(false);
   const [messagesHasMore, setMessagesHasMore] = useState<Record<number, boolean>>({});
   const [loadingOlder, setLoadingOlder] = useState<Record<number, boolean>>({});
   const serverTimeRef     = useRef<string | null>(null);
@@ -352,12 +354,19 @@ export function useChat(
         params.set("since", serverTimeRef.current);
       }
       const res = await fetch(`/api/conversations?${params}`);
-      if (!res.ok) return;
+      if (!res.ok) {
+        setConversationsError(true);
+        if (!initialLoadDoneRef.current) {
+          setConversationsLoading(false);
+        }
+        return;
+      }
       const data = await res.json();
 
       if (data.serverTime) serverTimeRef.current = data.serverTime;
 
       const rawConvos = data.conversations ?? data;
+      if (!Array.isArray(rawConvos)) throw new Error("Invalid conversations response");
       const incoming: ChatConversation[] = rawConvos.map((c: any) => ({
         ...c,
         otherUserLastSeenAt: c.otherUserLastSeenAt ?? c.user?.lastSeenAt ?? null,
@@ -400,8 +409,13 @@ export function useChat(
         );
       }
       initialLoadDoneRef.current = true;
+      setConversationsLoading(false);
+      setConversationsError(false);
     } catch {
-      // Ignore poll failures — next tick retries
+      // Keep polling automatically, but expose an initial failure so the UI
+      // does not present a network/server error as an empty inbox.
+      setConversationsError(true);
+      if (!initialLoadDoneRef.current) setConversationsLoading(false);
     }
   }, [currentUserId, decryptMessagesInPlace, markRead]);
 
@@ -624,6 +638,8 @@ export function useChat(
   const forceRefresh = useCallback(() => {
     serverTimeRef.current      = null;
     initialLoadDoneRef.current = false;
+    setConversationsLoading(true);
+    setConversationsError(false);
     setMessagesHasMore({});
     poll();
   }, [poll]);
@@ -749,6 +765,8 @@ export function useChat(
 
   return {
     conversations,
+    conversationsLoading,
+    conversationsError,
     isTyping,
     sendMessage,
     markRead,

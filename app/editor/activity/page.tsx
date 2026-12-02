@@ -73,19 +73,19 @@ export default function EditorActivityPage() {
 
   return (
     <div className="p-6 lg:p-8 max-w-[1400px]">
-      <p className="text-sm font-semibold text-[#0a0a0a] mb-1">Activity</p>
-      <p className="text-xs text-[#a3a3a3] mb-6">Your recent editorial actions.</p>
+      <p className="text-sm font-semibold text-foreground mb-1">Activity</p>
+      <p className="text-xs text-muted mb-6">Your recent editorial actions.</p>
 
       {loading ? (
         <div className="space-y-2">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="h-12 rounded-xl bg-[#f5f5f5] animate-pulse" />
+            <div key={i} className="h-12 rounded-xl bg-card animate-pulse" />
           ))}
         </div>
       ) : activity.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-20 text-center">
-          <History className="w-8 h-8 text-[#d4d4d4] mb-3" />
-          <p className="text-sm text-[#a3a3a3]">No activity yet</p>
+          <History className="w-8 h-8 text-muted mb-3" />
+          <p className="text-sm text-muted">No activity yet</p>
           <p className="text-xs text-[#c4c4c4] mt-1">Notes, revisions, approvals and publishes will appear here.</p>
         </div>
       ) : (
@@ -96,19 +96,19 @@ export default function EditorActivityPage() {
               <Link
                 key={item.id}
                 href={`/editor/review/${item.post.id}`}
-                className="flex items-center gap-3 px-4 py-3 rounded-xl border border-[#f0f0f0] bg-white hover:border-[#e5e5e5] transition-colors"
+                className="flex items-center gap-3 px-4 py-3 rounded-xl border border-subtle bg-background hover:border-border transition-colors"
               >
                 <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: meta.color }} />
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm text-[#0a0a0a] truncate">
-                    <span className="text-[#737373]">{meta.verb}</span>{" "}
+                  <p className="text-sm text-foreground truncate">
+                    <span className="text-muted">{meta.verb}</span>{" "}
                     {item.post.title ?? "Untitled"}
                   </p>
                   {item.post.section && (
-                    <span className="text-xs text-[#a3a3a3]">{item.post.section.name}</span>
+                    <span className="text-xs text-muted">{item.post.section.name}</span>
                   )}
                 </div>
-                <span className="text-[10px] text-[#a3a3a3] flex-shrink-0">{timeAgo(item.createdAt)}</span>
+                <span className="text-[10px] text-muted flex-shrink-0">{timeAgo(item.createdAt)}</span>
               </Link>
             );
           })}
@@ -116,7 +116,7 @@ export default function EditorActivityPage() {
             <button
               onClick={loadMore}
               disabled={loadingMore}
-              className="w-full flex items-center justify-center gap-2 py-3 text-xs text-[#737373] hover:text-[#0a0a0a] transition-colors disabled:opacity-50"
+              className="w-full flex items-center justify-center gap-2 py-3 text-xs text-muted hover:text-foreground transition-colors disabled:opacity-50"
             >
               {loadingMore ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : null}
               {loadingMore ? "Loading…" : "Load more"}

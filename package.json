@@ -1,15 +1,15 @@
 {
-  "name": "template-next-tailwind",
+  "name": "albiz-media",
   "version": "0.1.0",
   "private": true,
   "bufferAssigned": false,
   "scripts": {
     "postinstall": "patch-package && prisma generate",
-    "predev": "node scripts/_fix-migration-checksums.mjs && prisma migrate deploy && prisma generate",
-    "dev": "next dev --webpack -H 0.0.0.0",
-    "prebuild": "node scripts/_fix-migration-checksums.mjs && prisma migrate deploy",
+    "predev": "prisma migrate deploy && prisma generate",
+    "dev": "next dev --turbopack -H 0.0.0.0",
+    "prebuild": "prisma migrate deploy",
     "build": "node -e \"fs.rmSync('.next', { recursive: true, force: true, maxRetries: 10, retryDelay: 100 })\" && prisma generate && next build --webpack",
-    "prestart": "node scripts/_fix-migration-checksums.mjs && prisma migrate deploy",
+    "prestart": "prisma migrate deploy",
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
@@ -17,7 +17,7 @@
     "db:migrate": "prisma migrate deploy",
     "db:push": "prisma db push",
     "db:seed": "prisma db seed",
-    "db:fix-checksums": "node scripts/_fix-migration-checksums.mjs",
+    "db:seed:test-user": "node prisma/seed-test-user.mjs",
     "db:cleanup-duplicates": "node scripts/cleanup-duplicates.js",
     "cap:sync": "npx cap sync",
     "cap:open:ios": "npx cap open ios",
@@ -30,7 +30,6 @@
     "cap:run:ios:dev:live": "cross-env CAPACITOR_SERVER_URL=http://localhost:3000 npx cap run ios --scheme=development -l --port=3000"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^0.100.1",
     "@azure/storage-blob": "^12.31.0",
     "@capacitor-community/apple-sign-in": "^7.1.0",
     "@capacitor-firebase/authentication": "8.3.0",

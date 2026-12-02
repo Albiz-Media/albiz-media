@@ -26,7 +26,7 @@ export default function PublicSocialLife({
         {stats.map((s) => (
           <div
             key={s.label}
-            className="bg-white rounded-xl p-4 text-center"
+            className="bg-background rounded-xl p-4 text-center"
             style={{ border: "1px solid #e5e5e5" }}
           >
             <span
@@ -44,7 +44,7 @@ export default function PublicSocialLife({
 
       {user.interests.length > 0 && (
         <div
-          className="bg-white rounded-xl p-5"
+          className="bg-background rounded-xl p-5"
           style={{ border: "1px solid #e5e5e5" }}
         >
           <p className="text-xs font-medium mb-3" style={{ color: "#737373" }}>

@@ -125,6 +125,47 @@ export const navItems = [
   { icon: User, label: "Profile", href: "/profile" },
 ];
 
+// ─── Mobile bottom nav — single source of truth (UX-31) ───
+// The same role-aware list was previously written out three times: the bottom
+// nav's JSX, the swipeable page container's route array, and the mobile
+// drawer's hardcoded `bottomNavLabels` exclusion list. The drawer's copy was
+// wrong — it excluded Messages and showed Shorts, Circle and Saved twice for
+// NORMAL users. All three now derive from this function.
+//
+// Order matters: it is both the left-to-right order of the bottom nav and the
+// swipe order between tabs. The Circle FAB sits in the centre slot and is not
+// a route, so it does not appear here.
+export interface BottomNavEntry {
+  label: string;
+  href: string;
+}
+
+export function bottomNavEntries(opts: {
+  isCircle: boolean;
+  isSignedIn: boolean;
+  /** The viewer's own profile path — handle-based when one exists. */
+  profileHref?: string;
+}): BottomNavEntry[] {
+  const entries: BottomNavEntry[] = [
+    { label: "Activities", href: "/" },
+    { label: "Explore", href: "/explore" },
+  ];
+
+  if (opts.isCircle) {
+    if (opts.isSignedIn) entries.push({ label: "Messages", href: "/messages" });
+  } else {
+    entries.push({ label: "Circle", href: "/circle" });
+    entries.push({ label: "Shorts", href: "/shorts" });
+    if (opts.isSignedIn) entries.push({ label: "Saved", href: "/saved" });
+  }
+
+  // Anonymous visitors get a sign-in control in this slot rather than a link,
+  // but the route stays in the list so the drawer and swipe order match.
+  entries.push({ label: "Profile", href: opts.profileHref || "/profile" });
+
+  return entries;
+}
+
 // ─── News Authors (Journalists invited via admin panel) ───
 export const newsAuthors: any[] = [];
 

@@ -1,30 +1,154 @@
 @import "tailwindcss";
 
+/* ─── Design tokens (UX-21) ──────────────────────────────────────────────────
+   This layer existed but was effectively unused: 32 token references against
+   193 distinct hardcoded hex values and 10,147 hex literals in TSX. The ramp
+   below is the single source of truth that migration moves toward.
+
+   Greys: the codebase had seventeen near-identical values — #fafafa, #f5f5f5,
+   #f0f0f0, #efefef, #ebebeb, #e5e5e5, #d5d5d5, #d4d4d4, #c5c5c5, #c0c0c0,
+   #b0b0b0, #a3a3a3, #737373, #525252, #262626, #0a0a0a, white — with no way to
+   tell which was "the" border or "the" secondary text. They collapse to the
+   six steps here.
+
+   Accent: the same primary button hovered to three different reds
+   (#d64d3c in 127 places, #d63c3c in 23, and #e03333 — which is what this
+   token used to say — in 5). --accent-hover is now the value the code actually
+   uses, so the token and the app agree.
+
+   Dark mode is deliberately NOT defined yet. Adding it before the migration
+   finishes would give a half-working theme: token-based surfaces would adapt
+   and the remaining hardcoded hex would not, which is worse than no dark mode.
+   Once migration is done it is one extra block. */
 :root {
+  /* Surfaces, lightest to darkest */
   --background: #ffffff;
-  --foreground: #0a0a0a;
+  --surface-raised: #fafafa;
   --card: #f5f5f5;
   --card-hover: #ebebeb;
+
+  /* Lines */
+  /* The faintest step: row dividers, skeleton bars, progress tracks, avatar
+     placeholders. 1.14:1 on the page and 1.045:1 on a card, so it is barely
+     visible by design. Collapsing it into --border (the audit's UX-21 ask)
+     is now a one-line change here, not a 363-site migration. */
+  --subtle: #f0f0f0;
   --border: #e5e5e5;
-  --muted: #737373;
-  --accent: #F44444;
-  --accent-hover: #e03333;
+  --border-strong: #d4d4d4;
+
+  /* Text. Every value here clears WCAG AA (4.5:1) on --background, which is
+     why there is no lighter "tertiary" step: the greys it would have used
+     (#a3a3a3 at 2.5:1, #c0c0c0 at 1.8:1, #d4d4d4 at 1.5:1) fail as text at
+     any size, so they are not legitimate text colours at all. */
+  --foreground: #0a0a0a;   /* 19.3:1 — headings, primary text */
+  --body: #262626;         /* 14.1:1 — long-form body copy */
+  --muted-strong: #525252; /*  7.8:1 — labels, active secondary */
+  --muted: #737373;        /*  4.7:1 — secondary text, metadata, placeholders */
+
+  /* Accent */
+  --accent: #F44444;         /* brand red — fills, rings, marks */
+  --accent-hover: #d64d3c;   /* the value 127 call sites already use */
+  --accent-strong: #D12B2B;  /* 5.1:1 with white text, for interactive fills
+                                carrying a label; plain --accent is 3.6:1 and
+                                fails AA for button text */
+  --accent-strong-hover: #B82525; /* 6.3:1 — darkens from --accent-strong */
   --accent-foreground: #ffffff;
   --accent-tint: #fef2f2;
   --accent-tint-border: #fecaca;
+  --accent-on-tint: #B91C1C; /* 5.9:1 on --accent-tint */
+}
+
+/* ─── Dark theme (UX-22) ─────────────────────────────────────────────────────
+   Applies when the viewer has explicitly chosen dark, or has chosen "system"
+   and their OS prefers dark. `data-theme` is written on <html> by the server
+   from the `albiz-theme` cookie (app/layout.tsx), so the first paint is already
+   the right theme — no flash, and no client effect needed to set it.
+
+   Absent cookie means light. Dark is opt-in rather than following the OS by
+   default, because surfaces that still carry literal colours (1,074 utilities
+   plus every `/opacity` white and black scrim) do not adapt yet, and a viewer
+   who never asked for dark should not meet a half-themed screen.
+
+   Every text pair here clears WCAG AA on its own surface; the ratios were
+   computed, not estimated — see the table in docs/IMPLEMENTATION_STATUS.md. */
+:root[data-theme="dark"] {
+  /* Surfaces, darkest to lightest */
+  --background: #0f1012;
+  --surface-raised: #17181b;
+  --card: #1e2024;
+  --card-hover: #26282d;
+
+  /* Lines */
+  --subtle: #26282d;       /* 1.29:1 on the page — the light value inverted */
+  --border: #2f3238;
+  --border-strong: #41454d;
+
+  /* Text */
+  --foreground: #f4f5f7;   /* 17.5:1 */
+  --body: #e2e4e8;         /* 14.9:1 */
+  --muted-strong: #b9bdc4; /* 10.1:1 */
+  --muted: #959aa3;        /*  6.7:1 — still 5.2:1 on --card-hover */
+
+  /* Accent. The brand red is lifted for legibility on a dark surface
+     (#f44444 is 4.1:1 here, below AA); --accent-strong keeps the light value
+     because white text on it must stay above 4.5:1. */
+  --accent: #ff6b6b;         /* 6.9:1 */
+  --accent-hover: #ff8585;
+  --accent-strong: #D12B2B;  /* white on it: 5.1:1 */
+  --accent-strong-hover: #B82525;
+  --accent-foreground: #ffffff;
+  --accent-tint: #2a1618;
+  --accent-tint-border: #5c2a2d;
+  --accent-on-tint: #ffb3b3; /* 10.1:1 on --accent-tint */
+
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="system"] {
+    --background: #0f1012;
+    --surface-raised: #17181b;
+    --card: #1e2024;
+    --card-hover: #26282d;
+    --subtle: #26282d;
+    --border: #2f3238;
+    --border-strong: #41454d;
+    --foreground: #f4f5f7;
+    --body: #e2e4e8;
+    --muted-strong: #b9bdc4;
+    --muted: #959aa3;
+    --accent: #ff6b6b;
+    --accent-hover: #ff8585;
+    --accent-strong: #D12B2B;
+    --accent-strong-hover: #B82525;
+    --accent-foreground: #ffffff;
+    --accent-tint: #2a1618;
+    --accent-tint-border: #5c2a2d;
+    --accent-on-tint: #ffb3b3;
+    color-scheme: dark;
+  }
 }
 
 @theme inline {
   --color-background: var(--background);
+  --color-surface-raised: var(--surface-raised);
   --color-foreground: var(--foreground);
+  --color-body: var(--body);
   --color-card: var(--card);
+  --color-card-hover: var(--card-hover);
+  --color-subtle: var(--subtle);
   --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
   --color-muted: var(--muted);
+  --color-muted-strong: var(--muted-strong);
   --color-accent: var(--accent);
   --color-accent-hover: var(--accent-hover);
+  --color-accent-strong: var(--accent-strong);
+  --color-accent-strong-hover: var(--accent-strong-hover);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent-tint: var(--accent-tint);
   --color-accent-tint-border: var(--accent-tint-border);
+  --color-accent-on-tint: var(--accent-on-tint);
   --font-sans: var(--font-urbanist);
 }
 
@@ -44,6 +168,7 @@ html {
   position: fixed;
   width: 100%;
   height: 100%;
+  min-height: 100dvh;
   overscroll-behavior: none;
 }
 
@@ -56,14 +181,47 @@ body {
   position: fixed;
   width: 100%;
   height: 100%;
+  min-height: 100dvh;
   -webkit-text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior: none;
 }
 
 * {
+  box-sizing: border-box;
   scrollbar-width: none;
   -ms-overflow-style: none;
+}
+
+/* Suppress every transition for one paint during an explicit theme switch —
+   otherwise each element's own hover/focus transition doubles as a slow,
+   uneven cross-fade when `data-theme` flips dozens of CSS variables at once.
+   Zeroing duration/delay (rather than `transition: none`, which drops the
+   transition-property declaration entirely) avoids fighting an element that
+   also has its own layout transition in flight — e.g. the sidebar's
+   `transition-all duration-300` width-collapse — which can otherwise leave
+   that element's paint stuck on its pre-switch colors.
+   Applied/removed by app/lib/theme.ts. */
+.theme-transitioning,
+.theme-transitioning * {
+  transition-duration: 0s !important;
+  transition-delay: 0s !important;
+}
+
+/* Keep media and long unbroken content from expanding narrow app columns. */
+img,
+video,
+canvas,
+svg {
+  max-width: 100%;
+}
+
+pre,
+code,
+.ProseMirror,
+.ProseMirror p,
+.ProseMirror li {
+  overflow-wrap: anywhere;
 }
 
 html {
@@ -97,13 +255,13 @@ div[style*="overflow-y: scroll"]::-webkit-scrollbar {
 
 div[class*="bookmark-scrollbar"]::-webkit-scrollbar-track,
 div[style*="overflowY: scroll"]::-webkit-scrollbar-track {
-  background: #f5f5f5 !important;
+  background: var(--card) !important;
   border-radius: 4px !important;
 }
 
 div[class*="bookmark-scrollbar"]::-webkit-scrollbar-thumb,
 div[style*="overflowY: scroll"]::-webkit-scrollbar-thumb {
-  background: #d5d5d5 !important;
+  background: var(--border-strong) !important;
   border-radius: 4px !important;
   border: none !important;
 }
@@ -120,12 +278,12 @@ div.bookmark-scrollbar::-webkit-scrollbar {
 }
 
 div.bookmark-scrollbar::-webkit-scrollbar-track {
-  background: #f5f5f5;
+  background: var(--card);
   border-radius: 3px;
 }
 
 div.bookmark-scrollbar::-webkit-scrollbar-thumb {
-  background: #d5d5d5;
+  background: var(--border-strong);
   border-radius: 3px;
   transition: background 0.2s;
 }
@@ -137,7 +295,7 @@ div.bookmark-scrollbar::-webkit-scrollbar-thumb:hover {
 /* Firefox scrollbar support */
 div.bookmark-scrollbar {
   scrollbar-width: thin !important;
-  scrollbar-color: #d5d5d5 #f5f5f5 !important;
+  scrollbar-color: var(--border-strong) var(--card) !important;
 }
 
 /* Force scrollbar visibility for bookmark popup */
@@ -145,6 +303,17 @@ div.bookmark-scrollbar {
   div.bookmark-scrollbar {
     overflow-y: scroll !important;
   }
+}
+
+/* Sidebar nav — hidden scrollbar, smooth scroll, fade hints */
+.sidebar-nav-scroll {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+  -webkit-overflow-scrolling: touch;
+  scroll-behavior: smooth;
+}
+.sidebar-nav-scroll::-webkit-scrollbar {
+  display: none !important;
 }
 
 @keyframes fadeInUp {
@@ -283,7 +452,7 @@ div.bookmark-scrollbar {
   position: absolute;
   inset: -2px;
   border-radius: 50%;
-  background: white;
+  background: var(--background);
 }
 
 /* Story viewer — clean fade when switching between stories */
@@ -304,7 +473,9 @@ div.bookmark-scrollbar {
 /* ─── TipTap / Prose editor styles ───────────────────────────────────────── */
 .ProseMirror p.is-editor-empty:first-child::before {
   content: attr(data-placeholder);
-  color: #d5d5d5;
+  /* #d5d5d5 was 1.5:1 — unreadable as text at any size, the same defect the
+     28 Nov contrast pass fixed across 1,198 utility sites. */
+  color: var(--muted);
   pointer-events: none;
   float: left;
   height: 0;
@@ -315,7 +486,7 @@ div.bookmark-scrollbar {
   font-weight: 700;
   line-height: 1.25;
   margin: 1.5rem 0 0.75rem;
-  color: #0a0a0a;
+  color: var(--foreground);
 }
 
 .ProseMirror h2 {
@@ -323,7 +494,7 @@ div.bookmark-scrollbar {
   font-weight: 600;
   line-height: 1.3;
   margin: 1.25rem 0 0.6rem;
-  color: #0a0a0a;
+  color: var(--foreground);
 }
 
 .ProseMirror ul {
@@ -343,15 +514,15 @@ div.bookmark-scrollbar {
 }
 
 .ProseMirror blockquote {
-  border-left: 3px solid #e5e5e5;
+  border-left: 3px solid var(--border);
   padding-left: 1rem;
   margin: 1rem 0;
-  color: #737373;
+  color: var(--muted);
   font-style: italic;
 }
 
 .ProseMirror pre {
-  background: #f5f5f5;
+  background: var(--card);
   border-radius: 0.625rem;
   padding: 0.875rem 1rem;
   font-family: monospace;
@@ -361,7 +532,7 @@ div.bookmark-scrollbar {
 }
 
 .ProseMirror code {
-  background: #f5f5f5;
+  background: var(--card);
   padding: 0.15em 0.4em;
   border-radius: 4px;
   font-family: monospace;
@@ -375,12 +546,12 @@ div.bookmark-scrollbar {
 
 .ProseMirror hr {
   border: none;
-  border-top: 1px solid #e5e5e5;
+  border-top: 1px solid var(--border);
   margin: 1.5rem 0;
 }
 
 .ProseMirror a {
-  color: #F44444;
+  color: var(--accent);
   text-decoration: underline;
 }
 
@@ -406,7 +577,7 @@ div.bookmark-scrollbar {
 
 .ProseMirror p {
   margin: 0 0 0.75rem;
-  color: #262626;
+  color: var(--body);
 }
 
 /* Admin editor content area padding — .ProseMirror is the inner content div */
@@ -443,7 +614,7 @@ div.bookmark-scrollbar {
   body {
     position: fixed;
     width: 100%;
-    height: 100%;
+    height: 100dvh;
     overflow: hidden;
     overscroll-behavior: none;
     -webkit-touch-callout: none;
@@ -505,16 +676,18 @@ div.bookmark-scrollbar {
 .input-base {
   width: 100%;
   padding: 0.5rem 0.75rem;
-  background: #fafafa;
-  border: 1px solid #e5e5e5;
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
   border-radius: 0.5rem;
   font-size: 0.75rem;
-  color: #0a0a0a;
+  color: var(--foreground);
   outline: none;
   transition: border-color 0.15s;
 }
-.input-base:focus { border-color: #a3a3a3; }
-.input-base::placeholder { color: #a3a3a3; }
+/* #a3a3a3 is 2.5:1 — below the floor for a placeholder, and the focus ring
+   reads stronger darker. Both now follow the theme. */
+.input-base:focus { border-color: var(--muted); }
+.input-base::placeholder { color: var(--muted); }
 
 /* Ensure minimum touch targets on mobile (44px x 44px) */
 @media (max-width: 767px) {
@@ -530,4 +703,25 @@ div.bookmark-scrollbar {
     min-width: 44px;
     min-height: 44px;
   }
-}
+}
+/* ─── Keyboard focus (UX-27) ─────────────────────────────────────────────────
+   The app had 6 uses of focus-visible across roughly 1,200 interactive
+   elements, so keyboard users had almost no visible focus indicator. This is a
+   baseline for the controls that had nothing at all.
+
+   Notes on the choices here:
+   - :focus-visible, not :focus, so the ring never appears on a mouse click.
+   - :where() keeps specificity at 0, so any component can still override it.
+   - No border-radius is set: an outline already follows the element's own
+     radius, and setting one here would change the element's real shape on
+     focus.
+   - Form controls are deliberately excluded — most already carry a
+     Tailwind focus:ring, and adding an outline on top would double up.
+   - #D12B2B rather than the brand #F44444: it holds up against both white and
+     the light grey surfaces this ring lands on. */
+:where(a, button, [role="button"], summary, [tabindex]):focus-visible {
+  outline: 2px solid #D12B2B;
+  outline-offset: 2px;
+}
+
+

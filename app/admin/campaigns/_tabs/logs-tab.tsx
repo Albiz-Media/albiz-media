@@ -70,9 +70,9 @@ export default function LogsTab() {
       {/* toolbar */}
       <div className="flex items-center gap-3">
         <div className="relative flex-1 max-w-xs">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#a3a3a3]" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted" />
           <input
-            className="w-full pl-9 pr-3 py-2 bg-white border border-[#e5e5e5] rounded-lg text-xs text-[#0a0a0a] placeholder-[#a3a3a3] focus:outline-none focus:border-[#a3a3a3]"
+            className="w-full pl-9 pr-3 py-2 bg-background border border-border rounded-lg text-xs text-foreground placeholder-[#a3a3a3] focus:outline-none focus:border-[#a3a3a3]"
             placeholder="Search by email…"
             value={search}
             onChange={e => setSearch(e.target.value)}
@@ -83,27 +83,27 @@ export default function LogsTab() {
           activeTab={STATUSES.indexOf(statusFilter)}
           onTabChange={(i) => { setStatusFilter(STATUSES[i]); setPage(1); }}
         />
-        <p className="ml-auto text-xs text-[#a3a3a3] tabular-nums">{total} entries</p>
+        <p className="ml-auto text-xs text-muted tabular-nums">{total} entries</p>
       </div>
 
       {/* table */}
-      <div className="bg-white border border-[#e5e5e5] rounded-xl overflow-hidden">
+      <div className="bg-background border border-border rounded-xl overflow-hidden">
         {loading ? (
           <div className="flex items-center justify-center h-48">
-            <Loader2 className="w-5 h-5 text-[#F44444] animate-spin" />
+            <Loader2 className="w-5 h-5 text-accent animate-spin" />
           </div>
         ) : logs.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-48 text-center">
-            <p className="text-sm text-[#525252]">No delivery logs</p>
-            <p className="text-xs text-[#a3a3a3] mt-1">Logs appear after broadcasts are sent</p>
+            <p className="text-sm text-muted-strong">No delivery logs</p>
+            <p className="text-xs text-muted mt-1">Logs appear after broadcasts are sent</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead>
-                <tr className="border-b border-[#f0f0f0]">
+                <tr className="border-b border-subtle">
                   {["Recipient", "Broadcast", "Status", "Channels", "Sent", "Error"].map(h => (
-                    <th key={h} className="px-4 py-2.5 text-left text-[10px] font-semibold text-[#a3a3a3] uppercase tracking-wide">
+                    <th key={h} className="px-4 py-2.5 text-left text-[10px] font-semibold text-muted uppercase tracking-wide">
                       {h}
                     </th>
                   ))}
@@ -113,12 +113,12 @@ export default function LogsTab() {
                 {logs.map(row => {
                   const s = STATUS_STYLE[row.status] ?? { bg: "#f5f5f5", text: "#525252" };
                   return (
-                    <tr key={row.id} className="border-b border-[#f5f5f5] last:border-0 hover:bg-[#fafafa] transition-colors">
+                    <tr key={row.id} className="border-b border-card last:border-0 hover:bg-surface-raised transition-colors">
                       <td className="px-4 py-3">
-                        <p className="text-xs text-[#0a0a0a] truncate max-w-[180px]">{row.email}</p>
-                        {row.name && <p className="text-[11px] text-[#a3a3a3]">{row.name}</p>}
+                        <p className="text-xs text-foreground truncate max-w-[180px]">{row.email}</p>
+                        {row.name && <p className="text-[11px] text-muted">{row.name}</p>}
                       </td>
-                      <td className="px-4 py-3 text-xs text-[#525252] max-w-[160px] truncate">{row.campaignName}</td>
+                      <td className="px-4 py-3 text-xs text-muted-strong max-w-[160px] truncate">{row.campaignName}</td>
                       <td className="px-4 py-3">
                         <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold capitalize"
                           style={{ backgroundColor: s.bg, color: s.text }}>
@@ -128,14 +128,14 @@ export default function LogsTab() {
                       <td className="px-4 py-3">
                         <div className="flex gap-1">
                           {row.channels.map(ch => (
-                            <span key={ch} className="px-1.5 py-0.5 bg-[#f5f5f5] text-[#525252] text-[10px] rounded capitalize">
+                            <span key={ch} className="px-1.5 py-0.5 bg-card text-muted-strong text-[10px] rounded capitalize">
                               {ch}
                             </span>
                           ))}
                         </div>
                       </td>
-                      <td className="px-4 py-3 text-xs text-[#a3a3a3] whitespace-nowrap">{fmtDate(row.sentAt)}</td>
-                      <td className="px-4 py-3 text-xs text-[#F44444] max-w-[200px] truncate" title={row.error ?? ""}>
+                      <td className="px-4 py-3 text-xs text-muted whitespace-nowrap">{fmtDate(row.sentAt)}</td>
+                      <td className="px-4 py-3 text-xs text-accent max-w-[200px] truncate" title={row.error ?? ""}>
                         {row.error ?? ""}
                       </td>
                     </tr>
@@ -151,12 +151,12 @@ export default function LogsTab() {
       {pages > 1 && (
         <div className="flex items-center justify-center gap-2">
           <button disabled={page <= 1} onClick={() => goPage(page - 1)}
-            className="p-1.5 rounded-lg text-[#737373] hover:bg-[#f5f5f5] disabled:opacity-40 transition-colors">
+            className="p-1.5 rounded-lg text-muted hover:bg-card disabled:opacity-40 transition-colors">
             <ChevronLeft className="w-4 h-4" />
           </button>
-          <span className="text-xs text-[#525252] tabular-nums">{page} / {pages}</span>
+          <span className="text-xs text-muted-strong tabular-nums">{page} / {pages}</span>
           <button disabled={page >= pages} onClick={() => goPage(page + 1)}
-            className="p-1.5 rounded-lg text-[#737373] hover:bg-[#f5f5f5] disabled:opacity-40 transition-colors">
+            className="p-1.5 rounded-lg text-muted hover:bg-card disabled:opacity-40 transition-colors">
             <ChevronRight className="w-4 h-4" />
           </button>
         </div>

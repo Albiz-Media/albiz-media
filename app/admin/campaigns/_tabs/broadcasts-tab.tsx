@@ -121,14 +121,14 @@ function CreateDialog({ onClose, onCreated }: { onClose: () => void; onCreated: 
       initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
       transition={{ duration: 0.15 }}
       onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
-      <motion.div className="bg-white rounded-2xl shadow-xl w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden"
+      <motion.div className="bg-background rounded-2xl shadow-xl w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden"
         initial={{ scale: 0.96, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.96, opacity: 0 }}
         transition={{ type: "spring", stiffness: 500, damping: 40 }}>
 
         {/* header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-[#f0f0f0]">
-          <p className="text-sm font-semibold text-[#0a0a0a]">New broadcast</p>
-          <button onClick={onClose} className="text-[#a3a3a3] hover:text-[#0a0a0a] transition-colors">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-subtle">
+          <p className="text-sm font-semibold text-foreground">New broadcast</p>
+          <button onClick={onClose} className="text-muted hover:text-foreground transition-colors">
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -159,8 +159,8 @@ function CreateDialog({ onClose, onCreated }: { onClose: () => void; onCreated: 
               {["email", "push"].map(ch => (
                 <button key={ch} type="button" onClick={() => toggleChannel(ch)}
                   className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors capitalize ${form.channels.includes(ch)
-                      ? "bg-[#0a0a0a] text-white border-[#0a0a0a]"
-                      : "bg-white text-[#525252] border-[#e5e5e5] hover:border-[#a3a3a3]"
+                      ? "bg-foreground text-white border-foreground"
+                      : "bg-background text-muted-strong border-border hover:border-[#a3a3a3]"
                     }`}>
                   {ch}
                 </button>
@@ -190,7 +190,7 @@ function CreateDialog({ onClose, onCreated }: { onClose: () => void; onCreated: 
                 ))}
               </select>
               {audienceCount && (
-                <p className="text-[11px] text-[#737373]">
+                <p className="text-[11px] text-muted">
                   {fmt(audienceCount.total)} recipients
                   {form.channels.includes("push")
                     ? ` · ${fmt(audienceCount.withPushTokens)} with push`
@@ -217,12 +217,12 @@ function CreateDialog({ onClose, onCreated }: { onClose: () => void; onCreated: 
         </div>
 
         {/* footer */}
-        <div className="flex items-center justify-end gap-2 px-5 py-4 border-t border-[#f0f0f0]">
-          <button onClick={onClose} className="px-4 py-2 text-xs text-[#525252] hover:text-[#0a0a0a] transition-colors">
+        <div className="flex items-center justify-end gap-2 px-5 py-4 border-t border-subtle">
+          <button onClick={onClose} className="px-4 py-2 text-xs text-muted-strong hover:text-foreground transition-colors">
             Cancel
           </button>
           <button onClick={submit} disabled={saving}
-            className="px-4 py-2 bg-[#0a0a0a] text-white text-xs font-medium rounded-lg hover:bg-[#222] disabled:opacity-50 transition-colors flex items-center gap-1.5">
+            className="px-4 py-2 bg-foreground text-white text-xs font-medium rounded-lg hover:bg-[#222] disabled:opacity-50 transition-colors flex items-center gap-1.5">
             {saving && <Loader2 className="w-3 h-3 animate-spin" />}
             Save as draft
           </button>
@@ -235,7 +235,7 @@ function CreateDialog({ onClose, onCreated }: { onClose: () => void; onCreated: 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="space-y-1">
-      <p className="text-xs font-medium text-[#525252]">{label}</p>
+      <p className="text-xs font-medium text-muted-strong">{label}</p>
       {children}
     </div>
   );
@@ -254,18 +254,18 @@ function ConfirmDialog({
       initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
       transition={{ duration: 0.15 }}
       onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
-      <motion.div className="bg-white rounded-2xl shadow-xl w-full max-w-sm p-6"
+      <motion.div className="bg-background rounded-2xl shadow-xl w-full max-w-sm p-6"
         initial={{ scale: 0.96, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.96, opacity: 0 }}
         transition={{ type: "spring", stiffness: 500, damping: 40 }}>
-        <p className="text-sm font-semibold text-[#0a0a0a] mb-1">{title}</p>
-        <p className="text-xs text-[#737373] mb-5">{description}</p>
+        <p className="text-sm font-semibold text-foreground mb-1">{title}</p>
+        <p className="text-xs text-muted mb-5">{description}</p>
         <div className="flex gap-2 justify-end">
           <button onClick={onClose}
-            className="px-3 py-1.5 text-xs text-[#525252] hover:text-[#0a0a0a] transition-colors">
+            className="px-3 py-1.5 text-xs text-muted-strong hover:text-foreground transition-colors">
             Cancel
           </button>
           <button onClick={onConfirm} disabled={loading}
-            className={`px-4 py-1.5 text-xs font-medium rounded-lg text-white transition-colors flex items-center gap-1.5 disabled:opacity-50 ${destructive ? "bg-[#DC2626] hover:bg-[#B91C1C]" : "bg-[#0a0a0a] hover:bg-[#222]"
+            className={`px-4 py-1.5 text-xs font-medium rounded-lg text-white transition-colors flex items-center gap-1.5 disabled:opacity-50 ${destructive ? "bg-[#DC2626] hover:bg-accent-on-tint" : "bg-foreground hover:bg-[#222]"
               }`}>
             {loading && <Loader2 className="w-3 h-3 animate-spin" />}
             {confirmLabel}
@@ -299,18 +299,18 @@ function CampaignRow({
     ? Math.round((c.deliveredCount / c.recipientCount) * 100) : null;
 
   return (
-    <tr className="hover:bg-[#fafafa] transition-colors border-b border-[#f5f5f5] last:border-0">
+    <tr className="hover:bg-surface-raised transition-colors border-b border-card last:border-0">
       <td className="px-4 py-3">
-        <p className="text-sm text-[#0a0a0a] truncate max-w-[220px]">{c.name}</p>
-        <p className="text-[11px] text-[#a3a3a3] mt-0.5 truncate max-w-[220px]">{c.subject}</p>
+        <p className="text-sm text-foreground truncate max-w-[220px]">{c.name}</p>
+        <p className="text-[11px] text-muted mt-0.5 truncate max-w-[220px]">{c.subject}</p>
       </td>
       <td className="px-4 py-3">
         <StatusBadge status={c.status} />
       </td>
-      <td className="px-4 py-3 text-xs text-[#525252]">
+      <td className="px-4 py-3 text-xs text-muted-strong">
         {AUDIENCE_LABELS[c.audienceType] ?? c.audienceType}
       </td>
-      <td className="px-4 py-3 text-xs text-[#0a0a0a] tabular-nums">
+      <td className="px-4 py-3 text-xs text-foreground tabular-nums">
         {fmt(c.recipientCount)}
       </td>
       <td className="px-4 py-3 text-xs tabular-nums">
@@ -318,36 +318,36 @@ function CampaignRow({
           <span className={deliveryRate >= 90 ? "text-[#16A34A]" : deliveryRate >= 70 ? "text-[#D97706]" : "text-[#DC2626]"}>
             {deliveryRate}%
           </span>
-        ) : <span className="text-[#a3a3a3]">—</span>}
+        ) : <span className="text-muted">—</span>}
       </td>
-      <td className="px-4 py-3 text-xs text-[#a3a3a3]">
+      <td className="px-4 py-3 text-xs text-muted">
         {c.sentAt ? fmtDate(c.sentAt) : c.scheduledAt ? `Scheduled ${fmtDate(c.scheduledAt)}` : fmtDate(c.createdAt)}
       </td>
       <td className="px-4 py-3">
         <div className="relative flex items-center gap-1 justify-end" ref={ref}>
           {c.status === "draft" && (
             <button onClick={() => onAction("send", c.id)}
-              className="p-1.5 rounded-lg text-[#737373] hover:text-[#0a0a0a] hover:bg-[#f5f5f5] transition-colors"
+              className="p-1.5 rounded-lg text-muted hover:text-foreground hover:bg-card transition-colors"
               title="Send now">
               <Send className="w-3.5 h-3.5" />
             </button>
           )}
           <button onClick={() => setMenuOpen(v => !v)}
-            className="p-1.5 rounded-lg text-[#737373] hover:text-[#0a0a0a] hover:bg-[#f5f5f5] transition-colors">
+            className="p-1.5 rounded-lg text-muted hover:text-foreground hover:bg-card transition-colors">
             <ChevronDown className="w-3.5 h-3.5" />
           </button>
           <AnimatePresence>
             {menuOpen && (
-              <motion.div className="absolute right-0 top-full mt-1 w-40 bg-white border border-[#e5e5e5] rounded-xl shadow-lg overflow-hidden z-20"
+              <motion.div className="absolute right-0 top-full mt-1 w-40 bg-background border border-border rounded-xl shadow-lg overflow-hidden z-20"
                 initial={{ opacity: 0, scale: 0.96, y: -4 }} animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.96, y: -4 }}
                 transition={{ type: "spring", stiffness: 500, damping: 40 }}>
                 <button onClick={() => { onAction("test", c.id); setMenuOpen(false); }}
-                  className="w-full flex items-center gap-2 px-3 py-2 text-xs text-[#525252] hover:bg-[#f5f5f5] transition-colors">
+                  className="w-full flex items-center gap-2 px-3 py-2 text-xs text-muted-strong hover:bg-card transition-colors">
                   <TestTube2 className="w-3.5 h-3.5" /> Send test
                 </button>
                 <button onClick={() => { onAction("duplicate", c.id); setMenuOpen(false); }}
-                  className="w-full flex items-center gap-2 px-3 py-2 text-xs text-[#525252] hover:bg-[#f5f5f5] transition-colors">
+                  className="w-full flex items-center gap-2 px-3 py-2 text-xs text-muted-strong hover:bg-card transition-colors">
                   <Copy className="w-3.5 h-3.5" /> Duplicate
                 </button>
                 {c.status === "sending" && (
@@ -469,9 +469,9 @@ export default function BroadcastsTab() {
       {/* toolbar */}
       <div className="flex items-center gap-3">
         <div className="relative flex-1 max-w-xs">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#a3a3a3]" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted" />
           <input
-            className="w-full pl-9 pr-3 py-2 bg-white border border-[#e5e5e5] rounded-lg text-xs text-[#0a0a0a] placeholder-[#a3a3a3] focus:outline-none focus:border-[#a3a3a3]"
+            className="w-full pl-9 pr-3 py-2 bg-background border border-border rounded-lg text-xs text-foreground placeholder-[#a3a3a3] focus:outline-none focus:border-[#a3a3a3]"
             placeholder="Search broadcasts…"
             value={search}
             onChange={e => setSearch(e.target.value)}
@@ -484,7 +484,7 @@ export default function BroadcastsTab() {
         />
         <div className="ml-auto">
           <button onClick={() => setDialog({ type: "create" })}
-            className="flex items-center gap-1.5 px-3 py-2 bg-[#F44444] text-white text-xs font-medium rounded-lg hover:bg-[#D22] transition-colors">
+            className="flex items-center gap-1.5 px-3 py-2 bg-accent-strong text-white text-xs font-medium rounded-lg hover:bg-accent-strong-hover transition-colors">
             <Plus className="w-3.5 h-3.5" />
             New broadcast
           </button>
@@ -492,23 +492,23 @@ export default function BroadcastsTab() {
       </div>
 
       {/* table */}
-      <div className="bg-white border border-[#e5e5e5] rounded-xl overflow-hidden">
+      <div className="bg-background border border-border rounded-xl overflow-hidden">
         {loading ? (
           <div className="flex items-center justify-center h-48">
-            <Loader2 className="w-5 h-5 text-[#F44444] animate-spin" />
+            <Loader2 className="w-5 h-5 text-accent animate-spin" />
           </div>
         ) : campaigns.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-48 text-center">
-            <p className="text-sm text-[#525252]">No broadcasts</p>
-            <p className="text-xs text-[#a3a3a3] mt-1">Create one to get started</p>
+            <p className="text-sm text-muted-strong">No broadcasts</p>
+            <p className="text-xs text-muted mt-1">Create one to get started</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead>
-                <tr className="border-b border-[#f0f0f0]">
+                <tr className="border-b border-subtle">
                   {["Broadcast", "Status", "Audience", "Recipients", "Delivery", "Date", ""].map(h => (
-                    <th key={h} className="px-4 py-2.5 text-left text-[10px] font-semibold text-[#a3a3a3] uppercase tracking-wide">
+                    <th key={h} className="px-4 py-2.5 text-left text-[10px] font-semibold text-muted uppercase tracking-wide">
                       {h}
                     </th>
                   ))}
@@ -561,7 +561,7 @@ export default function BroadcastsTab() {
       {/* toast */}
       <AnimatePresence>
         {toast && (
-          <motion.div className="fixed bottom-6 left-1/2 -translate-x-1/2 bg-[#0a0a0a] text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg z-50"
+          <motion.div className="fixed bottom-6 left-1/2 -translate-x-1/2 bg-foreground text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg z-50"
             initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 8 }}
             transition={{ type: "spring", stiffness: 500, damping: 40 }}>

@@ -83,7 +83,7 @@ const GoogleSearchWidget = Node.create({
       dom.style.cssText = "margin:12px 0;pointer-events:none;user-select:none;";
 
       const inner = document.createElement("div");
-      inner.style.cssText = "display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid #e5e5e5;border-radius:10px;background:#fff;";
+      inner.style.cssText = "display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--color-border);border-radius:10px;background:var(--color-background);";
 
       const imgEl = document.createElement("div");
       imgEl.style.cssText = "width:72px;height:72px;border-radius:6px;overflow:hidden;flex-shrink:0;background:#f1f3f4;display:flex;align-items:center;justify-content:center;";
@@ -148,7 +148,7 @@ const VideoUpload = Node.create({
   renderHTML({ HTMLAttributes }: { HTMLAttributes: Record<string, unknown> }) {
     return ["video", mergeAttributes(HTMLAttributes, {
       controls: true,
-      class: "rounded-xl w-full my-4 max-h-[480px] bg-[#0a0a0a]",
+      class: "rounded-xl w-full my-4 max-h-[480px] bg-foreground",
     })];
   },
   addCommands() {
@@ -266,24 +266,24 @@ function ToolbarDropdown({
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="w-full flex items-center justify-between gap-1 px-2 py-1.5 rounded-lg border border-[#e5e5e5] text-xs text-left hover:border-[#c5c5c5] transition-colors cursor-pointer focus:outline-none focus:border-[#0a0a0a]"
+        className="w-full flex items-center justify-between gap-1 px-2 py-1.5 rounded-lg border border-border text-xs text-left hover:border-[#c5c5c5] transition-colors cursor-pointer focus:outline-none focus:border-foreground"
       >
-        <span className={`truncate ${selected ? "text-[#525252] font-medium" : "text-[#a3a3a3]"}`}>
+        <span className={`truncate ${selected ? "text-muted-strong font-medium" : "text-muted"}`}>
           {selected ? selected.label : placeholder}
         </span>
-        <ChevronDown className={`w-3 h-3 text-[#a3a3a3] flex-shrink-0 transition-transform duration-150 ${open ? "rotate-180" : ""}`} />
+        <ChevronDown className={`w-3 h-3 text-muted flex-shrink-0 transition-transform duration-150 ${open ? "rotate-180" : ""}`} />
       </button>
       {open && (
-        <div className="absolute z-50 top-full mt-1 left-0 min-w-[160px] bg-white border border-[#e5e5e5] rounded-xl shadow-[0_10px_30px_rgba(0,0,0,0.12)] overflow-y-auto max-h-[240px] py-1">
+        <div className="absolute z-50 top-full mt-1 left-0 min-w-[160px] bg-background border border-border rounded-xl shadow-[0_10px_30px_rgba(0,0,0,0.12)] overflow-y-auto max-h-[240px] py-1">
           {options.map((o) => (
             <button
               key={o.value}
               type="button"
               onClick={() => { onChange(o.value); setOpen(false); }}
-              className={`w-full flex items-center gap-2 px-3 py-1.5 text-left transition-colors cursor-pointer hover:bg-[#fafafa] ${value === o.value ? "bg-[#fafafa]" : ""}`}
+              className={`w-full flex items-center gap-2 px-3 py-1.5 text-left transition-colors cursor-pointer hover:bg-surface-raised ${value === o.value ? "bg-surface-raised" : ""}`}
               style={o.value ? { fontFamily: o.value } : undefined}
             >
-              <span className="text-xs text-[#0a0a0a] truncate flex-1">{o.label}</span>
+              <span className="text-xs text-foreground truncate flex-1">{o.label}</span>
             </button>
           ))}
         </div>
@@ -346,11 +346,11 @@ export const RichEditor = forwardRef<RichEditorHandle, RichEditorProps>(function
     extensions: [
       StarterKit.configure({
         heading: { levels: [1, 2] },
-        codeBlock: { HTMLAttributes: { class: "bg-[#f5f5f5] rounded-lg px-4 py-3 text-sm font-mono" } },
-        blockquote: { HTMLAttributes: { class: "border-l-4 border-[#e5e5e5] pl-4 italic text-[#737373]" } },
+        codeBlock: { HTMLAttributes: { class: "bg-card rounded-lg px-4 py-3 text-sm font-mono" } },
+        blockquote: { HTMLAttributes: { class: "border-l-4 border-border pl-4 italic text-muted" } },
       }),
       Underline,
-      Link.configure({ openOnClick: false, HTMLAttributes: { class: "text-[#F44444] underline cursor-pointer" } }),
+      Link.configure({ openOnClick: false, HTMLAttributes: { class: "text-accent underline cursor-pointer" } }),
       TipTapImage.configure({ inline: false, HTMLAttributes: { class: "rounded-xl max-w-full my-4" } }),
       VideoUpload,
       TextAlign.configure({ types: ["heading", "paragraph"] }),
@@ -364,7 +364,7 @@ export const RichEditor = forwardRef<RichEditorHandle, RichEditorProps>(function
     content: value || "",
     onUpdate: ({ editor }) => onChange(editor.getHTML()),
     editorProps: {
-      attributes: { class: "focus:outline-none min-h-[400px] text-[#262626] text-base leading-7" },
+      attributes: { class: "focus:outline-none min-h-[400px] text-body text-base leading-7" },
     },
     immediatelyRender: false,
   });
@@ -632,7 +632,7 @@ export const RichEditor = forwardRef<RichEditorHandle, RichEditorProps>(function
   if (!editor) return null;
 
   const btn = (active: boolean, extra = "") =>
-    `p-2 rounded-lg transition-colors cursor-pointer ${active ? "bg-[#0a0a0a] text-white" : "hover:bg-[#f5f5f5] text-[#525252]"} ${extra}`;
+    `p-2 rounded-lg transition-colors cursor-pointer flex-shrink-0 ${active ? "bg-accent-strong/15 text-accent-strong" : "text-foreground hover:bg-card"} ${extra}`;
 
 
   return (
@@ -645,14 +645,14 @@ export const RichEditor = forwardRef<RichEditorHandle, RichEditorProps>(function
         <button
           type="button"
           onClick={() => handleViewMode("compose")}
-          className={`px-3 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${viewMode === "compose" ? "bg-[#F44444] text-white" : "text-[#737373] hover:text-[#F44444]"}`}
+          className={`px-3 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${viewMode === "compose" ? "bg-accent-strong text-white" : "text-muted hover:text-accent"}`}
         >
           Compose
         </button>
         <button
           type="button"
           onClick={() => handleViewMode("html")}
-          className={`px-3 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${viewMode === "html" ? "bg-[#F44444] text-white" : "text-[#737373] hover:text-[#F44444]"}`}
+          className={`px-3 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${viewMode === "html" ? "bg-accent-strong text-white" : "text-muted hover:text-accent"}`}
         >
           HTML
         </button>
@@ -663,13 +663,13 @@ export const RichEditor = forwardRef<RichEditorHandle, RichEditorProps>(function
         <textarea
           value={htmlValue}
           onChange={e => { setHtmlValue(e.target.value); onChange(e.target.value); }}
-          className="w-full min-h-[400px] p-4 text-xs font-mono text-[#262626] bg-[#fafafa] border border-[#e5e5e5] rounded-xl outline-none focus:border-[#0a0a0a] transition-all resize-y leading-6"
+          className="w-full min-h-[400px] p-4 text-xs font-mono text-body bg-surface-raised border border-border rounded-xl outline-none focus:border-foreground transition-all resize-y leading-6"
           spellCheck={false}
         />
       ) : (
         <>
           {/* ── Toolbar ── */}
-          <div className="flex items-center gap-0.5 border-b border-[#e5e5e5] py-2 mb-4 overflow-x-auto flex-nowrap scrollbar-none">
+          <div className="flex items-center gap-0.5 border-b border-border py-2 mb-4 flex-wrap">
 
             {/* Undo / Redo */}
             <button type="button" onClick={() => editor.chain().focus().undo().run()} disabled={!editor.can().undo()} title="Undo (Ctrl+Z)" className={btn(false, "disabled:opacity-30")}>
@@ -679,7 +679,7 @@ export const RichEditor = forwardRef<RichEditorHandle, RichEditorProps>(function
               <Redo2 className="w-4 h-4" />
             </button>
 
-            <div className="w-px h-5 bg-[#e5e5e5] mx-1 flex-shrink-0" />
+            <div className="w-px h-5 bg-border mx-1 flex-shrink-0" />
 
             {/* Font Family */}
             <ToolbarDropdown
@@ -703,7 +703,7 @@ export const RichEditor = forwardRef<RichEditorHandle, RichEditorProps>(function
               type="button"
               onClick={() => setShowCustomFont(s => !s)}
               title="Add custom font"
-              className={`text-[11px] px-2 py-1.5 rounded-lg border transition-colors cursor-pointer flex-shrink-0 ${showCustomFont ? "border-[#F44444] text-[#F44444]" : "border-[#e5e5e5] text-[#a3a3a3] hover:border-[#c5c5c5] hover:text-[#525252]"}`}
+              className={`text-[11px] px-2 py-1.5 rounded-lg border transition-colors cursor-pointer flex-shrink-0 ${showCustomFont ? "border-accent text-accent" : "border-border text-muted hover:border-[#c5c5c5] hover:text-muted-strong"}`}
             >
               + font
             </button>
@@ -723,7 +723,7 @@ export const RichEditor = forwardRef<RichEditorHandle, RichEditorProps>(function
                   if (e.key === "Escape") { setShowCustomFont(false); setCustomFont(""); }
                 }}
                 placeholder="e.g. Roboto, sans-serif"
-                className="w-40 px-2 py-1.5 text-xs border border-[#F44444] rounded-lg outline-none text-[#0a0a0a] placeholder:text-[#c5c5c5]"
+                className="w-40 px-2 py-1.5 text-xs border border-accent rounded-lg outline-none text-foreground placeholder:text-muted"
                 autoFocus
               />
             )}
@@ -740,7 +740,7 @@ export const RichEditor = forwardRef<RichEditorHandle, RichEditorProps>(function
               width="w-[68px]"
             />
 
-            <div className="w-px h-5 bg-[#e5e5e5] mx-1 flex-shrink-0" />
+            <div className="w-px h-5 bg-border mx-1 flex-shrink-0" />
 
             {/* Headings */}
             <button type="button" onClick={() => editor.chain().focus().toggleHeading({ level: 1 }).run()} className={btn(editor.isActive("heading", { level: 1 }))}>
@@ -750,7 +750,7 @@ export const RichEditor = forwardRef<RichEditorHandle, RichEditorProps>(function
               <Heading2 className="w-4 h-4" />
             </button>
 
-            <div className="w-px h-5 bg-[#e5e5e5] mx-1 flex-shrink-0" />
+            <div className="w-px h-5 bg-border mx-1 flex-shrink-0" />
 
             {/* Inline formatting */}
             <button type="button" onClick={() => editor.chain().focus().toggleBold().run()} className={btn(editor.isActive("bold"))}>
@@ -766,7 +766,7 @@ export const RichEditor = forwardRef<RichEditorHandle, RichEditorProps>(function
               <LinkIcon className="w-4 h-4" />
             </button>
 
-            <div className="w-px h-5 bg-[#e5e5e5] mx-1 flex-shrink-0" />
+            <div className="w-px h-5 bg-border mx-1 flex-shrink-0" />
 
             {/* Block elements */}
             <button type="button" onClick={() => editor.chain().focus().toggleBlockquote().run()} className={btn(editor.isActive("blockquote"))}>
@@ -779,7 +779,7 @@ export const RichEditor = forwardRef<RichEditorHandle, RichEditorProps>(function
               <Minus className="w-4 h-4" />
             </button>
 
-            <div className="w-px h-5 bg-[#e5e5e5] mx-1 flex-shrink-0" />
+            <div className="w-px h-5 bg-border mx-1 flex-shrink-0" />
 
             {/* Lists */}
             <button type="button" onClick={() => editor.chain().focus().toggleBulletList().run()} className={btn(editor.isActive("bulletList"))}>
@@ -789,7 +789,7 @@ export const RichEditor = forwardRef<RichEditorHandle, RichEditorProps>(function
               <ListOrdered className="w-4 h-4" />
             </button>
 
-            <div className="w-px h-5 bg-[#e5e5e5] mx-1 flex-shrink-0" />
+            <div className="w-px h-5 bg-border mx-1 flex-shrink-0" />
 
             {/* Alignment */}
             <button type="button" onClick={() => editor.chain().focus().setTextAlign("left").run()} className={btn(editor.isActive({ textAlign: "left" }))}>
@@ -802,7 +802,7 @@ export const RichEditor = forwardRef<RichEditorHandle, RichEditorProps>(function
               <AlignRight className="w-4 h-4" />
             </button>
 
-            <div className="w-px h-5 bg-[#e5e5e5] mx-1 flex-shrink-0" />
+            <div className="w-px h-5 bg-border mx-1 flex-shrink-0" />
 
             {/* Media */}
             <button type="button" onClick={() => imgInputRef.current?.click()} disabled={uploadingImg} title="Insert image" className={btn(false, "disabled:opacity-40")}>
@@ -841,8 +841,8 @@ export const RichEditor = forwardRef<RichEditorHandle, RichEditorProps>(function
                 }}
                 className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
                   inputTool
-                    ? "bg-[#F44444] text-white"
-                    : "hover:bg-[#f5f5f5] text-[#525252] border border-[#e5e5e5]"
+                    ? "bg-accent-strong text-white"
+                    : "hover:bg-card text-muted-strong border border-border"
                 }`}
                 title="Input Tool — phonetic transliteration"
               >
@@ -854,8 +854,8 @@ export const RichEditor = forwardRef<RichEditorHandle, RichEditorProps>(function
 
           {/* Input Tool hint bar */}
           {inputTool && (
-            <div className="flex items-center gap-2 px-3 py-1.5 mb-3 bg-[#fafafa] border border-[#e5e5e5] rounded-lg">
-              <span className="text-[11px] text-[#737373]">
+            <div className="flex items-center gap-2 px-3 py-1.5 mb-3 bg-surface-raised border border-border rounded-lg">
+              <span className="text-[11px] text-muted">
                 {INPUT_LANGUAGES.find(l => l.code === inputTool)?.label} — type in English then press Space
               </span>
             </div>
@@ -883,19 +883,19 @@ export const RichEditor = forwardRef<RichEditorHandle, RichEditorProps>(function
               ["Right", "float:right", "width:40%;display:block;float:right;margin:0.5rem 0 0.5rem 1rem;"],
             ];
             return (
-              <div className="flex items-center gap-1.5 px-3 py-2 mb-3 bg-[#fafafa] border border-[#e5e5e5] rounded-xl">
-                <span className="text-[10px] font-medium text-[#a3a3a3] mr-1">Size</span>
+              <div className="flex items-center gap-1.5 px-3 py-2 mb-3 bg-surface-raised border border-border rounded-xl">
+                <span className="text-[10px] font-medium text-muted mr-1">Size</span>
                 {sizes.map(([label, pct, style]) => (
                   <button key={label} type="button" onClick={() => setStyle(style)}
-                    className={`px-2 py-0.5 rounded-md text-[11px] font-medium transition-colors cursor-pointer ${current.includes(pct) ? "bg-[#0a0a0a] text-white" : "text-[#525252] hover:bg-[#f0f0f0]"}`}>
+                    className={`px-2 py-0.5 rounded-md text-[11px] font-medium transition-colors cursor-pointer ${current.includes(pct) ? "bg-accent-strong text-white" : "text-muted-strong hover:bg-subtle"}`}>
                     {label}
                   </button>
                 ))}
-                <div className="w-px h-4 bg-[#e5e5e5] mx-1" />
-                <span className="text-[10px] font-medium text-[#a3a3a3] mr-1">Align</span>
+                <div className="w-px h-4 bg-border mx-1" />
+                <span className="text-[10px] font-medium text-muted mr-1">Align</span>
                 {aligns.map(([label, check, style]) => (
                   <button key={label} type="button" onClick={() => setStyle(style)}
-                    className={`px-2 py-0.5 rounded-md text-[11px] font-medium transition-colors cursor-pointer ${current.includes(check) ? "bg-[#0a0a0a] text-white" : "text-[#525252] hover:bg-[#f0f0f0]"}`}>
+                    className={`px-2 py-0.5 rounded-md text-[11px] font-medium transition-colors cursor-pointer ${current.includes(check) ? "bg-accent-strong text-white" : "text-muted-strong hover:bg-subtle"}`}>
                     {label}
                   </button>
                 ))}
@@ -910,7 +910,7 @@ export const RichEditor = forwardRef<RichEditorHandle, RichEditorProps>(function
       {/* ── Input Tool suggestion popup ── */}
       {suggestions.length > 0 && suggestionRect && (
         <div
-          className="fixed z-[300] bg-white border border-[#e5e5e5] rounded-xl shadow-[0_4px_20px_rgba(0,0,0,0.1)] overflow-hidden min-w-[120px]"
+          className="fixed z-[300] bg-background border border-border rounded-xl shadow-[0_4px_20px_rgba(0,0,0,0.1)] overflow-hidden min-w-[120px]"
           style={{ top: suggestionRect.top, left: suggestionRect.left }}
         >
           {suggestions.map((s, i) => (
@@ -918,7 +918,7 @@ export const RichEditor = forwardRef<RichEditorHandle, RichEditorProps>(function
               key={i}
               type="button"
               onMouseDown={e => { e.preventDefault(); applySuggestion(s); }}
-              className="block w-full text-left px-4 py-2 text-sm text-[#0a0a0a] hover:bg-[#fafafa] transition-colors border-b border-[#f5f5f5] last:border-0"
+              className="block w-full text-left px-4 py-2 text-sm text-foreground hover:bg-surface-raised transition-colors border-b border-card last:border-0"
             >
               {s}
             </button>
@@ -926,7 +926,7 @@ export const RichEditor = forwardRef<RichEditorHandle, RichEditorProps>(function
           <button
             type="button"
             onMouseDown={e => { e.preventDefault(); setSuggestions([]); setSuggestionRect(null); }}
-            className="block w-full text-center px-4 py-1 text-[10px] text-[#a3a3a3] hover:bg-[#fafafa] transition-colors"
+            className="block w-full text-center px-4 py-1 text-[10px] text-muted hover:bg-surface-raised transition-colors"
           >
             dismiss
           </button>
@@ -937,21 +937,21 @@ export const RichEditor = forwardRef<RichEditorHandle, RichEditorProps>(function
       {showLinkModal && (
         <div className="fixed inset-0 z-[200] flex items-center justify-center">
           <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setShowLinkModal(false)} />
-          <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-md mx-4 p-6">
-            <p className="text-sm font-semibold text-[#0a0a0a] mb-1">Insert link</p>
-            <p className="text-xs text-[#737373] mb-4">Leave empty to remove an existing link</p>
+          <div className="relative bg-background rounded-2xl shadow-2xl w-full max-w-md mx-4 p-6">
+            <p className="text-sm font-semibold text-foreground mb-1">Insert link</p>
+            <p className="text-xs text-muted mb-4">Leave empty to remove an existing link</p>
             <input
               type="url"
               value={linkUrl}
               onChange={e => setLinkUrl(e.target.value)}
               onKeyDown={e => { if (e.key === "Enter") applyLink(); if (e.key === "Escape") setShowLinkModal(false); }}
               placeholder="https://example.com"
-              className="w-full px-3 py-2.5 rounded-xl bg-[#fafafa] border border-[#e5e5e5] text-sm outline-none focus:border-[#F44444] focus:ring-1 focus:ring-[#F44444]/20 transition-all mb-4"
+              className="w-full px-3 py-2.5 rounded-xl bg-surface-raised border border-border text-sm outline-none focus:border-accent focus:ring-1 focus:ring-accent/20 transition-all mb-4"
               autoFocus
             />
             <div className="flex justify-end gap-2">
-              <button onClick={() => setShowLinkModal(false)} className="px-4 py-2 rounded-lg border border-[#e5e5e5] text-[#525252] text-sm hover:bg-[#fafafa] transition-colors cursor-pointer">Cancel</button>
-              <button onClick={applyLink} className="px-4 py-2 rounded-lg bg-[#F44444] text-white text-sm font-medium hover:bg-[#d64d3c] transition-colors cursor-pointer">Apply</button>
+              <button onClick={() => setShowLinkModal(false)} className="px-4 py-2 rounded-lg border border-border text-muted-strong text-sm hover:bg-surface-raised transition-colors cursor-pointer">Cancel</button>
+              <button onClick={applyLink} className="px-4 py-2 rounded-lg bg-accent-strong text-white text-sm font-medium hover:bg-accent-strong-hover transition-colors cursor-pointer">Apply</button>
             </div>
           </div>
         </div>
@@ -961,27 +961,27 @@ export const RichEditor = forwardRef<RichEditorHandle, RichEditorProps>(function
       {showVideoModal && (
         <div className="fixed inset-0 z-[200] flex items-center justify-center">
           <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setShowVideoModal(false)} />
-          <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-md mx-4 p-6">
-            <p className="text-sm font-semibold text-[#0a0a0a] mb-4">Insert video</p>
-            <div className="flex gap-1 p-1 bg-[#f5f5f5] rounded-lg mb-5">
-              <button type="button" onClick={() => setVideoTab("youtube")} className={`flex-1 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${videoTab === "youtube" ? "bg-white text-[#0a0a0a] shadow-sm" : "text-[#737373] hover:text-[#0a0a0a]"}`}>YouTube / Vimeo</button>
-              <button type="button" onClick={() => setVideoTab("upload")} className={`flex-1 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${videoTab === "upload" ? "bg-white text-[#0a0a0a] shadow-sm" : "text-[#737373] hover:text-[#0a0a0a]"}`}>Upload video</button>
+          <div className="relative bg-background rounded-2xl shadow-2xl w-full max-w-md mx-4 p-6">
+            <p className="text-sm font-semibold text-foreground mb-4">Insert video</p>
+            <div className="flex gap-1 p-1 bg-card rounded-lg mb-5">
+              <button type="button" onClick={() => setVideoTab("youtube")} className={`flex-1 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${videoTab === "youtube" ? "bg-background text-foreground shadow-sm" : "text-muted hover:text-foreground"}`}>YouTube / Vimeo</button>
+              <button type="button" onClick={() => setVideoTab("upload")} className={`flex-1 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${videoTab === "upload" ? "bg-background text-foreground shadow-sm" : "text-muted hover:text-foreground"}`}>Upload video</button>
             </div>
             {videoTab === "youtube" ? (
               <>
-                <input type="url" value={youtubeUrl} onChange={e => setYoutubeUrl(e.target.value)} onKeyDown={e => { if (e.key === "Enter") handleYoutubeEmbed(); }} placeholder="https://youtube.com/watch?v=..." className="w-full px-3 py-2.5 rounded-xl bg-[#fafafa] border border-[#e5e5e5] text-sm outline-none focus:border-[#F44444] focus:ring-1 focus:ring-[#F44444]/20 transition-all mb-4" autoFocus />
+                <input type="url" value={youtubeUrl} onChange={e => setYoutubeUrl(e.target.value)} onKeyDown={e => { if (e.key === "Enter") handleYoutubeEmbed(); }} placeholder="https://youtube.com/watch?v=..." className="w-full px-3 py-2.5 rounded-xl bg-surface-raised border border-border text-sm outline-none focus:border-accent focus:ring-1 focus:ring-accent/20 transition-all mb-4" autoFocus />
                 <div className="flex justify-end gap-2">
-                  <button onClick={() => setShowVideoModal(false)} className="px-4 py-2 rounded-lg border border-[#e5e5e5] text-[#525252] text-sm hover:bg-[#fafafa] transition-colors cursor-pointer">Cancel</button>
-                  <button onClick={handleYoutubeEmbed} disabled={!youtubeUrl.trim()} className="px-4 py-2 rounded-lg bg-[#F44444] text-white text-sm font-medium hover:bg-[#d64d3c] transition-colors disabled:opacity-40 cursor-pointer">Embed</button>
+                  <button onClick={() => setShowVideoModal(false)} className="px-4 py-2 rounded-lg border border-border text-muted-strong text-sm hover:bg-surface-raised transition-colors cursor-pointer">Cancel</button>
+                  <button onClick={handleYoutubeEmbed} disabled={!youtubeUrl.trim()} className="px-4 py-2 rounded-lg bg-accent-strong text-white text-sm font-medium hover:bg-accent-strong-hover transition-colors disabled:opacity-40 cursor-pointer">Embed</button>
                 </div>
               </>
             ) : (
               <>
-                <button type="button" onClick={() => vidInputRef.current?.click()} disabled={uploadingVid} className="w-full h-28 rounded-xl border-2 border-dashed border-[#e5e5e5] hover:border-[#d5d5d5] flex flex-col items-center justify-center gap-2 text-[#737373] hover:text-[#525252] transition-colors cursor-pointer disabled:opacity-40 mb-4">
-                  {uploadingVid ? (<><Loader2 className="w-5 h-5 animate-spin" /><span className="text-xs">Uploading…</span></>) : (<><Upload className="w-5 h-5" /><span className="text-xs">Click to pick a video file</span><span className="text-[10px] text-[#a3a3a3]">MP4, MOV, WebM</span></>)}
+                <button type="button" onClick={() => vidInputRef.current?.click()} disabled={uploadingVid} className="w-full h-28 rounded-xl border-2 border-dashed border-border hover:border-border-strong flex flex-col items-center justify-center gap-2 text-muted hover:text-muted-strong transition-colors cursor-pointer disabled:opacity-40 mb-4">
+                  {uploadingVid ? (<><Loader2 className="w-5 h-5 animate-spin" /><span className="text-xs">Uploading…</span></>) : (<><Upload className="w-5 h-5" /><span className="text-xs">Click to pick a video file</span><span className="text-[10px] text-muted">MP4, MOV, WebM</span></>)}
                 </button>
                 <div className="flex justify-end">
-                  <button onClick={() => setShowVideoModal(false)} className="px-4 py-2 rounded-lg border border-[#e5e5e5] text-[#525252] text-sm hover:bg-[#fafafa] transition-colors cursor-pointer">Cancel</button>
+                  <button onClick={() => setShowVideoModal(false)} className="px-4 py-2 rounded-lg border border-border text-muted-strong text-sm hover:bg-surface-raised transition-colors cursor-pointer">Cancel</button>
                 </div>
               </>
             )}
@@ -993,7 +993,7 @@ export const RichEditor = forwardRef<RichEditorHandle, RichEditorProps>(function
       {showSearchModal && (
         <div className="fixed inset-0 z-[200] flex items-center justify-center">
           <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => { setShowSearchModal(false); setSearchQuery(""); setSearchResult(null); }} />
-          <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-md mx-4 overflow-hidden">
+          <div className="relative bg-background rounded-2xl shadow-2xl w-full max-w-md mx-4 overflow-hidden">
             {/* Header */}
             <div className="flex items-center gap-2.5 px-6 pt-5 pb-4">
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" className="flex-shrink-0">
@@ -1002,7 +1002,7 @@ export const RichEditor = forwardRef<RichEditorHandle, RichEditorProps>(function
                 <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
                 <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
               </svg>
-              <p className="text-sm font-medium text-[#0a0a0a]">Add a Google Search preview</p>
+              <p className="text-sm font-medium text-foreground">Add a Google Search preview</p>
             </div>
 
             {/* Search input */}
@@ -1016,18 +1016,18 @@ export const RichEditor = forwardRef<RichEditorHandle, RichEditorProps>(function
                   if (e.key === "Escape") { setShowSearchModal(false); setSearchQuery(""); setSearchResult(null); }
                 }}
                 placeholder="Search Google or paste a URL…"
-                className="w-full px-0 py-1.5 text-sm text-[#0a0a0a] border-0 border-b-2 border-[#F44444] outline-none placeholder:text-[#a3a3a3] bg-transparent"
+                className="w-full px-0 py-1.5 text-sm text-foreground border-0 border-b-2 border-accent outline-none placeholder:text-muted bg-transparent"
                 autoFocus
               />
-              <p className="text-[11px] text-[#a3a3a3] mt-1.5">You may also paste in a Google Search page URL</p>
+              <p className="text-[11px] text-muted mt-1.5">You may also paste in a Google Search page URL</p>
             </div>
 
             {/* Preview area */}
             <div className="px-6 pb-4 min-h-[100px] flex items-center justify-center">
               {searchLoading ? (
-                <Loader2 className="w-5 h-5 text-[#a3a3a3] animate-spin" />
+                <Loader2 className="w-5 h-5 text-muted animate-spin" />
               ) : searchResult ? (
-                <div className="w-full flex items-center gap-3 p-3 bg-[#f8f9fa] rounded-xl border border-[#e5e5e5]">
+                <div className="w-full flex items-center gap-3 p-3 bg-[#f8f9fa] rounded-xl border border-border">
                   {searchResult.image ? (
                     <img src={searchResult.image} alt="" className="w-[80px] h-[80px] object-cover rounded-lg flex-shrink-0" />
                   ) : (
@@ -1064,10 +1064,10 @@ export const RichEditor = forwardRef<RichEditorHandle, RichEditorProps>(function
             </div>
 
             {/* Footer */}
-            <div className="flex justify-end gap-2 px-6 py-4 border-t border-[#f0f0f0]">
+            <div className="flex justify-end gap-2 px-6 py-4 border-t border-subtle">
               <button
                 onClick={() => { setShowSearchModal(false); setSearchQuery(""); setSearchResult(null); }}
-                className="px-4 py-2 text-xs font-medium text-[#5f6368] hover:text-[#0a0a0a] transition-colors cursor-pointer uppercase tracking-wide"
+                className="px-4 py-2 text-xs font-medium text-[#5f6368] hover:text-foreground transition-colors cursor-pointer uppercase tracking-wide"
               >
                 Cancel
               </button>
@@ -1086,7 +1086,7 @@ export const RichEditor = forwardRef<RichEditorHandle, RichEditorProps>(function
       {/* ── Input Tool language dropdown (fixed to avoid toolbar clip) ── */}
       {showLangDropdown && langDropdownPos && (
         <div
-          className="fixed z-[300] bg-white border border-[#e5e5e5] rounded-xl shadow-[0_4px_20px_rgba(0,0,0,0.1)] overflow-hidden w-32"
+          className="fixed z-[300] bg-background border border-border rounded-xl shadow-[0_4px_20px_rgba(0,0,0,0.1)] overflow-hidden w-32"
           style={{ top: langDropdownPos.top, left: langDropdownPos.left }}
           ref={langDropdownRef}
         >
@@ -1101,7 +1101,7 @@ export const RichEditor = forwardRef<RichEditorHandle, RichEditorProps>(function
                 pendingWordRef.current = "";
                 editor.commands.focus();
               }}
-              className="w-full text-left px-3 py-2 text-xs text-[#0a0a0a] hover:bg-[#fafafa] transition-colors"
+              className="w-full text-left px-3 py-2 text-xs text-foreground hover:bg-surface-raised transition-colors"
             >
               {lang.label}
             </button>

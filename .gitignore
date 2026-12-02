@@ -46,6 +46,8 @@ docs/
 plans/
 *.md
 !README.md
+!docs/
+!docs/application-phases.md
 audit-result.json
 TASK_AUDIT.md
 platform_connection_guide.md

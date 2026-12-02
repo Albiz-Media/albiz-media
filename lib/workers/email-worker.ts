@@ -3,20 +3,25 @@ import { sendViaSMTP } from "@/app/lib/email";
 import type { JobPayloads } from "@/lib/job-queue";
 
 // Shared low-level send — used by both processEmailJob and campaign-email-worker.
+// templateKey is optional and only selects the sender identity (see
+// lib/mail/senders.ts); omitting it falls back to the default sender.
 export async function sendRawEmail(
   to: string,
   subject: string,
   html: string,
   stream: "outbound" | "broadcast" = "outbound",
-  headers?: Record<string, string>
+  headers?: Record<string, string>,
+  templateKey?: string
 ): Promise<void> {
-  await sendViaSMTP({ to, subject, html, stream, headers });
+  await sendViaSMTP({ to, subject, html, stream, headers, templateKey, tag: templateKey });
 }
 
 export async function processEmailJob(
   payload: JobPayloads["send-email"]
 ): Promise<void> {
-  await sendRawEmail(payload.to, payload.subject, payload.html);
+  // The job payload already carries templateKey — forwarding it is what lets
+  // queued mail (circle notifications, editorial, alerts) pick its sender.
+  await sendRawEmail(payload.to, payload.subject, payload.html, "outbound", undefined, payload.templateKey);
 
   if (payload.logId) {
     await prisma.emailLog

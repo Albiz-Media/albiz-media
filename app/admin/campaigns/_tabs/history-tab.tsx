@@ -68,21 +68,21 @@ export default function HistoryTab() {
   return (
     <div className="p-6 space-y-4">
       <div className="flex items-center justify-between">
-        <p className="text-xs text-[#a3a3a3]">{total} events</p>
+        <p className="text-xs text-muted">{total} events</p>
       </div>
 
-      <div className="bg-white border border-[#e5e5e5] rounded-xl overflow-hidden">
+      <div className="bg-background border border-border rounded-xl overflow-hidden">
         {loading ? (
           <div className="flex items-center justify-center h-48">
-            <Loader2 className="w-5 h-5 text-[#F44444] animate-spin" />
+            <Loader2 className="w-5 h-5 text-accent animate-spin" />
           </div>
         ) : entries.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-48 text-center">
-            <p className="text-sm text-[#525252]">No history</p>
-            <p className="text-xs text-[#a3a3a3] mt-1">Broadcast events will appear here</p>
+            <p className="text-sm text-muted-strong">No history</p>
+            <p className="text-xs text-muted mt-1">Broadcast events will appear here</p>
           </div>
         ) : (
-          <div className="divide-y divide-[#f5f5f5]">
+          <div className="divide-y divide-card">
             {entries.map(e => {
               const style = EVENT_STYLE[e.eventType] ?? { bg: "#f5f5f5", text: "#525252" };
               const label = EVENT_LABELS[e.eventType] ?? e.eventType;
@@ -100,29 +100,29 @@ export default function HistoryTab() {
                     </span>
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm text-[#0a0a0a] truncate">
+                    <p className="text-sm text-foreground truncate">
                       {name ?? campaignId ?? "—"}
                     </p>
                     <div className="flex items-center gap-2 mt-0.5 flex-wrap">
-                      <p className="text-[11px] text-[#a3a3a3]">
-                        by <span className="text-[#525252]">{e.userName}</span>
+                      <p className="text-[11px] text-muted">
+                        by <span className="text-muted-strong">{e.userName}</span>
                         {e.handle ? ` @${e.handle}` : ""}
                       </p>
                       {channels && channels.length > 0 && (
                         <div className="flex gap-1">
                           {channels.map(ch => (
-                            <span key={ch} className="px-1.5 py-0.5 bg-[#f5f5f5] text-[#737373] text-[10px] rounded capitalize">
+                            <span key={ch} className="px-1.5 py-0.5 bg-card text-muted text-[10px] rounded capitalize">
                               {ch}
                             </span>
                           ))}
                         </div>
                       )}
                       {recipientCount !== undefined && (
-                        <p className="text-[11px] text-[#a3a3a3]">{recipientCount} recipients</p>
+                        <p className="text-[11px] text-muted">{recipientCount} recipients</p>
                       )}
                     </div>
                   </div>
-                  <p className="text-[11px] text-[#a3a3a3] flex-shrink-0 whitespace-nowrap">{fmtDate(e.createdAt)}</p>
+                  <p className="text-[11px] text-muted flex-shrink-0 whitespace-nowrap">{fmtDate(e.createdAt)}</p>
                 </div>
               );
             })}
@@ -133,12 +133,12 @@ export default function HistoryTab() {
       {pages > 1 && (
         <div className="flex items-center justify-center gap-2">
           <button disabled={page <= 1} onClick={() => goPage(page - 1)}
-            className="p-1.5 rounded-lg text-[#737373] hover:bg-[#f5f5f5] disabled:opacity-40 transition-colors">
+            className="p-1.5 rounded-lg text-muted hover:bg-card disabled:opacity-40 transition-colors">
             <ChevronLeft className="w-4 h-4" />
           </button>
-          <span className="text-xs text-[#525252] tabular-nums">{page} / {pages}</span>
+          <span className="text-xs text-muted-strong tabular-nums">{page} / {pages}</span>
           <button disabled={page >= pages} onClick={() => goPage(page + 1)}
-            className="p-1.5 rounded-lg text-[#737373] hover:bg-[#f5f5f5] disabled:opacity-40 transition-colors">
+            className="p-1.5 rounded-lg text-muted hover:bg-card disabled:opacity-40 transition-colors">
             <ChevronRight className="w-4 h-4" />
           </button>
         </div>

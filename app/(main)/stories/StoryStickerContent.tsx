@@ -33,29 +33,29 @@ export function StoryStickerContent({
     case "question":
       return (
         <div className="min-w-[180px]">
-          <div className="bg-[#F44444] px-4 py-3">
+          <div className="bg-accent px-4 py-3">
             <p className="text-sm font-semibold text-white text-center">{element.data.prompt || "Ask me anything"}</p>
           </div>
-          <div className="bg-white px-3 pb-3 pt-2">
-            <div className="bg-[#f5f5f5] rounded-full px-3 py-2 text-sm text-[#a3a3a3] text-center">Reply below...</div>
+          <div className="bg-background px-3 pb-3 pt-2">
+            <div className="bg-card rounded-full px-3 py-2 text-sm text-muted text-center">Reply below...</div>
           </div>
         </div>
       );
     case "time":
-      return <span className="text-[#0a0a0a] text-xs font-semibold">{storyTime}</span>;
+      return <span className="text-foreground text-xs font-semibold">{storyTime}</span>;
     case "hashtag":
       return (
         <Link href={`/hashtag/${encodeURIComponent(element.data.tag || "trending")}`} onClick={(e) => e.stopPropagation()}>
-          <span className="text-[#F44444] text-xs font-semibold">#{element.data.tag || "trending"}</span>
+          <span className="text-accent text-xs font-semibold">#{element.data.tag || "trending"}</span>
         </Link>
       );
     case "mention":
       return element.data.handle ? (
         <Link href={`/${element.data.handle}`} onClick={(e) => e.stopPropagation()}>
-          <span className="text-xs font-semibold text-[#0a0a0a]">@{element.data.handle}</span>
+          <span className="text-xs font-semibold text-foreground">@{element.data.handle}</span>
         </Link>
       ) : (
-        <span className="text-xs font-semibold text-[#0a0a0a]">@username</span>
+        <span className="text-xs font-semibold text-foreground">@username</span>
       );
     case "link": {
       const url = element.data.url;
@@ -69,8 +69,8 @@ export function StoryStickerContent({
           }}
           className="flex items-center gap-1"
         >
-          <Link2 className="w-3 h-3 text-[#F44444]" />
-          <span className="text-xs font-semibold text-[#0a0a0a]">Link</span>
+          <Link2 className="w-3 h-3 text-accent" />
+          <span className="text-xs font-semibold text-foreground">Link</span>
         </button>
       );
     }
@@ -118,12 +118,12 @@ function PollSticker({
   if (!hasRealPoll) {
     return (
       <div className="min-w-[180px]">
-        <div className="bg-[#F44444] px-4 py-3">
+        <div className="bg-accent px-4 py-3">
           <p className="text-sm font-semibold text-white text-center">{question}</p>
         </div>
-        <div className="bg-white px-3 pb-3 pt-2 space-y-1.5">
+        <div className="bg-background px-3 pb-3 pt-2 space-y-1.5">
           {options.map((opt, i) => (
-            <div key={i} className="bg-[#f5f5f5] rounded-full px-3 py-2 text-sm text-center font-medium text-[#0a0a0a]">{opt}</div>
+            <div key={i} className="bg-card rounded-full px-3 py-2 text-sm text-center font-medium text-foreground">{opt}</div>
           ))}
         </div>
       </div>
@@ -156,10 +156,10 @@ function PollSticker({
 
   return (
     <div className="min-w-[180px]" onClick={(e) => e.stopPropagation()}>
-      <div className="bg-[#F44444] px-4 py-3">
+      <div className="bg-accent px-4 py-3">
         <p className="text-sm font-semibold text-white text-center">{question}</p>
       </div>
-      <div className="bg-white px-3 pb-3 pt-2 space-y-1.5">
+      <div className="bg-background px-3 pb-3 pt-2 space-y-1.5">
         {options.map((opt, i) => {
           const count = results?.options.find((o) => o.index === i)?.count ?? 0;
           const pct = total > 0 ? Math.round((count / total) * 100) : 0;
@@ -170,14 +170,14 @@ function PollSticker({
               type="button"
               disabled={myVote != null}
               onClick={() => vote(i)}
-              className={`relative w-full rounded-full px-3 py-2 text-sm text-center font-medium overflow-hidden ${myVote != null ? "cursor-default" : "cursor-pointer"} ${isMine ? "text-[#F44444]" : "text-[#0a0a0a]"} bg-[#f5f5f5]`}
+              className={`relative w-full rounded-full px-3 py-2 text-sm text-center font-medium overflow-hidden ${myVote != null ? "cursor-default" : "cursor-pointer"} ${isMine ? "text-accent" : "text-foreground"} bg-card`}
             >
               {myVote != null && (
-                <div className="absolute inset-0 bg-[#F44444]/10 rounded-full" style={{ width: `${pct}%` }} />
+                <div className="absolute inset-0 bg-accent/10 rounded-full" style={{ width: `${pct}%` }} />
               )}
               <span className="relative flex items-center justify-between gap-2">
                 <span>{opt}</span>
-                {myVote != null && <span className="text-[#a3a3a3] tabular-nums text-xs">{pct}%</span>}
+                {myVote != null && <span className="text-muted tabular-nums text-xs">{pct}%</span>}
               </span>
             </button>
           );

@@ -102,18 +102,18 @@ export default function EditorDashboard() {
     : [];
 
   return (
-    <div className="p-6 lg:p-8 max-w-[1400px]">
-      <p className="text-sm font-semibold text-[#0a0a0a] mb-1">
+    <div className="p-4 sm:p-6 lg:p-8 w-full max-w-[1400px]">
+      <p className="text-sm font-semibold text-foreground mb-1">
         {user ? `Welcome back, ${user.name.split(" ")[0]}` : "Editor Studio"}
       </p>
-      <p className="text-xs text-[#a3a3a3] mb-8">Your editorial queue at a glance.</p>
+      <p className="text-xs text-muted mb-8">Your editorial queue at a glance.</p>
 
       {summary !== null && (
-        <div className="grid grid-cols-4 gap-3 mb-10">
+        <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 mb-8 sm:mb-10">
           {stats.map(stat => (
-            <div key={stat.label} className="rounded-xl border border-[#f0f0f0] bg-white p-4">
-              <p className="text-2xl font-bold text-[#0a0a0a]">{stat.value}</p>
-              <p className="text-xs text-[#a3a3a3] mt-0.5">{stat.label}</p>
+            <div key={stat.label} className="rounded-xl border border-subtle bg-background p-4">
+              <p className="text-2xl font-bold text-foreground">{stat.value}</p>
+              <p className="text-xs text-muted mt-0.5">{stat.label}</p>
             </div>
           ))}
         </div>
@@ -121,20 +121,20 @@ export default function EditorDashboard() {
 
       {needsAttention.length > 0 && (
         <div className="mb-8">
-          <p className="text-xs font-semibold text-[#525252] mb-3">Needs attention</p>
+          <p className="text-xs font-semibold text-muted-strong mb-3">Needs attention</p>
           <div className="space-y-2">
             {needsAttention.map(a => (
               <Link
                 key={a.id}
                 href={`/editor/review/${a.id}`}
-                className="flex items-center gap-3 px-4 py-3 rounded-xl border border-[#f0f0f0] bg-white hover:border-[#e5e5e5] transition-colors"
+                className="flex items-center gap-3 px-4 py-3 rounded-xl border border-subtle bg-background hover:border-border transition-colors"
               >
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-[#0a0a0a] truncate">{a.title ?? "Untitled"}</p>
+                  <p className="text-sm font-medium text-foreground truncate">{a.title ?? "Untitled"}</p>
                   <div className="flex items-center gap-2 mt-0.5">
-                    <span className="text-xs text-[#737373]">{a.user.name}</span>
+                    <span className="text-xs text-muted">{a.user.name}</span>
                     {a.section && (
-                      <span className="flex items-center gap-1 text-xs text-[#737373]">
+                      <span className="flex items-center gap-1 text-xs text-muted">
                         <span className="w-1.5 h-1.5 rounded-full" style={{ background: a.section.color }} />
                         {a.section.name}
                       </span>
@@ -149,7 +149,7 @@ export default function EditorDashboard() {
                 >
                   {a.status === "revision_requested" ? "Revision" : "Submitted"}
                 </span>
-                <span className="text-[10px] text-[#a3a3a3] flex-shrink-0">{timeAgo(a.createdAt)}</span>
+                <span className="text-[10px] text-muted flex-shrink-0">{timeAgo(a.createdAt)}</span>
               </Link>
             ))}
           </div>
@@ -159,7 +159,7 @@ export default function EditorDashboard() {
       {activity.length > 0 && (
         <div className="mb-8">
           <div className="flex items-center justify-between mb-3">
-            <p className="text-xs font-semibold text-[#525252]">Recent activity</p>
+            <p className="text-xs font-semibold text-muted-strong">Recent activity</p>
             <Link href="/editor/activity" className="text-xs text-[#0EA5E9] hover:underline">View all</Link>
           </div>
           <div className="space-y-1.5">
@@ -169,13 +169,13 @@ export default function EditorDashboard() {
                 <Link
                   key={item.id}
                   href={`/editor/review/${item.post.id}`}
-                  className="flex items-center gap-3 px-4 py-2.5 rounded-xl border border-[#f0f0f0] bg-white hover:border-[#e5e5e5] transition-colors"
+                  className="flex items-center gap-3 px-4 py-2.5 rounded-xl border border-subtle bg-background hover:border-border transition-colors"
                 >
                   <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: meta.color }} />
-                  <p className="flex-1 min-w-0 text-sm text-[#0a0a0a] truncate">
-                    <span className="text-[#737373]">{meta.verb}</span> {item.post.title ?? "Untitled"}
+                  <p className="flex-1 min-w-0 text-sm text-foreground truncate">
+                    <span className="text-muted">{meta.verb}</span> {item.post.title ?? "Untitled"}
                   </p>
-                  <span className="text-[10px] text-[#a3a3a3] flex-shrink-0">{timeAgo(item.createdAt)}</span>
+                  <span className="text-[10px] text-muted flex-shrink-0">{timeAgo(item.createdAt)}</span>
                 </Link>
               );
             })}
@@ -185,13 +185,13 @@ export default function EditorDashboard() {
 
       {sections.length > 0 && (
         <div className="mb-8">
-          <p className="text-xs font-semibold text-[#525252] mb-3">Your sections</p>
+          <p className="text-xs font-semibold text-muted-strong mb-3">Your sections</p>
           <div className="space-y-2">
             {sections.map(s => (
-              <div key={s.id} className="flex items-center justify-between px-4 py-3 rounded-xl border border-[#f0f0f0] bg-white">
+              <div key={s.id} className="flex items-center justify-between px-4 py-3 rounded-xl border border-subtle bg-background">
                 <div className="flex items-center gap-2.5">
                   <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: s.color }} />
-                  <span className="text-sm text-[#0a0a0a]">{s.name}</span>
+                  <span className="text-sm text-foreground">{s.name}</span>
                 </div>
                 {s.canPublish && (
                   <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-[#F0F9FF] text-[#0EA5E9]">
@@ -206,8 +206,8 @@ export default function EditorDashboard() {
 
       {summary !== null && summary.total === 0 && (
         <div className="flex flex-col items-center justify-center py-16 text-center">
-          <InboxIcon className="w-8 h-8 text-[#d4d4d4] mb-3" />
-          <p className="text-sm text-[#a3a3a3]">No articles in your queue</p>
+          <InboxIcon className="w-8 h-8 text-muted mb-3" />
+          <p className="text-sm text-muted">No articles in your queue</p>
           <p className="text-xs text-[#c4c4c4] mt-1">Articles submitted in your sections will appear here.</p>
         </div>
       )}

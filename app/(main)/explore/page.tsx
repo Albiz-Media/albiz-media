@@ -26,12 +26,18 @@ const SUB_MODE: Record<string, ExploreSub> = {
 // ── Trending posts — Instagram-style grid ────────────────────────────────────
 
 const TAG_BG: Record<string, string> = {
-  technology: "#1a1a2e", ai: "#0f2027", news: "#1c1c1c",
-  business: "#0d1b2a", health: "#1a2e1a", science: "#0d1b2a",
-  finance: "#1a1a0d", design: "#1f0d2e", sports: "#0d1f0d",
+  technology: "from-indigo-900 to-slate-900",
+  ai: "from-cyan-900 to-slate-900",
+  news: "from-zinc-800 to-zinc-900",
+  business: "from-blue-900 to-slate-900",
+  health: "from-emerald-900 to-slate-900",
+  science: "from-blue-900 to-indigo-900",
+  finance: "from-amber-900 to-slate-900",
+  design: "from-purple-900 to-slate-900",
+  sports: "from-green-900 to-slate-900",
 };
 function getTagBg(tags: string[]) {
-  return TAG_BG[(tags?.[0] ?? "").toLowerCase()] ?? "#1a1a2e";
+  return TAG_BG[(tags?.[0] ?? "").toLowerCase()] ?? "from-slate-800 to-slate-900";
 }
 
 type TopicStyle = { icon: LucideIcon; iconBg: string; iconColor: string };
@@ -61,13 +67,12 @@ function TrendingPostCard({ post, large = false, rank }: { post: any; large?: bo
   const tag    = post.tags?.[0] ?? null;
   const likes  = post.stats?.likes ?? "0";
   const author = post.user?.name ?? "";
-  const href   = post.type === "article" ? `/?article=${post.id}&fromTrending=true` : `/?post=${post.id}&fromTrending=true`;
+  const href   = post.type === "article" ? `/article/${post.id}` : `/?post=${post.id}&fromTrending=true`;
   const hasImg = !!post.image;
 
   const cardContent = (
     <div
-      className={`relative w-full overflow-hidden shadow-sm hover:shadow-md transition-shadow ${large ? "aspect-[16/9] rounded-2xl" : "aspect-square rounded-xl"}`}
-      style={!hasImg ? { background: getTagBg(post.tags ?? []) } : undefined}
+      className={`relative w-full overflow-hidden shadow-sm hover:shadow-md transition-shadow ${large ? "aspect-[16/9] rounded-2xl" : "aspect-square rounded-xl"} ${!hasImg ? `bg-gradient-to-br ${getTagBg(post.tags ?? [])}` : ""}`}
     >
       {hasImg && (
         <Image
@@ -82,7 +87,7 @@ function TrendingPostCard({ post, large = false, rank }: { post: any; large?: bo
       {rank && (
         <div className="absolute top-3 left-3 z-10">
           <span className="px-2 py-1 bg-black/50 backdrop-blur-md rounded-md text-white text-[10px] font-bold tracking-wider uppercase border border-white/20 shadow-sm flex items-center gap-1">
-            <TrendingUp className="w-3 h-3 text-[#F44444]" /> #{rank} Trending
+            <TrendingUp className="w-3 h-3 text-accent" /> #{rank} Trending
           </span>
         </div>
       )}
@@ -121,13 +126,13 @@ function TrendingPostCard({ post, large = false, rank }: { post: any; large?: bo
         onClick={(e) => e.stopPropagation()}
         className={`inline-flex items-center gap-1.5 mt-2 hover:opacity-80 transition-opacity ${large ? "px-1" : "px-0.5"}`}
       >
-        <Avatar src={post.user?.avatar} name={author} size={large ? 20 : 16} className="ring-1 ring-[#e5e5e5]" />
-        <span className={`text-[#525252] truncate hover:text-[#F44444] transition-colors ${large ? "text-[13px] font-medium" : "text-xs font-medium"}`}>{author}</span>
+        <Avatar src={post.user?.avatar} name={author} size={large ? 20 : 16} className="ring-1 ring-border" />
+        <span className={`text-muted-strong truncate hover:text-accent transition-colors ${large ? "text-[13px] font-medium" : "text-xs font-medium"}`}>{author}</span>
       </Link>
     ) : (
       <div className={`flex items-center gap-1.5 mt-2 ${large ? "px-1" : "px-0.5"}`}>
-        <Avatar src={post.user?.avatar} name={author} size={large ? 20 : 16} className="ring-1 ring-[#e5e5e5]" />
-        <span className={`text-[#525252] truncate ${large ? "text-[13px] font-medium" : "text-xs font-medium"}`}>{author}</span>
+        <Avatar src={post.user?.avatar} name={author} size={large ? 20 : 16} className="ring-1 ring-border" />
+        <span className={`text-muted-strong truncate ${large ? "text-[13px] font-medium" : "text-xs font-medium"}`}>{author}</span>
       </div>
     )
   ) : null;
@@ -183,7 +188,7 @@ function TrendingCarousel({ posts }: { posts: any[] }) {
           <button
             key={i}
             onClick={() => scrollTo(i)}
-            className={`h-1.5 rounded-full transition-all duration-200 ${i === activeIndex ? "w-5 bg-[#F44444]" : "w-1.5 bg-[#d5d5d5]"}`}
+            className={`h-1.5 rounded-full transition-all duration-200 ${i === activeIndex ? "w-5 bg-accent" : "w-1.5 bg-border-strong"}`}
             aria-label={`View slide ${i + 1}`}
           />
         ))}
@@ -195,10 +200,10 @@ function TrendingCarousel({ posts }: { posts: any[] }) {
 function TrendingPostsSkeleton() {
   return (
     <div className="p-3 space-y-2">
-      <div className="w-full aspect-[16/9] rounded-xl bg-[#ebebeb] animate-pulse" />
+      <div className="w-full aspect-[16/9] rounded-xl bg-card-hover animate-pulse" />
       <div className="grid grid-cols-3 gap-2">
         {[0, 1, 2].map(i => (
-          <div key={i} className="aspect-square rounded-xl bg-[#ebebeb] animate-pulse" />
+          <div key={i} className="aspect-square rounded-xl bg-card-hover animate-pulse" />
         ))}
       </div>
     </div>
@@ -208,10 +213,10 @@ function TrendingPostsSkeleton() {
 function TrendingCarouselSkeleton() {
   return (
     <div className="w-full">
-      <div className="w-full aspect-[16/9] rounded-2xl bg-[#ebebeb] animate-pulse" />
+      <div className="w-full aspect-[16/9] rounded-2xl bg-card-hover animate-pulse" />
       <div className="flex justify-center gap-1.5 mt-3 mb-1">
         {[0, 1, 2, 3].map(i => (
-          <div key={i} className={`h-1.5 rounded-full bg-[#ebebeb] ${i === 0 ? "w-5" : "w-1.5"}`} />
+          <div key={i} className={`h-1.5 rounded-full bg-card-hover ${i === 0 ? "w-5" : "w-1.5"}`} />
         ))}
       </div>
     </div>
@@ -222,17 +227,17 @@ function TrendingCarouselSkeleton() {
 
 function UserCardSkeleton() {
   return (
-    <div className="flex items-center gap-2.5 md:gap-3 p-2.5 md:p-3 rounded-xl border border-[#e5e5e5] bg-white animate-pulse">
-      <div className="w-10 h-10 md:w-11 md:h-11 rounded-full bg-[#ebebeb] flex-shrink-0 ring-1 ring-[#e5e5e5]" />
+    <div className="flex items-center gap-2.5 md:gap-3 p-2.5 md:p-3 rounded-xl border border-border bg-background animate-pulse">
+      <div className="w-10 h-10 md:w-11 md:h-11 rounded-full bg-card-hover flex-shrink-0 ring-1 ring-border" />
       <div className="flex-1 min-w-0 space-y-1.5">
         <div className="flex items-center gap-1.5">
-          <div className="h-3.5 w-28 bg-[#ebebeb] rounded" />
-          <div className="h-3.5 w-3.5 bg-[#ebebeb] rounded-full" />
+          <div className="h-3.5 w-28 bg-card-hover rounded" />
+          <div className="h-3.5 w-3.5 bg-card-hover rounded-full" />
         </div>
-        <div className="h-3 w-40 bg-[#ebebeb] rounded" />
+        <div className="h-3 w-40 bg-card-hover rounded" />
       </div>
-      <div className="hidden sm:block h-7 w-14 bg-[#ebebeb] rounded-full flex-shrink-0" />
-      <div className="h-7 w-16 bg-[#ebebeb] rounded-full flex-shrink-0" />
+      <div className="hidden sm:block h-7 w-14 bg-card-hover rounded-full flex-shrink-0" />
+      <div className="h-7 w-16 bg-card-hover rounded-full flex-shrink-0" />
     </div>
   );
 }
@@ -258,11 +263,13 @@ export default function ExplorePage() {
   const [trendingTopics, setTrending]     = useState<any[]>([]);
   const [trendingPosts, setTrendingPosts] = useState<any[]>([]);
   const [trendingLoading, setTrendingLoading] = useState(true);
+  const [trendingError, setTrendingError] = useState(false);
   const [trendingSource, setTrendingSource] = useState<string>("loading");
 
   // Server-ranked user feed state
   const [exploreUsers, setExploreUsers]     = useState<any[]>([]);
   const [exploreLoading, setExploreLoading] = useState(true);
+  const [exploreError, setExploreError] = useState(false);
   const [exploreCursor, setExploreCursor]   = useState(0);
   const [exploreHasMore, setExploreHasMore] = useState(true);
   const inFlight = useRef<string | null>(null);
@@ -276,6 +283,7 @@ export default function ExplorePage() {
     if (inFlight.current === key) return;
     inFlight.current = key;
     setExploreLoading(true);
+    setExploreError(false);
     api.getExploreFeed(tab, sub, cursor, 20)
       .then(data => {
         const raw = data.users ?? [];
@@ -290,7 +298,7 @@ export default function ExplorePage() {
         setExploreCursor(data.nextCursor ?? cursor + 20);
         setExploreHasMore(data.hasMore ?? false);
       })
-      .catch(() => {})
+      .catch(() => { setExploreError(true); })
       .finally(() => { setExploreLoading(false); inFlight.current = null; });
   }, []);
 
@@ -304,6 +312,25 @@ export default function ExplorePage() {
     loadFeed(0, tab, sub);
   }, [activeTab, activeSubTab]);
 
+  const loadTrending = useCallback(async () => {
+    setTrendingLoading(true);
+    setTrendingError(false);
+    const [topicsResult, postsResult] = await Promise.all([
+      api.getTrending().then(result => ({ result, failed: false })).catch(() => ({ result: null, failed: true })),
+      api.getExploreTrending(4).then(feed => ({ feed, failed: false })).catch(() => ({ feed: { posts: [] }, failed: true })),
+    ]);
+    if (topicsResult.result?.topics) {
+      setTrending(topicsResult.result.topics);
+      setTrendingSource(topicsResult.result.source);
+    } else {
+      setTrending([]);
+      setTrendingSource("empty");
+    }
+    setTrendingPosts(postsResult.feed.posts ?? []);
+    setTrendingError(topicsResult.failed || postsResult.failed);
+    setTrendingLoading(false);
+  }, []);
+
   // Pull-to-refresh
   const handlePullRefresh = useCallback(async () => {
     const tab = TAB_MODE[exploreTabs[activeTab]] ?? "all";
@@ -311,6 +338,7 @@ export default function ExplorePage() {
     setExploreUsers([]);
     setExploreCursor(0);
     setExploreHasMore(true);
+    setExploreError(false);
     inFlight.current = null;
     // Reload trending + users in parallel
     await Promise.all([
@@ -320,18 +348,11 @@ export default function ExplorePage() {
           setExploreCursor(data.nextCursor ?? 20);
           setExploreHasMore(data.hasMore ?? false);
         })
-        .catch(() => {})
+        .catch(() => { setExploreError(true); })
         .finally(() => { setExploreLoading(false); inFlight.current = null; }),
-      Promise.all([
-        api.getTrending().catch(() => null),
-        api.getExploreTrending(4).catch(() => ({ posts: [] })),
-      ]).then(([result, feed]) => {
-        if (result?.topics) { setTrending(result.topics); setTrendingSource(result.source); }
-        setTrendingPosts(feed?.posts ?? []);
-        setTrendingLoading(false);
-      }),
+      loadTrending(),
     ]);
-  }, [activeTab, activeSubTab]);
+  }, [activeTab, activeSubTab, loadTrending]);
 
   const { containerRef: pullContainerRef, pullDistance, refreshing: pullRefreshing } = usePullToRefresh({
     onRefresh: handlePullRefresh,
@@ -339,31 +360,16 @@ export default function ExplorePage() {
 
   // Infinite scroll
   useEffect(() => {
-    if (!sentinelRef.current || !exploreHasMore || exploreLoading) return;
+    if (!sentinelRef.current || !exploreHasMore || exploreLoading || exploreError) return;
     const observer = new IntersectionObserver(([entry]) => {
       if (entry.isIntersecting) loadFeed(exploreCursor, tabMode, subMode);
     }, { threshold: 0.1 });
     observer.observe(sentinelRef.current);
     return () => observer.disconnect();
-  }, [exploreCursor, exploreHasMore, exploreLoading, tabMode, subMode]);
+  }, [exploreCursor, exploreHasMore, exploreLoading, exploreError, tabMode, subMode]);
 
   // Trending topics + trending posts (parallel)
-  useEffect(() => {
-    Promise.all([
-      api.getTrending().catch(() => null),
-      api.getExploreTrending(4).catch(() => ({ posts: [] })),
-    ]).then(([result, feed]) => {
-      if (result && result.topics) {
-        setTrending(result.topics);
-        setTrendingSource(result.source);
-      } else {
-        setTrending([]);
-        setTrendingSource("empty");
-      }
-      setTrendingPosts(feed?.posts ?? []);
-      setTrendingLoading(false);
-    });
-  }, []);
+  useEffect(() => { loadTrending(); }, [loadTrending]);
 
   const handleFollow = (userId: number) => {
     requireGuestAuth("follow", () => toggleFollow(userId));
@@ -385,43 +391,43 @@ export default function ExplorePage() {
 
   return (
     <>
-      <main ref={pullContainerRef} className="flex-1 min-w-0 px-3 sm:px-4 md:px-6 bg-white overflow-y-auto overflow-x-hidden">
+      <main ref={pullContainerRef} className="flex-1 min-w-0 px-3 sm:px-4 md:px-6 bg-background overflow-y-auto overflow-x-hidden">
         {/* Pull-to-refresh indicator */}
         {(pullDistance > 0 || pullRefreshing) && (
           <div className="flex justify-center" style={{ height: pullRefreshing ? 40 : pullDistance, overflow: "hidden", transition: pullRefreshing ? "height 0.2s" : "none" }}>
             <div className="flex items-center justify-center py-2">
-              <Loader2 className="w-5 h-5 text-[#a3a3a3]" style={{ opacity: pullRefreshing ? 1 : Math.min(pullDistance / 64, 1), transform: `rotate(${pullDistance * 4}deg)`, animation: pullRefreshing ? "spin 1s linear infinite" : "none" }} />
+              <Loader2 className="w-5 h-5 text-muted" style={{ opacity: pullRefreshing ? 1 : Math.min(pullDistance / 64, 1), transform: `rotate(${pullDistance * 4}deg)`, animation: pullRefreshing ? "spin 1s linear infinite" : "none" }} />
             </div>
           </div>
         )}
         {/* Sticky header */}
-        <div className="sticky top-0 bg-white z-30 pt-1 pb-2 md:pt-3 md:pb-3 -mx-4 px-4 md:-mx-4 md:px-4 lg:-mx-6 lg:px-6 border-b border-[#e5e5e5] md:border-b-0">
+        <div className="sticky top-0 bg-background z-30 pt-1 pb-2 md:pt-3 md:pb-3 -mx-4 px-4 md:-mx-4 md:px-4 lg:-mx-6 lg:px-6 border-b border-border md:border-b-0">
           <div className="flex items-center justify-between">
             {showSearch ? (
               <div className="flex-1 flex items-center gap-2">
                 <div className="flex-1 relative">
-                  <Search className="w-4 h-4 text-[#737373] absolute left-3 top-1/2 -translate-y-1/2" />
+                  <Search className="w-4 h-4 text-muted absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
                     placeholder="Search people..."
                     value={searchQuery}
                     onChange={e => setSearchQuery(e.target.value)}
                     autoFocus
-                    className="w-full pl-9 pr-4 py-2 rounded-full bg-[#f5f5f5] text-sm outline-none focus:ring-2 focus:ring-[#F44444]/20"
+                    className="w-full pl-9 pr-4 py-2 rounded-full bg-card text-sm outline-none focus:ring-2 focus:ring-accent/20"
                   />
                 </div>
                 <button
                   onClick={() => { setShowSearch(false); setSearchQuery(""); }}
-                  className="p-2 hover:bg-[#f5f5f5] rounded-lg"
+                  className="p-2 hover:bg-card rounded-lg"
                 >
-                  <X className="w-5 h-5 text-[#737373]" />
+                  <X className="w-5 h-5 text-muted" />
                 </button>
               </div>
             ) : (
               <>
-                <h1 className="text-xl font-semibold text-[#0a0a0a]">Explore</h1>
-                <button onClick={() => setShowSearch(true)} className="p-2 hover:bg-[#f5f5f5] rounded-lg">
-                  <Search className="w-5 h-5 text-[#737373]" />
+                <h1 className="text-xl font-semibold text-foreground">Explore</h1>
+                <button onClick={() => setShowSearch(true)} className="p-2 hover:bg-card rounded-lg">
+                  <Search className="w-5 h-5 text-muted" />
                 </button>
               </>
             )}
@@ -433,17 +439,17 @@ export default function ExplorePage() {
           <div>
             <div className="flex items-center justify-between mb-2.5">
               <div className="flex items-center gap-1.5">
-                <TrendingUp className="w-3.5 h-3.5 text-[#F44444]" />
-                <span className="text-xs font-semibold text-[#0a0a0a]">Trending Now</span>
+                <TrendingUp className="w-3.5 h-3.5 text-accent" />
+                <span className="text-xs font-semibold text-foreground">Trending Now</span>
               </div>
-              <Link href="/" className="text-[13px] px-2 py-1 text-[#F44444] hover:bg-[#F44444]/10 rounded-md transition-colors">See all</Link>
+              <Link href="/" className="text-[13px] px-2 py-1 text-accent hover:bg-accent/10 rounded-md transition-colors">See all</Link>
             </div>
 
             {/* Trending topic cards — horizontally scrollable */}
             {trendingLoading ? (
               <div className="flex gap-2.5 overflow-x-auto no-scrollbar -mx-4 px-4 sm:-mx-6 sm:px-6 mb-3.5">
                 {[...Array(5)].map((_, i) => (
-                  <div key={i} className="w-[130px] h-[90px] flex-shrink-0 rounded-2xl bg-[#ebebeb] animate-pulse" />
+                  <div key={i} className="w-[130px] h-[90px] flex-shrink-0 rounded-2xl bg-card-hover animate-pulse" />
                 ))}
               </div>
             ) : filteredTrending.length > 0 && !searchQuery.trim() && (
@@ -454,7 +460,7 @@ export default function ExplorePage() {
                     <Link
                       key={topic.id}
                       href={`/?filter=${encodeURIComponent(topic.name)}`}
-                      className="flex-shrink-0 w-[130px] h-[90px] rounded-2xl border border-[#e5e5e5] bg-white shadow-sm flex flex-col justify-between p-3 hover:border-[#d5d5d5] hover:shadow transition-shadow"
+                      className="flex-shrink-0 w-[130px] h-[90px] rounded-2xl border border-border bg-background shadow-sm flex flex-col justify-between p-3 hover:border-border-strong hover:shadow transition-shadow"
                     >
                       {/* Top row: icon + arrow */}
                       <div className="flex items-start justify-between">
@@ -468,8 +474,8 @@ export default function ExplorePage() {
                       </div>
                       {/* Bottom: name + count */}
                       <div>
-                        <p className="text-[#0a0a0a] font-semibold text-[12px] leading-tight line-clamp-1">{topic.name}</p>
-                        <p className="text-[#a3a3a3] text-[10px] mt-0.5 leading-none">{topic.posts}</p>
+                        <p className="text-foreground font-semibold text-[12px] leading-tight line-clamp-1">{topic.name}</p>
+                        <p className="text-muted text-[10px] mt-0.5 leading-none">{topic.posts}</p>
                       </div>
                     </Link>
                   );
@@ -491,8 +497,16 @@ export default function ExplorePage() {
                 p.tags?.some((t: string) => t.toLowerCase().includes(searchQuery.toLowerCase()))
               );
               if (visible.length === 0) {
+                if (trendingError && !searchQuery.trim()) {
+                  return (
+                    <div className="flex flex-col items-center gap-2 py-6 text-center" role="alert">
+                      <p className="text-muted text-xs">Trending content could not be loaded.</p>
+                      <button onClick={loadTrending} className="min-h-11 px-3 text-xs font-medium text-accent hover:underline">Try again</button>
+                    </div>
+                  );
+                }
                 return (
-                  <p className="text-[#a3a3a3] text-xs text-center py-6">
+                  <p className="text-muted text-xs text-center py-6">
                     {searchQuery.trim() ? "No trending posts match your search." : "No trending posts right now."}
                   </p>
                 );
@@ -523,33 +537,34 @@ export default function ExplorePage() {
 
           </div>
 
-          {/* Merged Main Tabs and Sub-tabs */}
-          <div className="flex justify-center pt-2 mb-2">
-            <div className="flex items-center gap-1.5 overflow-x-auto max-w-full no-scrollbar pb-1 px-2">
+          {/* Category + Sort tabs */}
+          <div className="pt-2 mb-2 space-y-2.5">
+            {/* Main category tabs */}
+            <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5 -mx-4 px-4 sm:-mx-6 sm:px-6">
               {exploreTabs.filter(tab => isSignedIn || tab !== "Followed").map(tab => (
                 <button
                   key={`main-${tab}`}
                   onClick={() => setActiveTab(exploreTabs.indexOf(tab))}
-                  className={`px-3 py-1.5 rounded-full text-[13px] font-medium whitespace-nowrap transition-colors ${
+                  className={`px-3.5 py-1.5 rounded-full text-[13px] font-medium whitespace-nowrap transition-colors flex-shrink-0 ${
                     exploreTabs.indexOf(tab) === activeTab
-                      ? "bg-[#F44444] text-white"
-                      : "bg-[#f5f5f5] text-[#525252] hover:bg-[#ebebeb] border border-[#e5e5e5]"
+                      ? "bg-accent-strong text-white"
+                      : "bg-card text-muted-strong hover:bg-card-hover border border-border"
                   }`}
                 >
                   {tab}
                 </button>
               ))}
-              
-              <div className="w-px h-5 bg-[#d5d5d5] mx-1 flex-shrink-0" />
-              
+            </div>
+            {/* Sort / view sub-tabs */}
+            <div className="flex gap-1 -mx-4 px-4 sm:-mx-6 sm:px-6">
               {exploreSubTabs.map((tab, i) => (
                 <button
                   key={`sub-${tab}`}
                   onClick={() => setActiveSubTab(i)}
-                  className={`px-3 py-1.5 rounded-full text-[13px] font-medium whitespace-nowrap transition-colors ${
+                  className={`px-3 py-1 rounded-md text-xs font-medium whitespace-nowrap transition-colors ${
                     i === activeSubTab
-                      ? "bg-[#F44444] text-white"
-                      : "bg-[#f5f5f5] text-[#525252] hover:bg-[#ebebeb] border border-[#e5e5e5]"
+                      ? "text-accent-strong bg-accent-strong/10"
+                      : "text-muted hover:text-foreground"
                   }`}
                 >
                   {tab}
@@ -569,90 +584,106 @@ export default function ExplorePage() {
                 // Rank badges only on Top sub-tab — other orderings are chronological/filtered
                 const showRank = activeSubTab === 0;
                 return (
-                  <Link
-                    href={`/${user.handle}?from=${encodeURIComponent(pathname)}`}
+                  <div
                     key={user.id}
-                    className={`flex items-center gap-3 md:gap-4 p-3 md:p-4 rounded-xl border transition-colors block w-full text-left ${
+                    className={`flex items-center gap-3 md:gap-4 p-3 md:p-4 rounded-xl border transition-colors w-full ${
                       showRank && rank === 1
-                        ? "border-[#F44444]/30 bg-[#FFF8F8]"
-                        : "border-[#e5e5e5] bg-white hover:border-[#d5d5d5]"
+                        ? "border-accent/30 bg-accent-strong/5"
+                        : "border-border bg-background hover:border-border-strong"
                     }`}
                   >
+                    <Link href={`/${user.handle}?from=${encodeURIComponent(pathname)}`} className="flex min-w-0 flex-1 items-center gap-3 md:gap-4 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40">
                     <Avatar
                       src={user.avatar}
                       name={user.name}
                       size={44}
                       className={
                         user.hasStory
-                          ? "ring-2 ring-[#F44444] ring-offset-2 ring-offset-white"
-                          : "ring-1 ring-[#e5e5e5]"
+                          ? "ring-2 ring-accent ring-offset-2 ring-offset-background"
+                          : "ring-1 ring-border"
                       }
                     />
 
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-1 flex-nowrap">
-                        <span className="font-medium text-[13px] md:text-sm text-[#0a0a0a] truncate">{user.name}</span>
+                        <span className="font-medium text-[13px] md:text-sm text-foreground truncate">{user.name}</span>
                         {user.verified && <VerifiedBadge className="scale-90 flex-shrink-0" />}
                         {showRank && rank === 1 && (
-                          <span className="ml-2 inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#F44444] text-white text-[10px] font-bold tracking-wider shadow-sm flex-shrink-0 uppercase">
+                          <span className="ml-2 inline-flex items-center gap-1 px-2 py-0.5 rounded bg-accent-strong text-white text-[10px] font-bold tracking-wider shadow-sm flex-shrink-0 uppercase">
                             <AlbizLogo size={10} /> #1
                           </span>
                         )}
                         {showRank && rank === 2 && (
-                          <span className="ml-2 inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#f5f5f5] border border-[#d5d5d5] text-[#525252] text-[10px] font-bold tracking-wider flex-shrink-0 uppercase">
+                          <span className="ml-2 inline-flex items-center gap-1 px-2 py-0.5 rounded bg-card border border-border-strong text-muted-strong text-[10px] font-bold tracking-wider flex-shrink-0 uppercase">
                             <AlbizLogo size={10} /> #2
                           </span>
                         )}
                         {showRank && rank === 3 && (
-                          <span className="ml-2 inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#f5f5f5] border border-[#e5e5e5] text-[#525252] text-[10px] font-bold tracking-wider flex-shrink-0 uppercase">
+                          <span className="ml-2 inline-flex items-center gap-1 px-2 py-0.5 rounded bg-card border border-border text-muted-strong text-[10px] font-bold tracking-wider flex-shrink-0 uppercase">
                             <AlbizLogo size={10} /> #3
                           </span>
                         )}
                       </div>
-                      <span className="text-xs text-[#737373] block truncate">{user.title}</span>
+                      <span className="text-xs text-muted block truncate">{user.title}</span>
                       {user.mutualFollows > 0 && (
-                        <span className="text-[10px] text-[#a3a3a3] flex items-center gap-1 mt-0.5">
+                        <span className="text-[10px] text-muted flex items-center gap-1 mt-0.5">
                           <Users className="w-2.5 h-2.5" />
                           {user.mutualFollows} mutual {user.mutualFollows === 1 ? "follow" : "follows"}
                         </span>
                       )}
                     </div>
+                    </Link>
 
-                    <div className="hidden sm:block px-2.5 py-1 md:px-3 md:py-1.5 text-xs font-medium rounded-full border border-[#e5e5e5] text-[#525252] hover:bg-[#fafafa] flex-shrink-0 text-center">
+                    <Link href={`/${user.handle}?from=${encodeURIComponent(pathname)}`} className="hidden sm:block px-2.5 py-1 md:px-3 md:py-1.5 text-xs font-medium rounded-full border border-border text-muted-strong hover:bg-surface-raised flex-shrink-0 text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40">
                       View
-                    </div>
+                    </Link>
                     <button
-                      onClick={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        handleFollow(user.id);
-                      }}
-                      className={`px-3 py-1 md:px-3.5 md:py-1.5 text-xs font-medium rounded-full transition-all flex-shrink-0 ${
+                      aria-label={`${isFollowing ? "Unfollow" : "Follow"} ${user.name}`}
+                      onClick={() => handleFollow(user.id)}
+                      className={`min-h-10 px-3 py-1 md:px-3.5 md:py-1.5 text-xs font-medium rounded-full transition-all flex-shrink-0 ${
                         isFollowing
-                          ? "bg-[#f5f5f5] text-[#0a0a0a] border border-[#e5e5e5]"
-                          : "bg-[#F44444] text-white hover:bg-[#d64d3c]"
+                          ? "bg-card text-foreground border border-border"
+                          : "bg-accent-strong text-white hover:bg-accent-strong-hover"
                       }`}
                     >
                       {isFollowing ? "Following" : "Follow"}
                     </button>
-                  </Link>
+                  </div>
                 );
               })
             ) : !exploreLoading ? (
-              <p className="text-[#737373] text-sm text-center py-8">
-                {searchQuery.trim()
-                  ? "No people match your search."
-                  : activeTab !== 0
-                    ? `No people found in ${exploreTabs[activeTab]}.`
-                    : "No people to show."}
-              </p>
+              exploreError ? (
+                <div className="flex flex-col items-center gap-2 py-8 text-center" role="alert">
+                  <p className="text-muted text-sm">We could not load these results. Check your connection and try again.</p>
+                  <button onClick={() => loadFeed(0, tabMode, subMode)} className="min-h-11 px-3 text-sm font-medium text-accent hover:underline">
+                    Try again
+                  </button>
+                </div>
+              ) : (
+                <p className="text-muted text-sm text-center py-8">
+                  {searchQuery.trim()
+                    ? "No people match your search."
+                    : activeTab !== 0
+                      ? `No people found in ${exploreTabs[activeTab]}.`
+                      : "No people to show."}
+                </p>
+              )
             ) : null}
+
+            {exploreError && exploreUsers.length > 0 && !exploreLoading && (
+              <div className="flex items-center justify-center gap-2 py-3 text-center" role="status">
+                <p className="text-xs text-muted">Could not load more results.</p>
+                <button onClick={() => loadFeed(exploreCursor, tabMode, subMode)} className="min-h-11 px-2 text-xs font-medium text-accent hover:underline">
+                  Retry
+                </button>
+              </div>
+            )}
 
             {/* Infinite scroll sentinel */}
             {exploreHasMore && !searchQuery.trim() && <div ref={sentinelRef} className="h-4" />}
             {exploreLoading && exploreUsers.length > 0 && (
               <div className="flex justify-center py-4">
-                <div className="w-4 h-4 border-2 border-[#e5e5e5] border-t-[#F44444] rounded-full animate-spin" />
+                <div className="w-4 h-4 border-2 border-border border-t-accent rounded-full animate-spin" />
               </div>
             )}
           </div>

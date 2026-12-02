@@ -9,10 +9,10 @@ import OnboardModal from "@/app/components/OnboardModal";
 import { AuthContext } from "@/app/lib/contexts";
 import { settingsTabs, languageRegion as fallbackLang, quickSnapshot, newsAuthors, domainConfig } from "@/app/lib/data";
 import { api } from "@/app/lib/api";
+import { ThemeToggle } from "@/app/components/ThemeToggle";
 import { AlbizLogo, VerifiedBadge, RecentStories, SuggestedProfiles, AdCard } from "@/app/lib/shared-components";
 import { EMAIL_TEMPLATES } from "@/app/lib/email-templates";
-import { isNative, copyToClipboard as sysCopyToClipboard } from "@/app/lib/capacitor";
-import { Toast } from "@capacitor/toast";
+import { showToast, copyToClipboard as sysCopyToClipboard } from "@/app/lib/capacitor";
 import { usePushNotifications } from "@/app/lib/use-push-notifications";
 import { currencyFlag } from "@/app/lib/currency";
 
@@ -99,35 +99,54 @@ function PersonalizationTab() {
       window.dispatchEvent(new CustomEvent("albiz-interests-updated"));
     } catch (err) {
       console.error("Follow action failed:", err);
+      // UX-38: put the toggle back where it was and say something, rather
+      // than leaving the row showing a follow that did not happen.
+      setFollowingIds(prev => {
+        const reverted = new Set(prev);
+        if (isFollowing) reverted.add(userId);
+        else reverted.delete(userId);
+        return reverted;
+      });
+      const status = (err as { status?: number } | null)?.status;
+      showToast(
+        status === 429 && err instanceof Error && err.message
+          ? err.message
+          : isFollowing
+            ? "Could not unfollow. Please try again."
+            : "Could not follow. Please try again."
+      );
     }
   };
 
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center py-12 space-y-4">
-        <Loader2 className="w-8 h-8 text-[#F44444] animate-spin" />
-        <p className="text-sm text-[#737373]">Loading your preferences...</p>
+        <Loader2 className="w-8 h-8 text-accent animate-spin" />
+        <p className="text-sm text-muted">Loading your preferences...</p>
       </div>
     );
   }
 
   return (
     <div className="space-y-8">
+      {/* UX-22: the audit asked for the theme control to live in this tab. */}
+      <ThemeToggle />
+
       {/* Onboarding Suggestions */}
-      <div className="rounded-xl border border-[#e5e5e5] overflow-hidden bg-gradient-to-r from-[#F44444]/5 to-transparent">
+      <div className="rounded-xl border border-border overflow-hidden bg-gradient-to-r from-accent/5 to-transparent">
         <div className="px-4 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#F44444]/10 flex items-center justify-center">
-              <Sparkles className="w-5 h-5 text-[#F44444]" />
+            <div className="w-10 h-10 rounded-xl bg-accent/10 flex items-center justify-center">
+              <Sparkles className="w-5 h-5 text-accent" />
             </div>
             <div>
-              <p className="text-sm font-semibold text-[#0a0a0a]">Guided Experience</p>
-              <p className="text-xs text-[#737373]">Run the onboarding wizard to quickly set up your feed</p>
+              <p className="text-sm font-semibold text-foreground">Guided Experience</p>
+              <p className="text-xs text-muted">Run the onboarding wizard to quickly set up your feed</p>
             </div>
           </div>
           <button
             onClick={() => setShowOnboard(true)}
-            className="px-4 py-2 text-sm font-medium text-[#F44444] hover:text-white hover:bg-[#F44444] rounded-full border border-[#F44444] transition-all"
+            className="px-4 py-2 text-sm font-medium text-accent hover:text-white hover:bg-accent-strong rounded-full border border-accent transition-all"
           >
             Start
           </button>
@@ -139,8 +158,8 @@ function PersonalizationTab() {
       {/* Interests */}
       <div className="space-y-4">
         <div>
-          <h3 className="text-sm font-semibold text-[#0a0a0a]">Topics you follow</h3>
-          <p className="text-xs text-[#737373]">Content from these topics will be prioritized in your feed.</p>
+          <h3 className="text-sm font-semibold text-foreground">Topics you follow</h3>
+          <p className="text-xs text-muted">Content from these topics will be prioritized in your feed.</p>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
           {availableTopics.map((topic) => {
@@ -151,19 +170,19 @@ function PersonalizationTab() {
                 key={topic.id}
                 onClick={() => toggleTopic(topic.id)}
                 className={`flex items-center gap-3 p-3 rounded-xl border transition-all ${isSelected
-                  ? "border-[#F44444] bg-[#F44444]/5"
-                  : "border-[#e5e5e5] bg-white hover:border-[#d5d5d5] hover:bg-[#fafafa]"
+                  ? "border-accent bg-accent/5"
+                  : "border-border bg-background hover:border-border-strong hover:bg-surface-raised"
                   }`}
               >
-                <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${isSelected ? "bg-[#F44444]/10" : "bg-[#f5f5f5]"}`}>
+                <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${isSelected ? "bg-accent/10" : "bg-card"}`}>
                   {IconComponent ? (
-                    <IconComponent className={`w-4 h-4 ${isSelected ? "text-[#F44444]" : "text-[#737373]"}`} />
+                    <IconComponent className={`w-4 h-4 ${isSelected ? "text-accent" : "text-muted"}`} />
                   ) : (
-                    <Sparkles className={`w-4 h-4 ${isSelected ? "text-[#F44444]" : "text-[#737373]"}`} />
+                    <Sparkles className={`w-4 h-4 ${isSelected ? "text-accent" : "text-muted"}`} />
                   )}
                 </div>
-                <span className={`text-xs font-medium ${isSelected ? "text-[#F44444]" : "text-[#0a0a0a]"}`}>{topic.label}</span>
-                {isSelected && <Check className="w-3.5 h-3.5 text-[#F44444] ml-auto" />}
+                <span className={`text-xs font-medium ${isSelected ? "text-accent" : "text-foreground"}`}>{topic.label}</span>
+                {isSelected && <Check className="w-3.5 h-3.5 text-accent ml-auto" />}
               </button>
             );
           })}
@@ -171,33 +190,33 @@ function PersonalizationTab() {
       </div>
 
       {/* Suggested Users */}
-      <div className="rounded-xl border border-[#e5e5e5] overflow-hidden bg-white">
-        <div className="px-4 py-3 border-b border-[#e5e5e5] bg-[#fafafa]">
-          <p className="text-[10px] font-semibold tracking-widest text-[#737373] uppercase">Suggested for you</p>
+      <div className="rounded-xl border border-border overflow-hidden bg-background">
+        <div className="px-4 py-3 border-b border-border bg-surface-raised">
+          <p className="text-[10px] font-semibold tracking-widest text-muted uppercase">Suggested for you</p>
         </div>
-        <div className="divide-y divide-[#f0f0f0]">
+        <div className="divide-y divide-subtle">
           {suggestedUsers.length === 0 ? (
-            <div className="p-8 text-center text-xs text-[#737373]">No suggestions at the moment.</div>
+            <div className="p-8 text-center text-xs text-muted">No suggestions at the moment.</div>
           ) : (
             suggestedUsers.map((user) => {
               const isFollowing = followingIds.has(user.id);
               return (
                 <div key={user.id} className="flex items-center gap-3 px-4 py-4">
                   <Link href={`/${user.handle}?from=${encodeURIComponent(pathname)}`} className="flex-shrink-0">
-                    <Avatar src={user.avatar} name={user.name} size={40} className="ring-1 ring-[#e5e5e5]" />
+                    <Avatar src={user.avatar} name={user.name} size={40} className="ring-1 ring-border" />
                   </Link>
                   <div className="flex-1 min-w-0">
                     <Link href={`/${user.handle}?from=${encodeURIComponent(pathname)}`} className="flex items-center gap-1 hover:underline">
-                      <span className="text-sm font-semibold text-[#0a0a0a] truncate">{user.name}</span>
+                      <span className="text-sm font-semibold text-foreground truncate">{user.name}</span>
                       {user.verified && <VerifiedBadge className="scale-75" />}
                     </Link>
-                    <span className="text-xs text-[#737373] truncate block">{user.title}</span>
+                    <span className="text-xs text-muted truncate block">{user.title}</span>
                   </div>
                   <button
                     onClick={() => toggleFollow(user.id)}
                     className={`px-4 py-1.5 text-xs font-semibold rounded-full transition-all ${isFollowing
-                      ? "bg-[#f5f5f5] text-[#0a0a0a] border border-[#e5e5e5] hover:bg-[#ebebeb]"
-                      : "bg-[#F44444] text-white hover:bg-[#d64d3c]"
+                      ? "bg-card text-foreground border border-border hover:bg-card-hover"
+                      : "bg-accent-strong text-white hover:bg-accent-strong-hover"
                       }`}
                   >
                     {isFollowing ? "Following" : "Follow"}
@@ -322,31 +341,31 @@ function ProfileCircleTab({ userId, currentUser }: { userId: number; currentUser
   return (
     <div className="space-y-6">
       {/* Current profile URL */}
-      <div className="rounded-xl border border-[#e5e5e5] overflow-hidden">
-        <div className="px-4 py-3 border-b border-[#e5e5e5]">
-          <p className="text-[10px] font-semibold tracking-widest text-[#737373] uppercase">Your Profile</p>
+      <div className="rounded-xl border border-border overflow-hidden">
+        <div className="px-4 py-3 border-b border-border">
+          <p className="text-[10px] font-semibold tracking-widest text-muted uppercase">Your Profile</p>
         </div>
         <div className="px-4 py-4">
-          <div className="flex items-center gap-3 p-3 rounded-lg bg-[#fafafa]">
-            <Globe className="w-4 h-4 text-[#a3a3a3] flex-shrink-0" />
-            <span className="text-sm text-[#525252] font-mono">{domainConfig.mainDomain}/{handle}</span>
+          <div className="flex items-center gap-3 p-3 rounded-lg bg-surface-raised">
+            <Globe className="w-4 h-4 text-muted flex-shrink-0" />
+            <span className="text-sm text-muted-strong font-mono">{domainConfig.mainDomain}/{handle}</span>
             <button
               onClick={() => copyToClipboard(`${domainConfig.mainDomain}/${handle}`, "profile")}
-              className="ml-auto p-1 hover:bg-[#e5e5e5] rounded transition-colors flex-shrink-0"
+              className="ml-auto p-1 hover:bg-border rounded transition-colors flex-shrink-0"
             >
-              {copied === "profile" ? <Check className="w-3.5 h-3.5 text-[#22c55e]" /> : <Copy className="w-3.5 h-3.5 text-[#a3a3a3]" />}
+              {copied === "profile" ? <Check className="w-3.5 h-3.5 text-[#22c55e]" /> : <Copy className="w-3.5 h-3.5 text-muted" />}
             </button>
           </div>
           {hasDomain && isActive && (
-            <div className="flex items-center gap-3 p-3 rounded-lg bg-[#fafafa] mt-2">
+            <div className="flex items-center gap-3 p-3 rounded-lg bg-surface-raised mt-2">
               <Globe className="w-4 h-4 text-[#22c55e] flex-shrink-0" />
-              <span className="text-sm text-[#525252] font-mono">{domain}</span>
+              <span className="text-sm text-muted-strong font-mono">{domain}</span>
               <span className="text-[10px] font-medium text-[#22c55e] bg-[#22c55e]/10 px-2 py-0.5 rounded-full">Active</span>
               <button
                 onClick={() => copyToClipboard(domain, "custom")}
-                className="ml-auto p-1 hover:bg-[#e5e5e5] rounded transition-colors flex-shrink-0"
+                className="ml-auto p-1 hover:bg-border rounded transition-colors flex-shrink-0"
               >
-                {copied === "custom" ? <Check className="w-3.5 h-3.5 text-[#22c55e]" /> : <Copy className="w-3.5 h-3.5 text-[#a3a3a3]" />}
+                {copied === "custom" ? <Check className="w-3.5 h-3.5 text-[#22c55e]" /> : <Copy className="w-3.5 h-3.5 text-muted" />}
               </button>
             </div>
           )}
@@ -354,12 +373,12 @@ function ProfileCircleTab({ userId, currentUser }: { userId: number; currentUser
       </div>
 
       {/* Custom Domain */}
-      <div className="rounded-xl border border-[#e5e5e5] overflow-hidden">
-        <div className="px-4 py-3 border-b border-[#e5e5e5]">
-          <p className="text-[10px] font-semibold tracking-widest text-[#737373] uppercase">Custom Domain</p>
+      <div className="rounded-xl border border-border overflow-hidden">
+        <div className="px-4 py-3 border-b border-border">
+          <p className="text-[10px] font-semibold tracking-widest text-muted uppercase">Custom Domain</p>
         </div>
         <div className="px-4 py-4 space-y-4">
-          <p className="text-xs text-[#737373]">
+          <p className="text-xs text-muted">
             Connect your own domain to your profile. Visitors will see your profile at your custom URL with a small Albiz Media badge.
           </p>
 
@@ -373,14 +392,14 @@ function ProfileCircleTab({ userId, currentUser }: { userId: number; currentUser
                   onChange={e => { setInputDomain(e.target.value); setError(""); }}
                   placeholder="yourdomain.com"
                   disabled={!canEditInput}
-                  className="w-full px-3 py-2.5 text-sm rounded-lg border border-[#e5e5e5] bg-white text-[#0a0a0a] placeholder:text-[#c5c5c5] focus:outline-none focus:border-[#F44444] focus:ring-1 focus:ring-[#F44444]/20 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="w-full px-3 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground placeholder:text-muted focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/20 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 />
               </div>
               {canConnect && (
                 <button
                   onClick={handleSave}
                   disabled={saving || !inputDomain.trim()}
-                  className="px-4 py-2.5 text-sm font-medium rounded-lg bg-[#F44444] text-white hover:bg-[#d63c3c] transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2"
+                  className="px-4 py-2.5 text-sm font-medium rounded-lg bg-accent-strong text-white hover:bg-accent-strong-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2"
                 >
                   {saving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                   Connect
@@ -390,7 +409,7 @@ function ProfileCircleTab({ userId, currentUser }: { userId: number; currentUser
                 <button
                   onClick={handleVerify}
                   disabled={verifying}
-                  className="px-4 py-2.5 text-sm font-medium rounded-lg bg-[#F44444] text-white hover:bg-[#d63c3c] transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2"
+                  className="px-4 py-2.5 text-sm font-medium rounded-lg bg-accent-strong text-white hover:bg-accent-strong-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2"
                 >
                   {verifying && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                   Verify
@@ -400,14 +419,14 @@ function ProfileCircleTab({ userId, currentUser }: { userId: number; currentUser
                 <button
                   onClick={handleVerify}
                   disabled={verifying}
-                  className="px-4 py-2.5 text-sm font-medium rounded-lg bg-[#0a0a0a] text-white hover:bg-[#262626] transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2"
+                  className="px-4 py-2.5 text-sm font-medium rounded-lg bg-accent-strong text-white hover:bg-accent-strong-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2"
                 >
                   {verifying ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
                   Retry
                 </button>
               )}
             </div>
-            {error && <p className="text-xs text-[#F44444] mt-1.5">{error}</p>}
+            {error && <p className="text-xs text-accent mt-1.5">{error}</p>}
           </div>
 
           {/* Status indicator */}
@@ -422,44 +441,44 @@ function ProfileCircleTab({ userId, currentUser }: { userId: number; currentUser
                 <span className="text-xs font-medium" style={{ color: statusMeta.text }}>{statusMeta.label}</span>
               </div>
               {failureReason && (isFailed || isDisabled) && (
-                <p className="text-[11px] text-[#737373] px-1">{failureReason}</p>
+                <p className="text-[11px] text-muted px-1">{failureReason}</p>
               )}
               {failureReason && !isFailed && !isDisabled && (
-                <p className="text-[11px] text-[#737373] px-1">Note: {failureReason}</p>
+                <p className="text-[11px] text-muted px-1">Note: {failureReason}</p>
               )}
             </div>
           )}
 
           {/* DNS Instructions — only actionable while the user still needs to configure/fix something */}
           {hasDomain && (isPending || isFailed) && (
-            <div className="rounded-lg border border-[#e5e5e5] overflow-hidden">
-              <div className="px-3 py-2.5 bg-[#fafafa] border-b border-[#e5e5e5]">
-                <p className="text-xs font-medium text-[#0a0a0a]">DNS Configuration</p>
-                <p className="text-[11px] text-[#737373] mt-0.5">Add these records at your domain registrar for <span className="font-mono">{domain}</span></p>
+            <div className="rounded-lg border border-border overflow-hidden">
+              <div className="px-3 py-2.5 bg-surface-raised border-b border-border">
+                <p className="text-xs font-medium text-foreground">DNS Configuration</p>
+                <p className="text-[11px] text-muted mt-0.5">Add these records at your domain registrar for <span className="font-mono">{domain}</span></p>
               </div>
-              <div className="divide-y divide-[#f0f0f0]">
+              <div className="divide-y divide-subtle">
                 {/* TXT record — proves you own this domain */}
                 <div className="px-3 py-3">
                   <div className="flex items-center gap-2 mb-2">
-                    <span className="text-[10px] font-semibold tracking-wider text-[#737373] uppercase">1. TXT Record — proves ownership</span>
+                    <span className="text-[10px] font-semibold tracking-wider text-muted uppercase">1. TXT Record — proves ownership</span>
                   </div>
                   <div className="space-y-1.5">
-                    <div className="flex items-center justify-between bg-[#fafafa] rounded px-2.5 py-2 gap-2">
+                    <div className="flex items-center justify-between bg-surface-raised rounded px-2.5 py-2 gap-2">
                       <div className="min-w-0">
-                        <span className="text-[10px] text-[#a3a3a3] block">Host</span>
-                        <span className="text-xs text-[#0a0a0a] font-mono truncate block">{recordHost}</span>
+                        <span className="text-[10px] text-muted block">Host</span>
+                        <span className="text-xs text-foreground font-mono truncate block">{recordHost}</span>
                       </div>
-                      <button onClick={() => copyToClipboard(recordHost, "host")} className="p-1 hover:bg-[#e5e5e5] rounded transition-colors flex-shrink-0">
-                        {copied === "host" ? <Check className="w-3 h-3 text-[#22c55e]" /> : <Copy className="w-3 h-3 text-[#a3a3a3]" />}
+                      <button onClick={() => copyToClipboard(recordHost, "host")} className="p-1 hover:bg-border rounded transition-colors flex-shrink-0">
+                        {copied === "host" ? <Check className="w-3 h-3 text-[#22c55e]" /> : <Copy className="w-3 h-3 text-muted" />}
                       </button>
                     </div>
-                    <div className="flex items-center justify-between bg-[#fafafa] rounded px-2.5 py-2 gap-2">
+                    <div className="flex items-center justify-between bg-surface-raised rounded px-2.5 py-2 gap-2">
                       <div className="min-w-0 flex-1">
-                        <span className="text-[10px] text-[#a3a3a3] block">Value</span>
-                        <span className="text-xs text-[#0a0a0a] font-mono truncate block">{verificationToken}</span>
+                        <span className="text-[10px] text-muted block">Value</span>
+                        <span className="text-xs text-foreground font-mono truncate block">{verificationToken}</span>
                       </div>
-                      <button onClick={() => copyToClipboard(verificationToken, "txt")} className="p-1 hover:bg-[#e5e5e5] rounded transition-colors flex-shrink-0">
-                        {copied === "txt" ? <Check className="w-3 h-3 text-[#22c55e]" /> : <Copy className="w-3 h-3 text-[#a3a3a3]" />}
+                      <button onClick={() => copyToClipboard(verificationToken, "txt")} className="p-1 hover:bg-border rounded transition-colors flex-shrink-0">
+                        {copied === "txt" ? <Check className="w-3 h-3 text-[#22c55e]" /> : <Copy className="w-3 h-3 text-muted" />}
                       </button>
                     </div>
                   </div>
@@ -467,18 +486,18 @@ function ProfileCircleTab({ userId, currentUser }: { userId: number; currentUser
                 {/* CNAME record — routes traffic */}
                 <div className="px-3 py-3">
                   <div className="flex items-center gap-2 mb-2">
-                    <span className="text-[10px] font-semibold tracking-wider text-[#737373] uppercase">2. CNAME Record — routes traffic (add for both @ and www)</span>
+                    <span className="text-[10px] font-semibold tracking-wider text-muted uppercase">2. CNAME Record — routes traffic (add for both @ and www)</span>
                   </div>
-                  <div className="flex items-center justify-between bg-[#fafafa] rounded px-2.5 py-2 gap-2">
+                  <div className="flex items-center justify-between bg-surface-raised rounded px-2.5 py-2 gap-2">
                     <div>
-                      <span className="text-[10px] text-[#a3a3a3] block">Points to</span>
-                      <span className="text-xs text-[#0a0a0a] font-mono">{domainConfig.cnameTarget}</span>
+                      <span className="text-[10px] text-muted block">Points to</span>
+                      <span className="text-xs text-foreground font-mono">{domainConfig.cnameTarget}</span>
                     </div>
-                    <button onClick={() => copyToClipboard(domainConfig.cnameTarget, "cname")} className="p-1 hover:bg-[#e5e5e5] rounded transition-colors">
-                      {copied === "cname" ? <Check className="w-3 h-3 text-[#22c55e]" /> : <Copy className="w-3 h-3 text-[#a3a3a3]" />}
+                    <button onClick={() => copyToClipboard(domainConfig.cnameTarget, "cname")} className="p-1 hover:bg-border rounded transition-colors">
+                      {copied === "cname" ? <Check className="w-3 h-3 text-[#22c55e]" /> : <Copy className="w-3 h-3 text-muted" />}
                     </button>
                   </div>
-                  <p className="text-[11px] text-[#a3a3a3] mt-2">
+                  <p className="text-[11px] text-muted mt-2">
                     If your registrar won't allow a CNAME at the root (@), use an A record instead — check their support docs for "apex domain" or "ALIAS/ANAME" support.
                     DNS changes can take up to 48 hours to propagate.
                   </p>
@@ -489,7 +508,7 @@ function ProfileCircleTab({ userId, currentUser }: { userId: number; currentUser
 
           {/* In-progress note — nothing to configure, just waiting */}
           {hasDomain && isInProgress && (
-            <p className="text-[11px] text-[#737373] px-1">
+            <p className="text-[11px] text-muted px-1">
               This can take a few minutes. Feel free to leave this page — we'll keep working on it in the background.
             </p>
           )}
@@ -498,14 +517,14 @@ function ProfileCircleTab({ userId, currentUser }: { userId: number; currentUser
           {hasDomain && isActive && (
             <div className="flex items-center justify-between py-1">
               <div>
-                <p className="text-sm text-[#0a0a0a]">Show Albiz Media badge</p>
-                <p className="text-xs text-[#737373] mt-0.5">A small badge appears on your custom domain profile</p>
+                <p className="text-sm text-foreground">Show Albiz Media badge</p>
+                <p className="text-xs text-muted mt-0.5">A small badge appears on your custom domain profile</p>
               </div>
               <button
                 onClick={toggleBranding}
-                className={`w-11 h-6 rounded-full transition-colors flex-shrink-0 relative ${showBranding ? "bg-[#F44444]" : "bg-[#d5d5d5]"}`}
+                className={`w-11 h-6 rounded-full transition-colors flex-shrink-0 relative ${showBranding ? "bg-accent" : "bg-border-strong"}`}
               >
-                <div className={`w-5 h-5 rounded-full bg-white shadow-sm absolute top-0.5 transition-all ${showBranding ? "left-[22px]" : "left-0.5"}`} />
+                <div className={`w-5 h-5 rounded-full bg-background shadow-sm absolute top-0.5 transition-all ${showBranding ? "left-[22px]" : "left-0.5"}`} />
               </button>
             </div>
           )}
@@ -515,7 +534,7 @@ function ProfileCircleTab({ userId, currentUser }: { userId: number; currentUser
             <button
               onClick={() => setShowRemoveConfirm(true)}
               disabled={removing}
-              className="flex items-center gap-2 text-xs text-[#a3a3a3] hover:text-[#F44444] transition-colors"
+              className="flex items-center gap-2 text-xs text-muted hover:text-accent transition-colors"
             >
               {removing ? <Loader2 className="w-3 h-3 animate-spin" /> : <Trash2 className="w-3 h-3" />}
               Remove custom domain
@@ -528,23 +547,23 @@ function ProfileCircleTab({ userId, currentUser }: { userId: number; currentUser
       {showRemoveConfirm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => !removing && setShowRemoveConfirm(false)} />
-          <div className="relative bg-white rounded-xl shadow-xl max-w-sm w-full p-5">
-            <h3 className="text-sm font-semibold text-[#0a0a0a] mb-1.5">Remove custom domain?</h3>
-            <p className="text-xs text-[#737373] mb-4">
+          <div className="relative bg-background rounded-xl shadow-xl max-w-sm w-full p-5">
+            <h3 className="text-sm font-semibold text-foreground mb-1.5">Remove custom domain?</h3>
+            <p className="text-xs text-muted mb-4">
               <span className="font-mono">{domain}</span> will stop pointing to your profile immediately. Your registrar's own DNS cache may take a little longer to catch up. You can reconnect it again at any time.
             </p>
             <div className="flex gap-2 justify-end">
               <button
                 onClick={() => setShowRemoveConfirm(false)}
                 disabled={removing}
-                className="px-3.5 py-2 text-xs font-medium rounded-lg border border-[#e5e5e5] text-[#525252] hover:bg-[#fafafa] transition-colors disabled:opacity-50"
+                className="px-3.5 py-2 text-xs font-medium rounded-lg border border-border text-muted-strong hover:bg-surface-raised transition-colors disabled:opacity-50"
               >
                 Cancel
               </button>
               <button
                 onClick={handleRemove}
                 disabled={removing}
-                className="px-3.5 py-2 text-xs font-medium rounded-lg bg-[#F44444] text-white hover:bg-[#d63c3c] transition-colors disabled:opacity-40 flex items-center gap-2"
+                className="px-3.5 py-2 text-xs font-medium rounded-lg bg-accent-strong text-white hover:bg-accent-strong-hover transition-colors disabled:opacity-40 flex items-center gap-2"
               >
                 {removing && <Loader2 className="w-3 h-3 animate-spin" />}
                 Remove domain
@@ -556,64 +575,64 @@ function ProfileCircleTab({ userId, currentUser }: { userId: number; currentUser
 
       {/* Preview */}
       {hasDomain && isActive && (
-        <div className="rounded-xl border border-[#e5e5e5] overflow-hidden">
-          <div className="px-4 py-3 border-b border-[#e5e5e5]">
-            <p className="text-[10px] font-semibold tracking-widest text-[#737373] uppercase">Preview</p>
+        <div className="rounded-xl border border-border overflow-hidden">
+          <div className="px-4 py-3 border-b border-border">
+            <p className="text-[10px] font-semibold tracking-widest text-muted uppercase">Preview</p>
           </div>
           <div className="px-4 py-4">
-            <div className="rounded-lg border border-[#e5e5e5] overflow-hidden">
+            <div className="rounded-lg border border-border overflow-hidden">
               {/* Fake browser bar */}
-              <div className="bg-[#fafafa] border-b border-[#e5e5e5] px-3 py-2 flex items-center gap-2">
+              <div className="bg-surface-raised border-b border-border px-3 py-2 flex items-center gap-2">
                 <div className="flex gap-1.5">
-                  <div className="w-2.5 h-2.5 rounded-full bg-[#e5e5e5]" />
-                  <div className="w-2.5 h-2.5 rounded-full bg-[#e5e5e5]" />
-                  <div className="w-2.5 h-2.5 rounded-full bg-[#e5e5e5]" />
+                  <div className="w-2.5 h-2.5 rounded-full bg-border" />
+                  <div className="w-2.5 h-2.5 rounded-full bg-border" />
+                  <div className="w-2.5 h-2.5 rounded-full bg-border" />
                 </div>
-                <div className="flex-1 bg-white rounded px-2.5 py-1 text-xs text-[#525252] font-mono border border-[#e5e5e5]">
+                <div className="flex-1 bg-background rounded px-2.5 py-1 text-xs text-muted-strong font-mono border border-border">
                   {domain}
                 </div>
               </div>
               {/* Profile preview */}
-              <div className="bg-white p-4 relative">
+              <div className="bg-background p-4 relative">
                 <div className="flex items-center gap-3">
                   {currentUser && (
-                    <Avatar src={currentUser.avatar} name={currentUser.name} size={40} className="ring-1 ring-[#e5e5e5]" />
+                    <Avatar src={currentUser.avatar} name={currentUser.name} size={40} className="ring-1 ring-border" />
                   )}
                   <div>
                     <div className="flex items-center gap-1">
-                      <span className="text-sm font-medium text-[#0a0a0a]">{currentUser?.name}</span>
+                      <span className="text-sm font-medium text-foreground">{currentUser?.name}</span>
                       <VerifiedBadge className="scale-75" />
                     </div>
-                    <span className="text-xs text-[#737373]">{currentUser?.title}</span>
+                    <span className="text-xs text-muted">{currentUser?.title}</span>
                   </div>
                 </div>
                 {showBranding && (
-                  <div className="mt-4 pt-3 border-t border-[#f0f0f0] flex items-center gap-1.5">
+                  <div className="mt-4 pt-3 border-t border-subtle flex items-center gap-1.5">
                     <AlbizLogo size={14} />
-                    <span className="text-[10px] text-[#a3a3a3]">Powered by Albiz Media</span>
+                    <span className="text-[10px] text-muted">Powered by Albiz Media</span>
                   </div>
                 )}
               </div>
             </div>
-            <p className="text-[11px] text-[#a3a3a3] mt-3">This is how your profile appears when visited via your custom domain.</p>
+            <p className="text-[11px] text-muted mt-3">This is how your profile appears when visited via your custom domain.</p>
           </div>
         </div>
       )}
 
       {/* Circle membership */}
-      <div className="rounded-xl border border-[#e5e5e5] overflow-hidden">
-        <div className="px-4 py-3 border-b border-[#e5e5e5]">
-          <p className="text-[10px] font-semibold tracking-widest text-[#737373] uppercase">Circle Membership</p>
+      <div className="rounded-xl border border-border overflow-hidden">
+        <div className="px-4 py-3 border-b border-border">
+          <p className="text-[10px] font-semibold tracking-widest text-muted uppercase">Circle Membership</p>
         </div>
         <div className="px-4 py-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-full bg-[#F44444]/10 flex items-center justify-center">
+              <div className="w-10 h-10 rounded-full bg-accent/10 flex items-center justify-center">
                 <VerifiedBadge />
               </div>
               <div>
-                <p className="text-sm font-medium text-[#0a0a0a]">Circle Member</p>
-                <p className="text-xs text-[#737373]">Verified creator with full platform access</p>
+                <p className="text-sm font-medium text-foreground">Circle Member</p>
+                <p className="text-xs text-muted">Verified creator with full platform access</p>
               </div>
             </div>
             <span className="text-[10px] font-medium text-[#22c55e] bg-[#22c55e]/10 px-2 py-0.5 rounded-full">Active</span>
@@ -1022,11 +1041,11 @@ function AccountTab({ accountInfo, setAccountInfo, languageRegion: initialLangua
       if (response.ok) {
         setForgotSent(true);
       } else {
-        alert("Failed to send reset link. Please try again.");
+        showToast("Failed to send reset link. Please try again.");
       }
     } catch (err) {
       console.error("Failed to send reset link:", err);
-      alert("Failed to send reset link. Please try again.");
+      showToast("Failed to send reset link. Please try again.");
     } finally {
       setForgotLoading(false);
     }
@@ -1038,7 +1057,7 @@ function AccountTab({ accountInfo, setAccountInfo, languageRegion: initialLangua
       // Get the actual handle from settings API first
       const settingsResponse = await fetch(`/api/settings?userId=${currentUserId}`);
       if (!settingsResponse.ok) {
-        alert("Failed to fetch user data. Please try again.");
+        showToast("Failed to fetch user data. Please try again.");
         setDeleting(false);
         return;
       }
@@ -1047,7 +1066,7 @@ function AccountTab({ accountInfo, setAccountInfo, languageRegion: initialLangua
       const actualHandle = settingsData.user?.handle;
 
       if (!actualHandle) {
-        alert("User not found. Please try again.");
+        showToast("User not found. Please try again.");
         setDeleting(false);
         return;
       }
@@ -1068,12 +1087,12 @@ function AccountTab({ accountInfo, setAccountInfo, languageRegion: initialLangua
         if (response.status === 401) {
           setDeleteError(errorMessage);
         } else {
-          alert(errorMessage);
+          showToast(errorMessage);
         }
       }
     } catch (err) {
       console.error("Failed to delete account:", err);
-      alert("Failed to delete account. Please try again.");
+      showToast("Failed to delete account. Please try again.");
     } finally {
       setDeleting(false);
     }
@@ -1081,39 +1100,39 @@ function AccountTab({ accountInfo, setAccountInfo, languageRegion: initialLangua
 
   return (
     <div className="space-y-6">
-      <div className="rounded-xl border border-[#e5e5e5] overflow-hidden">
-        <div className="px-4 py-3 border-b border-[#e5e5e5]">
-          <p className="text-[10px] font-semibold tracking-widest text-[#737373] uppercase">Account Information</p>
+      <div className="rounded-xl border border-border overflow-hidden">
+        <div className="px-4 py-3 border-b border-border">
+          <p className="text-[10px] font-semibold tracking-widest text-muted uppercase">Account Information</p>
         </div>
         {accountInfo.filter(item => !(item.label === "Username" && userRole === "NORMAL")).map((item, i, filteredArr) => {
           const isEditing = editingField === item.label;
           const isEditable = item.label === "Username" || item.label === "Name";
 
           return (
-            <div key={item.label} className={`px-4 py-3.5 ${i < filteredArr.length - 1 ? "border-b border-[#f0f0f0]" : ""}`}>
+            <div key={item.label} className={`px-4 py-3.5 ${i < filteredArr.length - 1 ? "border-b border-subtle" : ""}`}>
               {isEditing ? (
                 <div className="space-y-2">
-                  <p className="text-xs text-[#737373]">{item.label}</p>
+                  <p className="text-xs text-muted">{item.label}</p>
                   <input
                     type="text"
                     value={editValue}
                     onChange={e => setEditValue(e.target.value)}
-                    className="w-full px-3 py-2 text-sm rounded-lg border border-[#e5e5e5] focus:outline-none focus:border-[#F44444] focus:ring-1 focus:ring-[#F44444]/20"
+                    className="w-full px-3 py-2 text-sm rounded-lg border border-border focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/20"
                     autoFocus
                   />
-                  {error && <p className="text-xs text-[#F44444]">{error}</p>}
+                  {error && <p className="text-xs text-accent">{error}</p>}
                   <div className="flex gap-2">
                     <button
                       onClick={handleSave}
                       disabled={saving}
-                      className="px-3 py-1.5 text-xs font-medium rounded-lg bg-[#F44444] text-white hover:bg-[#d64d3c] transition-colors disabled:opacity-50"
+                      className="px-3 py-1.5 text-xs font-medium rounded-lg bg-accent-strong text-white hover:bg-accent-strong-hover transition-colors disabled:opacity-50"
                     >
                       {saving ? "Saving..." : "Save"}
                     </button>
                     <button
                       onClick={handleCancel}
                       disabled={saving}
-                      className="px-3 py-1.5 text-xs font-medium rounded-lg border border-[#e5e5e5] text-[#525252] hover:bg-[#fafafa] transition-colors disabled:opacity-50"
+                      className="px-3 py-1.5 text-xs font-medium rounded-lg border border-border text-muted-strong hover:bg-surface-raised transition-colors disabled:opacity-50"
                     >
                       Cancel
                     </button>
@@ -1122,13 +1141,13 @@ function AccountTab({ accountInfo, setAccountInfo, languageRegion: initialLangua
               ) : (
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-xs text-[#737373]">{item.label}</p>
-                    <p className="text-sm text-[#0a0a0a] mt-0.5">{item.value}</p>
+                    <p className="text-xs text-muted">{item.label}</p>
+                    <p className="text-sm text-foreground mt-0.5">{item.value}</p>
                   </div>
                   {isEditable && (
                     <button
                       onClick={() => handleEdit(item.label, item.value)}
-                      className="text-xs text-[#F44444] font-medium hover:text-[#d64d3c] transition-colors"
+                      className="text-xs text-accent font-medium hover:text-accent-hover transition-colors"
                     >
                       Edit
                     </button>
@@ -1139,33 +1158,33 @@ function AccountTab({ accountInfo, setAccountInfo, languageRegion: initialLangua
           );
         })}
         <div className="px-4 py-3.5">
-          <p className="text-xs text-[#737373]">App Version</p>
-          <p className="text-sm text-[#0a0a0a] mt-0.5">{process.env.NEXT_PUBLIC_APP_VERSION || 'v1.0.19'}</p>
+          <p className="text-xs text-muted">App Version</p>
+          <p className="text-sm text-foreground mt-0.5">{process.env.NEXT_PUBLIC_APP_VERSION || 'v1.0.19'}</p>
         </div>
       </div>
 
-      <div className="rounded-xl border border-[#e5e5e5] overflow-hidden">
-        <div className="px-4 py-3 border-b border-[#e5e5e5]">
-          <p className="text-[10px] font-semibold tracking-widest text-[#737373] uppercase">Profile</p>
+      <div className="rounded-xl border border-border overflow-hidden">
+        <div className="px-4 py-3 border-b border-border">
+          <p className="text-[10px] font-semibold tracking-widest text-muted uppercase">Profile</p>
         </div>
         <div className="px-4 py-4">
           <div className="grid grid-cols-2 gap-3">
             <div className="relative">
-              <p className="text-xs text-[#737373] mb-1.5">Gender</p>
+              <p className="text-xs text-muted mb-1.5">Gender</p>
               <div
-                className="flex items-center justify-between px-3 py-2 rounded-lg border border-[#e5e5e5] bg-white cursor-pointer hover:bg-[#fafafa] transition-colors"
+                className="flex items-center justify-between px-3 py-2 rounded-lg border border-border bg-background cursor-pointer hover:bg-surface-raised transition-colors"
                 onClick={() => setGenderDropdown(o => !o)}
               >
-                <p className="text-sm text-[#0a0a0a]">{gender === "male" ? "Male" : gender === "female" ? "Female" : <span className="text-[#a3a3a3]">Select</span>}</p>
-                <ChevronDown className={`w-4 h-4 text-[#737373] transition-transform ${genderDropdown ? "rotate-180" : ""}`} />
+                <p className="text-sm text-foreground">{gender === "male" ? "Male" : gender === "female" ? "Female" : <span className="text-muted">Select</span>}</p>
+                <ChevronDown className={`w-4 h-4 text-muted transition-transform ${genderDropdown ? "rotate-180" : ""}`} />
               </div>
               {genderDropdown && (
-                <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-[#e5e5e5] rounded-lg shadow-lg z-10 overflow-hidden">
+                <div className="absolute top-full left-0 right-0 mt-1 bg-background border border-border rounded-lg shadow-lg z-10 overflow-hidden">
                   {[{ value: "male", label: "Male" }, { value: "female", label: "Female" }].map(opt => (
                     <button
                       key={opt.value}
                       onClick={() => { setGender(opt.value); setGenderDropdown(false); }}
-                      className={`w-full px-4 py-2.5 text-left text-sm transition-colors ${gender === opt.value ? "bg-[#F44444]/5 text-[#F44444]" : "text-[#0a0a0a] hover:bg-[#fafafa]"}`}
+                      className={`w-full px-4 py-2.5 text-left text-sm transition-colors ${gender === opt.value ? "bg-accent/5 text-accent" : "text-foreground hover:bg-surface-raised"}`}
                     >
                       {opt.label}
                     </button>
@@ -1174,12 +1193,12 @@ function AccountTab({ accountInfo, setAccountInfo, languageRegion: initialLangua
               )}
             </div>
             <div>
-              <p className="text-xs text-[#737373] mb-1.5">Birth year <span className="text-[#c0c0c0] font-normal">optional</span></p>
+              <p className="text-xs text-muted mb-1.5">Birth year <span className="text-muted font-normal">optional</span></p>
               <div className="relative">
                 <select
                   value={birthYear}
                   onChange={e => setBirthYear(e.target.value)}
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-[#e5e5e5] focus:outline-none focus:border-[#F44444] focus:ring-1 focus:ring-[#F44444]/20 text-[#0a0a0a] bg-white appearance-none cursor-pointer"
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-border focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/20 text-foreground bg-background appearance-none cursor-pointer"
                 >
                   <option value="">Select year</option>
                   {Array.from(
@@ -1190,18 +1209,18 @@ function AccountTab({ accountInfo, setAccountInfo, languageRegion: initialLangua
                   ))}
                 </select>
                 <div className="absolute inset-y-0 right-3 flex items-center pointer-events-none">
-                  <svg className="w-4 h-4 text-[#737373]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7"></path></svg>
+                  <svg className="w-4 h-4 text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7"></path></svg>
                 </div>
               </div>
             </div>
           </div>
-          <p className="text-[11px] text-[#a3a3a3] mt-2">Used for audience demographics by accounts you follow.</p>
+          <p className="text-[11px] text-muted mt-2">Used for audience demographics by accounts you follow.</p>
           <div className="flex items-center justify-between mt-3">
-            {savedDemographics && <p className="text-xs text-[#a3a3a3]">Saved</p>}
+            {savedDemographics && <p className="text-xs text-muted">Saved</p>}
             <button
               onClick={handleSaveDemographics}
               disabled={savingDemographics}
-              className="ml-auto px-4 py-1.5 rounded-lg bg-[#F44444] text-white text-xs font-medium hover:bg-[#d64d3c] transition-colors disabled:opacity-50"
+              className="ml-auto px-4 py-1.5 rounded-lg bg-accent-strong text-white text-xs font-medium hover:bg-accent-strong-hover transition-colors disabled:opacity-50"
             >
               {savingDemographics ? "Saving..." : "Save"}
             </button>
@@ -1209,9 +1228,9 @@ function AccountTab({ accountInfo, setAccountInfo, languageRegion: initialLangua
         </div>
       </div>
 
-      <div className="rounded-xl border border-[#e5e5e5] overflow-hidden">
-        <div className="px-4 py-3 border-b border-[#e5e5e5]">
-          <p className="text-[10px] font-semibold tracking-widest text-[#737373] uppercase">Language & Region</p>
+      <div className="rounded-xl border border-border overflow-hidden">
+        <div className="px-4 py-3 border-b border-border">
+          <p className="text-[10px] font-semibold tracking-widest text-muted uppercase">Language & Region</p>
         </div>
         {languageRegion.map((item, i) => {
           const isLanguage = item.label === "Language";
@@ -1242,9 +1261,9 @@ function AccountTab({ accountInfo, setAccountInfo, languageRegion: initialLangua
           }
 
           return (
-            <div key={item.label} className={`relative ${i < languageRegion.length - 1 ? "border-b border-[#f0f0f0]" : ""}`}>
+            <div key={item.label} className={`relative ${i < languageRegion.length - 1 ? "border-b border-subtle" : ""}`}>
               <div
-                className="flex items-center justify-between px-4 py-3.5 cursor-pointer hover:bg-[#fafafa] transition-colors"
+                className="flex items-center justify-between px-4 py-3.5 cursor-pointer hover:bg-surface-raised transition-colors"
                 onClick={() => {
                   if (isLanguage) { setLanguageDropdown(v => !v); setRegionDropdown(false); setTimeZoneDropdown(false); setCurrencyDropdown(false); }
                   if (isRegion)   { setRegionDropdown(v => !v);   setLanguageDropdown(false); setTimeZoneDropdown(false); setCurrencyDropdown(false); }
@@ -1253,20 +1272,20 @@ function AccountTab({ accountInfo, setAccountInfo, languageRegion: initialLangua
                 }}
               >
                 <div className="min-w-0 flex-1 pr-3">
-                  <p className="text-xs text-[#737373]">{item.label}</p>
-                  <p className="text-sm text-[#0a0a0a] mt-0.5 truncate">{displayValue}</p>
+                  <p className="text-xs text-muted">{item.label}</p>
+                  <p className="text-sm text-foreground mt-0.5 truncate">{displayValue}</p>
                 </div>
                 {(isLanguage || isRegion || isTimeZone || isCurrency) && (
-                  <ChevronDown className={`w-4 h-4 text-[#737373] flex-shrink-0 transition-transform ${isOpen ? "rotate-180" : ""}`} />
+                  <ChevronDown className={`w-4 h-4 text-muted flex-shrink-0 transition-transform ${isOpen ? "rotate-180" : ""}`} />
                 )}
               </div>
 
               {isOpen && (
-                <div className="border-t border-[#f0f0f0] bg-[#fafafa]">
+                <div className="border-t border-subtle bg-surface-raised">
                   {/* Search input */}
-                  <div className="px-3 py-2 border-b border-[#f0f0f0]">
+                  <div className="px-3 py-2 border-b border-subtle">
                     <div className="relative">
-                      <Search className="w-3.5 h-3.5 text-[#a3a3a3] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <Search className="w-3.5 h-3.5 text-muted absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                       <input
                         type="text"
                         placeholder={`Search ${item.label.toLowerCase()}…`}
@@ -1278,48 +1297,48 @@ function AccountTab({ accountInfo, setAccountInfo, languageRegion: initialLangua
                         }}
                         onClick={e => e.stopPropagation()}
                         autoFocus
-                        className="w-full pl-7 pr-3 py-1.5 bg-white border border-[#e5e5e5] rounded-lg text-sm text-[#0a0a0a] outline-none focus:ring-2 focus:ring-[#F44444]/20"
+                        className="w-full pl-7 pr-3 py-1.5 bg-background border border-border rounded-lg text-sm text-foreground outline-none focus:ring-2 focus:ring-accent/20"
                       />
                     </div>
                   </div>
                   {/* Options list */}
                   <div className="max-h-56 overflow-y-auto">
                     {isLanguage && (filteredLanguages.length === 0 ? (
-                      <p className="px-4 py-3 text-sm text-[#a3a3a3]">No languages found</p>
+                      <p className="px-4 py-3 text-sm text-muted">No languages found</p>
                     ) : filteredLanguages.map(opt => (
                       <button key={opt.code} onClick={() => handleLanguageSelect(opt)}
-                        className={`w-full px-4 py-2.5 text-left flex items-center justify-between hover:bg-[#f0f0f0] transition-colors ${item.value === opt.code ? "bg-[#FFF0F0]" : ""}`}
+                        className={`w-full px-4 py-2.5 text-left flex items-center justify-between hover:bg-subtle transition-colors ${item.value === opt.code ? "bg-accent-strong/10" : ""}`}
                       >
-                        <span className="text-sm text-[#0a0a0a]">{opt.nativeName && opt.nativeName !== opt.name ? `${opt.nativeName}` : opt.name}</span>
-                        {opt.nativeName !== opt.name && <span className="text-xs text-[#a3a3a3] ml-2">{opt.name}</span>}
+                        <span className="text-sm text-foreground">{opt.nativeName && opt.nativeName !== opt.name ? `${opt.nativeName}` : opt.name}</span>
+                        {opt.nativeName !== opt.name && <span className="text-xs text-muted ml-2">{opt.name}</span>}
                       </button>
                     )))}
                     {isRegion && (
-                      <p className="px-4 py-3 text-sm text-[#737373]">Region is set automatically from your profile country.</p>
+                      <p className="px-4 py-3 text-sm text-muted">Region is set automatically from your profile country.</p>
                     )}
                     {isTimeZone && (filteredTimezones.length === 0 ? (
-                      <p className="px-4 py-3 text-sm text-[#a3a3a3]">No timezones found</p>
+                      <p className="px-4 py-3 text-sm text-muted">No timezones found</p>
                     ) : filteredTimezones.map(opt => (
                       <button key={opt.code} onClick={() => handleTimeZoneSelect(opt)}
-                        className={`w-full px-4 py-2.5 text-left text-sm hover:bg-[#f0f0f0] transition-colors ${item.value === opt.code ? "bg-[#FFF0F0] text-[#F44444]" : "text-[#0a0a0a]"}`}
+                        className={`w-full px-4 py-2.5 text-left text-sm hover:bg-subtle transition-colors ${item.value === opt.code ? "bg-accent-strong/10 text-accent" : "text-foreground"}`}
                       >
                         {opt.name}
                       </button>
                     )))}
                     {isCurrency && (filteredCurrencies.length === 0 ? (
-                      <p className="px-4 py-3 text-sm text-[#a3a3a3]">No currencies found</p>
+                      <p className="px-4 py-3 text-sm text-muted">No currencies found</p>
                     ) : filteredCurrencies.map(opt => {
                       const flag = currencyFlag(opt.code);
                       const sym  = opt.symbol && opt.symbol !== opt.code ? opt.symbol : "";
                       return (
                         <button key={opt.code} onClick={() => handleCurrencySelect(opt)}
-                          className={`w-full px-4 py-2.5 text-left flex items-center gap-2 hover:bg-[#f0f0f0] transition-colors ${item.value === opt.code ? "bg-[#FFF0F0]" : ""}`}
+                          className={`w-full px-4 py-2.5 text-left flex items-center gap-2 hover:bg-subtle transition-colors ${item.value === opt.code ? "bg-accent-strong/10" : ""}`}
                         >
                           <span className="w-6 text-base leading-none text-center flex-shrink-0 select-none">{flag}</span>
-                          <span className="w-5 text-sm text-center text-[#525252] flex-shrink-0">{sym}</span>
-                          <span className="text-xs font-semibold text-[#737373] w-9 flex-shrink-0">{opt.code}</span>
-                          <span className="text-sm text-[#0a0a0a] flex-1 min-w-0 truncate">– {opt.name}</span>
-                          {item.value === opt.code && <Check className="w-3.5 h-3.5 text-[#F44444] flex-shrink-0" />}
+                          <span className="w-5 text-sm text-center text-muted-strong flex-shrink-0">{sym}</span>
+                          <span className="text-xs font-semibold text-muted w-9 flex-shrink-0">{opt.code}</span>
+                          <span className="text-sm text-foreground flex-1 min-w-0 truncate">– {opt.name}</span>
+                          {item.value === opt.code && <Check className="w-3.5 h-3.5 text-accent flex-shrink-0" />}
                         </button>
                       );
                     }))}
@@ -1332,15 +1351,15 @@ function AccountTab({ accountInfo, setAccountInfo, languageRegion: initialLangua
         })}
       </div>
 
-      <div className="rounded-xl border border-[#e5e5e5] overflow-hidden">
-        <div className="px-4 py-3 border-b border-[#e5e5e5]">
-          <p className="text-[10px] font-semibold tracking-widest text-[#737373] uppercase">Account Management</p>
+      <div className="rounded-xl border border-border overflow-hidden">
+        <div className="px-4 py-3 border-b border-border">
+          <p className="text-[10px] font-semibold tracking-widest text-muted uppercase">Account Management</p>
         </div>
         <div className="px-4 py-4">
-          <p className="text-sm text-[#737373] mb-3">Want to take a break or leave?</p>
+          <p className="text-sm text-muted mb-3">Want to take a break or leave?</p>
           <button
             onClick={() => setShowAccountActionModal(true)}
-            className="px-4 py-2 text-sm text-[#F44444] font-medium bg-[#FFF0F0] hover:bg-[#FFE0E0] rounded-lg transition-colors"
+            className="px-4 py-2 text-sm text-accent font-medium bg-accent-strong/10 hover:bg-accent-strong/20 rounded-lg transition-colors"
           >
             Deactivate or Delete Account
           </button>
@@ -1351,10 +1370,10 @@ function AccountTab({ accountInfo, setAccountInfo, languageRegion: initialLangua
       {showAccountActionModal && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center">
           <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setShowAccountActionModal(false)} />
-          <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-md mx-4 overflow-hidden">
+          <div className="relative bg-background rounded-2xl shadow-2xl w-full max-w-md mx-4 overflow-hidden">
             <div className="px-6 pt-6 pb-4">
-              <h2 className="text-lg font-semibold text-[#0a0a0a] mb-1">Account Actions</h2>
-              <p className="text-sm text-[#737373]">
+              <h2 className="text-lg font-semibold text-foreground mb-1">Account Actions</h2>
+              <p className="text-sm text-muted">
                 Choose what you want to do with your account.
               </p>
             </div>
@@ -1364,26 +1383,26 @@ function AccountTab({ accountInfo, setAccountInfo, languageRegion: initialLangua
                   setShowAccountActionModal(false);
                   setShowDeactivateModal(true);
                 }}
-                className="w-full flex items-center justify-between px-4 py-3.5 rounded-xl border border-[#e5e5e5] hover:bg-[#fafafa] hover:border-[#d5d5d5] transition-colors group"
+                className="w-full flex items-center justify-between px-4 py-3.5 rounded-xl border border-border hover:bg-surface-raised hover:border-border-strong transition-colors group"
               >
                 <div className="text-left">
-                  <p className="text-sm font-medium text-[#0a0a0a] group-hover:text-[#F44444] transition-colors">Deactivate Account</p>
-                  <p className="text-xs text-[#737373] mt-0.5">Temporarily disable your account</p>
+                  <p className="text-sm font-medium text-foreground group-hover:text-accent transition-colors">Deactivate Account</p>
+                  <p className="text-xs text-muted mt-0.5">Temporarily disable your account</p>
                 </div>
-                <ChevronRight className="w-4 h-4 text-[#737373] group-hover:text-[#F44444] transition-colors" />
+                <ChevronRight className="w-4 h-4 text-muted group-hover:text-accent transition-colors" />
               </button>
               <button
                 onClick={() => {
                   setShowAccountActionModal(false);
                   setShowDeleteModal(true);
                 }}
-                className="w-full flex items-center justify-between px-4 py-3.5 rounded-xl border border-[#e5e5e5] hover:bg-[#fafafa] hover:border-[#d5d5d5] transition-colors group"
+                className="w-full flex items-center justify-between px-4 py-3.5 rounded-xl border border-border hover:bg-surface-raised hover:border-border-strong transition-colors group"
               >
                 <div className="text-left">
-                  <p className="text-sm font-medium text-[#F44444]">Delete Account</p>
-                  <p className="text-xs text-[#737373] mt-0.5">Permanently delete your account and data</p>
+                  <p className="text-sm font-medium text-accent">Delete Account</p>
+                  <p className="text-xs text-muted mt-0.5">Permanently delete your account and data</p>
                 </div>
-                <ChevronRight className="w-4 h-4 text-[#737373] group-hover:text-[#F44444] transition-colors" />
+                <ChevronRight className="w-4 h-4 text-muted group-hover:text-accent transition-colors" />
               </button>
             </div>
           </div>
@@ -1394,24 +1413,24 @@ function AccountTab({ accountInfo, setAccountInfo, languageRegion: initialLangua
       {showDeactivateModal && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center">
           <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setShowDeactivateModal(false)} />
-          <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-md mx-4 overflow-hidden">
+          <div className="relative bg-background rounded-2xl shadow-2xl w-full max-w-md mx-4 overflow-hidden">
             {/* Step 1: Reason Selection */}
             {deactivateStep === 1 && (
               <>
                 <div className="px-6 pt-6 pb-4">
-                  <h2 className="text-xl font-bold text-[#0a0a0a] mb-2">Deactivating your account</h2>
-                  <p className="text-sm text-[#737373] mb-4">
+                  <h2 className="text-xl font-bold text-foreground mb-2">Deactivating your account</h2>
+                  <p className="text-sm text-muted mb-4">
                     Deactivating your account is temporary, and it means that your profile will be hidden until you reactivate it by logging in to your account.
                   </p>
-                  <p className="text-sm font-medium text-[#0a0a0a] mb-3">Why are you deactivating?</p>
+                  <p className="text-sm font-medium text-foreground mb-3">Why are you deactivating?</p>
                   <div className="space-y-2 max-h-64 overflow-y-auto">
                     {deactivateReasons.map((reason) => (
                       <button
                         key={reason}
                         onClick={() => setDeactivateReason(reason)}
                         className={`w-full px-4 py-3 rounded-xl border text-sm font-medium transition-colors text-left ${deactivateReason === reason
-                          ? "border-[#F44444] bg-[#FFF0F0] text-[#F44444]"
-                          : "border-[#e5e5e5] text-[#0a0a0a] hover:bg-[#fafafa]"
+                          ? "border-accent bg-accent-strong/10 text-accent"
+                          : "border-border text-foreground hover:bg-surface-raised"
                           }`}
                       >
                         {reason}
@@ -1419,21 +1438,21 @@ function AccountTab({ accountInfo, setAccountInfo, languageRegion: initialLangua
                     ))}
                   </div>
                 </div>
-                <div className="px-6 py-4 bg-[#fafafa] flex gap-3">
+                <div className="px-6 py-4 bg-surface-raised flex gap-3">
                   <button
                     onClick={() => {
                       setShowDeactivateModal(false);
                       setDeactivateStep(1);
                       setDeactivateReason("");
                     }}
-                    className="flex-1 py-2.5 rounded-xl border border-[#e5e5e5] text-sm font-medium text-[#525252] hover:bg-[#f5f5f5] transition-colors"
+                    className="flex-1 py-2.5 rounded-xl border border-border text-sm font-medium text-muted-strong hover:bg-card transition-colors"
                   >
                     Cancel
                   </button>
                   <button
                     onClick={() => setDeactivateStep(2)}
                     disabled={!deactivateReason}
-                    className="flex-1 py-2.5 rounded-xl bg-[#F44444] text-white text-sm font-medium hover:bg-[#d64d3c] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="flex-1 py-2.5 rounded-xl bg-accent-strong text-white text-sm font-medium hover:bg-accent-strong-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     Continue
                   </button>
@@ -1445,23 +1464,23 @@ function AccountTab({ accountInfo, setAccountInfo, languageRegion: initialLangua
             {deactivateStep === 2 && (
               <>
                 <div className="px-6 pt-6 pb-4">
-                  <h2 className="text-xl font-bold text-[#0a0a0a] mb-2">Deactivate Account</h2>
-                  <p className="text-sm text-[#737373] mb-4">
+                  <h2 className="text-xl font-bold text-foreground mb-2">Deactivate Account</h2>
+                  <p className="text-sm text-muted mb-4">
                     Deactivating your account will hide your profile and posts. You can reactivate it anytime by signing back in.
                   </p>
-                  <p className="text-sm font-medium text-[#0a0a0a] mb-3">When do you want to reactivate your account?</p>
+                  <p className="text-sm font-medium text-foreground mb-3">When do you want to reactivate your account?</p>
                   <input
                     type="date"
                     value={reactivationDate}
                     onChange={(e) => setReactivationDate(e.target.value)}
                     min={new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().split('T')[0]}
-                    className="w-full px-4 py-3 rounded-xl border border-[#e5e5e5] text-sm text-[#0a0a0a] focus:outline-none focus:border-[#F44444] transition-colors"
+                    className="w-full px-4 py-3 rounded-xl border border-border text-sm text-foreground focus:outline-none focus:border-accent transition-colors"
                   />
                   {reactivationDate && (
-                    <div className="mt-4 p-3 bg-[#f5f5f5] rounded-lg">
-                      <p className="text-xs text-[#737373]">
+                    <div className="mt-4 p-3 bg-card rounded-lg">
+                      <p className="text-xs text-muted">
                         You can reactivate your account on{" "}
-                        <span className="font-medium text-[#0a0a0a]">
+                        <span className="font-medium text-foreground">
                           {new Date(reactivationDate).toLocaleDateString("en-US", {
                             weekday: "long",
                             year: "numeric",
@@ -1473,17 +1492,17 @@ function AccountTab({ accountInfo, setAccountInfo, languageRegion: initialLangua
                     </div>
                   )}
                 </div>
-                <div className="px-6 py-4 bg-[#fafafa] flex gap-3">
+                <div className="px-6 py-4 bg-surface-raised flex gap-3">
                   <button
                     onClick={() => setDeactivateStep(1)}
-                    className="flex-1 py-2.5 rounded-xl border border-[#e5e5e5] text-sm font-medium text-[#525252] hover:bg-[#f5f5f5] transition-colors"
+                    className="flex-1 py-2.5 rounded-xl border border-border text-sm font-medium text-muted-strong hover:bg-card transition-colors"
                   >
                     Back
                   </button>
                   <button
                     onClick={() => setDeactivateStep(3)}
                     disabled={!reactivationDate}
-                    className="flex-1 py-2.5 rounded-xl bg-[#F44444] text-white text-sm font-medium hover:bg-[#d64d3c] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="flex-1 py-2.5 rounded-xl bg-accent-strong text-white text-sm font-medium hover:bg-accent-strong-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     Continue
                   </button>
@@ -1495,8 +1514,8 @@ function AccountTab({ accountInfo, setAccountInfo, languageRegion: initialLangua
             {deactivateStep === 3 && (
               <>
                 <div className="px-6 pt-6 pb-4">
-                  <h2 className="text-xl font-bold text-[#0a0a0a] mb-2">Deactivate Account</h2>
-                  <p className="text-sm text-[#737373] mb-4">
+                  <h2 className="text-xl font-bold text-foreground mb-2">Deactivate Account</h2>
+                  <p className="text-sm text-muted mb-4">
                     To confirm deactivation, please enter your password.
                   </p>
                   <div className="relative">
@@ -1508,18 +1527,18 @@ function AccountTab({ accountInfo, setAccountInfo, languageRegion: initialLangua
                         setDeactivateError("");
                       }}
                       placeholder="Enter your password"
-                      className="w-full px-4 py-3 pr-12 rounded-xl border border-[#e5e5e5] text-sm text-[#0a0a0a] focus:outline-none focus:border-[#F44444] transition-colors"
+                      className="w-full px-4 py-3 pr-12 rounded-xl border border-border text-sm text-foreground focus:outline-none focus:border-accent transition-colors"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[#737373] hover:text-[#0a0a0a] transition-colors"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted hover:text-foreground transition-colors"
                     >
                       {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                     </button>
                   </div>
                   {deactivateError && (
-                    <p className="mt-2 text-xs text-[#F44444]">{deactivateError}</p>
+                    <p className="mt-2 text-xs text-accent">{deactivateError}</p>
                   )}
                   <button
                     type="button"
@@ -1527,22 +1546,22 @@ function AccountTab({ accountInfo, setAccountInfo, languageRegion: initialLangua
                       setForgotEmail(userProfile?.email || "");
                       setShowForgotPassword(true);
                     }}
-                    className="mt-3 text-xs text-[#737373] hover:text-[#0a0a0a] transition-colors"
+                    className="mt-3 text-xs text-muted hover:text-foreground transition-colors"
                   >
                     Forgot password?
                   </button>
                 </div>
-                <div className="px-6 py-4 bg-[#fafafa] flex gap-3">
+                <div className="px-6 py-4 bg-surface-raised flex gap-3">
                   <button
                     onClick={() => setDeactivateStep(2)}
-                    className="flex-1 py-2.5 rounded-xl border border-[#e5e5e5] text-sm font-medium text-[#525252] hover:bg-[#f5f5f5] transition-colors"
+                    className="flex-1 py-2.5 rounded-xl border border-border text-sm font-medium text-muted-strong hover:bg-card transition-colors"
                   >
                     Back
                   </button>
                   <button
                     onClick={handleDeactivate}
                     disabled={deactivating || !deactivatePassword}
-                    className="flex-1 py-2.5 rounded-xl bg-[#F44444] text-white text-sm font-medium hover:bg-[#d64d3c] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="flex-1 py-2.5 rounded-xl bg-accent-strong text-white text-sm font-medium hover:bg-accent-strong-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {deactivating ? "Deactivating..." : "Deactivate"}
                   </button>
@@ -1557,35 +1576,35 @@ function AccountTab({ accountInfo, setAccountInfo, languageRegion: initialLangua
       {showForgotPassword && (
         <div className="fixed inset-0 z-[110] flex items-center justify-center">
           <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setShowForgotPassword(false)} />
-          <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-md mx-4 overflow-hidden">
+          <div className="relative bg-background rounded-2xl shadow-2xl w-full max-w-md mx-4 overflow-hidden">
             {!forgotSent ? (
               <>
                 <div className="px-8 pt-8 pb-8">
                   <button
                     type="button"
                     onClick={() => setShowForgotPassword(false)}
-                    className="flex items-center gap-1.5 text-xs text-[#737373] hover:text-[#0a0a0a] mb-6 transition-colors"
+                    className="flex items-center gap-1.5 text-xs text-muted hover:text-foreground mb-6 transition-colors"
                   >
                     <ChevronLeft className="w-3.5 h-3.5" /> Back
                   </button>
-                  <h2 className="text-xl font-bold text-center text-[#0a0a0a] mb-1">Forgot your password?</h2>
-                  <p className="text-sm text-[#737373] text-center mb-6">Enter your email and we'll send you a reset link.</p>
+                  <h2 className="text-xl font-bold text-center text-foreground mb-1">Forgot your password?</h2>
+                  <p className="text-sm text-muted text-center mb-6">Enter your email and we'll send you a reset link.</p>
                   <form onSubmit={handleForgotPassword} className="space-y-4">
                     <div>
-                      <label className="text-xs font-medium text-[#525252] block mb-1.5">Email</label>
+                      <label className="text-xs font-medium text-muted-strong block mb-1.5">Email</label>
                       <input
                         type="email"
                         value={forgotEmail}
                         onChange={(e) => setForgotEmail(e.target.value)}
                         placeholder="you@example.com"
-                        className="w-full px-4 py-2.5 rounded-xl bg-[#f5f5f5] border border-[#e5e5e5] text-sm outline-none focus:ring-2 focus:ring-[#F44444]/20 transition-all"
+                        className="w-full px-4 py-2.5 rounded-xl bg-card border border-border text-sm outline-none focus:ring-2 focus:ring-accent/20 transition-all"
                         autoFocus
                       />
                     </div>
                     <button
                       type="submit"
                       disabled={forgotLoading || !forgotEmail.trim()}
-                      className="w-full py-2.5 rounded-xl bg-[#F44444] text-white font-medium hover:bg-[#d64d3c] transition-colors cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
+                      className="w-full py-2.5 rounded-xl bg-accent-strong text-white font-medium hover:bg-accent-strong-hover transition-colors cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
                     >
                       {forgotLoading && <Loader2 className="w-4 h-4 animate-spin" />}
                       Send reset link
@@ -1595,9 +1614,9 @@ function AccountTab({ accountInfo, setAccountInfo, languageRegion: initialLangua
               </>
             ) : (
               <div className="px-8 pt-8 pb-8 text-center">
-                <h2 className="text-xl font-bold text-[#0a0a0a] mb-2">Check your email</h2>
-                <p className="text-sm text-[#737373] mb-6">
-                  If an account exists for <span className="text-[#0a0a0a] font-medium">{forgotEmail}</span>, you'll receive a password reset link shortly.
+                <h2 className="text-xl font-bold text-foreground mb-2">Check your email</h2>
+                <p className="text-sm text-muted mb-6">
+                  If an account exists for <span className="text-foreground font-medium">{forgotEmail}</span>, you'll receive a password reset link shortly.
                 </p>
                 <button
                   onClick={() => {
@@ -1605,7 +1624,7 @@ function AccountTab({ accountInfo, setAccountInfo, languageRegion: initialLangua
                     setForgotSent(false);
                     setForgotEmail("");
                   }}
-                  className="w-full py-2.5 rounded-xl bg-[#0a0a0a] text-white font-medium hover:bg-[#262626] transition-colors cursor-pointer"
+                  className="w-full py-2.5 rounded-xl bg-accent-strong text-white font-medium hover:bg-accent-strong-hover transition-colors cursor-pointer"
                 >
                   Done
                 </button>
@@ -1619,24 +1638,24 @@ function AccountTab({ accountInfo, setAccountInfo, languageRegion: initialLangua
       {showDeleteModal && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center">
           <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setShowDeleteModal(false)} />
-          <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-md mx-4 overflow-hidden">
+          <div className="relative bg-background rounded-2xl shadow-2xl w-full max-w-md mx-4 overflow-hidden">
             {/* Step 1: Reason Selection */}
             {deleteStep === 1 && (
               <>
                 <div className="px-6 pt-6 pb-4">
-                  <h2 className="text-xl font-bold text-[#F44444] mb-2">Deleting your account</h2>
-                  <p className="text-sm text-[#737373] mb-4">
+                  <h2 className="text-xl font-bold text-accent mb-2">Deleting your account</h2>
+                  <p className="text-sm text-muted mb-4">
                     Deleting your account is permanent. All your data including posts, connections, and profile information will be permanently deleted.
                   </p>
-                  <p className="text-sm font-medium text-[#0a0a0a] mb-3">Why are you deleting your account?</p>
+                  <p className="text-sm font-medium text-foreground mb-3">Why are you deleting your account?</p>
                   <div className="space-y-2 max-h-64 overflow-y-auto">
                     {deleteReasons.map((reason) => (
                       <button
                         key={reason}
                         onClick={() => setDeleteReason(reason)}
                         className={`w-full px-4 py-3 rounded-xl border text-sm font-medium transition-colors text-left ${deleteReason === reason
-                          ? "border-[#F44444] bg-[#FFF0F0] text-[#F44444]"
-                          : "border-[#e5e5e5] text-[#0a0a0a] hover:bg-[#fafafa]"
+                          ? "border-accent bg-accent-strong/10 text-accent"
+                          : "border-border text-foreground hover:bg-surface-raised"
                           }`}
                       >
                         {reason}
@@ -1644,21 +1663,21 @@ function AccountTab({ accountInfo, setAccountInfo, languageRegion: initialLangua
                     ))}
                   </div>
                 </div>
-                <div className="px-6 py-4 bg-[#fafafa] flex gap-3">
+                <div className="px-6 py-4 bg-surface-raised flex gap-3">
                   <button
                     onClick={() => {
                       setShowDeleteModal(false);
                       setDeleteStep(1);
                       setDeleteReason("");
                     }}
-                    className="flex-1 py-2.5 rounded-xl border border-[#e5e5e5] text-sm font-medium text-[#525252] hover:bg-[#f5f5f5] transition-colors"
+                    className="flex-1 py-2.5 rounded-xl border border-border text-sm font-medium text-muted-strong hover:bg-card transition-colors"
                   >
                     Cancel
                   </button>
                   <button
                     onClick={() => setDeleteStep(2)}
                     disabled={!deleteReason}
-                    className="flex-1 py-2.5 rounded-xl bg-[#F44444] text-white text-sm font-medium hover:bg-[#d64d3c] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="flex-1 py-2.5 rounded-xl bg-accent-strong text-white text-sm font-medium hover:bg-accent-strong-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     Continue
                   </button>
@@ -1670,14 +1689,14 @@ function AccountTab({ accountInfo, setAccountInfo, languageRegion: initialLangua
             {deleteStep === 2 && (
               <>
                 <div className="px-6 pt-6 pb-4">
-                  <h2 className="text-xl font-bold text-[#F44444] mb-2">Delete Account</h2>
-                  <p className="text-sm text-[#737373] mb-4">
+                  <h2 className="text-xl font-bold text-accent mb-2">Delete Account</h2>
+                  <p className="text-sm text-muted mb-4">
                     This action cannot be undone. All your data including posts, connections, and profile information will be permanently deleted.
                   </p>
-                  <div className="bg-[#FFF0F0] px-4 py-3 rounded-lg mb-4">
-                    <p className="text-sm text-[#F44444] font-medium">Warning: This action is irreversible.</p>
+                  <div className="bg-accent-strong/10 px-4 py-3 rounded-lg mb-4">
+                    <p className="text-sm text-accent font-medium">Warning: This action is irreversible.</p>
                   </div>
-                  <p className="text-sm font-medium text-[#0a0a0a] mb-3">To confirm deletion, please enter your password.</p>
+                  <p className="text-sm font-medium text-foreground mb-3">To confirm deletion, please enter your password.</p>
                   <div className="relative">
                     <input
                       type={showDeletePassword ? "text" : "password"}
@@ -1687,18 +1706,18 @@ function AccountTab({ accountInfo, setAccountInfo, languageRegion: initialLangua
                         setDeleteError("");
                       }}
                       placeholder="Enter your password"
-                      className="w-full px-4 py-3 pr-12 rounded-xl border border-[#e5e5e5] text-sm text-[#0a0a0a] focus:outline-none focus:border-[#F44444] transition-colors"
+                      className="w-full px-4 py-3 pr-12 rounded-xl border border-border text-sm text-foreground focus:outline-none focus:border-accent transition-colors"
                     />
                     <button
                       type="button"
                       onClick={() => setShowDeletePassword(!showDeletePassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[#737373] hover:text-[#0a0a0a] transition-colors"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted hover:text-foreground transition-colors"
                     >
                       {showDeletePassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                     </button>
                   </div>
                   {deleteError && (
-                    <p className="mt-2 text-xs text-[#F44444]">{deleteError}</p>
+                    <p className="mt-2 text-xs text-accent">{deleteError}</p>
                   )}
                   <button
                     type="button"
@@ -1706,22 +1725,22 @@ function AccountTab({ accountInfo, setAccountInfo, languageRegion: initialLangua
                       setForgotEmail(userProfile?.email || "");
                       setShowForgotPassword(true);
                     }}
-                    className="mt-3 text-xs text-[#737373] hover:text-[#0a0a0a] transition-colors"
+                    className="mt-3 text-xs text-muted hover:text-foreground transition-colors"
                   >
                     Forgot password?
                   </button>
                 </div>
-                <div className="px-6 py-4 bg-[#fafafa] flex gap-3">
+                <div className="px-6 py-4 bg-surface-raised flex gap-3">
                   <button
                     onClick={() => setDeleteStep(1)}
-                    className="flex-1 py-2.5 rounded-xl border border-[#e5e5e5] text-sm font-medium text-[#525252] hover:bg-[#f5f5f5] transition-colors"
+                    className="flex-1 py-2.5 rounded-xl border border-border text-sm font-medium text-muted-strong hover:bg-card transition-colors"
                   >
                     Back
                   </button>
                   <button
                     onClick={handleDelete}
                     disabled={deleting || !deletePassword}
-                    className="flex-1 py-2.5 rounded-xl bg-[#F44444] text-white text-sm font-medium hover:bg-[#d64d3c] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="flex-1 py-2.5 rounded-xl bg-accent-strong text-white text-sm font-medium hover:bg-accent-strong-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {deleting ? "Deleting..." : "Delete Account"}
                   </button>
@@ -1734,7 +1753,7 @@ function AccountTab({ accountInfo, setAccountInfo, languageRegion: initialLangua
 
       <button
         onClick={async () => { await signOut(); router.push("/"); }}
-        className="w-full flex items-center justify-center gap-2 py-3 rounded-xl border border-[#e5e5e5] text-[#525252] hover:bg-[#fafafa] transition-colors"
+        className="w-full flex items-center justify-center gap-2 py-3 rounded-xl border border-border text-muted-strong hover:bg-surface-raised transition-colors"
       >
         <LogOut className="w-4 h-4" />
         <span className="text-sm font-medium">Sign out</span>
@@ -1788,46 +1807,46 @@ function PrivacySafetyTab({ userId }: { userId: number }) {
   return (
     <div className="space-y-6">
       {/* Muted Users */}
-      <div className="rounded-xl border border-[#e5e5e5] overflow-hidden">
-        <div className="px-4 py-3 border-b border-[#e5e5e5]">
+      <div className="rounded-xl border border-border overflow-hidden">
+        <div className="px-4 py-3 border-b border-border">
           <div className="flex items-center gap-2">
-            <Shield className="w-4 h-4 text-[#737373]" />
-            <p className="text-[10px] font-semibold tracking-widest text-[#737373] uppercase">Muted Accounts</p>
+            <Shield className="w-4 h-4 text-muted" />
+            <p className="text-[10px] font-semibold tracking-widest text-muted uppercase">Muted Accounts</p>
           </div>
         </div>
-        <p className="px-4 pt-3 pb-2 text-xs text-[#737373]">
+        <p className="px-4 pt-3 pb-2 text-xs text-muted">
           Muted accounts&apos; posts are hidden from your feed. They can still see your profile and posts.
         </p>
         <div className="px-4 pb-4">
           {mutedLoading ? (
-            <div className="flex justify-center py-8"><Loader2 className="w-5 h-5 animate-spin text-[#a3a3a3]" /></div>
+            <div className="flex justify-center py-8"><Loader2 className="w-5 h-5 animate-spin text-muted" /></div>
           ) : mutedUsers.length === 0 ? (
             <div className="text-center py-8">
-              <Shield className="w-8 h-8 text-[#e5e5e5] mx-auto mb-2" />
-              <p className="text-sm text-[#737373]">No muted accounts</p>
-              <p className="text-xs text-[#a3a3a3] mt-1">You haven&apos;t muted anyone yet</p>
+              <Shield className="w-8 h-8 text-border mx-auto mb-2" />
+              <p className="text-sm text-muted">No muted accounts</p>
+              <p className="text-xs text-muted mt-1">You haven&apos;t muted anyone yet</p>
             </div>
           ) : (
             <div className="space-y-1 mt-2">
               {mutedUsers.map(person => (
-                <div key={person.mutedId} className="flex items-center gap-3 p-3 rounded-xl border border-[#e5e5e5] hover:border-[#d5d5d5] transition-colors">
+                <div key={person.mutedId} className="flex items-center gap-3 p-3 rounded-xl border border-border hover:border-border-strong transition-colors">
                   <Link href={`/${person.handle}?from=${encodeURIComponent(pathname)}`} className="flex-shrink-0">
-                    <Avatar src={person.avatar} name={person.name} size={40} className="ring-1 ring-[#e5e5e5]" />
+                    <Avatar src={person.avatar} name={person.name} size={40} className="ring-1 ring-border" />
                   </Link>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-1.5">
-                      <span className="text-sm font-medium text-[#0a0a0a] truncate">{person.name}</span>
+                      <span className="text-sm font-medium text-foreground truncate">{person.name}</span>
                       {person.verified && <VerifiedBadge className="scale-75" />}
                       {(person.role === "CIRCLE" || person.role === "ADMIN") && (
-                        <span className="px-1.5 py-0.5 bg-[#F44444]/10 text-[#F44444] text-[9px] font-semibold rounded">Circle</span>
+                        <span className="px-1.5 py-0.5 bg-accent/10 text-accent text-[11px] font-semibold rounded">Circle</span>
                       )}
                     </div>
-                    <span className="text-xs text-[#737373] truncate block">@{person.handle}</span>
+                    <span className="text-xs text-muted truncate block">@{person.handle}</span>
                   </div>
                   <button
                     onClick={() => handleUnmute(person.mutedId)}
                     disabled={unmuting === person.mutedId}
-                    className="px-3 py-1.5 text-xs font-medium rounded-full border border-[#e5e5e5] text-[#525252] hover:bg-[#fafafa] transition-colors disabled:opacity-50 flex items-center gap-1"
+                    className="px-3 py-1.5 text-xs font-medium rounded-full border border-border text-muted-strong hover:bg-surface-raised transition-colors disabled:opacity-50 flex items-center gap-1"
                   >
                     {unmuting === person.mutedId ? <Loader2 className="w-3 h-3 animate-spin" /> : <X className="w-3 h-3" />}
                     Unmute
@@ -1840,46 +1859,46 @@ function PrivacySafetyTab({ userId }: { userId: number }) {
       </div>
 
       {/* Blocked Users */}
-      <div className="rounded-xl border border-[#e5e5e5] overflow-hidden">
-        <div className="px-4 py-3 border-b border-[#e5e5e5]">
+      <div className="rounded-xl border border-border overflow-hidden">
+        <div className="px-4 py-3 border-b border-border">
           <div className="flex items-center gap-2">
-            <Shield className="w-4 h-4 text-[#737373]" />
-            <p className="text-[10px] font-semibold tracking-widest text-[#737373] uppercase">Blocked Users</p>
+            <Shield className="w-4 h-4 text-muted" />
+            <p className="text-[10px] font-semibold tracking-widest text-muted uppercase">Blocked Users</p>
           </div>
         </div>
-        <p className="px-4 pt-3 pb-2 text-xs text-[#737373]">
+        <p className="px-4 pt-3 pb-2 text-xs text-muted">
           Blocked users cannot see your profile, posts, or interact with you. You can unblock them anytime.
         </p>
         <div className="px-4 pb-4">
           {loading ? (
-            <div className="flex justify-center py-8"><Loader2 className="w-5 h-5 animate-spin text-[#a3a3a3]" /></div>
+            <div className="flex justify-center py-8"><Loader2 className="w-5 h-5 animate-spin text-muted" /></div>
           ) : blockedUsers.length === 0 ? (
             <div className="text-center py-8">
-              <Shield className="w-8 h-8 text-[#e5e5e5] mx-auto mb-2" />
-              <p className="text-sm text-[#737373]">No blocked users</p>
-              <p className="text-xs text-[#a3a3a3] mt-1">You haven&apos;t blocked anyone yet</p>
+              <Shield className="w-8 h-8 text-border mx-auto mb-2" />
+              <p className="text-sm text-muted">No blocked users</p>
+              <p className="text-xs text-muted mt-1">You haven&apos;t blocked anyone yet</p>
             </div>
           ) : (
             <div className="space-y-1 mt-2">
               {blockedUsers.map(person => (
-                <div key={person.blockedId} className="flex items-center gap-3 p-3 rounded-xl border border-[#e5e5e5] hover:border-[#d5d5d5] transition-colors">
+                <div key={person.blockedId} className="flex items-center gap-3 p-3 rounded-xl border border-border hover:border-border-strong transition-colors">
                   <Link href={`/${person.handle}?from=${encodeURIComponent(pathname)}`} className="flex-shrink-0">
-                    <Avatar src={person.avatar} name={person.name} size={40} className="ring-1 ring-[#e5e5e5]" />
+                    <Avatar src={person.avatar} name={person.name} size={40} className="ring-1 ring-border" />
                   </Link>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-1.5">
-                      <span className="text-sm font-medium text-[#0a0a0a] truncate">{person.name}</span>
+                      <span className="text-sm font-medium text-foreground truncate">{person.name}</span>
                       {person.verified && <VerifiedBadge className="scale-75" />}
                       {(person.role === "CIRCLE" || person.role === "ADMIN") && (
-                        <span className="px-1.5 py-0.5 bg-[#F44444]/10 text-[#F44444] text-[9px] font-semibold rounded">Circle</span>
+                        <span className="px-1.5 py-0.5 bg-accent/10 text-accent text-[11px] font-semibold rounded">Circle</span>
                       )}
                     </div>
-                    <span className="text-xs text-[#737373] truncate block">@{person.handle}</span>
+                    <span className="text-xs text-muted truncate block">@{person.handle}</span>
                   </div>
                   <button
                     onClick={() => handleUnblock(person.blockedId)}
                     disabled={unblocking === person.blockedId}
-                    className="px-3 py-1.5 text-xs font-medium rounded-full border border-[#e5e5e5] text-[#525252] hover:bg-[#fafafa] transition-colors disabled:opacity-50 flex items-center gap-1"
+                    className="px-3 py-1.5 text-xs font-medium rounded-full border border-border text-muted-strong hover:bg-surface-raised transition-colors disabled:opacity-50 flex items-center gap-1"
                   >
                     {unblocking === person.blockedId ? <Loader2 className="w-3 h-3 animate-spin" /> : <X className="w-3 h-3" />}
                     Unblock
@@ -2003,21 +2022,21 @@ function SecurityTab({ userId }: { userId: number }) {
 
   return (
     <div className="space-y-6">
-      <div className="rounded-xl border border-[#e5e5e5] overflow-hidden">
-        <div className="px-4 py-3 border-b border-[#e5e5e5]">
+      <div className="rounded-xl border border-border overflow-hidden">
+        <div className="px-4 py-3 border-b border-border">
           <div className="flex items-center gap-2">
-            <Lock className="w-4 h-4 text-[#737373]" />
-            <p className="text-[10px] font-semibold tracking-widest text-[#737373] uppercase">Two-Factor Authentication</p>
+            <Lock className="w-4 h-4 text-muted" />
+            <p className="text-[10px] font-semibold tracking-widest text-muted uppercase">Two-Factor Authentication</p>
           </div>
         </div>
         <div className="px-4 py-4">
           {loading ? (
-            <div className="flex justify-center py-8"><Loader2 className="w-5 h-5 animate-spin text-[#a3a3a3]" /></div>
+            <div className="flex justify-center py-8"><Loader2 className="w-5 h-5 animate-spin text-muted" /></div>
           ) : step === "idle" ? (
             <div className="flex items-center justify-between gap-4">
               <div>
-                <p className="text-sm text-[#0a0a0a] font-medium">{enabled ? "Enabled" : "Disabled"}</p>
-                <p className="text-xs text-[#737373] mt-0.5">
+                <p className="text-sm text-foreground font-medium">{enabled ? "Enabled" : "Disabled"}</p>
+                <p className="text-xs text-muted mt-0.5">
                   {enabled
                     ? "A code is emailed to you each time you sign in."
                     : "Get a code emailed to you each time you sign in, in addition to your password."}
@@ -2026,14 +2045,14 @@ function SecurityTab({ userId }: { userId: number }) {
               {enabled ? (
                 <button
                   onClick={() => { setShowDisableModal(true); setDisableError(""); setDisablePassword(""); }}
-                  className="px-3 py-1.5 text-xs font-medium rounded-full border border-[#e5e5e5] text-[#525252] hover:bg-[#fafafa] transition-colors flex-shrink-0"
+                  className="px-3 py-1.5 text-xs font-medium rounded-full border border-border text-muted-strong hover:bg-surface-raised transition-colors flex-shrink-0"
                 >
                   Turn off
                 </button>
               ) : (
                 <button
                   onClick={() => { setError(""); setPassword(""); setStep("password"); }}
-                  className="px-3 py-1.5 text-xs font-medium rounded-full bg-[#F44444] text-white hover:bg-[#d64d3c] transition-colors flex-shrink-0"
+                  className="px-3 py-1.5 text-xs font-medium rounded-full bg-accent-strong text-white hover:bg-accent-strong-hover transition-colors flex-shrink-0"
                 >
                   Turn on
                 </button>
@@ -2041,31 +2060,31 @@ function SecurityTab({ userId }: { userId: number }) {
             </div>
           ) : step === "password" ? (
             <form onSubmit={handleVerifyPasswordForEnable} className="space-y-3">
-              <p className="text-xs text-[#737373]">Confirm your password to continue.</p>
+              <p className="text-xs text-muted">Confirm your password to continue.</p>
               <div className="relative">
                 <input
                   type={showPassword ? "text" : "password"}
                   value={password}
                   onChange={e => { setPassword(e.target.value); setError(""); }}
                   placeholder="Password"
-                  className="w-full px-3 py-2 rounded-lg bg-[#fafafa] border border-[#e5e5e5] text-sm outline-none focus:ring-2 focus:ring-[#F44444]/20 transition-all pr-9"
+                  className="w-full px-3 py-2 rounded-lg bg-surface-raised border border-border text-sm outline-none focus:ring-2 focus:ring-accent/20 transition-all pr-9"
                   autoFocus
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#525252] hover:text-[#a3a3a3]"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-strong hover:text-muted"
                   tabIndex={-1}
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
-              {error && <p className="text-xs text-[#F44444]">{error}</p>}
+              {error && <p className="text-xs text-accent">{error}</p>}
               <div className="flex gap-2">
-                <button type="button" onClick={() => setStep("idle")} className="px-3 py-1.5 text-xs font-medium rounded-full border border-[#e5e5e5] text-[#525252] hover:bg-[#fafafa] transition-colors">
+                <button type="button" onClick={() => setStep("idle")} className="px-3 py-1.5 text-xs font-medium rounded-full border border-border text-muted-strong hover:bg-surface-raised transition-colors">
                   Cancel
                 </button>
-                <button type="submit" disabled={submitting || !password} className="px-3 py-1.5 text-xs font-medium rounded-full bg-[#F44444] text-white hover:bg-[#d64d3c] transition-colors disabled:opacity-50 flex items-center gap-1.5">
+                <button type="submit" disabled={submitting || !password} className="px-3 py-1.5 text-xs font-medium rounded-full bg-accent-strong text-white hover:bg-accent-strong-hover transition-colors disabled:opacity-50 flex items-center gap-1.5">
                   {submitting && <Loader2 className="w-3 h-3 animate-spin" />}
                   Continue
                 </button>
@@ -2073,7 +2092,7 @@ function SecurityTab({ userId }: { userId: number }) {
             </form>
           ) : (
             <form onSubmit={handleConfirmCode} className="space-y-3">
-              <p className="text-xs text-[#737373]">Enter the 6-digit code we emailed you.</p>
+              <p className="text-xs text-muted">Enter the 6-digit code we emailed you.</p>
               <input
                 type="text"
                 inputMode="numeric"
@@ -2081,15 +2100,15 @@ function SecurityTab({ userId }: { userId: number }) {
                 value={code}
                 onChange={e => { setCode(e.target.value.replace(/\D/g, "")); setError(""); }}
                 placeholder="123456"
-                className="w-full px-3 py-2 rounded-lg bg-[#fafafa] border border-[#e5e5e5] text-sm tracking-[0.3em] text-center outline-none focus:ring-2 focus:ring-[#F44444]/20 transition-all"
+                className="w-full px-3 py-2 rounded-lg bg-surface-raised border border-border text-sm tracking-[0.3em] text-center outline-none focus:ring-2 focus:ring-accent/20 transition-all"
                 autoFocus
               />
-              {error && <p className="text-xs text-[#F44444]">{error}</p>}
+              {error && <p className="text-xs text-accent">{error}</p>}
               <div className="flex gap-2">
-                <button type="button" onClick={() => setStep("idle")} className="px-3 py-1.5 text-xs font-medium rounded-full border border-[#e5e5e5] text-[#525252] hover:bg-[#fafafa] transition-colors">
+                <button type="button" onClick={() => setStep("idle")} className="px-3 py-1.5 text-xs font-medium rounded-full border border-border text-muted-strong hover:bg-surface-raised transition-colors">
                   Cancel
                 </button>
-                <button type="submit" disabled={submitting || !code} className="px-3 py-1.5 text-xs font-medium rounded-full bg-[#F44444] text-white hover:bg-[#d64d3c] transition-colors disabled:opacity-50 flex items-center gap-1.5">
+                <button type="submit" disabled={submitting || !code} className="px-3 py-1.5 text-xs font-medium rounded-full bg-accent-strong text-white hover:bg-accent-strong-hover transition-colors disabled:opacity-50 flex items-center gap-1.5">
                   {submitting && <Loader2 className="w-3 h-3 animate-spin" />}
                   Confirm
                 </button>
@@ -2102,31 +2121,31 @@ function SecurityTab({ userId }: { userId: number }) {
       {showDisableModal && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center">
           <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setShowDisableModal(false)} />
-          <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-md mx-4 overflow-hidden">
+          <div className="relative bg-background rounded-2xl shadow-2xl w-full max-w-md mx-4 overflow-hidden">
             <div className="px-6 pt-6 pb-4">
-              <h2 className="text-xl font-bold text-[#0a0a0a] mb-2">Turn off two-factor authentication?</h2>
-              <p className="text-sm text-[#737373] mb-4">Confirm your password to continue.</p>
+              <h2 className="text-xl font-bold text-foreground mb-2">Turn off two-factor authentication?</h2>
+              <p className="text-sm text-muted mb-4">Confirm your password to continue.</p>
               <input
                 type="password"
                 value={disablePassword}
                 onChange={e => { setDisablePassword(e.target.value); setDisableError(""); }}
                 placeholder="Password"
-                className="w-full px-4 py-2.5 rounded-xl bg-[#f5f5f5] border border-[#e5e5e5] text-sm outline-none focus:ring-2 focus:ring-[#F44444]/20 transition-all"
+                className="w-full px-4 py-2.5 rounded-xl bg-card border border-border text-sm outline-none focus:ring-2 focus:ring-accent/20 transition-all"
                 autoFocus
               />
-              {disableError && <p className="text-xs text-[#F44444] mt-2">{disableError}</p>}
+              {disableError && <p className="text-xs text-accent mt-2">{disableError}</p>}
             </div>
-            <div className="px-6 py-4 bg-[#fafafa] flex gap-3">
+            <div className="px-6 py-4 bg-surface-raised flex gap-3">
               <button
                 onClick={() => setShowDisableModal(false)}
-                className="flex-1 py-2.5 rounded-xl border border-[#e5e5e5] text-sm font-medium text-[#525252] hover:bg-[#f5f5f5] transition-colors"
+                className="flex-1 py-2.5 rounded-xl border border-border text-sm font-medium text-muted-strong hover:bg-card transition-colors"
               >
                 Cancel
               </button>
               <button
                 onClick={handleDisable}
                 disabled={disabling || !disablePassword}
-                className="flex-1 py-2.5 rounded-xl bg-[#F44444] text-white text-sm font-medium hover:bg-[#d64d3c] transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                className="flex-1 py-2.5 rounded-xl bg-accent-strong text-white text-sm font-medium hover:bg-accent-strong-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
               >
                 {disabling && <Loader2 className="w-4 h-4 animate-spin" />}
                 Turn off
@@ -2195,8 +2214,8 @@ const PLATFORMS = [
     label: "X (Twitter)",
     description: "Sync direct messages from X",
     Icon: XIcon,
-    color: "#0a0a0a",
-    bg: "#f5f5f5",
+    color: "#a1a1aa",
+    bg: "#a1a1aa18",
   },
   {
     key: "instagram",
@@ -2204,7 +2223,7 @@ const PLATFORMS = [
     description: "Receive Instagram DMs",
     Icon: InstagramIcon,
     color: "#E1306C",
-    bg: "#FFF0F6",
+    bg: "#E1306C18",
   },
   {
     key: "messenger",
@@ -2212,7 +2231,7 @@ const PLATFORMS = [
     description: "Connect Facebook Messenger",
     Icon: MessengerIcon,
     color: "#0084FF",
-    bg: "#EFF6FF",
+    bg: "#0084FF18",
   },
   {
     key: "facebook",
@@ -2220,7 +2239,7 @@ const PLATFORMS = [
     description: "Facebook Page messages",
     Icon: FacebookIcon,
     color: "#1877F2",
-    bg: "#EFF6FF",
+    bg: "#1877F218",
   },
   {
     key: "whatsapp",
@@ -2228,18 +2247,15 @@ const PLATFORMS = [
     description: "WhatsApp Business messages",
     Icon: WhatsAppIcon,
     color: "#25D366",
-    bg: "#F0FFF4",
+    bg: "#25D36618",
   },
   {
     key: "linkedin",
     label: "LinkedIn",
-    // LinkedIn gates DM send/receive behind its Messaging Partner Program —
-    // most connected accounts won't see messages flow here without that
-    // approval. Said plainly so "Connected" doesn't read as "fully working".
     description: "Link your account — full messaging requires LinkedIn partner access",
     Icon: LinkedInIcon,
     color: "#0A66C2",
-    bg: "#EFF6FF",
+    bg: "#0A66C218",
   },
 ];
 
@@ -2257,9 +2273,9 @@ function SocialAvatar({ platform, handle }: { platform: string; handle: string }
   const src = `/api/social/avatar?platform=${encodeURIComponent(platform)}&handle=${encodeURIComponent(handle)}`;
 
   return (
-    <div className="w-14 h-14 rounded-2xl bg-[#f5f5f5] overflow-hidden flex items-center justify-center flex-shrink-0">
+    <div className="w-14 h-14 rounded-2xl bg-card overflow-hidden flex items-center justify-center flex-shrink-0">
       {noAvatar || failed ? (
-        <span className="text-xl font-bold text-[#0a0a0a]">{handle.charAt(0).toUpperCase()}</span>
+        <span className="text-xl font-bold text-foreground">{handle.charAt(0).toUpperCase()}</span>
       ) : (
 
         <img
@@ -2275,7 +2291,7 @@ function SocialAvatar({ platform, handle }: { platform: string; handle: string }
 }
 
 function NotificationsTab({ userId, userRole }: { userId: number; userRole?: string | null }) {
-  const { permission, isRegistering, requestAndRegister, disable } = usePushNotifications(true);
+  const { permission, isRegistering, isAvailable, requestAndRegister, disable } = usePushNotifications(true);
   const [notifications, setNotifications] = useState({
     push: {
       posts: true,
@@ -2341,9 +2357,7 @@ function NotificationsTab({ userId, userRole }: { userId: number; userRole?: str
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ userId, notifications }),
       });
-      if (isNative) {
-        await Toast.show({ text: "Notification preferences updated." });
-      }
+      await showToast("Notification preferences updated.");
     } catch (err) {
       console.error("Failed to save notification settings:", err);
     } finally {
@@ -2370,20 +2384,22 @@ function NotificationsTab({ userId, userRole }: { userId: number; userRole?: str
       <div className="space-y-6">
         {loading ? (
           <div className="flex justify-center py-12">
-            <Loader2 className="w-5 h-5 text-[#a3a3a3] animate-spin" />
+            <Loader2 className="w-5 h-5 text-muted animate-spin" />
           </div>
         ) : (
           <>
-            <div className="rounded-xl border border-[#e5e5e5] overflow-hidden">
-              <div className="px-4 py-3 border-b border-[#e5e5e5]">
-                <p className="text-[10px] font-semibold tracking-widest text-[#737373] uppercase">Push Notifications</p>
+            <div className="rounded-xl border border-border overflow-hidden">
+              <div className="px-4 py-3 border-b border-border">
+                <p className="text-[10px] font-semibold tracking-widest text-muted uppercase">Push Notifications</p>
               </div>
-              <div className="divide-y divide-[#f0f0f0]">
+              <div className="divide-y divide-subtle">
                 <div className="px-4 py-4 flex items-center justify-between">
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-[#0a0a0a]">Device notifications</p>
-                    <p className="text-xs text-[#737373] mt-0.5">
-                      {permission === "denied"
+                    <p className="text-sm font-medium text-foreground">Device notifications</p>
+                    <p className="text-xs text-muted mt-0.5">
+                      {!isAvailable
+                        ? "Push notifications are unavailable. Configure Firebase web settings to enable them."
+                        : permission === "denied"
                         ? "Blocked in browser settings — allow notifications to enable"
                         : permission === "granted"
                           ? "Enabled on this device"
@@ -2393,53 +2409,53 @@ function NotificationsTab({ userId, userRole }: { userId: number; userRole?: str
                   {permission === "granted" ? (
                     <button
                       onClick={disable}
-                      className="text-xs text-[#a3a3a3] hover:text-[#F44444] transition-colors font-medium flex-shrink-0"
+                      className="text-xs text-muted hover:text-accent transition-colors font-medium flex-shrink-0"
                     >
                       Disable
                     </button>
-                  ) : permission === "default" ? (
+                  ) : permission === "default" && isAvailable ? (
                     <button
                       onClick={requestAndRegister}
                       disabled={isRegistering}
-                      className="px-3 py-1.5 text-xs font-medium rounded-lg bg-[#F44444] text-white hover:bg-[#d64d3c] transition-colors disabled:opacity-50 flex-shrink-0"
+                      className="px-3 py-1.5 text-xs font-medium rounded-lg bg-accent-strong text-white hover:bg-accent-strong-hover transition-colors disabled:opacity-50 flex-shrink-0"
                     >
                       {isRegistering ? "Enabling..." : "Enable"}
                     </button>
                   ) : null}
                 </div>
                 {normalPushCategories.map((cat) => (
-                  <div key={cat.key} className="px-4 py-4 flex items-center justify-between hover:bg-[#fafafa] transition-colors">
+                  <div key={cat.key} className="px-4 py-4 flex items-center justify-between hover:bg-surface-raised transition-colors">
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-[#0a0a0a]">{cat.label}</p>
-                      <p className="text-xs text-[#737373] mt-0.5">{cat.description}</p>
+                      <p className="text-sm font-medium text-foreground">{cat.label}</p>
+                      <p className="text-xs text-muted mt-0.5">{cat.description}</p>
                     </div>
                     <button
                       onClick={() => handleToggle("push", cat.key, true)}
-                      className={`relative w-9 h-5 rounded-full transition-colors duration-200 flex-shrink-0 ${notifications.push[cat.key as keyof typeof notifications.push] ? "bg-[#F44444]" : "bg-[#e5e5e5]"}`}
+                      className={`relative w-9 h-5 rounded-full transition-colors duration-200 flex-shrink-0 ${notifications.push[cat.key as keyof typeof notifications.push] ? "bg-accent" : "bg-border"}`}
                     >
-                      <span className={`absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white shadow-sm transition-transform duration-200 ${notifications.push[cat.key as keyof typeof notifications.push] ? "translate-x-4" : "translate-x-0"}`} />
+                      <span className={`absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-background shadow-sm transition-transform duration-200 ${notifications.push[cat.key as keyof typeof notifications.push] ? "translate-x-4" : "translate-x-0"}`} />
                     </button>
                   </div>
                 ))}
               </div>
             </div>
 
-            <div className="rounded-xl border border-[#e5e5e5] overflow-hidden">
-              <div className="px-4 py-3 border-b border-[#e5e5e5]">
-                <p className="text-[10px] font-semibold tracking-widest text-[#737373] uppercase">Email Notifications</p>
+            <div className="rounded-xl border border-border overflow-hidden">
+              <div className="px-4 py-3 border-b border-border">
+                <p className="text-[10px] font-semibold tracking-widest text-muted uppercase">Email Notifications</p>
               </div>
-              <div className="divide-y divide-[#f0f0f0]">
+              <div className="divide-y divide-subtle">
                 {normalEmailCategories.map((cat) => (
-                  <div key={cat.key} className="px-4 py-4 flex items-center justify-between hover:bg-[#fafafa] transition-colors">
+                  <div key={cat.key} className="px-4 py-4 flex items-center justify-between hover:bg-surface-raised transition-colors">
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-[#0a0a0a]">{cat.label}</p>
-                      <p className="text-xs text-[#737373] mt-0.5">{cat.description}</p>
+                      <p className="text-sm font-medium text-foreground">{cat.label}</p>
+                      <p className="text-xs text-muted mt-0.5">{cat.description}</p>
                     </div>
                     <button
                       onClick={() => handleToggle("email", cat.key, true)}
-                      className={`relative w-9 h-5 rounded-full transition-colors duration-200 flex-shrink-0 ${notifications.email[cat.key as keyof typeof notifications.email] ? "bg-[#F44444]" : "bg-[#e5e5e5]"}`}
+                      className={`relative w-9 h-5 rounded-full transition-colors duration-200 flex-shrink-0 ${notifications.email[cat.key as keyof typeof notifications.email] ? "bg-accent" : "bg-border"}`}
                     >
-                      <span className={`absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white shadow-sm transition-transform duration-200 ${notifications.email[cat.key as keyof typeof notifications.email] ? "translate-x-4" : "translate-x-0"}`} />
+                      <span className={`absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-background shadow-sm transition-transform duration-200 ${notifications.email[cat.key as keyof typeof notifications.email] ? "translate-x-4" : "translate-x-0"}`} />
                     </button>
                   </div>
                 ))}
@@ -2467,20 +2483,22 @@ function NotificationsTab({ userId, userRole }: { userId: number; userRole?: str
     <div className="space-y-6">
       {loading ? (
         <div className="flex justify-center py-12">
-          <Loader2 className="w-5 h-5 text-[#a3a3a3] animate-spin" />
+          <Loader2 className="w-5 h-5 text-muted animate-spin" />
         </div>
       ) : (
         <>
-          <div className="rounded-xl border border-[#e5e5e5] overflow-hidden">
-            <div className="px-4 py-3 border-b border-[#e5e5e5]">
-              <p className="text-[10px] font-semibold tracking-widest text-[#737373] uppercase">Push Notifications</p>
+          <div className="rounded-xl border border-border overflow-hidden">
+            <div className="px-4 py-3 border-b border-border">
+              <p className="text-[10px] font-semibold tracking-widest text-muted uppercase">Push Notifications</p>
             </div>
-            <div className="divide-y divide-[#f0f0f0]">
+            <div className="divide-y divide-subtle">
               <div className="px-4 py-4 flex items-center justify-between">
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-[#0a0a0a]">Device notifications</p>
-                  <p className="text-xs text-[#737373] mt-0.5">
-                    {permission === "denied"
+                  <p className="text-sm font-medium text-foreground">Device notifications</p>
+                  <p className="text-xs text-muted mt-0.5">
+                    {!isAvailable
+                      ? "Push notifications are unavailable. Configure Firebase web settings to enable them."
+                      : permission === "denied"
                       ? "Blocked in browser settings — allow notifications to enable"
                       : permission === "granted"
                         ? "Enabled on this device"
@@ -2490,53 +2508,53 @@ function NotificationsTab({ userId, userRole }: { userId: number; userRole?: str
                 {permission === "granted" ? (
                   <button
                     onClick={disable}
-                    className="text-xs text-[#a3a3a3] hover:text-[#F44444] transition-colors font-medium flex-shrink-0"
+                    className="text-xs text-muted hover:text-accent transition-colors font-medium flex-shrink-0"
                   >
                     Disable
                   </button>
-                ) : permission === "default" ? (
+                ) : permission === "default" && isAvailable ? (
                   <button
                     onClick={requestAndRegister}
                     disabled={isRegistering}
-                    className="px-3 py-1.5 text-xs font-medium rounded-lg bg-[#F44444] text-white hover:bg-[#d64d3c] transition-colors disabled:opacity-50 flex-shrink-0"
+                    className="px-3 py-1.5 text-xs font-medium rounded-lg bg-accent-strong text-white hover:bg-accent-strong-hover transition-colors disabled:opacity-50 flex-shrink-0"
                   >
                     {isRegistering ? "Enabling..." : "Enable"}
                   </button>
                 ) : null}
               </div>
               {categories.filter(c => c.key !== "circleUpdates" && c.key !== "marketing").map((cat) => (
-                <div key={cat.key} className="px-4 py-4 flex items-center justify-between hover:bg-[#fafafa] transition-colors">
+                <div key={cat.key} className="px-4 py-4 flex items-center justify-between hover:bg-surface-raised transition-colors">
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-[#0a0a0a]">{cat.label}</p>
-                    <p className="text-xs text-[#737373] mt-0.5">{cat.description}</p>
+                    <p className="text-sm font-medium text-foreground">{cat.label}</p>
+                    <p className="text-xs text-muted mt-0.5">{cat.description}</p>
                   </div>
                   <button
                     onClick={() => handleToggle("push", cat.key, true)}
-                    className={`relative w-9 h-5 rounded-full transition-colors duration-200 ${notifications.push[cat.key as keyof typeof notifications.push] ? "bg-[#F44444]" : "bg-[#e5e5e5]"}`}
+                    className={`relative w-9 h-5 rounded-full transition-colors duration-200 ${notifications.push[cat.key as keyof typeof notifications.push] ? "bg-accent" : "bg-border"}`}
                   >
-                    <span className={`absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white shadow-sm transition-transform duration-200 ${notifications.push[cat.key as keyof typeof notifications.push] ? "translate-x-4" : "translate-x-0"}`} />
+                    <span className={`absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-background shadow-sm transition-transform duration-200 ${notifications.push[cat.key as keyof typeof notifications.push] ? "translate-x-4" : "translate-x-0"}`} />
                   </button>
                 </div>
               ))}
             </div>
           </div>
 
-          <div className="rounded-xl border border-[#e5e5e5] overflow-hidden">
-            <div className="px-4 py-3 border-b border-[#e5e5e5]">
-              <p className="text-[10px] font-semibold tracking-widest text-[#737373] uppercase">Email Notifications</p>
+          <div className="rounded-xl border border-border overflow-hidden">
+            <div className="px-4 py-3 border-b border-border">
+              <p className="text-[10px] font-semibold tracking-widest text-muted uppercase">Email Notifications</p>
             </div>
-            <div className="divide-y divide-[#f0f0f0]">
+            <div className="divide-y divide-subtle">
               {categories.filter(c => c.key !== "messages" && c.key !== "circlePosts").map((cat) => (
-                <div key={cat.key} className="px-4 py-4 flex items-center justify-between hover:bg-[#fafafa] transition-colors">
+                <div key={cat.key} className="px-4 py-4 flex items-center justify-between hover:bg-surface-raised transition-colors">
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-[#0a0a0a]">{cat.label}</p>
-                    <p className="text-xs text-[#737373] mt-0.5">{cat.description}</p>
+                    <p className="text-sm font-medium text-foreground">{cat.label}</p>
+                    <p className="text-xs text-muted mt-0.5">{cat.description}</p>
                   </div>
                   <button
                     onClick={() => handleToggle("email", cat.key, true)}
-                    className={`relative w-9 h-5 rounded-full transition-colors duration-200 ${notifications.email[cat.key as keyof typeof notifications.email] ? "bg-[#F44444]" : "bg-[#e5e5e5]"}`}
+                    className={`relative w-9 h-5 rounded-full transition-colors duration-200 ${notifications.email[cat.key as keyof typeof notifications.email] ? "bg-accent" : "bg-border"}`}
                   >
-                    <span className={`absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white shadow-sm transition-transform duration-200 ${notifications.email[cat.key as keyof typeof notifications.email] ? "translate-x-4" : "translate-x-0"}`} />
+                    <span className={`absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-background shadow-sm transition-transform duration-200 ${notifications.email[cat.key as keyof typeof notifications.email] ? "translate-x-4" : "translate-x-0"}`} />
                   </button>
                 </div>
               ))}
@@ -2629,34 +2647,34 @@ function ConnectedAccountsTab({ userId }: { userId: number }) {
     <div className="space-y-4">
       {/* Toast */}
       {toast && (
-        <div className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm ${toast.includes("failed") ? "bg-[#FFF0F0] text-[#F44444]" : "bg-[#f0fff4] text-[#15803d]"}`}>
+        <div className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm ${toast.includes("failed") ? "bg-accent-strong/10 text-accent" : "bg-[#22c55e]/10 text-[#22c55e]"}`}>
           {toast.includes("failed") ? <X className="w-4 h-4" /> : <Check className="w-4 h-4" />}
           {toast}
         </div>
       )}
 
       {/* How it works */}
-      <div className="rounded-xl border border-[#e5e5e5] overflow-hidden">
-        <div className="px-4 py-3 border-b border-[#e5e5e5] flex items-center gap-2">
-          <MessageSquare className="w-4 h-4 text-[#737373]" />
-          <p className="text-[10px] font-semibold tracking-widest text-[#737373] uppercase">Social Inbox</p>
+      <div className="rounded-xl border border-border overflow-hidden">
+        <div className="px-4 py-3 border-b border-border flex items-center gap-2">
+          <MessageSquare className="w-4 h-4 text-muted" />
+          <p className="text-[10px] font-semibold tracking-widest text-muted uppercase">Social Inbox</p>
         </div>
         <div className="px-4 py-4">
-          <p className="text-xs text-[#737373] leading-relaxed">
+          <p className="text-xs text-muted leading-relaxed">
             Connect your social accounts to receive all your DMs in one place. Messages from X, Instagram, Facebook, and LinkedIn will appear in your Albiz inbox alongside regular messages.
           </p>
         </div>
       </div>
 
       {/* Platforms */}
-      <div className="rounded-xl border border-[#e5e5e5] overflow-hidden">
-        <div className="px-4 py-3 border-b border-[#e5e5e5]">
-          <p className="text-[10px] font-semibold tracking-widest text-[#737373] uppercase">Connect Accounts</p>
+      <div className="rounded-xl border border-border overflow-hidden">
+        <div className="px-4 py-3 border-b border-border">
+          <p className="text-[10px] font-semibold tracking-widest text-muted uppercase">Connect Accounts</p>
         </div>
         {loading ? (
-          <div className="flex justify-center py-8"><Loader2 className="w-5 h-5 animate-spin text-[#a3a3a3]" /></div>
+          <div className="flex justify-center py-8"><Loader2 className="w-5 h-5 animate-spin text-muted" /></div>
         ) : (
-          <div className="divide-y divide-[#f5f5f5]">
+          <div className="divide-y divide-card">
             {PLATFORMS.map(platform => {
               const conn = connectedMap.get(platform.key);
               const isConnected = !!conn;
@@ -2669,7 +2687,7 @@ function ConnectedAccountsTab({ userId }: { userId: number }) {
                   {/* Info */}
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
-                      <span className="text-sm font-medium text-[#0a0a0a]">{platform.label}</span>
+                      <span className="text-sm font-medium text-foreground">{platform.label}</span>
                       {isConnected && (
                         conn.status === "expired" ? (
                           <span className="text-[10px] font-semibold text-[#b45309] bg-[#b45309]/10 px-1.5 py-0.5 rounded-full">Needs reconnect</span>
@@ -2682,15 +2700,15 @@ function ConnectedAccountsTab({ userId }: { userId: number }) {
                     </div>
                     {isConnected ? (
                       <>
-                        <span className="text-xs text-[#737373]">{conn.platformHandle}</span>
+                        <span className="text-xs text-muted">{conn.platformHandle}</span>
                         {conn.status !== "expired" && conn.lastSyncError ? (
                           <p className="text-[11px] text-[#b45309] mt-0.5 leading-snug">{conn.lastSyncError}</p>
                         ) : conn.lastSyncedAt ? (
-                          <p className="text-[11px] text-[#a3a3a3] mt-0.5">Last synced {lastSyncedLabel(conn.lastSyncedAt)}</p>
+                          <p className="text-[11px] text-muted mt-0.5">Last synced {lastSyncedLabel(conn.lastSyncedAt)}</p>
                         ) : null}
                       </>
                     ) : (
-                      <span className="text-xs text-[#a3a3a3]">{platform.description}</span>
+                      <span className="text-xs text-muted">{platform.description}</span>
                     )}
                   </div>
                   {/* Action */}
@@ -2698,7 +2716,7 @@ function ConnectedAccountsTab({ userId }: { userId: number }) {
                     conn.status === "expired" ? (
                       <button
                         onClick={() => openConnectModal(platform.key)}
-                        className="px-3 py-1.5 text-xs font-medium rounded-full bg-[#0a0a0a] text-white hover:bg-[#262626] transition-colors flex items-center gap-1.5"
+                        className="px-3 py-1.5 text-xs font-medium rounded-full bg-accent-strong text-white hover:bg-accent-strong-hover transition-colors flex items-center gap-1.5"
                       >
                         <Link2 className="w-3 h-3" />
                         Reconnect
@@ -2707,7 +2725,7 @@ function ConnectedAccountsTab({ userId }: { userId: number }) {
                       <button
                         onClick={() => handleDisconnect(platform.key)}
                         disabled={disconnecting === platform.key}
-                        className="px-3 py-1.5 text-xs font-medium rounded-full border border-[#e5e5e5] text-[#525252] hover:bg-[#fafafa] transition-colors disabled:opacity-50 flex items-center gap-1.5"
+                        className="px-3 py-1.5 text-xs font-medium rounded-full border border-border text-muted-strong hover:bg-surface-raised transition-colors disabled:opacity-50 flex items-center gap-1.5"
                       >
                         {disconnecting === platform.key ? <Loader2 className="w-3 h-3 animate-spin" /> : <X className="w-3 h-3" />}
                         Disconnect
@@ -2716,7 +2734,7 @@ function ConnectedAccountsTab({ userId }: { userId: number }) {
                   ) : (
                     <button
                       onClick={() => openConnectModal(platform.key)}
-                      className="px-3 py-1.5 text-xs font-medium rounded-full bg-[#0a0a0a] text-white hover:bg-[#262626] transition-colors flex items-center gap-1.5"
+                      className="px-3 py-1.5 text-xs font-medium rounded-full bg-accent-strong text-white hover:bg-accent-strong-hover transition-colors flex items-center gap-1.5"
                     >
                       <Link2 className="w-3 h-3" />
                       Connect
@@ -2730,11 +2748,11 @@ function ConnectedAccountsTab({ userId }: { userId: number }) {
       </div>
 
       {/* Setup guide */}
-      <div className="rounded-xl border border-[#e5e5e5] overflow-hidden">
-        <div className="px-4 py-3 border-b border-[#e5e5e5]">
-          <p className="text-[10px] font-semibold tracking-widest text-[#737373] uppercase">Setup</p>
+      <div className="rounded-xl border border-border overflow-hidden">
+        <div className="px-4 py-3 border-b border-border">
+          <p className="text-[10px] font-semibold tracking-widest text-muted uppercase">Setup</p>
         </div>
-        <div className="divide-y divide-[#f5f5f5]">
+        <div className="divide-y divide-card">
           {[
             {
               step: "1",
@@ -2758,10 +2776,10 @@ function ConnectedAccountsTab({ userId }: { userId: number }) {
             },
           ].map((item, i, arr) => (
             <div key={item.step} className={`flex gap-3 px-4 py-3.5 ${i < arr.length - 1 ? "" : ""}`}>
-              <div className="w-5 h-5 rounded-full bg-[#F44444] text-white text-[10px] font-bold flex items-center justify-center flex-shrink-0 mt-0.5">{item.step}</div>
+              <div className="w-5 h-5 rounded-full bg-accent-strong text-white text-[10px] font-bold flex items-center justify-center flex-shrink-0 mt-0.5">{item.step}</div>
               <div>
-                <p className="text-xs font-medium text-[#0a0a0a]">{item.title}</p>
-                <p className="text-xs text-[#737373] mt-0.5 leading-relaxed">{item.desc}</p>
+                <p className="text-xs font-medium text-foreground">{item.title}</p>
+                <p className="text-xs text-muted mt-0.5 leading-relaxed">{item.desc}</p>
               </div>
             </div>
           ))}
@@ -2772,7 +2790,7 @@ function ConnectedAccountsTab({ userId }: { userId: number }) {
       {connectModal && modalPlatform && (
         <div className="fixed inset-0 z-[200] flex items-center justify-center">
           <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setConnectModal(null)} />
-          <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-sm mx-4 overflow-hidden">
+          <div className="relative bg-background rounded-2xl shadow-2xl w-full max-w-sm mx-4 overflow-hidden">
 
             {/* Header with platform branding */}
             <div className="px-6 pt-7 pb-5 text-center">
@@ -2788,18 +2806,18 @@ function ConnectedAccountsTab({ userId }: { userId: number }) {
                   />
                 )}
               </div>
-              <p className="text-base font-semibold text-[#0a0a0a]">Connect {modalPlatform.label}</p>
-              <p className="text-xs text-[#737373] mt-1">Your credentials are entered securely on {modalPlatform.label}&apos;s page.</p>
+              <p className="text-base font-semibold text-foreground">Connect {modalPlatform.label}</p>
+              <p className="text-xs text-muted mt-1">Your credentials are entered securely on {modalPlatform.label}&apos;s page.</p>
             </div>
 
             <div className="px-6 pb-6 space-y-3">
               {/* Handle / Phone */}
               <div>
-                <label className="text-xs font-medium text-[#525252] block mb-1.5">
+                <label className="text-xs font-medium text-muted-strong block mb-1.5">
                   {connectModal === "whatsapp" ? "Phone number" : "Username or handle"}
                 </label>
-                <div className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-[#f5f5f5] border border-[#e5e5e5] focus-within:border-[#0a0a0a] focus-within:ring-1 focus-within:ring-[#0a0a0a]/10 transition-all">
-                  <span className="text-[#a3a3a3] text-sm">
+                <div className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-card border border-border focus-within:border-foreground focus-within:ring-1 focus-within:ring-foreground/10 transition-all">
+                  <span className="text-muted text-sm">
                     {connectModal === "whatsapp" ? "+" : "@"}
                   </span>
                   <input
@@ -2808,7 +2826,7 @@ function ConnectedAccountsTab({ userId }: { userId: number }) {
                     value={handle}
                     onChange={e => setHandle(e.target.value)}
                     placeholder={connectModal === "whatsapp" ? "91XXXXXXXXXX" : "yourhandle"}
-                    className="flex-1 bg-transparent outline-none text-sm text-[#0a0a0a] placeholder:text-[#c5c5c5]"
+                    className="flex-1 bg-transparent outline-none text-sm text-foreground placeholder:text-muted"
                   />
                 </div>
               </div>
@@ -2818,15 +2836,15 @@ function ConnectedAccountsTab({ userId }: { userId: number }) {
               <label className="flex items-start gap-2.5 cursor-pointer select-none group">
                 <div
                   onClick={() => setAgreed(v => !v)}
-                  className={`w-4 h-4 rounded flex items-center justify-center flex-shrink-0 mt-0.5 border transition-all ${agreed ? "bg-[#0a0a0a] border-[#0a0a0a]" : "border-[#d5d5d5] group-hover:border-[#a3a3a3]"}`}
+                  className={`w-4 h-4 rounded flex items-center justify-center flex-shrink-0 mt-0.5 border transition-all ${agreed ? "bg-accent-strong border-accent-strong" : "border-border-strong group-hover:border-muted-strong"}`}
                 >
                   {agreed && <Check className="w-2.5 h-2.5 text-white" strokeWidth={3} />}
                 </div>
-                <span className="text-xs text-[#737373] leading-relaxed">
+                <span className="text-xs text-muted leading-relaxed">
                   I agree to the{" "}
-                  <a href="/terms" target="_blank" className="text-[#0a0a0a] underline">Terms of Service</a>
+                  <a href="/terms" target="_blank" className="text-foreground underline">Terms of Service</a>
                   {" "}and{" "}
-                  <a href="/privacy" target="_blank" className="text-[#0a0a0a] underline">Privacy Policy</a>
+                  <a href="/privacy" target="_blank" className="text-foreground underline">Privacy Policy</a>
                   . Albiz will access your {modalPlatform.label} messages to display them in your inbox.
                 </span>
               </label>
@@ -2840,7 +2858,7 @@ function ConnectedAccountsTab({ userId }: { userId: number }) {
                 Connect to {modalPlatform.label}
               </button>
 
-              <button onClick={() => setConnectModal(null)} className="w-full py-1.5 text-xs text-[#a3a3a3] hover:text-[#525252] transition-colors">
+              <button onClick={() => setConnectModal(null)} className="w-full py-1.5 text-xs text-muted hover:text-muted-strong transition-colors">
                 Cancel
               </button>
             </div>
@@ -2857,6 +2875,7 @@ const SETTINGS_INDEX = [
   { tab: "Account", section: "Language & Region", keywords: ["language", "region", "locale", "country", "timezone", "time zone", "english", "hindi", "french", "spanish"] },
   { tab: "Account", section: "Password", keywords: ["password", "change password", "reset password", "forgot password"] },
   { tab: "Account", section: "Account Management", keywords: ["sign out", "logout", "log out", "deactivate", "delete account", "account management", "close account", "suspend"] },
+  { tab: "Personalization", section: "Appearance", keywords: ["theme", "dark mode", "light mode", "appearance", "display", "night mode", "colour", "color scheme"] },
   { tab: "Personalization", section: "Topics", keywords: ["topics", "interests", "content preferences", "personalization", "tech", "business", "finance", "ai", "startups", "categories", "follow topics"] },
   { tab: "Personalization", section: "Suggested for you", keywords: ["suggested", "suggestions", "people to follow", "discover", "recommendations", "who to follow"] },
   { tab: "Personalization", section: "Guided Experience", keywords: ["guided", "onboarding", "setup", "walkthrough", "experience"] },
@@ -2944,61 +2963,61 @@ export default function SettingsPage() {
 
   return (
     <>
-      <main className="flex-1 min-w-0 px-3 sm:px-4 md:px-6 bg-white overflow-y-auto">
-        <div className="sticky top-0 bg-white z-30 pt-1 pb-2 md:py-4 -mx-3 px-3 md:-mx-4 md:px-4 lg:-mx-6 lg:px-6 border-b border-[#e5e5e5] md:border-b-0">
+      <main className="flex-1 min-w-0 px-3 sm:px-4 md:px-6 bg-background overflow-y-auto">
+        <div className="sticky top-0 bg-background z-30 pt-1 pb-2 md:py-4 -mx-3 px-3 md:-mx-4 md:px-4 lg:-mx-6 lg:px-6 border-b border-border md:border-b-0">
           <div className="relative flex items-center justify-between mb-2.5 md:mb-4">
             {showSearch ? (
               <div className="flex-1 flex items-center gap-2">
                 <div className="flex-1 relative">
-                  <Search className="w-4 h-4 text-[#737373] absolute left-3 top-1/2 -translate-y-1/2" />
+                  <Search className="w-4 h-4 text-muted absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
                     placeholder="Search settings..."
                     value={searchQuery}
                     onChange={e => setSearchQuery(e.target.value)}
                     autoFocus
-                    className="w-full pl-9 pr-4 py-2 rounded-full bg-[#f5f5f5] text-sm outline-none focus:ring-2 focus:ring-[#F44444]/20 transition-all"
+                    className="w-full pl-9 pr-4 py-2 rounded-full bg-card text-sm outline-none focus:ring-2 focus:ring-accent/20 transition-all"
                   />
                 </div>
                 <button
                   onClick={() => { setShowSearch(false); setSearchQuery(""); }}
-                  className="p-1.5 hover:bg-[#f5f5f5] rounded-lg transition-colors"
+                  className="p-1.5 hover:bg-card rounded-lg transition-colors"
                 >
-                  <X className="w-[18px] h-[18px] text-[#737373]" />
+                  <X className="w-[18px] h-[18px] text-muted" />
                 </button>
                 {searchResults.length > 0 && (
-                  <div className="absolute top-full left-0 right-0 mt-2 bg-white rounded-xl shadow-[0_4px_20px_rgba(0,0,0,0.12)] border border-[#e5e5e5] py-1 z-50">
+                  <div className="absolute top-full left-0 right-0 mt-2 bg-background rounded-xl shadow-[0_4px_20px_rgba(0,0,0,0.12)] border border-border py-1 z-50">
                     {searchResults.map((item, i) => (
                       <button
                         key={i}
                         onClick={() => navigateToResult(item)}
-                        className="w-full px-4 py-2.5 text-left flex items-center justify-between hover:bg-[#f5f5f5] transition-colors"
+                        className="w-full px-4 py-2.5 text-left flex items-center justify-between hover:bg-card transition-colors"
                       >
-                        <span className="text-sm text-[#0a0a0a]">{item.section}</span>
-                        <span className="text-xs text-[#a3a3a3] ml-3 flex-shrink-0">{item.tab}</span>
+                        <span className="text-sm text-foreground">{item.section}</span>
+                        <span className="text-xs text-muted ml-3 flex-shrink-0">{item.tab}</span>
                       </button>
                     ))}
                   </div>
                 )}
                 {searchQuery.trim().length >= 2 && searchResults.length === 0 && (
-                  <div className="absolute top-full left-0 right-0 mt-2 bg-white rounded-xl shadow-[0_4px_20px_rgba(0,0,0,0.12)] border border-[#e5e5e5] py-4 z-50 text-center">
-                    <p className="text-sm text-[#a3a3a3]">No results for &ldquo;{searchQuery}&rdquo;</p>
+                  <div className="absolute top-full left-0 right-0 mt-2 bg-background rounded-xl shadow-[0_4px_20px_rgba(0,0,0,0.12)] border border-border py-4 z-50 text-center">
+                    <p className="text-sm text-muted">No results for &ldquo;{searchQuery}&rdquo;</p>
                   </div>
                 )}
               </div>
             ) : (
               <>
-                <h1 className="text-lg md:text-xl font-semibold text-[#0a0a0a]">Settings</h1>
+                <h1 className="text-lg md:text-xl font-semibold text-foreground">Settings</h1>
                 <button
                   onClick={() => setShowSearch(true)}
-                  className="p-1.5 md:p-2 hover:bg-[#f5f5f5] rounded-lg transition-colors"
+                  className="p-1.5 md:p-2 hover:bg-card rounded-lg transition-colors"
                 >
-                  <Search className="w-[18px] h-[18px] md:w-5 md:h-5 text-[#737373]" />
+                  <Search className="w-[18px] h-[18px] md:w-5 md:h-5 text-muted" />
                 </button>
               </>
             )}
           </div>
-          <div className="flex gap-1 md:gap-1.5 overflow-x-auto pb-2 -mx-3 px-3 md:-mx-4 md:px-4 lg:-mx-6 lg:px-6">
+          <div className="flex flex-wrap gap-1 md:gap-1.5 pb-2">
             {filteredTabs.map((tab, i) => (
               <button
                 key={tab}
@@ -3007,8 +3026,8 @@ export default function SettingsPage() {
                   window.history.replaceState(null, '', `?tab=${i}`);
                 }}
                 className={`px-2.5 py-1 md:px-3 md:py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-colors ${i === activeTab
-                  ? "bg-[#F44444] text-white"
-                  : "bg-[#f5f5f5] text-[#525252] hover:bg-[#ebebeb] border border-[#e5e5e5]"
+                  ? "bg-accent-strong text-white"
+                  : "bg-card text-muted-strong hover:bg-card-hover border border-border"
                   }`}
               >
                 {tab}
@@ -3029,13 +3048,13 @@ export default function SettingsPage() {
           {tabName === "Security" && <SecurityTab userId={currentUserId} />}
           {tabName !== "Account" && tabName !== "Personalization" && tabName !== "Profile & Circle" && tabName !== "Privacy & Safety" && tabName !== "Connected Accounts" && tabName !== "Notifications" && tabName !== "Security" && (
             <div className="text-center py-16">
-              <p className="text-[#737373] text-sm">{tabName} settings coming soon.</p>
+              <p className="text-muted text-sm">{tabName} settings coming soon.</p>
             </div>
           )}
         </div>
       </main>
 
-      <aside className="hidden lg:flex lg:flex-col lg:w-64 xl:w-80 overflow-y-auto flex-shrink-0 px-4 xl:px-6 py-6 border-l border-[#e5e5e5] bg-white">
+      <aside className="hidden xl:flex xl:flex-col xl:w-64 2xl:w-80 overflow-y-auto flex-shrink-0 px-4 2xl:px-6 py-6 border-l border-border bg-background">
         <RecentStories />
         <SuggestedProfiles />
         <div className="flex-1 flex flex-col min-h-0">

@@ -199,18 +199,18 @@ export default function AdminUsers() {
   return (
     <div className="p-6 lg:p-8 max-w-[1200px]">
       <div className="flex items-center justify-between mb-5">
-        <span className="text-xl font-semibold text-[#0a0a0a]">Users</span>
-        <span className="text-sm text-[#a3a3a3]">{usersState.length} found</span>
+        <span className="text-xl font-semibold text-foreground">Users</span>
+        <span className="text-sm text-muted">{usersState.length} found</span>
       </div>
 
       <div className="relative mb-4">
-        <Search className="w-4 h-4 text-[#a3a3a3] absolute left-3 top-1/2 -translate-y-1/2" />
+        <Search className="w-4 h-4 text-muted absolute left-3 top-1/2 -translate-y-1/2" />
         <input
           type="text"
           placeholder="Search by name, handle or email…"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          className="w-full pl-9 pr-4 py-2.5 rounded-xl bg-white border border-[#e5e5e5] text-sm text-[#0a0a0a] placeholder-[#a3a3a3] outline-none focus:ring-2 focus:ring-[#F44444]/20 focus:border-[#F44444]/40 transition-all"
+          className="w-full pl-9 pr-4 py-2.5 rounded-xl bg-background border border-border text-sm text-foreground placeholder-[#a3a3a3] outline-none focus:ring-2 focus:ring-accent/20 focus:border-accent/40 transition-all"
         />
       </div>
 
@@ -223,14 +223,14 @@ export default function AdminUsers() {
       </div>
 
       {someSelected && (
-        <div className="flex items-center gap-2.5 mb-3 px-4 py-2.5 rounded-xl bg-white border border-[#e5e5e5]">
-          <span className="text-sm text-[#525252] flex-1">
+        <div className="flex items-center gap-2.5 mb-3 px-4 py-2.5 rounded-xl bg-background border border-border">
+          <span className="text-sm text-muted-strong flex-1">
             {selected.size} selected
           </span>
           {eligiblePromote > 0 && (
             <button
               onClick={bulkPromote}
-              className="px-3 py-1.5 rounded-lg bg-[#f5f5f5] border border-[#e5e5e5] text-xs font-medium text-[#525252] hover:bg-[#ebebeb] transition-colors"
+              className="px-3 py-1.5 rounded-lg bg-card border border-border text-xs font-medium text-muted-strong hover:bg-card-hover transition-colors"
             >
               Promote to Circle ({eligiblePromote})
             </button>
@@ -250,60 +250,60 @@ export default function AdminUsers() {
           {eligibleBan > 0 && (
             <button
               onClick={bulkBan}
-              className="px-3 py-1.5 rounded-lg bg-[#FFF0F0] text-xs font-medium text-[#F44444] hover:bg-[#FFE0E0] transition-colors"
+              className="px-3 py-1.5 rounded-lg bg-[#FFF0F0] text-xs font-medium text-accent hover:bg-[#FFE0E0] transition-colors"
             >
               Ban ({eligibleBan})
             </button>
           )}
           <button
             onClick={() => setSelected(new Set())}
-            className="p-1.5 hover:bg-[#f5f5f5] rounded-lg transition-colors"
+            className="p-1.5 hover:bg-card rounded-lg transition-colors"
           >
-            <X className="w-3.5 h-3.5 text-[#a3a3a3]" />
+            <X className="w-3.5 h-3.5 text-muted" />
           </button>
         </div>
       )}
 
-      <div className="rounded-xl border border-[#e5e5e5] bg-white relative">
+      <div className="rounded-xl border border-border bg-background relative">
         {loading && usersState.length > 0 && (
           <div className="absolute inset-0 bg-white/60 backdrop-blur-[1px] z-10 flex items-center justify-center rounded-xl">
-            <Loader2 className="w-5 h-5 text-[#F44444] animate-spin" />
+            <Loader2 className="w-5 h-5 text-accent animate-spin" />
           </div>
         )}
 
         {error ? (
-          <div className="px-5 py-12 text-center text-[#F44444] text-sm">{error}</div>
+          <div className="px-5 py-12 text-center text-accent text-sm">{error}</div>
         ) : loading && usersState.length === 0 ? (
-          <div className="divide-y divide-[#f0f0f0]">
+          <div className="divide-y divide-subtle">
             {Array.from({ length: 8 }).map((_, i) => (
               <div key={i} className="flex items-center gap-4 px-5 py-3.5 animate-pulse">
-                <div className="w-4 h-4 rounded border border-[#e5e5e5] bg-[#ebebeb] flex-shrink-0" />
-                <div className="w-9 h-9 rounded-full bg-[#ebebeb] flex-shrink-0" />
+                <div className="w-4 h-4 rounded border border-border bg-card-hover flex-shrink-0" />
+                <div className="w-9 h-9 rounded-full bg-card-hover flex-shrink-0" />
                 <div className="flex-1 min-w-0 space-y-1.5">
-                  <div className="h-3.5 bg-[#ebebeb] rounded" style={{ width: `${30 + (i % 3) * 15}%` }} />
-                  <div className="h-3 bg-[#ebebeb] rounded w-40" />
+                  <div className="h-3.5 bg-card-hover rounded" style={{ width: `${30 + (i % 3) * 15}%` }} />
+                  <div className="h-3 bg-card-hover rounded w-40" />
                 </div>
-                <div className="hidden sm:block h-5 w-14 bg-[#ebebeb] rounded-full" />
-                <div className="h-5 w-12 bg-[#ebebeb] rounded-full" />
-                <div className="w-7 h-7 bg-[#ebebeb] rounded-lg" />
+                <div className="hidden sm:block h-5 w-14 bg-card-hover rounded-full" />
+                <div className="h-5 w-12 bg-card-hover rounded-full" />
+                <div className="w-7 h-7 bg-card-hover rounded-lg" />
               </div>
             ))}
           </div>
         ) : (
-          <div className="divide-y divide-[#f0f0f0]">
+          <div className="divide-y divide-subtle">
             {someSelected && usersState.length > 0 && (
               <div className="flex items-center gap-4 px-5 py-2.5">
                 <button
                   onClick={toggleSelectAll}
                   className={`w-4 h-4 rounded border flex items-center justify-center flex-shrink-0 transition-colors ${
                     allSelected
-                      ? "bg-[#0a0a0a] border-[#0a0a0a]"
-                      : "border-[#d4d4d4] hover:border-[#a3a3a3]"
+                      ? "bg-foreground border-foreground"
+                      : "border-border-strong hover:border-[#a3a3a3]"
                   }`}
                 >
                   {allSelected && <Check className="w-2.5 h-2.5 text-white" strokeWidth={3} />}
                 </button>
-                <span className="text-[10px] font-semibold text-[#a3a3a3] uppercase tracking-widest">
+                <span className="text-[10px] font-semibold text-muted uppercase tracking-widest">
                   Select all
                 </span>
               </div>
@@ -317,13 +317,13 @@ export default function AdminUsers() {
                   onClick={() => toggleSelect(user.id)}
                   className={`flex items-center gap-4 px-5 py-3.5 transition-colors cursor-pointer relative
                     ${index === usersState.length - 1 ? "rounded-b-xl" : ""}
-                    ${isSelected ? "bg-[#fafafa]" : "hover:bg-[#fafafa]"}`}
+                    ${isSelected ? "bg-surface-raised" : "hover:bg-surface-raised"}`}
                 >
                   <div
                     className={`w-4 h-4 rounded border flex items-center justify-center flex-shrink-0 transition-colors ${
                       isSelected
-                        ? "bg-[#0a0a0a] border-[#0a0a0a]"
-                        : someSelected ? "border-[#d4d4d4]" : "opacity-0 border-[#d4d4d4]"
+                        ? "bg-foreground border-foreground"
+                        : someSelected ? "border-border-strong" : "opacity-0 border-border-strong"
                     }`}
                   >
                     {isSelected && <Check className="w-2.5 h-2.5 text-white" strokeWidth={3} />}
@@ -333,10 +333,10 @@ export default function AdminUsers() {
 
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-1.5">
-                      <span className="font-medium text-sm text-[#0a0a0a] truncate">{user.name}</span>
+                      <span className="font-medium text-sm text-foreground truncate">{user.name}</span>
                       {user.verified && <VerifiedBadge className="scale-90" />}
                     </div>
-                    <span className="text-xs text-[#a3a3a3] truncate block">@{user.handle}</span>
+                    <span className="text-xs text-muted truncate block">@{user.handle}</span>
                   </div>
 
                   <div className="hidden sm:flex w-20 justify-center">
@@ -344,13 +344,13 @@ export default function AdminUsers() {
                   </div>
 
                   <div className="hidden lg:block w-28 text-center">
-                    <span className="text-[11px] text-[#a3a3a3]">Joined</span>
-                    <p className="text-xs text-[#525252] font-medium">{user.joinDate}</p>
+                    <span className="text-[11px] text-muted">Joined</span>
+                    <p className="text-xs text-muted-strong font-medium">{user.joinDate}</p>
                   </div>
 
                   <div className="hidden md:block w-16 text-right">
-                    <span className="text-[11px] text-[#a3a3a3]">Followers</span>
-                    <p className="text-xs text-[#525252] font-medium">{user.followers}</p>
+                    <span className="text-[11px] text-muted">Followers</span>
+                    <p className="text-xs text-muted-strong font-medium">{user.followers}</p>
                   </div>
 
                   <div className="w-20 flex justify-end">
@@ -360,24 +360,24 @@ export default function AdminUsers() {
                   <div className="relative ml-1" onClick={(e) => e.stopPropagation()}>
                     <button
                       onClick={() => setMenuOpen(menuOpen === user.id ? null : user.id)}
-                      className="p-1.5 hover:bg-[#f0f0f0] rounded-lg transition-colors"
+                      className="p-1.5 hover:bg-subtle rounded-lg transition-colors"
                     >
-                      <MoreVertical className="w-4 h-4 text-[#a3a3a3]" />
+                      <MoreVertical className="w-4 h-4 text-muted" />
                     </button>
                     {menuOpen === user.id && (
                       <>
                         <div className="fixed inset-0 z-20" onClick={() => setMenuOpen(null)} />
-                        <div className="absolute right-0 top-full mt-1 w-44 bg-white rounded-xl shadow-[0_4px_20px_rgba(0,0,0,0.12)] border border-[#e5e5e5] py-1.5 z-30">
+                        <div className="absolute right-0 top-full mt-1 w-44 bg-background rounded-xl shadow-[0_4px_20px_rgba(0,0,0,0.12)] border border-border py-1.5 z-30">
                           <button
                             onClick={() => { setEditModal(user); setMenuOpen(null); }}
-                            className="w-full text-left px-4 py-2 text-sm text-[#0a0a0a] hover:bg-[#fafafa]"
+                            className="w-full text-left px-4 py-2 text-sm text-foreground hover:bg-surface-raised"
                           >
                             View Details
                           </button>
                           {user.role === "NORMAL" && (
                             <button
                               onClick={() => promoteToCircle(user.id)}
-                              className="w-full text-left px-4 py-2 text-sm text-[#525252] hover:bg-[#fafafa]"
+                              className="w-full text-left px-4 py-2 text-sm text-muted-strong hover:bg-surface-raised"
                             >
                               Promote to Circle
                             </button>
@@ -385,15 +385,15 @@ export default function AdminUsers() {
                           {(user.role === "NORMAL" || user.role === "CIRCLE") && (
                             <button
                               onClick={() => promoteToShorts(user.id)}
-                              className="w-full text-left px-4 py-2 text-sm text-[#525252] hover:bg-[#fafafa]"
+                              className="w-full text-left px-4 py-2 text-sm text-muted-strong hover:bg-surface-raised"
                             >
                               Promote to Uploader
                             </button>
                           )}
                           <button
                             onClick={() => toggleBan(user)}
-                            className={`w-full text-left px-4 py-2 text-sm hover:bg-[#fafafa] ${
-                              user.status === "banned" ? "text-[#22c55e]" : "text-[#F44444]"
+                            className={`w-full text-left px-4 py-2 text-sm hover:bg-surface-raised ${
+                              user.status === "banned" ? "text-[#22c55e]" : "text-accent"
                             }`}
                           >
                             {user.status === "banned" ? "Unban User" : "Ban User"}
@@ -401,7 +401,7 @@ export default function AdminUsers() {
                           <button
                             onClick={() => handleDelete(user.id)}
                             disabled={deleting === user.id}
-                            className="w-full text-left px-4 py-2 text-sm text-[#F44444] hover:bg-[#fafafa] disabled:opacity-50 flex items-center gap-2"
+                            className="w-full text-left px-4 py-2 text-sm text-accent hover:bg-surface-raised disabled:opacity-50 flex items-center gap-2"
                           >
                             {deleting === user.id ? (
                               <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -420,7 +420,7 @@ export default function AdminUsers() {
 
             {usersState.length === 0 && !loading && (
               <div className="px-5 py-12 text-center">
-                <p className="text-sm text-[#a3a3a3]">No users found.</p>
+                <p className="text-sm text-muted">No users found.</p>
               </div>
             )}
           </div>
@@ -435,23 +435,23 @@ export default function AdminUsers() {
       >
         <div className="space-y-4">
           {banModal && banModal !== "bulk" && (
-            <div className="flex items-center gap-3 p-3 bg-[#FFF5F5] rounded-xl border border-[#FECACA]">
+            <div className="flex items-center gap-3 p-3 bg-[#FFF5F5] rounded-xl border border-accent-tint-border">
               <UserAvatar src={banModal.avatar} alt={banModal.name} size={38} />
               <div>
-                <p className="text-sm font-semibold text-[#0a0a0a]">Banning {banModal.name}</p>
-                <p className="text-xs text-[#737373] mt-0.5">This user will be immediately locked out of the platform.</p>
+                <p className="text-sm font-semibold text-foreground">Banning {banModal.name}</p>
+                <p className="text-xs text-muted mt-0.5">This user will be immediately locked out of the platform.</p>
               </div>
             </div>
           )}
           {banModal === "bulk" && (
-            <div className="p-3 bg-[#FFF5F5] rounded-xl border border-[#FECACA]">
-              <p className="text-sm font-semibold text-[#0a0a0a]">Banning {eligibleBan} users</p>
-              <p className="text-xs text-[#737373] mt-0.5">All selected active users will be locked out.</p>
+            <div className="p-3 bg-[#FFF5F5] rounded-xl border border-accent-tint-border">
+              <p className="text-sm font-semibold text-foreground">Banning {eligibleBan} users</p>
+              <p className="text-xs text-muted mt-0.5">All selected active users will be locked out.</p>
             </div>
           )}
 
           <div className="space-y-2">
-            <label className="text-[10px] font-bold text-[#a3a3a3] uppercase tracking-widest">
+            <label className="text-[10px] font-bold text-muted uppercase tracking-widest">
               Reason for Ban
             </label>
             <div className="grid grid-cols-1 gap-1.5">
@@ -461,16 +461,16 @@ export default function AdminUsers() {
                   onClick={() => setBanReason(r)}
                   className={`w-full flex items-center justify-between px-4 py-2.5 rounded-xl border transition-all text-left ${
                     banReason === r
-                      ? "border-[#0a0a0a] bg-[#fafafa] ring-1 ring-[#0a0a0a]"
-                      : "border-[#e5e5e5] hover:border-[#d4d4d4] bg-white"
+                      ? "border-foreground bg-surface-raised ring-1 ring-foreground"
+                      : "border-border hover:border-border-strong bg-background"
                   }`}
                 >
-                  <span className={`text-sm ${banReason === r ? "text-[#0a0a0a] font-medium" : "text-[#525252]"}`}>
+                  <span className={`text-sm ${banReason === r ? "text-foreground font-medium" : "text-muted-strong"}`}>
                     {r}
                   </span>
                   {banReason === r && (
-                    <div className="w-4 h-4 rounded-full bg-[#0a0a0a] flex items-center justify-center flex-shrink-0">
-                      <div className="w-1.5 h-1.5 rounded-full bg-white" />
+                    <div className="w-4 h-4 rounded-full bg-foreground flex items-center justify-center flex-shrink-0">
+                      <div className="w-1.5 h-1.5 rounded-full bg-background" />
                     </div>
                   )}
                 </button>
@@ -480,7 +480,7 @@ export default function AdminUsers() {
 
           {banReason === "Other" && (
             <div className="space-y-2">
-              <label className="text-[10px] font-bold text-[#a3a3a3] uppercase tracking-widest">
+              <label className="text-[10px] font-bold text-muted uppercase tracking-widest">
                 Custom Reason
               </label>
               <textarea
@@ -488,7 +488,7 @@ export default function AdminUsers() {
                 onChange={(e) => setCustomReason(e.target.value)}
                 placeholder="Describe the violation…"
                 rows={3}
-                className="w-full px-4 py-3 rounded-xl bg-[#fafafa] border border-[#e5e5e5] text-sm text-[#0a0a0a] placeholder-[#a3a3a3] outline-none focus:ring-2 focus:ring-[#F44444]/20 resize-none transition-all"
+                className="w-full px-4 py-3 rounded-xl bg-surface-raised border border-border text-sm text-foreground placeholder-[#a3a3a3] outline-none focus:ring-2 focus:ring-accent/20 resize-none transition-all"
               />
             </div>
           )}
@@ -497,14 +497,14 @@ export default function AdminUsers() {
             <button
               disabled={isSubmitting}
               onClick={() => setBanModal(null)}
-              className="flex-1 py-2.5 rounded-xl border border-[#e5e5e5] text-sm font-medium text-[#525252] hover:bg-[#fafafa] disabled:opacity-50 transition-colors"
+              className="flex-1 py-2.5 rounded-xl border border-border text-sm font-medium text-muted-strong hover:bg-surface-raised disabled:opacity-50 transition-colors"
             >
               Cancel
             </button>
             <button
               disabled={isSubmitting || (banReason === "Other" && !customReason.trim())}
               onClick={confirmBan}
-              className="flex-1 py-2.5 rounded-xl bg-[#0a0a0a] text-white text-sm font-medium hover:bg-black disabled:opacity-50 flex items-center justify-center gap-2 transition-colors"
+              className="flex-1 py-2.5 rounded-xl bg-foreground text-white text-sm font-medium hover:bg-black disabled:opacity-50 flex items-center justify-center gap-2 transition-colors"
             >
               {isSubmitting && <Loader2 className="w-4 h-4 animate-spin" />}
               Confirm Ban
@@ -521,10 +521,10 @@ export default function AdminUsers() {
               <UserAvatar src={editModal.avatar} alt={editModal.name} size={48} />
               <div>
                 <div className="flex items-center gap-1.5">
-                  <span className="font-semibold text-[#0a0a0a]">{editModal.name}</span>
+                  <span className="font-semibold text-foreground">{editModal.name}</span>
                   {editModal.verified && <VerifiedBadge />}
                 </div>
-                <span className="text-sm text-[#a3a3a3]">@{editModal.handle}</span>
+                <span className="text-sm text-muted">@{editModal.handle}</span>
               </div>
             </div>
 
@@ -532,26 +532,26 @@ export default function AdminUsers() {
               {[
                 { label: "Role", content: <RoleBadge role={editModal.role} /> },
                 { label: "Status", content: <StatusBadge status={editModal.status} /> },
-                { label: "Joined", content: <span className="text-sm text-[#0a0a0a]">{editModal.joinDate}</span> },
-                { label: "Followers", content: <span className="text-sm text-[#0a0a0a]">{editModal.followers}</span> },
+                { label: "Joined", content: <span className="text-sm text-foreground">{editModal.joinDate}</span> },
+                { label: "Followers", content: <span className="text-sm text-foreground">{editModal.followers}</span> },
               ].map((item) => (
-                <div key={item.label} className="rounded-xl bg-[#fafafa] border border-[#f0f0f0] p-3">
-                  <span className="text-[11px] text-[#a3a3a3] block mb-1">{item.label}</span>
+                <div key={item.label} className="rounded-xl bg-surface-raised border border-subtle p-3">
+                  <span className="text-[11px] text-muted block mb-1">{item.label}</span>
                   {item.content}
                 </div>
               ))}
             </div>
 
-            <div className="rounded-xl bg-[#fafafa] border border-[#f0f0f0] p-3">
-              <span className="text-[11px] text-[#a3a3a3] block mb-1">Email</span>
-              <span className="text-sm text-[#0a0a0a]">{editModal.email}</span>
+            <div className="rounded-xl bg-surface-raised border border-subtle p-3">
+              <span className="text-[11px] text-muted block mb-1">Email</span>
+              <span className="text-sm text-foreground">{editModal.email}</span>
             </div>
 
             <div className="flex gap-2.5 pt-1 flex-wrap">
               {editModal.role === "NORMAL" && (
                 <button
                   onClick={() => { promoteToCircle(editModal.id); setEditModal(null); }}
-                  className="flex-1 py-2.5 rounded-xl border border-[#e5e5e5] text-sm font-medium text-[#525252] hover:bg-[#fafafa] transition-colors"
+                  className="flex-1 py-2.5 rounded-xl border border-border text-sm font-medium text-muted-strong hover:bg-surface-raised transition-colors"
                 >
                   Promote to Circle
                 </button>
@@ -559,7 +559,7 @@ export default function AdminUsers() {
               {(editModal.role === "NORMAL" || editModal.role === "CIRCLE") && (
                 <button
                   onClick={() => { promoteToShorts(editModal.id); setEditModal(null); }}
-                  className="flex-1 py-2.5 rounded-xl border border-[#e5e5e5] text-sm font-medium text-[#EA580C] hover:bg-[#FFF7ED] transition-colors"
+                  className="flex-1 py-2.5 rounded-xl border border-border text-sm font-medium text-[#EA580C] hover:bg-[#FFF7ED] transition-colors"
                 >
                   Promote to Uploader
                 </button>
@@ -567,7 +567,7 @@ export default function AdminUsers() {
               {editModal.status === "active" ? (
                 <button
                   onClick={() => { toggleBan(editModal); setEditModal(null); }}
-                  className="flex-1 py-2.5 rounded-xl bg-[#FFF0F0] text-sm font-medium text-[#F44444] hover:bg-[#FFE0E0] transition-colors"
+                  className="flex-1 py-2.5 rounded-xl bg-[#FFF0F0] text-sm font-medium text-accent hover:bg-[#FFE0E0] transition-colors"
                 >
                   Ban User
                 </button>

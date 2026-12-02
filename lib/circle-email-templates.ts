@@ -2,6 +2,15 @@ import { CircleUpgradeRequest } from '@/types/circle-upgrade';
 
 const APP_URL = process.env.APP_URL || process.env.NEXTAUTH_URL || 'https://albiz.com';
 
+// Contact address shown in template footers. Resolved from the support sender
+// identity so the visible text and the mailto: target can never disagree —
+// previously the link used SMTP_FROM while the text hardcoded support@albiz.com.
+const SUPPORT_EMAIL =
+  process.env.SMTP_FROM_SUPPORT ||
+  process.env.SMTP_REPLY_TO ||
+  process.env.SMTP_FROM ||
+  'support@albizmedia.com';
+
 const ALBIZ_LOGO = `<svg width="48" height="41" viewBox="0 0 121 104" fill="none" xmlns="http://www.w3.org/2000/svg">
   <path d="M71.9121 20.311L59.8833 0L9.15527e-05 103.861H23.2838L71.9121 20.311Z" fill="#FF4444"/>
   <path d="M96.0998 62.0821L83.9408 41.9091L47.9848 103.861H71.9121L96.0998 62.0821Z" fill="#FF4444"/>
@@ -170,7 +179,7 @@ export const circleUpgradeRequestTemplate = (request: CircleUpgradeRequest) => {
           <p>© ${new Date().getFullYear()} Albiz. All rights reserved.</p>
           <p style="margin-top: 8px;">
             If you have any questions, please contact us at 
-            <a href="mailto:${process.env.SMTP_FROM || 'support@albiz.com'}" style="color: #F44444;">support@albiz.com</a>
+            <a href="mailto:${SUPPORT_EMAIL}" style="color: #F44444;">${SUPPORT_EMAIL}</a>
           </p>
         </div>
       </div>
@@ -336,7 +345,7 @@ export const circleUpgradeApprovedTemplate = (request: CircleUpgradeRequest) => 
           <p>© ${new Date().getFullYear()} Albiz. All rights reserved.</p>
           <p style="margin-top: 8px;">
             If you have any questions, please contact us at 
-            <a href="mailto:${process.env.SMTP_FROM || 'support@albiz.com'}" style="color: #F44444;">support@albiz.com</a>
+            <a href="mailto:${SUPPORT_EMAIL}" style="color: #F44444;">${SUPPORT_EMAIL}</a>
           </p>
         </div>
       </div>
@@ -498,7 +507,7 @@ export const circleUpgradeRejectedTemplate = (request: CircleUpgradeRequest, rea
           <p>© ${new Date().getFullYear()} Albiz. All rights reserved.</p>
           <p style="margin-top: 8px;">
             If you have any questions about this decision, please contact us at 
-            <a href="mailto:${process.env.SMTP_FROM || 'support@albiz.com'}" style="color: #F44444;">support@albiz.com</a>
+            <a href="mailto:${SUPPORT_EMAIL}" style="color: #F44444;">${SUPPORT_EMAIL}</a>
           </p>
         </div>
       </div>

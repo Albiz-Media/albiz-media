@@ -61,10 +61,10 @@ const STATUS_DOT: Record<string, string> = {
 
 function KpiCard({ label, value, sub }: { label: string; value: string | number; sub?: string }) {
   return (
-    <div className="bg-white border border-[#e5e5e5] rounded-xl p-4">
-      <p className="text-xs text-[#737373] mb-1">{label}</p>
-      <p className="text-2xl font-bold text-[#0a0a0a]">{value}</p>
-      {sub && <p className="text-[11px] text-[#a3a3a3] mt-0.5">{sub}</p>}
+    <div className="bg-background border border-border rounded-xl p-4">
+      <p className="text-xs text-muted mb-1">{label}</p>
+      <p className="text-2xl font-bold text-foreground">{value}</p>
+      {sub && <p className="text-[11px] text-muted mt-0.5">{sub}</p>}
     </div>
   );
 }
@@ -72,9 +72,9 @@ function KpiCard({ label, value, sub }: { label: string; value: string | number;
 function CustomTooltip({ active, payload, label }: any) {
   if (!active || !payload?.length) return null;
   return (
-    <div className="bg-white border border-[#e5e5e5] rounded-lg px-3 py-2 shadow-sm text-xs">
-      <p className="text-[#737373] mb-1">{label}</p>
-      <p className="font-semibold text-[#0a0a0a]">{payload[0].value} broadcast{payload[0].value !== 1 ? "s" : ""}</p>
+    <div className="bg-background border border-border rounded-lg px-3 py-2 shadow-sm text-xs">
+      <p className="text-muted mb-1">{label}</p>
+      <p className="font-semibold text-foreground">{payload[0].value} broadcast{payload[0].value !== 1 ? "s" : ""}</p>
     </div>
   );
 }
@@ -101,7 +101,7 @@ export default function DashboardTab() {
 
   if (loading) return (
     <div className="flex items-center justify-center h-64">
-      <Loader2 className="w-5 h-5 text-[#F44444] animate-spin" />
+      <Loader2 className="w-5 h-5 text-accent animate-spin" />
     </div>
   );
 
@@ -114,7 +114,7 @@ export default function DashboardTab() {
       <div className="flex items-center justify-end gap-1">
         {RANGES.map(r => (
           <button key={r.label} onClick={() => setDays(r.days)}
-            className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-colors ${days === r.days ? "bg-[#F44444] text-white" : "text-[#737373] hover:bg-[#f5f5f5]"}`}>
+            className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-colors ${days === r.days ? "bg-accent-strong text-white" : "text-muted hover:bg-card"}`}>
             {r.label}
           </button>
         ))}
@@ -131,10 +131,10 @@ export default function DashboardTab() {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         {/* Activity chart */}
-        <div className="lg:col-span-2 bg-white border border-[#e5e5e5] rounded-xl p-4">
-          <p className="text-xs font-medium text-[#525252] mb-4">Broadcast activity</p>
+        <div className="lg:col-span-2 bg-background border border-border rounded-xl p-4">
+          <p className="text-xs font-medium text-muted-strong mb-4">Broadcast activity</p>
           {series.length === 0 ? (
-            <div className="h-48 flex items-center justify-center text-xs text-[#a3a3a3]">No data for this period</div>
+            <div className="h-48 flex items-center justify-center text-xs text-muted">No data for this period</div>
           ) : (
             <ResponsiveContainer width="100%" height={180}>
               <AreaChart data={series} margin={{ top: 4, right: 4, bottom: 0, left: -20 }}>
@@ -160,8 +160,8 @@ export default function DashboardTab() {
 
         {/* Channels + status */}
         <div className="flex flex-col gap-4">
-          <div className="bg-white border border-[#e5e5e5] rounded-xl p-4 flex-1">
-            <p className="text-xs font-medium text-[#525252] mb-3">Channels</p>
+          <div className="bg-background border border-border rounded-xl p-4 flex-1">
+            <p className="text-xs font-medium text-muted-strong mb-3">Channels</p>
             <div className="space-y-2.5">
               {[
                 { label: "Email",   value: channelDistribution.email  },
@@ -172,19 +172,19 @@ export default function DashboardTab() {
                 return (
                   <div key={label}>
                     <div className="flex justify-between text-xs mb-1">
-                      <span className="text-[#525252]">{label}</span>
-                      <span className="text-[#0a0a0a] font-medium">{value}</span>
+                      <span className="text-muted-strong">{label}</span>
+                      <span className="text-foreground font-medium">{value}</span>
                     </div>
-                    <div className="h-1 bg-[#f5f5f5] rounded-full overflow-hidden">
-                      <div className="h-full bg-[#F44444] rounded-full" style={{ width: `${(value / total) * 100}%` }} />
+                    <div className="h-1 bg-card rounded-full overflow-hidden">
+                      <div className="h-full bg-accent rounded-full" style={{ width: `${(value / total) * 100}%` }} />
                     </div>
                   </div>
                 );
               })}
             </div>
           </div>
-          <div className="bg-white border border-[#e5e5e5] rounded-xl p-4">
-            <p className="text-xs font-medium text-[#525252] mb-3">Status breakdown</p>
+          <div className="bg-background border border-border rounded-xl p-4">
+            <p className="text-xs font-medium text-muted-strong mb-3">Status breakdown</p>
             <div className="space-y-1.5">
               {[
                 { label: "Draft",     value: kpis.draft },
@@ -194,12 +194,12 @@ export default function DashboardTab() {
                 { label: "Cancelled", value: kpis.cancelled },
               ].map(({ label, value }) => (
                 <div key={label} className="flex justify-between text-xs">
-                  <span className="flex items-center gap-1.5 text-[#525252]">
+                  <span className="flex items-center gap-1.5 text-muted-strong">
                     <span className="w-1.5 h-1.5 rounded-full flex-shrink-0"
                       style={{ backgroundColor: STATUS_DOT[label.toLowerCase()] ?? "#a3a3a3" }} />
                     {label}
                   </span>
-                  <span className="text-[#0a0a0a] font-medium tabular-nums">{value}</span>
+                  <span className="text-foreground font-medium tabular-nums">{value}</span>
                 </div>
               ))}
             </div>
@@ -208,28 +208,28 @@ export default function DashboardTab() {
       </div>
 
       {/* Recent */}
-      <div className="bg-white border border-[#e5e5e5] rounded-xl overflow-hidden">
-        <div className="px-4 py-3 border-b border-[#f0f0f0]">
-          <p className="text-xs font-medium text-[#525252]">Recent broadcasts</p>
+      <div className="bg-background border border-border rounded-xl overflow-hidden">
+        <div className="px-4 py-3 border-b border-subtle">
+          <p className="text-xs font-medium text-muted-strong">Recent broadcasts</p>
         </div>
         {recent.length === 0 ? (
-          <div className="px-4 py-8 text-center text-xs text-[#a3a3a3]">No broadcasts yet</div>
+          <div className="px-4 py-8 text-center text-xs text-muted">No broadcasts yet</div>
         ) : (
-          <div className="divide-y divide-[#f5f5f5]">
+          <div className="divide-y divide-card">
             {recent.map(c => (
               <div key={c.id} className="px-4 py-3 flex items-center gap-4">
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm text-[#0a0a0a] truncate">{c.name}</p>
-                  <p className="text-xs text-[#a3a3a3] mt-0.5">
+                  <p className="text-sm text-foreground truncate">{c.name}</p>
+                  <p className="text-xs text-muted mt-0.5">
                     {c.audienceType} · {timeAgo(c.createdAt)}
                     {c.createdBy ? ` · ${c.createdBy.name}` : ""}
                   </p>
                 </div>
                 <div className="text-right flex-shrink-0">
-                  <p className="text-xs text-[#0a0a0a] font-medium tabular-nums">
+                  <p className="text-xs text-foreground font-medium tabular-nums">
                     {fmt(c.recipientCount)} recipients
                   </p>
-                  <p className="text-[11px] text-[#a3a3a3] tabular-nums">
+                  <p className="text-[11px] text-muted tabular-nums">
                     {c.recipientCount > 0
                       ? `${Math.round((c.deliveredCount / c.recipientCount) * 100)}% delivered`
                       : "—"}

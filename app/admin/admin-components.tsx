@@ -23,7 +23,7 @@ export function AlbizLogo({ size = 40 }: { size?: number }) {
 export function VerifiedBadge({ className = "" }: { className?: string }) {
   return (
     <span className={`relative inline-flex items-center justify-center ${className}`}>
-      <Circle className="w-3.5 h-3.5 fill-[#F44444] text-[#F44444]" />
+      <Circle className="w-3.5 h-3.5 fill-accent text-accent" />
       <Check className="w-2 h-2 text-white absolute" strokeWidth={3} />
     </span>
   );
@@ -49,12 +49,12 @@ export function Sparkline({ data, color = "#F44444", width = 80, height = 30 }: 
 // ─── AdminStatCard ───
 export function AdminStatCard({ label, value, change, up, sparkline }: { label: string; value: string; change: number; up: boolean; sparkline: number[] }) {
   return (
-    <div className="rounded-xl border border-[#e5e5e5] p-4 bg-white">
-      <p className="text-xs text-[#737373] mb-2">{label}</p>
+    <div className="rounded-xl border border-border p-4 bg-background">
+      <p className="text-xs text-muted mb-2">{label}</p>
       <div className="flex items-end justify-between">
         <div className="flex items-baseline gap-2">
-          <span className="text-2xl font-bold text-[#0a0a0a]">{value}</span>
-          <span className={`text-[11px] font-medium flex items-center gap-0.5 ${up ? "text-[#22c55e]" : "text-[#F44444]"}`}>
+          <span className="text-2xl font-bold text-foreground">{value}</span>
+          <span className={`text-[11px] font-medium flex items-center gap-0.5 ${up ? "text-[#22c55e]" : "text-accent"}`}>
             {up ? "▲" : "▼"} {change}%
           </span>
         </div>
@@ -73,8 +73,8 @@ export function AdminPillTabs({ tabs, activeTab, onTabChange }: { tabs: string[]
           key={tab}
           onClick={() => onTabChange(i)}
           className={`px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-colors ${i === activeTab
-              ? "bg-[#F44444] text-white"
-              : "bg-[#f5f5f5] text-[#525252] hover:bg-[#ebebeb] hover:text-[#0a0a0a] border border-[#e5e5e5]"
+              ? "bg-accent-strong text-white"
+              : "bg-card text-muted-strong hover:bg-card-hover hover:text-foreground border border-border"
             }`}
         >
           {tab}
@@ -89,14 +89,14 @@ export function StatusBadge({ status }: { status: string }) {
   const styles: Record<string, string> = {
     active: "bg-[#22c55e]/10 text-[#22c55e]",
     published: "bg-[#22c55e]/10 text-[#22c55e]",
-    banned: "bg-[#F44444]/10 text-[#F44444]",
+    banned: "bg-accent/10 text-accent",
     flagged: "bg-[#F59E0B]/10 text-[#D97706]",
     pending: "bg-[#F59E0B]/10 text-[#D97706]",
-    draft: "bg-[#525252]/10 text-[#525252]",
-    featured: "bg-[#F44444]/10 text-[#F44444]",
+    draft: "bg-muted-strong/10 text-muted-strong",
+    featured: "bg-accent/10 text-accent",
     submitted: "bg-[#3B82F6]/10 text-[#3B82F6]",
     under_review: "bg-[#F59E0B]/10 text-[#D97706]",
-    revision_requested: "bg-[#F44444]/10 text-[#F44444]",
+    revision_requested: "bg-accent/10 text-accent",
     approved: "bg-[#22c55e]/10 text-[#22c55e]",
   };
   const labels: Record<string, string> = {
@@ -106,7 +106,7 @@ export function StatusBadge({ status }: { status: string }) {
     approved: "Approved",
   };
   return (
-    <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold capitalize ${styles[status] || "bg-[#f5f5f5] text-[#525252]"}`}>
+    <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold capitalize ${styles[status] || "bg-card text-muted-strong"}`}>
       {labels[status] ?? status}
     </span>
   );
@@ -119,7 +119,7 @@ export function RoleBadge({ role }: { role: "CIRCLE" | "NORMAL" | "ADMIN" | "AUT
   }
   if (role === "CIRCLE") {
     return (
-      <span className="flex items-center gap-1 bg-red-500/10 text-[#F44444] px-2 py-0.5 rounded-full text-[10px] font-semibold border border-red-500/20">
+      <span className="flex items-center gap-1 bg-red-500/10 text-accent px-2 py-0.5 rounded-full text-[10px] font-semibold border border-red-500/20">
         <Circle className="w-2.5 h-2.5" />
         Circle
       </span>
@@ -227,22 +227,22 @@ export function AdminChart({ data, title, color = "#F44444" }: {
     : `${v}`;
 
   return (
-    <div className="rounded-xl border border-[#e5e5e5] bg-white overflow-hidden">
+    <div className="rounded-xl border border-border bg-background overflow-hidden">
       {/* Header */}
       <div className="px-5 pt-5 pb-4">
         <div className="flex items-start justify-between">
           <div>
-            <p className="text-xs text-[#a3a3a3] mb-1">{title}</p>
-            <p className="text-[30px] font-bold text-[#0a0a0a] tracking-tight leading-none">
+            <p className="text-xs text-muted mb-1">{title}</p>
+            <p className="text-[30px] font-bold text-foreground tracking-tight leading-none">
               {total.toLocaleString("en-US")}
             </p>
           </div>
           <div className="flex items-center gap-2 mt-1">
             {isEmpty && (
-              <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-[#f5f5f5] text-[#a3a3a3]">Sample</span>
+              <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-card text-muted">Sample</span>
             )}
             <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${
-              isUp ? "bg-[#22c55e]/10 text-[#22c55e]" : "bg-[#F44444]/10 text-[#F44444]"
+              isUp ? "bg-[#22c55e]/10 text-[#22c55e]" : "bg-accent/10 text-accent"
             }`}>
               {isUp ? "+" : ""}{pctChange.toFixed(1)}%
             </span>
@@ -358,12 +358,12 @@ export function UserGrowthChart({
     : v.toString();
 
   return (
-    <div className="rounded-xl border border-[#e5e5e5] bg-white overflow-hidden">
+    <div className="rounded-xl border border-border bg-background overflow-hidden">
       <div className="px-5 pt-5 pb-3">
         <div className="flex items-start justify-between">
           <div>
-            <p className="text-xs text-[#a3a3a3] mb-1">Total Users</p>
-            <p className="text-[30px] font-bold text-[#0a0a0a] tracking-tight leading-none">
+            <p className="text-xs text-muted mb-1">Total Users</p>
+            <p className="text-[30px] font-bold text-foreground tracking-tight leading-none">
               {displayTotal.toLocaleString("en-US")}
             </p>
             {hasData && netNew > 0 && (
@@ -374,7 +374,7 @@ export function UserGrowthChart({
           </div>
           {hasData && (
             <span className={`text-xs font-semibold px-2.5 py-1 rounded-full mt-1 ${
-              isUp ? "bg-[#22c55e]/10 text-[#22c55e]" : "bg-[#F44444]/10 text-[#F44444]"
+              isUp ? "bg-[#22c55e]/10 text-[#22c55e]" : "bg-accent/10 text-accent"
             }`}>
               {isUp ? "+" : ""}{pctChange.toFixed(1)}%
             </span>
@@ -384,7 +384,7 @@ export function UserGrowthChart({
 
       {!hasData ? (
         <div className="h-[224px] flex items-center justify-center">
-          <p className="text-sm text-[#a3a3a3]">No signup data yet</p>
+          <p className="text-sm text-muted">No signup data yet</p>
         </div>
       ) : (
       <ResponsiveContainer width="100%" height={224}>
@@ -457,12 +457,12 @@ export function AdminModal({ isOpen, onClose, title, children }: { isOpen: boole
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.95 }}
             transition={{ type: "spring", duration: 0.15, bounce: 0.15 }}
-            className="relative bg-white rounded-2xl shadow-2xl w-full max-w-lg mx-4 overflow-hidden max-h-[90vh] flex flex-col"
+            className="relative bg-background rounded-2xl shadow-2xl w-full max-w-lg mx-4 overflow-hidden max-h-[90vh] flex flex-col"
           >
-            <div className="flex items-center justify-between px-6 py-4 border-b border-[#e5e5e5] flex-shrink-0 bg-white z-10">
-              <h3 className="font-semibold text-[#0a0a0a]">{title}</h3>
-              <button onClick={onClose} className="p-1.5 hover:bg-[#f5f5f5] rounded-lg transition-colors">
-                <X className="w-5 h-5 text-[#737373]" />
+            <div className="flex items-center justify-between px-6 py-4 border-b border-border flex-shrink-0 bg-background z-10">
+              <h3 className="font-semibold text-foreground">{title}</h3>
+              <button onClick={onClose} className="p-1.5 hover:bg-card rounded-lg transition-colors">
+                <X className="w-5 h-5 text-muted" />
               </button>
             </div>
             <div className="p-6 overflow-y-auto flex-1 scrollbar-hide">{children}</div>
@@ -515,7 +515,7 @@ export function Dropdown({
       <button
         type="button"
         onClick={() => setOpen(v => !v)}
-        className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[#fafafa] border border-[#e5e5e5] text-sm text-left hover:bg-[#f5f5f5] transition-colors cursor-pointer"
+        className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-surface-raised border border-border text-sm text-left hover:bg-card transition-colors cursor-pointer"
       >
         <span className="flex items-center gap-2 min-w-0 overflow-hidden">
           {selected?.badge && (
@@ -526,11 +526,11 @@ export function Dropdown({
               {selected.badge.label}
             </span>
           )}
-          <span className="text-sm text-[#0a0a0a] font-medium truncate">
+          <span className="text-sm text-foreground font-medium truncate">
             {selected ? selected.label : placeholder}
           </span>
         </span>
-        <ChevronDown className={`w-3.5 h-3.5 text-[#a3a3a3] flex-shrink-0 transition-transform duration-150 ${open ? "rotate-180" : ""}`} />
+        <ChevronDown className={`w-3.5 h-3.5 text-muted flex-shrink-0 transition-transform duration-150 ${open ? "rotate-180" : ""}`} />
       </button>
 
       <AnimatePresence>
@@ -540,20 +540,20 @@ export function Dropdown({
             animate={isStatic ? { opacity: 1, height: "auto" } : { opacity: 1, y: 0, scale: 1 }}
             exit={isStatic ? { opacity: 0, height: 0 } : { opacity: 0, y: -4, scale: 0.98 }}
             transition={{ type: "spring", duration: 0.15, bounce: 0 }}
-            className={`${isStatic ? "relative mt-1 bg-transparent border-none shadow-none" : "absolute z-30 top-full mt-1 left-0 right-0 bg-white border border-[#e5e5e5] rounded-xl shadow-[0_10px_30px_rgba(0,0,0,0.12)]"} overflow-y-auto max-h-[240px] py-1`}
+            className={`${isStatic ? "relative mt-1 bg-transparent border-none shadow-none" : "absolute z-30 top-full mt-1 left-0 right-0 bg-background border border-border rounded-xl shadow-[0_10px_30px_rgba(0,0,0,0.12)]"} overflow-y-auto max-h-[240px] py-1`}
           >
             {options.map(o => (
               <button
                 key={o.value}
                 type="button"
                 onClick={() => { onChange(o.value); setOpen(false); }}
-                className={`w-full flex items-center gap-3 px-3 py-2 text-left transition-colors cursor-pointer hover:bg-[#fafafa] rounded-lg ${value === o.value ? "bg-[#fafafa]" : ""}`}
+                className={`w-full flex items-center gap-3 px-3 py-2 text-left transition-colors cursor-pointer hover:bg-surface-raised rounded-lg ${value === o.value ? "bg-surface-raised" : ""}`}
               >
                 <div className="flex-1 min-w-0 flex flex-col">
-                  <span className="text-[13px] font-medium text-[#0a0a0a] truncate">{o.label}</span>
-                  {o.description && <span className="text-[11px] text-[#737373] truncate">{o.description}</span>}
+                  <span className="text-[13px] font-medium text-foreground truncate">{o.label}</span>
+                  {o.description && <span className="text-[11px] text-muted truncate">{o.description}</span>}
                 </div>
-                {value === o.value && <Check className="w-4 h-4 text-[#F44444] flex-shrink-0" />}
+                {value === o.value && <Check className="w-4 h-4 text-accent flex-shrink-0" />}
               </button>
             ))}
           </motion.div>
@@ -569,9 +569,9 @@ type ButtonVariant = "primary" | "secondary" | "dark";
 type ButtonSize = "sm" | "md";
 
 const BUTTON_VARIANTS: Record<ButtonVariant, string> = {
-  primary:   "bg-[#F44444] text-white hover:bg-[#E03333]",
-  secondary: "bg-white border border-[#e5e5e5] text-[#525252] hover:bg-[#fafafa]",
-  dark:      "bg-[#0a0a0a] text-white hover:bg-[#262626]",
+  primary:   "bg-accent-strong text-white hover:bg-accent-strong-hover",
+  secondary: "bg-background border border-border text-muted-strong hover:bg-surface-raised",
+  dark:      "bg-foreground text-white hover:bg-body",
 };
 
 const BUTTON_SIZES: Record<ButtonSize, string> = {
@@ -616,7 +616,7 @@ export function Button({
 
 // ─── UserAvatar ───
 export function UserAvatar({ src, alt, size = 40 }: { src?: string; alt: string; size?: number }) {
-  return <Avatar src={src} name={alt} alt={alt} size={size} className="ring-1 ring-[#e5e5e5]" />;
+  return <Avatar src={src} name={alt} alt={alt} size={size} className="ring-1 ring-border" />;
 }
 
 // ─── ConfirmModal ───
@@ -637,7 +637,7 @@ export function ConfirmModal({ isOpen, onClose, onConfirm, title, message, confi
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.95 }}
             transition={{ type: "spring", duration: 0.15, bounce: 0.15 }}
-            className="relative bg-white rounded-2xl shadow-2xl w-full max-w-md mx-4 overflow-hidden"
+            className="relative bg-background rounded-2xl shadow-2xl w-full max-w-md mx-4 overflow-hidden"
           >
             <div className="p-6">
               <div className="flex items-center gap-3 mb-4">
@@ -648,21 +648,21 @@ export function ConfirmModal({ isOpen, onClose, onConfirm, title, message, confi
                     <path d="M120.15 103.861L108.381 83.2972L96.0998 103.861H120.15Z" fill="#F44444" />
                   </svg>
                 </div>
-                <h3 className="font-semibold text-[#0a0a0a]">{title}</h3>
+                <h3 className="font-semibold text-foreground">{title}</h3>
               </div>
-              <p className="text-sm text-[#525252] mb-6">{message}</p>
+              <p className="text-sm text-muted-strong mb-6">{message}</p>
               <div className="flex gap-3">
                 <button
                   onClick={onClose}
                   disabled={isSubmitting}
-                  className="flex-1 py-2.5 rounded-xl border border-[#e5e5e5] text-sm font-medium text-[#525252] hover:bg-[#fafafa] disabled:opacity-50 transition-colors"
+                  className="flex-1 py-2.5 rounded-xl border border-border text-sm font-medium text-muted-strong hover:bg-surface-raised disabled:opacity-50 transition-colors"
                 >
                   {cancelText}
                 </button>
                 <button
                   onClick={onConfirm}
                   disabled={isSubmitting}
-                  className="flex-1 py-2.5 rounded-xl bg-[#F44444] text-white text-sm font-medium hover:bg-[#d64d3c] disabled:opacity-50 flex items-center justify-center gap-2 transition-colors"
+                  className="flex-1 py-2.5 rounded-xl bg-accent-strong text-white text-sm font-medium hover:bg-accent-strong-hover disabled:opacity-50 flex items-center justify-center gap-2 transition-colors"
                 >
                   {isSubmitting && <Loader2 className="w-4 h-4 animate-spin" />}
                   {confirmText}

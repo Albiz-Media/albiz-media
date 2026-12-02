@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { AdminStatCard, UserGrowthChart } from "./admin-components";
 import { prisma } from "@/lib/prisma";
+import { getAuthUser } from "@/app/lib/auth";
 
 interface ActivityItem {
   id: string;
@@ -202,6 +203,15 @@ async function getDashboardData(): Promise<DashboardData | null> {
 }
 
 export default async function AdminDashboard() {
+  // `proxy.ts` now lets signed-out visitors reach `/admin` (so they can see
+  // AdminLayout's sign-in form instead of being redirected). This route was
+  // the one admin page that is a Server Component fetching real data on its
+  // own, so it needs its own guard — without it, the dashboard stats below
+  // would be queried and sent to the client before AdminLayout's client-side
+  // session check ever runs.
+  const user = await getAuthUser();
+  if (!user || user.role !== "ADMIN") return null;
+
   const data = await getDashboardData();
 
   const statCards = data
@@ -228,8 +238,8 @@ export default async function AdminDashboard() {
     <div className="p-6 lg:p-8 max-w-[1200px]">
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
-        <h1 className="text-xl font-semibold text-[#0a0a0a]">Dashboard</h1>
-        <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[#e5e5e5] text-xs font-medium text-[#525252]">
+        <h1 className="text-xl font-semibold text-foreground">Dashboard</h1>
+        <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-border text-xs font-medium text-muted-strong">
           {data ? "Live data" : "Unavailable"}
           <span className={`w-1.5 h-1.5 rounded-full inline-block ${data ? "bg-green-500" : "bg-[#a3a3a3]"}`} />
         </span>
@@ -239,7 +249,7 @@ export default async function AdminDashboard() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
         {data
           ? statCards.map((stat) => <AdminStatCard key={stat.label} {...stat} />)
-          : [1, 2, 3, 4].map((i) => <div key={i} className="h-28 rounded-xl border border-[#e5e5e5] bg-white" />)}
+          : [1, 2, 3, 4].map((i) => <div key={i} className="h-28 rounded-xl border border-border bg-background" />)}
       </div>
 
       {/* Chart + Quick Stats */}
@@ -251,22 +261,22 @@ export default async function AdminDashboard() {
             granularity={data?.userGrowthGranularity ?? "day"}
           />
         </div>
-        <div className="lg:w-64 rounded-xl border border-[#e5e5e5] p-4 bg-white flex-shrink-0">
-          <span className="text-sm font-semibold text-[#0a0a0a] block mb-3">Quick Stats</span>
+        <div className="lg:w-64 rounded-xl border border-border p-4 bg-background flex-shrink-0">
+          <span className="text-sm font-semibold text-foreground block mb-3">Quick Stats</span>
           <div className="space-y-0.5">
             {data
               ? quickStatsList.map((item) => (
-                  <div key={item.label} className="flex items-center justify-between py-2.5 px-1 border-b border-[#f5f5f5] last:border-0">
-                    <span className="text-sm text-[#525252]">{item.label}</span>
-                    <span className={`text-sm font-semibold ${"danger" in item && item.danger ? "text-[#F44444]" : "warn" in item && item.warn ? "text-amber-600" : "text-[#0a0a0a]"}`}>
+                  <div key={item.label} className="flex items-center justify-between py-2.5 px-1 border-b border-card last:border-0">
+                    <span className="text-sm text-muted-strong">{item.label}</span>
+                    <span className={`text-sm font-semibold ${"danger" in item && item.danger ? "text-accent" : "warn" in item && item.warn ? "text-amber-600" : "text-foreground"}`}>
                       {item.value}
                     </span>
                   </div>
                 ))
               : Array.from({ length: 5 }).map((_, i) => (
                   <div key={i} className="flex items-center justify-between py-2.5 px-1">
-                    <div className="h-3 w-28 bg-[#f0f0f0] rounded" />
-                    <div className="h-3 w-8 bg-[#f0f0f0] rounded" />
+                    <div className="h-3 w-28 bg-subtle rounded" />
+                    <div className="h-3 w-8 bg-subtle rounded" />
                   </div>
                 ))}
           </div>
@@ -274,43 +284,43 @@ export default async function AdminDashboard() {
       </div>
 
       {/* Recent Activity */}
-      <div className="rounded-xl border border-[#e5e5e5] bg-white overflow-hidden">
-        <div className="px-5 py-4 border-b border-[#e5e5e5] flex items-center justify-between">
-          <span className="text-sm font-semibold text-[#0a0a0a]">Recent Activity</span>
+      <div className="rounded-xl border border-border bg-background overflow-hidden">
+        <div className="px-5 py-4 border-b border-border flex items-center justify-between">
+          <span className="text-sm font-semibold text-foreground">Recent Activity</span>
           {data && data.recentActivity.length > 0 && (
-            <span className="text-xs text-[#a3a3a3]">{data.recentActivity.length} events</span>
+            <span className="text-xs text-muted">{data.recentActivity.length} events</span>
           )}
         </div>
-        <div className="divide-y divide-[#f0f0f0]">
+        <div className="divide-y divide-subtle">
           {!data ? (
-            <div className="px-5 py-8 text-center text-sm text-[#a3a3a3]">Unable to load activity</div>
+            <div className="px-5 py-8 text-center text-sm text-muted">Unable to load activity</div>
           ) : data.recentActivity.length === 0 ? (
             <div className="px-5 py-12 text-center">
-              <p className="text-sm text-[#a3a3a3]">No activity yet</p>
-              <p className="text-xs text-[#c0c0c0] mt-1">Events will appear here as users sign up, sign in, and interact with the platform</p>
+              <p className="text-sm text-muted">No activity yet</p>
+              <p className="text-xs text-muted mt-1">Events will appear here as users sign up, sign in, and interact with the platform</p>
             </div>
           ) : (
             data.recentActivity.map((item) => {
               const badge = eventBadge[item.actionType];
               return (
-                <div key={item.id} className="flex items-center gap-3 px-5 py-3 hover:bg-[#fafafa] transition-colors">
-                  <div className="w-8 h-8 rounded-full overflow-hidden flex-shrink-0 ring-1 ring-[#e5e5e5] bg-[#f0f0f0]">
+                <div key={item.id} className="flex items-center gap-3 px-5 py-3 hover:bg-surface-raised transition-colors">
+                  <div className="w-8 h-8 rounded-full overflow-hidden flex-shrink-0 ring-1 ring-border bg-subtle">
                     {item.avatar ? (
                       <Image src={item.avatar} alt={item.userName} width={32} height={32} className="object-cover w-full h-full" />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center text-xs font-semibold text-[#525252]">
+                      <div className="w-full h-full flex items-center justify-center text-xs font-semibold text-muted-strong">
                         {item.userName.charAt(0).toUpperCase()}
                       </div>
                     )}
                   </div>
 
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm text-[#0a0a0a] leading-snug">
+                    <p className="text-sm text-foreground leading-snug">
                       <span className="font-medium">{item.userName}</span>
-                      <span className="text-[#525252]"> {item.action}</span>
+                      <span className="text-muted-strong"> {item.action}</span>
                     </p>
                     {item.handle && (
-                      <p className="text-xs text-[#a3a3a3]">@{item.handle}</p>
+                      <p className="text-xs text-muted">@{item.handle}</p>
                     )}
                   </div>
 
@@ -323,7 +333,7 @@ export default async function AdminDashboard() {
                         {badge.label}
                       </span>
                     )}
-                    <span className="text-xs text-[#a3a3a3]">{item.time}</span>
+                    <span className="text-xs text-muted">{item.time}</span>
                   </div>
                 </div>
               );

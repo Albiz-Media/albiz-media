@@ -10,9 +10,8 @@ import { circleTabs } from "@/app/lib/data";
 import { api } from "@/app/lib/api";
 import { VerifiedBadge, AlbizLogo, RightSidebar, SaveBookmarkButton } from "@/app/lib/shared-components";
 import { Share as CapacitorShare } from '@capacitor/share';
-import { Toast } from '@capacitor/toast';
 import CreatePostModal from "@/app/components/CreatePostModal";
-import { copyToClipboard } from "@/app/lib/capacitor";
+import { copyToClipboard, showToast } from "@/app/lib/capacitor";
 import { sanitizeHtml } from "@/lib/html-sanitize";
 
 // These tabs show the post feed — all others show ranked member lists
@@ -25,23 +24,23 @@ const TAB_MODE: Record<string, "for-you" | "following" | "trending"> = {
 
 function PostCardSkeleton() {
   return (
-    <div className="rounded-xl border border-[#e5e5e5] p-4 animate-pulse">
+    <div className="rounded-xl border border-border p-4 animate-pulse">
       <div className="flex items-center gap-3 mb-3">
-        <div className="w-10 h-10 rounded-full bg-[#ebebeb] flex-shrink-0" />
+        <div className="w-10 h-10 rounded-full bg-card-hover flex-shrink-0" />
         <div className="flex-1 space-y-1.5">
-          <div className="h-3.5 w-32 bg-[#ebebeb] rounded" />
-          <div className="h-3 w-24 bg-[#ebebeb] rounded" />
+          <div className="h-3.5 w-32 bg-card-hover rounded" />
+          <div className="h-3 w-24 bg-card-hover rounded" />
         </div>
-        <div className="w-6 h-6 bg-[#ebebeb] rounded" />
+        <div className="w-6 h-6 bg-card-hover rounded" />
       </div>
       <div className="space-y-2 mb-3">
-        <div className="h-3.5 w-full bg-[#ebebeb] rounded" />
-        <div className="h-3.5 w-[85%] bg-[#ebebeb] rounded" />
-        <div className="h-3.5 w-[60%] bg-[#ebebeb] rounded" />
+        <div className="h-3.5 w-full bg-card-hover rounded" />
+        <div className="h-3.5 w-[85%] bg-card-hover rounded" />
+        <div className="h-3.5 w-[60%] bg-card-hover rounded" />
       </div>
-      <div className="flex gap-4 pt-2 border-t border-[#f0f0f0]">
-        <div className="h-3 w-10 bg-[#ebebeb] rounded" />
-        <div className="h-3 w-10 bg-[#ebebeb] rounded" />
+      <div className="flex gap-4 pt-2 border-t border-subtle">
+        <div className="h-3 w-10 bg-card-hover rounded" />
+        <div className="h-3 w-10 bg-card-hover rounded" />
       </div>
     </div>
   );
@@ -50,13 +49,13 @@ function PostCardSkeleton() {
 function MemberRowSkeleton() {
   return (
     <div className="flex items-center gap-3 p-3 animate-pulse">
-      <div className="w-11 h-11 rounded-full bg-[#ebebeb] flex-shrink-0" />
+      <div className="w-11 h-11 rounded-full bg-card-hover flex-shrink-0" />
       <div className="flex-1 space-y-1.5">
-        <div className="h-3.5 w-28 bg-[#ebebeb] rounded" />
-        <div className="h-3 w-36 bg-[#ebebeb] rounded" />
+        <div className="h-3.5 w-28 bg-card-hover rounded" />
+        <div className="h-3 w-36 bg-card-hover rounded" />
       </div>
-      <div className="h-7 w-14 bg-[#ebebeb] rounded-full" />
-      <div className="h-7 w-16 bg-[#ebebeb] rounded-full" />
+      <div className="h-7 w-14 bg-card-hover rounded-full" />
+      <div className="h-7 w-16 bg-card-hover rounded-full" />
     </div>
   );
 }
@@ -76,7 +75,7 @@ function CircleSkeleton({ isFeed }: { isFeed: boolean }) {
 function RankBadge({ rank, showRank }: { rank?: number; showRank: boolean }) {
   if (!rank || !showRank || rank > 3) return null;
   return (
-    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-[#FFF0F0] text-[#F44444] text-[10px] font-semibold flex-shrink-0">
+    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-[#FFF0F0] text-accent text-[10px] font-semibold flex-shrink-0">
       <AlbizLogo size={10} /> #{rank}
     </span>
   );
@@ -86,7 +85,7 @@ function MemberAvatar({ member, size = 40 }: { member: any; size?: number }) {
   if (member.avatar) {
     return (
       <div
-        className="rounded-full overflow-hidden flex-shrink-0 ring-1 ring-[#e5e5e5]"
+        className="rounded-full overflow-hidden flex-shrink-0 ring-1 ring-border"
         style={{ width: size, height: size }}
       >
         <Image src={member.avatar} alt={member.name} width={size} height={size} className="object-cover w-full h-full" />
@@ -117,7 +116,7 @@ function CirclePostCard({ item, onRemove, showRank }: { item: any; onRemove: (id
     try {
       const title = item.title || "Circle post";
       await CapacitorShare.share({ title, url });
-      Toast.show({ text: "Post shared" });
+      showToast("Post shared");
     } catch (e) {
       copyToClipboard(url).then((success) => {
         if (success) {
@@ -145,7 +144,8 @@ function CirclePostCard({ item, onRemove, showRank }: { item: any; onRemove: (id
       setLiked(newLiked);
       api.likePost(item.id, newLiked ? "like" : "unlike")
         .then((res: any) => { if (res.likes) setLikeCount(res.likes); })
-        .catch(() => { })
+        // UX-38: roll back and say so rather than leaving a like that is not there.
+        .catch(() => { setLiked(!newLiked); showToast("Could not update your like"); })
         .finally(() => setLikeLoading(false));
     });
   };
@@ -153,47 +153,47 @@ function CirclePostCard({ item, onRemove, showRank }: { item: any; onRemove: (id
   const isArticle = item.type === "article";
 
   return (
-    <div className="rounded-xl border border-[#e5e5e5] p-4 hover:border-[#d5d5d5] transition-colors">
+    <div className="rounded-xl border border-border p-4 hover:border-border-strong transition-colors">
       <div className="flex items-start gap-3 mb-3">
         <MemberAvatar member={member} size={40} />
         <div className="flex-1 min-w-0">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-1 flex-wrap">
-              <Link href={`/${member.handle}`} className="font-medium text-sm text-[#0a0a0a] hover:underline">{member.name}</Link>
+              <Link href={`/${member.handle}`} className="font-medium text-sm text-foreground hover:underline">{member.name}</Link>
               {member.verified && <VerifiedBadge className="scale-90" />}
               <RankBadge rank={member.rank} showRank={showRank} />
             </div>
             <div className="relative flex-shrink-0">
-              <button onClick={(e) => { e.stopPropagation(); setMenuOpen(!menuOpen); }} className="p-1.5 hover:bg-[#f5f5f5] rounded-lg">
-                <MoreVertical className="w-4 h-4 text-[#737373]" />
+              <button onClick={(e) => { e.stopPropagation(); setMenuOpen(!menuOpen); }} className="p-1.5 hover:bg-card rounded-lg">
+                <MoreVertical className="w-4 h-4 text-muted" />
               </button>
               {menuOpen && (
-                <div className="absolute right-0 top-9 bg-white rounded-xl shadow-[0_4px_20px_rgba(0,0,0,0.12)] border border-[#e5e5e5] py-1.5 z-20 min-w-[160px]" onClick={e => e.stopPropagation()}>
-                  <button onClick={() => { setMenuOpen(false); onRemove(item.id); }} className="w-full text-left px-3.5 py-2.5 text-xs text-[#525252] hover:bg-[#fafafa] flex items-center gap-2.5">
+                <div className="absolute right-0 top-9 bg-background rounded-xl shadow-[0_4px_20px_rgba(0,0,0,0.12)] border border-border py-1.5 z-20 min-w-[160px]" onClick={e => e.stopPropagation()}>
+                  <button onClick={() => { setMenuOpen(false); onRemove(item.id); }} className="w-full text-left px-3.5 py-2.5 text-xs text-muted-strong hover:bg-surface-raised flex items-center gap-2.5">
                     <EyeOff className="w-3.5 h-3.5" /> Not interested
                   </button>
                 </div>
               )}
             </div>
           </div>
-          <span className="text-xs text-[#737373]">{member.title}</span>
+          <span className="text-xs text-muted">{member.title}</span>
           {item.reason && (
-            <span className="text-[10px] text-[#a3a3a3] block mt-0.5">{item.reason}</span>
+            <span className="text-[10px] text-muted block mt-0.5">{item.reason}</span>
           )}
         </div>
       </div>
 
       {isArticle && item.title && (
-        <p className="font-semibold text-[#0a0a0a] mb-1 text-sm">{item.title}</p>
+        <p className="font-semibold text-foreground mb-1 text-sm">{item.title}</p>
       )}
       {item.content && (
         <div
-          className="text-sm text-[#262626] mb-3 line-clamp-4"
+          className="text-[15px] text-body mb-3 line-clamp-4"
           dangerouslySetInnerHTML={{ __html: sanitizeHtml(item.content) }}
         />
       )}
       {item.image && (
-        <div className="rounded-xl overflow-hidden mb-3 bg-[#f5f5f5]">
+        <div className="rounded-xl overflow-hidden mb-3 bg-card">
           <Image
             src={item.image}
             alt=""
@@ -207,26 +207,26 @@ function CirclePostCard({ item, onRemove, showRank }: { item: any; onRemove: (id
       {item.tags?.length > 0 && (
         <div className="flex gap-1 flex-wrap mb-3">
           {item.tags.slice(0, 3).map((tag: string) => (
-            <span key={tag} className="text-[10px] text-[#F44444] px-1.5 py-0.5 rounded-full bg-[#FFF0F0]">{tag}</span>
+            <span key={tag} className="text-[10px] text-accent px-1.5 py-0.5 rounded-full bg-[#FFF0F0]">{tag}</span>
           ))}
         </div>
       )}
 
-      <div className="flex items-center justify-between pt-2 border-t border-[#f0f0f0]">
-        <div className="flex items-center gap-4 text-[#737373] text-xs">
+      <div className="flex items-center justify-between pt-2 border-t border-subtle">
+        <div className="flex items-center gap-4 text-muted text-xs">
           <span className="flex items-center gap-1">
             <Eye className="w-3.5 h-3.5" />
             {item.stats?.views ?? "0"}
           </span>
-          <button onClick={handleLike} disabled={likeLoading} className={`flex items-center gap-1 transition-colors ${liked ? "text-[#F44444]" : "hover:text-[#525252]"} ${likeLoading ? "opacity-70 cursor-not-allowed" : ""}`}>
-            <Heart className={`w-3.5 h-3.5 ${liked ? "fill-[#F44444]" : ""}`} />
+          <button onClick={handleLike} disabled={likeLoading} className={`flex items-center gap-1 transition-colors ${liked ? "text-accent" : "hover:text-muted-strong"} ${likeLoading ? "opacity-70 cursor-not-allowed" : ""}`}>
+            <Heart className={`w-3.5 h-3.5 ${liked ? "fill-accent" : ""}`} />
             {likeCount}
           </button>
           <span className="flex items-center gap-1">
             <MessageCircle className="w-3.5 h-3.5" />
             {item.stats?.comments ?? "0"}
           </span>
-          <button onClick={handleShare} className="flex items-center gap-1 text-[#737373] hover:text-[#525252] transition-colors" title={copied ? "Copied!" : "Share"}>
+          <button onClick={handleShare} className="flex items-center gap-1 text-muted hover:text-muted-strong transition-colors" title={copied ? "Copied!" : "Share"}>
             <Share2 className="w-3.5 h-3.5" />
           </button>
         </div>
@@ -246,26 +246,26 @@ function CircleProfileRow({ member, showRank, pathname }: { member: any; showRan
   };
 
   return (
-    <div className="flex items-center gap-3 p-3 rounded-xl hover:bg-[#fafafa] transition-colors">
+    <div className="flex items-center gap-3 p-3 rounded-xl hover:bg-surface-raised transition-colors">
       <MemberAvatar member={member} size={44} />
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-1 flex-wrap">
-          <span className="font-medium text-sm text-[#0a0a0a] truncate">{member.name}</span>
+          <span className="font-medium text-sm text-foreground truncate">{member.name}</span>
           {member.verified && <VerifiedBadge className="scale-90" />}
           <RankBadge rank={member.rank} showRank={showRank} />
         </div>
-        <span className="text-xs text-[#737373] block truncate">{member.title}</span>
+        <span className="text-xs text-muted block truncate">{member.title}</span>
         {member.reason ? (
-          <span className="text-[10px] text-[#a3a3a3] block mt-0.5 truncate">{member.reason}</span>
+          <span className="text-[10px] text-muted block mt-0.5 truncate">{member.reason}</span>
         ) : member.mutualFollows > 0 ? (
-          <span className="text-[10px] text-[#a3a3a3] flex items-center gap-1 mt-0.5">
+          <span className="text-[10px] text-muted flex items-center gap-1 mt-0.5">
             <Users className="w-2.5 h-2.5" />
             {member.mutualFollows} mutual {member.mutualFollows === 1 ? "follow" : "follows"}
           </span>
         ) : null}
       </div>
-      <Link href={`/${member.handle}?from=${encodeURIComponent(pathname)}`} className="hidden sm:block px-3 py-1.5 text-xs font-medium rounded-full border border-[#e5e5e5] text-[#525252] hover:bg-[#f5f5f5] flex-shrink-0">View</Link>
-      <button onClick={handleFollow} className={`px-3 py-1.5 text-xs font-medium rounded-full transition-all flex-shrink-0 ${isFollowing ? "bg-[#f5f5f5] text-[#0a0a0a] border border-[#e5e5e5]" : "bg-[#F44444] text-white hover:bg-[#d64d3c]"}`}>
+      <Link href={`/${member.handle}?from=${encodeURIComponent(pathname)}`} className="hidden sm:block px-3 py-1.5 text-xs font-medium rounded-full border border-border text-muted-strong hover:bg-card flex-shrink-0">View</Link>
+      <button onClick={handleFollow} className={`px-3 py-1.5 text-xs font-medium rounded-full transition-all flex-shrink-0 ${isFollowing ? "bg-card text-foreground border border-border" : "bg-accent-strong text-white hover:bg-accent-strong-hover"}`}>
         {isFollowing ? "Following" : "Follow"}
       </button>
     </div>
@@ -275,12 +275,12 @@ function CircleProfileRow({ member, showRank, pathname }: { member: any; showRan
 
 function NormalUserBanner() {
   return (
-    <div className="mb-4 rounded-xl border border-[#e5e5e5] px-4 py-3 flex items-center justify-between gap-3 bg-[#fafafa]">
+    <div className="mb-4 rounded-xl border border-border px-4 py-3 flex items-center justify-between gap-3 bg-surface-raised">
       <div className="min-w-0">
-        <p className="text-xs font-semibold text-[#0a0a0a]">Apply for Circle</p>
-        <p className="text-[11px] text-[#737373] truncate">Get verified and join the top business network</p>
+        <p className="text-xs font-semibold text-foreground">Apply for Circle</p>
+        <p className="text-[11px] text-muted truncate">Get verified and join the top business network</p>
       </div>
-      <button onClick={() => window.dispatchEvent(new CustomEvent("albiz-circle-upgrade"))} className="flex items-center gap-1 text-xs text-[#F44444] font-medium whitespace-nowrap hover:underline flex-shrink-0">
+      <button onClick={() => window.dispatchEvent(new CustomEvent("albiz-circle-upgrade"))} className="flex items-center gap-1 text-xs text-accent font-medium whitespace-nowrap hover:underline flex-shrink-0">
         Learn more <ArrowRight className="w-3 h-3" />
       </button>
     </div>
@@ -308,6 +308,7 @@ export default function CirclePage() {
   // Server-ranked feed (For You / Following / Trending tabs)
   const [feedItems, setFeedItems] = useState<any[]>([]);
   const [feedLoading, setFeedLoading] = useState(true);
+  const [feedError, setFeedError] = useState(false);
   const [feedCursor, setFeedCursor] = useState(0);
   const [feedHasMore, setFeedHasMore] = useState(true);
   const [removedIds, setRemovedIds] = useState<Set<number>>(new Set());
@@ -317,9 +318,11 @@ export default function CirclePage() {
   // Member data (Explore / Founders / Companies tabs — global score)
   const [members, setMembers] = useState<any[]>([]);
   const [membersLoading, setMembersLoading] = useState(true);
+  const [membersError, setMembersError] = useState(false);
   // Suggested tab — personalized, separate fetch with affinity + interest signals
   const [suggested, setSuggested] = useState<any[]>([]);
   const [suggestedLoading, setSuggestedLoading] = useState(false);
+  const [suggestedError, setSuggestedError] = useState(false);
   const [suggestedLoaded, setSuggestedLoaded] = useState(false);
 
   const visibleTabs = circleTabs.filter(tab => isSignedIn || tab !== "Following");
@@ -342,23 +345,31 @@ export default function CirclePage() {
   }, [showFilter]);
 
   // Load global member list once (Explore / Founders / Companies)
-  useEffect(() => {
+  const loadMembers = useCallback(() => {
     setMembersLoading(true);
+    setMembersError(false);
     api.getCircleMembers("explore")
       .then(data => setMembers(data))
-      .catch(() => { })
+      .catch(() => setMembersError(true))
       .finally(() => setMembersLoading(false));
   }, []);
 
+  useEffect(() => { loadMembers(); }, [loadMembers]);
+
   // Load suggested members when Suggested tab is first opened
-  useEffect(() => {
-    if (tabName !== "Suggested" || suggestedLoaded) return;
+  const loadSuggested = useCallback(() => {
     setSuggestedLoading(true);
+    setSuggestedError(false);
     api.getCircleMembers("suggested")
       .then(data => { setSuggested(data); setSuggestedLoaded(true); })
-      .catch(() => { })
+      .catch(() => setSuggestedError(true))
       .finally(() => setSuggestedLoading(false));
-  }, [tabName]);
+  }, []);
+
+  useEffect(() => {
+    if (tabName !== "Suggested" || suggestedLoaded) return;
+    loadSuggested();
+  }, [tabName, suggestedLoaded, loadSuggested]);
 
   // Feed loading
   const loadFeed = useCallback((cursor = 0, mode: "for-you" | "following" | "trending" = "for-you") => {
@@ -366,6 +377,7 @@ export default function CirclePage() {
     if (inFlight.current === key) return;
     inFlight.current = key;
     setFeedLoading(true);
+    setFeedError(false);
     api.getCircleFeed(mode, cursor, 20)
       .then(data => {
         const raw = (data.items ?? []).filter((item: any) => !removedIds.has(item.id));
@@ -380,7 +392,7 @@ export default function CirclePage() {
         setFeedCursor(data.nextCursor ?? cursor + 20);
         setFeedHasMore(data.hasMore ?? false);
       })
-      .catch(() => { })
+      .catch(() => { setFeedError(true); })
       .finally(() => { setFeedLoading(false); inFlight.current = null; });
   }, [removedIds]);
 
@@ -395,13 +407,13 @@ export default function CirclePage() {
 
   // Infinite scroll
   useEffect(() => {
-    if (!isFeedTab || !sentinelRef.current || !feedHasMore || feedLoading) return;
+    if (!isFeedTab || !sentinelRef.current || !feedHasMore || feedLoading || feedError) return;
     const observer = new IntersectionObserver(([entry]) => {
       if (entry.isIntersecting) loadFeed(feedCursor, feedMode);
     }, { threshold: 0.1 });
     observer.observe(sentinelRef.current);
     return () => observer.disconnect();
-  }, [feedCursor, feedHasMore, feedLoading, isFeedTab, feedMode]);
+  }, [feedCursor, feedHasMore, feedLoading, feedError, isFeedTab, feedMode]);
 
   // Member list per tab — Suggested uses its own server-ranked slice
   const getDisplayMembers = () => {
@@ -493,14 +505,14 @@ export default function CirclePage() {
 
   return (
     <>
-      <main className="flex-1 min-w-0 px-4 sm:px-6 bg-white overflow-y-auto">
+      <main className="flex-1 min-w-0 px-4 sm:px-6 bg-background overflow-y-auto">
         {/* Sticky header */}
-        <div className="sticky top-0 bg-white z-30 pt-1 pb-3 md:py-4 -mx-4 px-4 md:-mx-4 md:px-4 lg:-mx-6 lg:px-6 border-b border-[#e5e5e5] md:border-b-0">
+        <div className="sticky top-0 bg-background z-30 pt-1 pb-3 md:py-4 -mx-4 px-4 md:-mx-4 md:px-4 lg:-mx-6 lg:px-6 border-b border-border md:border-b-0">
           <div className="flex items-center justify-between mb-3 md:mb-4">
             {showSearch ? (
               <div className="flex-1 flex items-center gap-2">
                 <div className="flex-1 relative">
-                  <Search className="w-4 h-4 text-[#737373] absolute left-3 top-1/2 -translate-y-1/2" />
+                  <Search className="w-4 h-4 text-muted absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
                     placeholder="Search circle..."
@@ -508,41 +520,41 @@ export default function CirclePage() {
                     onChange={e => setSearchQuery(e.target.value)}
                     onKeyDown={e => { if (e.key === "Escape") { setShowSearch(false); setSearchQuery(""); } }}
                     autoFocus
-                    className="w-full pl-9 pr-4 py-2 rounded-full bg-[#f5f5f5] text-sm outline-none focus:ring-2 focus:ring-[#F44444]/20"
+                    className="w-full pl-9 pr-4 py-2 rounded-full bg-card text-sm outline-none focus:ring-2 focus:ring-accent/20"
                   />
                 </div>
-                <button onClick={() => { setShowSearch(false); setSearchQuery(""); }} className="p-2 hover:bg-[#f5f5f5] rounded-lg">
-                  <X className="w-5 h-5 text-[#737373]" />
+                <button onClick={() => { setShowSearch(false); setSearchQuery(""); }} className="p-2 hover:bg-card rounded-lg">
+                  <X className="w-5 h-5 text-muted" />
                 </button>
               </div>
             ) : (
               <>
-                <h1 className="text-xl font-semibold text-[#0a0a0a]">Circle</h1>
+                <h1 className="text-xl font-semibold text-foreground">Circle</h1>
                 <div className="flex items-center gap-1">
-                  <button onClick={() => setShowSearch(true)} className="p-2 hover:bg-[#f5f5f5] rounded-lg">
-                    <Search className="w-5 h-5 text-[#737373]" />
+                  <button onClick={() => setShowSearch(true)} className="p-2 hover:bg-card rounded-lg">
+                    <Search className="w-5 h-5 text-muted" />
                   </button>
                   {!isFeedTab && (
                     <div className="relative" ref={filterRef}>
-                      <button onClick={() => setShowFilter(!showFilter)} className={`p-2 rounded-lg relative ${showFilter ? "bg-[#f5f5f5]" : "hover:bg-[#f5f5f5]"}`}>
-                        <Filter className="w-5 h-5 text-[#737373]" />
-                        {filterCategory && <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-[#F44444]" />}
+                      <button onClick={() => setShowFilter(!showFilter)} className={`p-2 rounded-lg relative ${showFilter ? "bg-card" : "hover:bg-card"}`}>
+                        <Filter className="w-5 h-5 text-muted" />
+                        {filterCategory && <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-accent" />}
                       </button>
                       {showFilter && (
-                        <div className="absolute right-0 top-full mt-2 w-52 bg-white rounded-xl shadow-[0_4px_20px_rgba(0,0,0,0.12)] border border-[#e5e5e5] py-2 z-30">
-                          <div className="px-3 py-2 text-xs text-[#737373] font-medium border-b border-[#f0f0f0] mb-1">Filter by</div>
+                        <div className="absolute right-0 top-full mt-2 w-52 bg-background rounded-xl shadow-[0_4px_20px_rgba(0,0,0,0.12)] border border-border py-2 z-30">
+                          <div className="px-3 py-2 text-xs text-muted font-medium border-b border-subtle mb-1">Filter by</div>
                           {["", "investor", "ceo", "other"].map(cat => (
                             <button key={cat} onClick={() => { setFilterCategory(cat); setShowFilter(false); }}
-                              className={`w-full px-3 py-2 text-left text-sm flex items-center justify-between hover:bg-[#f5f5f5] ${filterCategory === cat ? "text-[#0a0a0a] font-medium" : "text-[#737373]"}`}>
+                              className={`w-full px-3 py-2 text-left text-sm flex items-center justify-between hover:bg-card ${filterCategory === cat ? "text-foreground font-medium" : "text-muted"}`}>
                               <span>{cat === "" ? "All" : cat === "investor" ? "Investor & Entrepreneur" : cat === "ceo" ? "CEO" : "Other"}</span>
-                              {filterCategory === cat && cat !== "" && <span className="w-1.5 h-1.5 rounded-full bg-[#F44444]" />}
+                              {filterCategory === cat && cat !== "" && <span className="w-1.5 h-1.5 rounded-full bg-accent" />}
                             </button>
                           ))}
                           {isSignedIn && (
                             <button onClick={() => { setFilterCategory("followed"); setShowFilter(false); }}
-                              className={`w-full px-3 py-2 text-left text-sm flex items-center justify-between hover:bg-[#f5f5f5] ${filterCategory === "followed" ? "text-[#0a0a0a] font-medium" : "text-[#737373]"}`}>
+                              className={`w-full px-3 py-2 text-left text-sm flex items-center justify-between hover:bg-card ${filterCategory === "followed" ? "text-foreground font-medium" : "text-muted"}`}>
                               <span>Followed</span>
-                              {filterCategory === "followed" && <span className="w-1.5 h-1.5 rounded-full bg-[#F44444]" />}
+                              {filterCategory === "followed" && <span className="w-1.5 h-1.5 rounded-full bg-accent" />}
                             </button>
                           )}
                         </div>
@@ -553,10 +565,10 @@ export default function CirclePage() {
               </>
             )}
           </div>
-          <div className="flex gap-1.5 overflow-x-auto pb-2 -mx-4 px-4 md:-mx-4 md:px-4 lg:-mx-6 lg:px-6">
+          <div className="flex gap-1.5 overflow-x-auto scrollbar-none pb-2 -mx-4 px-4 md:-mx-4 md:px-4 lg:-mx-6 lg:px-6">
             {visibleTabs.map((tab, i) => (
               <button key={tab} onClick={() => setActiveTab(i)}
-                className={`px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-colors ${i === activeTab ? "bg-[#F44444] text-white" : "bg-[#f5f5f5] text-[#525252] hover:bg-[#ebebeb] border border-[#e5e5e5]"}`}>
+                className={`px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-colors ${i === activeTab ? "bg-accent-strong text-white" : "bg-card text-muted-strong hover:bg-card-hover border border-border"}`}>
                 {tab}
               </button>
             ))}
@@ -566,8 +578,8 @@ export default function CirclePage() {
         <div className="pt-4 pb-6 space-y-3">
           {isNormal && <NormalUserBanner />}
           {isCircle && isFeedTab && (
-            <div className="mb-4 rounded-xl border border-[#e5e5e5] p-3.5 flex items-center gap-3 bg-white hover:border-[#d5d5d5] transition-colors">
-              <div className="w-10 h-10 rounded-full bg-[#f5f5f5] overflow-hidden flex-shrink-0 flex items-center justify-center font-bold text-sm text-[#737373]">
+            <div className="mb-4 rounded-xl border border-border p-3.5 flex items-center gap-3 bg-background hover:border-border-strong transition-colors">
+              <div className="w-10 h-10 rounded-full bg-card overflow-hidden flex-shrink-0 flex items-center justify-center font-bold text-sm text-muted">
                 {userProfile?.avatar ? (
                   <Image src={userProfile.avatar} alt="" width={40} height={40} className="w-full h-full object-cover" />
                 ) : (
@@ -576,7 +588,7 @@ export default function CirclePage() {
               </div>
               <button
                 onClick={() => setShowCreatePost(true)}
-                className="flex-1 text-left px-4 py-2.5 rounded-full bg-[#f5f5f5] hover:bg-[#ebebeb] transition-colors text-sm text-[#737373]"
+                className="flex-1 text-left px-4 py-2.5 rounded-full bg-card hover:bg-card-hover transition-colors text-sm text-muted"
               >
                 Share an update with Circle...
               </button>
@@ -593,14 +605,27 @@ export default function CirclePage() {
                   <CirclePostCard key={item.id} item={item} onRemove={handleRemove} showRank={false} />
                 ))
               ) : !feedLoading ? (
-                <p className="text-[#737373] text-sm text-center py-8">
-                  {searchQuery.trim() ? "No posts match your search." : tabName === "Following" ? "Follow Circle members to see their posts here." : "No posts to show."}
-                </p>
+                feedError ? (
+                  <div className="flex flex-col items-center gap-2 py-8 text-center" role="alert">
+                    <p className="text-muted text-sm">We could not load Circle posts. Check your connection and try again.</p>
+                    <button onClick={() => loadFeed(0, feedMode)} className="min-h-11 px-3 text-sm font-medium text-accent hover:underline">Try again</button>
+                  </div>
+                ) : (
+                  <p className="text-muted text-sm text-center py-8">
+                    {searchQuery.trim() ? "No posts match your search." : tabName === "Following" ? "Follow Circle members to see their posts here." : "No posts to show."}
+                  </p>
+                )
               ) : null}
+              {feedError && feedItems.length > 0 && !feedLoading && (
+                <div className="flex items-center justify-center gap-2 py-3" role="status">
+                  <p className="text-xs text-muted">Could not load more Circle posts.</p>
+                  <button onClick={() => loadFeed(feedCursor, feedMode)} className="min-h-11 px-2 text-xs font-medium text-accent hover:underline">Retry</button>
+                </div>
+              )}
               {feedHasMore && <div ref={sentinelRef} className="h-4" />}
               {feedLoading && feedItems.length > 0 && (
                 <div className="flex justify-center py-4">
-                  <Loader2 className="w-5 h-5 animate-spin text-[#a3a3a3]" />
+                  <Loader2 className="w-5 h-5 animate-spin text-muted" />
                 </div>
               )}
             </>
@@ -613,8 +638,13 @@ export default function CirclePage() {
                 displayMembers.map(m => (
                   <CircleProfileRow key={m.id} member={m} showRank={showRank} pathname={pathname} />
                 ))
+              ) : (tabName === "Suggested" ? suggestedError : membersError) ? (
+                <div className="flex flex-col items-center gap-2 py-8 text-center" role="alert">
+                  <p className="text-muted text-sm">We could not load members. Check your connection and try again.</p>
+                  <button onClick={tabName === "Suggested" ? loadSuggested : loadMembers} className="min-h-11 px-3 text-sm font-medium text-accent hover:underline">Try again</button>
+                </div>
               ) : (
-                <p className="text-[#737373] text-sm text-center py-8">
+                <p className="text-muted text-sm text-center py-8">
                   {tabName === "Following" ? "You're not following any Circle members yet."
                     : tabName === "Suggested" ? "No new people to suggest right now."
                       : tabName === "Companies" ? "No company Circle accounts found."

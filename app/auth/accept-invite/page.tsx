@@ -58,10 +58,10 @@ const ROLE_FEATURES: Record<string, string[]> = {
 };
 
 const ROLE_BADGE: Record<string, string> = {
-  ADMIN: "bg-[#f0f0f0] text-[#525252]",
+  ADMIN: "bg-subtle text-muted-strong",
   AUTHOR: "bg-[#F5F3FF] text-[#8B5CF6]",
-  CIRCLE: "bg-[#FFF0F0] text-[#F44444]",
-  NORMAL: "bg-[#f0f0f0] text-[#525252]",
+  CIRCLE: "bg-[#FFF0F0] text-accent",
+  NORMAL: "bg-subtle text-muted-strong",
   EDITOR: "bg-[#F0F9FF] text-[#0EA5E9]",
 };
 
@@ -134,10 +134,10 @@ function AcceptInviteContent() {
   const badgeClass = ROLE_BADGE[role] ?? ROLE_BADGE.NORMAL;
 
   return (
-    <div className="h-screen bg-white flex overflow-hidden relative">
+    <div className="h-screen bg-background flex overflow-hidden relative">
 
       {/* Left panel — brand + role context */}
-      <div className="hidden lg:flex w-[420px] flex-shrink-0 flex-col justify-between p-12 border-r border-[#f0f0f0]">
+      <div className="hidden lg:flex w-[420px] flex-shrink-0 flex-col justify-between p-12 border-r border-subtle">
         <AlbizLogo size={34} />
 
         {status === "ready" && invite && !done && (
@@ -145,10 +145,10 @@ function AcceptInviteContent() {
             <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full inline-block mb-5 ${badgeClass}`}>
               {ROLE_LABELS[role] ?? role}
             </span>
-            <p className="text-[28px] font-bold text-[#0a0a0a] leading-tight">
+            <p className="text-[28px] font-bold text-foreground leading-tight">
               {invite.hasAccount ? "Your role has been updated" : (ROLE_HEADLINES[role] ?? "Join Albiz")}
             </p>
-            <p className="text-sm text-[#737373] mt-3 leading-relaxed">
+            <p className="text-sm text-muted mt-3 leading-relaxed">
               {invite.hasAccount
                 ? `Your account will be upgraded to ${ROLE_LABELS[role] ?? role} on the Albiz platform.`
                 : (ROLE_COPY[role] ?? "")}
@@ -158,8 +158,8 @@ function AcceptInviteContent() {
               <div className="mt-8 space-y-3.5">
                 {(ROLE_FEATURES[role] ?? []).map(feat => (
                   <div key={feat} className="flex items-start gap-3">
-                    <div className="w-1.5 h-1.5 rounded-full bg-[#F44444] mt-1.5 flex-shrink-0" />
-                    <span className="text-sm text-[#525252] leading-snug">{feat}</span>
+                    <div className="w-1.5 h-1.5 rounded-full bg-accent mt-1.5 flex-shrink-0" />
+                    <span className="text-sm text-muted-strong leading-snug">{feat}</span>
                   </div>
                 ))}
               </div>
@@ -169,7 +169,7 @@ function AcceptInviteContent() {
 
         {(status === "loading" || status === "error") && <div />}
 
-        <p className="text-xs text-[#c0c0c0]">albiz.com</p>
+        <p className="text-xs text-muted">albiz.com</p>
       </div>
 
       {/* Right panel — form */}
@@ -186,10 +186,10 @@ function AcceptInviteContent() {
             <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full inline-block mb-2 ${badgeClass}`}>
               {ROLE_LABELS[role] ?? role}
             </span>
-            <p className="text-lg font-bold text-[#0a0a0a]">
+            <p className="text-lg font-bold text-foreground">
               {invite.hasAccount ? "Your role has been updated" : (ROLE_HEADLINES[role] ?? "Join Albiz")}
             </p>
-            <p className="text-sm text-[#737373] mt-1 leading-relaxed">
+            <p className="text-sm text-muted mt-1 leading-relaxed">
               {invite.hasAccount
                 ? `Your account will be upgraded to ${ROLE_LABELS[role] ?? role}.`
                 : (ROLE_COPY[role] ?? "")}
@@ -204,20 +204,20 @@ function AcceptInviteContent() {
 
               {status === "loading" && (
                 <div className="flex justify-center py-16">
-                  <Loader2 className="w-5 h-5 text-[#a3a3a3] animate-spin" />
+                  <Loader2 className="w-5 h-5 text-muted animate-spin" />
                 </div>
               )}
 
               {status === "error" && (
                 <div className="py-12">
-                  <p className="text-base font-semibold text-[#0a0a0a] mb-1">Invite not valid</p>
-                  <p className="text-sm text-[#737373]">{errorMsg}</p>
+                  <p className="text-base font-semibold text-foreground mb-1">Invite not valid</p>
+                  <p className="text-sm text-muted">{errorMsg}</p>
                 </div>
               )}
 
               {status === "ready" && invite && (
                 <>
-                  <p className="text-xs font-semibold text-[#a3a3a3] uppercase tracking-widest mb-6">
+                  <p className="text-xs font-semibold text-muted uppercase tracking-widest mb-6">
                     Account details
                   </p>
 
@@ -226,52 +226,52 @@ function AcceptInviteContent() {
                       <>
                         <div className="grid grid-cols-2 gap-3">
                           <div>
-                            <label className="text-xs font-medium text-[#525252] block mb-1.5">Full name</label>
+                            <label className="text-xs font-medium text-muted-strong block mb-1.5">Full name</label>
                             <input
                               type="text"
                               value={name}
                               onChange={e => { setName(e.target.value); setFieldError(""); }}
                               placeholder="Your name"
-                              className="w-full px-3.5 py-2.5 rounded-xl bg-[#fafafa] border border-[#e5e5e5] text-sm outline-none focus:border-[#F44444] focus:ring-1 focus:ring-[#F44444]/20 transition-all"
+                              className="w-full px-3.5 py-2.5 rounded-xl bg-surface-raised border border-border text-sm outline-none focus:border-accent focus:ring-1 focus:ring-accent/20 transition-all"
                               autoFocus
                             />
                           </div>
                           <div>
-                            <label className="text-xs font-medium text-[#525252] block mb-1.5">Username</label>
+                            <label className="text-xs font-medium text-muted-strong block mb-1.5">Username</label>
                             <input
                               type="text"
                               value={handle}
                               onChange={e => { setHandle(e.target.value); setFieldError(""); }}
                               placeholder="username"
-                              className="w-full px-3.5 py-2.5 rounded-xl bg-[#fafafa] border border-[#e5e5e5] text-sm outline-none focus:border-[#F44444] focus:ring-1 focus:ring-[#F44444]/20 transition-all"
+                              className="w-full px-3.5 py-2.5 rounded-xl bg-surface-raised border border-border text-sm outline-none focus:border-accent focus:ring-1 focus:ring-accent/20 transition-all"
                             />
                           </div>
                         </div>
 
                         <div>
-                          <label className="text-xs font-medium text-[#525252] block mb-1.5">Email</label>
+                          <label className="text-xs font-medium text-muted-strong block mb-1.5">Email</label>
                           <input
                             type="email"
                             value={invite.email}
                             disabled
-                            className="w-full px-3.5 py-2.5 rounded-xl bg-[#f5f5f5] border border-[#e5e5e5] text-sm text-[#a3a3a3] cursor-not-allowed"
+                            className="w-full px-3.5 py-2.5 rounded-xl bg-card border border-border text-sm text-muted cursor-not-allowed"
                           />
                         </div>
 
                         <div>
-                          <label className="text-xs font-medium text-[#525252] block mb-1.5">Password</label>
+                          <label className="text-xs font-medium text-muted-strong block mb-1.5">Password</label>
                           <div className="relative">
                             <input
                               type={showPassword ? "text" : "password"}
                               value={password}
                               onChange={e => { setPassword(e.target.value); setFieldError(""); }}
                               placeholder="At least 6 characters"
-                              className="w-full px-3.5 py-2.5 rounded-xl bg-[#fafafa] border border-[#e5e5e5] text-sm outline-none focus:border-[#F44444] focus:ring-1 focus:ring-[#F44444]/20 transition-all pr-10"
+                              className="w-full px-3.5 py-2.5 rounded-xl bg-surface-raised border border-border text-sm outline-none focus:border-accent focus:ring-1 focus:ring-accent/20 transition-all pr-10"
                             />
                             <button
                               type="button"
                               onClick={() => setShowPassword(!showPassword)}
-                              className="absolute right-3 top-1/2 -translate-y-1/2 text-[#a3a3a3] hover:text-[#525252] cursor-pointer"
+                              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted hover:text-muted-strong cursor-pointer"
                             >
                               {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                             </button>
@@ -281,28 +281,28 @@ function AcceptInviteContent() {
                     )}
 
                     <div>
-                      <label className="text-xs font-medium text-[#525252] block mb-1.5">Designation <span className="text-[#c0c0c0] font-normal">· optional</span></label>
+                      <label className="text-xs font-medium text-muted-strong block mb-1.5">Designation <span className="text-muted font-normal">· optional</span></label>
                       <input
                         type="text"
                         value={title}
                         onChange={e => { setTitle(e.target.value); setFieldError(""); }}
                         placeholder="e.g. Frontend Engineer"
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#fafafa] border border-[#e5e5e5] text-sm outline-none focus:border-[#F44444] focus:ring-1 focus:ring-[#F44444]/20 transition-all"
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-surface-raised border border-border text-sm outline-none focus:border-accent focus:ring-1 focus:ring-accent/20 transition-all"
                       />
                     </div>
 
                     <div>
-                      <label className="text-xs font-medium text-[#525252] block mb-1.5">Bio <span className="text-[#c0c0c0] font-normal">· optional</span></label>
+                      <label className="text-xs font-medium text-muted-strong block mb-1.5">Bio <span className="text-muted font-normal">· optional</span></label>
                       <textarea
                         value={bio}
                         onChange={e => { setBio(e.target.value); setFieldError(""); }}
                         placeholder="Tell us about yourself"
                         rows={3}
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#fafafa] border border-[#e5e5e5] text-sm outline-none focus:border-[#F44444] focus:ring-1 focus:ring-[#F44444]/20 transition-all resize-none"
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-surface-raised border border-border text-sm outline-none focus:border-accent focus:ring-1 focus:ring-accent/20 transition-all resize-none"
                       />
                     </div>
 
-                    {fieldError && <p className="text-xs text-[#F44444]">{fieldError}</p>}
+                    {fieldError && <p className="text-xs text-accent">{fieldError}</p>}
                   </form>
                 </>
               )}
@@ -312,7 +312,7 @@ function AcceptInviteContent() {
         </div>
 
         {/* Pinned button footer */}
-        <div className="flex-shrink-0 border-t border-[#f0f0f0] px-6 lg:px-14 py-5">
+        <div className="flex-shrink-0 border-t border-subtle px-6 lg:px-14 py-5">
           <div className="w-full max-w-md mx-auto">
             {status === "ready" && invite && (
               <>
@@ -320,12 +320,12 @@ function AcceptInviteContent() {
                   type="submit"
                   form="invite-form"
                   disabled={submitting}
-                  className="w-full py-3 rounded-xl bg-[#F44444] text-white text-sm font-medium hover:bg-[#d64d3c] transition-colors cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
+                  className="w-full py-3 rounded-xl bg-accent-strong text-white text-sm font-medium hover:bg-accent-strong-hover transition-colors cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
                 >
                   {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
                   {invite.hasAccount ? "Accept invitation" : "Create account"}
                 </button>
-                <p className="text-xs text-[#c0c0c0] text-center mt-3">
+                <p className="text-xs text-muted text-center mt-3">
                   By continuing, you agree to the Albiz terms of service.
                 </p>
               </>
@@ -333,7 +333,7 @@ function AcceptInviteContent() {
             {status === "error" && (
               <button
                 onClick={() => router.push("/")}
-                className="w-full py-3 rounded-xl bg-[#F44444] text-white text-sm font-medium hover:bg-[#d64d3c] transition-colors cursor-pointer"
+                className="w-full py-3 rounded-xl bg-accent-strong text-white text-sm font-medium hover:bg-accent-strong-hover transition-colors cursor-pointer"
               >
                 Back to Albiz
               </button>
@@ -346,17 +346,17 @@ function AcceptInviteContent() {
       {/* Success popup */}
       {done && (
         <div className="absolute inset-0 bg-black/30 flex items-center justify-center px-6">
-          <div className="bg-white rounded-2xl shadow-[0_8px_32px_rgba(0,0,0,0.12)] w-full max-w-sm p-8 text-center">
+          <div className="bg-background rounded-2xl shadow-[0_8px_32px_rgba(0,0,0,0.12)] w-full max-w-sm p-8 text-center">
             <div className="w-10 h-10 rounded-full bg-[#FFF0F0] flex items-center justify-center mx-auto mb-5">
-              <div className="w-2.5 h-2.5 rounded-full bg-[#F44444]" />
+              <div className="w-2.5 h-2.5 rounded-full bg-accent" />
             </div>
-            <p className="text-xl font-bold text-[#0a0a0a] mb-2">Account created</p>
-            <p className="text-sm text-[#737373] leading-relaxed mb-7">
+            <p className="text-xl font-bold text-foreground mb-2">Account created</p>
+            <p className="text-sm text-muted leading-relaxed mb-7">
               Your account is ready. Head to Albiz to start exploring.
             </p>
             <button
               onClick={() => router.push("/")}
-              className="w-full py-3 rounded-xl bg-[#F44444] text-white text-sm font-medium hover:bg-[#d64d3c] transition-colors cursor-pointer"
+              className="w-full py-3 rounded-xl bg-accent-strong text-white text-sm font-medium hover:bg-accent-strong-hover transition-colors cursor-pointer"
             >
               Go to Albiz
             </button>
@@ -371,8 +371,8 @@ function AcceptInviteContent() {
 export default function AcceptInvitePage() {
   return (
     <Suspense fallback={
-      <div className="h-screen bg-white flex items-center justify-center">
-        <Loader2 className="w-5 h-5 text-[#a3a3a3] animate-spin" />
+      <div className="h-screen bg-background flex items-center justify-center">
+        <Loader2 className="w-5 h-5 text-muted animate-spin" />
       </div>
     }>
       <AcceptInviteContent />

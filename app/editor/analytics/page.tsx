@@ -90,16 +90,16 @@ export default function EditorAnalyticsPage() {
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div>
-          <p className="text-xl font-semibold text-[#0a0a0a]">Analytics</p>
-          <p className="text-sm text-[#737373] mt-0.5">Your editorial activity overview</p>
+          <p className="text-xl font-semibold text-foreground">Analytics</p>
+          <p className="text-sm text-muted mt-0.5">Your editorial activity overview</p>
         </div>
-        <div className="flex items-center gap-1 bg-[#f5f5f5] rounded-xl p-1">
+        <div className="flex items-center gap-1 bg-card rounded-xl p-1">
           {PERIODS.map(p => (
             <button
               key={p.value}
               onClick={() => setPeriod(p.value)}
               className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                period === p.value ? "bg-white text-[#0a0a0a] shadow-sm" : "text-[#737373] hover:text-[#0a0a0a]"
+                period === p.value ? "bg-background text-foreground shadow-sm" : "text-muted hover:text-foreground"
               }`}
             >
               {p.label}
@@ -110,59 +110,59 @@ export default function EditorAnalyticsPage() {
 
       {loading && !data ? (
         <div className="flex items-center justify-center py-32">
-          <Loader2 className="w-5 h-5 text-[#a3a3a3] animate-spin" />
+          <Loader2 className="w-5 h-5 text-muted animate-spin" />
         </div>
       ) : (
         <div className="space-y-6">
           {/* KPI cards */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             {kpiCards.map(card => (
-              <div key={card.label} className="border border-[#f0f0f0] rounded-xl p-4 bg-white">
+              <div key={card.label} className="border border-subtle rounded-xl p-4 bg-background">
                 <div className="flex items-center justify-between mb-3">
-                  <p className="text-xs text-[#737373]">{card.label}</p>
+                  <p className="text-xs text-muted">{card.label}</p>
                   <card.icon className="w-3.5 h-3.5" style={{ color: card.color }} />
                 </div>
-                <p className="text-2xl font-bold text-[#0a0a0a]">{card.value}</p>
-                <p className="text-[11px] text-[#a3a3a3] mt-1">{card.sub}</p>
+                <p className="text-2xl font-bold text-foreground">{card.value}</p>
+                <p className="text-[11px] text-muted mt-1">{card.sub}</p>
               </div>
             ))}
           </div>
 
           {/* Approval rate + queue health */}
           <div className="grid grid-cols-3 gap-4">
-            <div className="border border-[#f0f0f0] rounded-xl p-4 bg-white flex items-center gap-3">
+            <div className="border border-subtle rounded-xl p-4 bg-background flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: "#f0fdf4" }}>
                 <TrendingUp className="w-5 h-5 text-[#22c55e]" />
               </div>
               <div>
-                <p className="text-xl font-bold text-[#0a0a0a]">{k?.approvalRate ?? 0}%</p>
-                <p className="text-[11px] text-[#a3a3a3]">Approval rate</p>
+                <p className="text-xl font-bold text-foreground">{k?.approvalRate ?? 0}%</p>
+                <p className="text-[11px] text-muted">Approval rate</p>
               </div>
             </div>
-            <div className="border border-[#f0f0f0] rounded-xl p-4 bg-white flex items-center gap-3">
+            <div className="border border-subtle rounded-xl p-4 bg-background flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: "#eff6ff" }}>
                 <Clock className="w-5 h-5 text-[#3b82f6]" />
               </div>
               <div>
-                <p className="text-xl font-bold text-[#0a0a0a]">{k?.pendingQueue ?? 0}</p>
-                <p className="text-[11px] text-[#a3a3a3]">My pending reviews</p>
+                <p className="text-xl font-bold text-foreground">{k?.pendingQueue ?? 0}</p>
+                <p className="text-[11px] text-muted">My pending reviews</p>
               </div>
             </div>
-            <div className="border border-[#f0f0f0] rounded-xl p-4 bg-white flex items-center gap-3">
+            <div className="border border-subtle rounded-xl p-4 bg-background flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: "#fefce8" }}>
                 <StickyNote className="w-5 h-5 text-[#d97706]" />
               </div>
               <div>
-                <p className="text-xl font-bold text-[#0a0a0a]">{k?.periodNotes ?? 0}</p>
-                <p className="text-[11px] text-[#a3a3a3]">Notes written</p>
+                <p className="text-xl font-bold text-foreground">{k?.periodNotes ?? 0}</p>
+                <p className="text-[11px] text-muted">Notes written</p>
               </div>
             </div>
           </div>
 
           {/* Daily activity chart + action breakdown */}
           <div className="grid grid-cols-[1fr_220px] gap-4">
-            <div className="border border-[#f0f0f0] rounded-xl p-5 bg-white">
-              <p className="text-sm font-semibold text-[#0a0a0a] mb-1">Editorial activity</p>
+            <div className="border border-subtle rounded-xl p-5 bg-background">
+              <p className="text-sm font-semibold text-foreground mb-1">Editorial activity</p>
               <div className="flex items-center gap-4 mb-4">
                 {[
                   { color: "#22c55e", label: "Approved"  },
@@ -171,7 +171,7 @@ export default function EditorAnalyticsPage() {
                 ].map(l => (
                   <div key={l.label} className="flex items-center gap-1.5">
                     <div className="w-2.5 h-2.5 rounded-full" style={{ background: l.color }} />
-                    <span className="text-[11px] text-[#737373]">{l.label}</span>
+                    <span className="text-[11px] text-muted">{l.label}</span>
                   </div>
                 ))}
               </div>
@@ -201,21 +201,21 @@ export default function EditorAnalyticsPage() {
             </div>
 
             {/* Action breakdown */}
-            <div className="border border-[#f0f0f0] rounded-xl p-5 bg-white">
-              <p className="text-sm font-semibold text-[#0a0a0a] mb-4">Action breakdown</p>
+            <div className="border border-subtle rounded-xl p-5 bg-background">
+              <p className="text-sm font-semibold text-foreground mb-4">Action breakdown</p>
               {(data?.actionBreakdown?.length ?? 0) === 0 ? (
-                <p className="text-xs text-[#a3a3a3] text-center py-6">No activity in this period</p>
+                <p className="text-xs text-muted text-center py-6">No activity in this period</p>
               ) : (
                 <div className="space-y-3">
                   {data!.actionBreakdown.map(a => (
                     <div key={a.action}>
                       <div className="flex items-center justify-between mb-1">
-                        <span className="text-xs text-[#525252]">{ACTION_LABELS[a.action] ?? a.action}</span>
+                        <span className="text-xs text-muted-strong">{ACTION_LABELS[a.action] ?? a.action}</span>
                         <span className="text-xs font-medium tabular-nums" style={{ color: ACTION_COLORS[a.action] ?? "#737373" }}>
                           {a.count}
                         </span>
                       </div>
-                      <div className="h-1.5 rounded-full bg-[#f5f5f5] overflow-hidden">
+                      <div className="h-1.5 rounded-full bg-card overflow-hidden">
                         <div
                           className="h-full rounded-full transition-all duration-500"
                           style={{ width: `${a.pct}%`, background: ACTION_COLORS[a.action] ?? "#d5d5d5" }}
@@ -230,26 +230,26 @@ export default function EditorAnalyticsPage() {
 
           {/* Recent activity */}
           {(data?.recentActivity?.length ?? 0) > 0 && (
-            <div className="border border-[#f0f0f0] rounded-xl bg-white overflow-hidden">
-              <div className="px-5 py-4 border-b border-[#f0f0f0]">
-                <p className="text-sm font-semibold text-[#0a0a0a]">Recent activity</p>
+            <div className="border border-subtle rounded-xl bg-background overflow-hidden">
+              <div className="px-5 py-4 border-b border-subtle">
+                <p className="text-sm font-semibold text-foreground">Recent activity</p>
               </div>
-              <div className="divide-y divide-[#f5f5f5]">
+              <div className="divide-y divide-card">
                 {data!.recentActivity.map(a => {
                   const color = ACTION_COLORS[a.action] ?? "#737373";
                   return (
-                    <div key={a.id} className="px-5 py-3 flex items-center gap-3 hover:bg-[#fafafa] transition-colors">
+                    <div key={a.id} className="px-5 py-3 flex items-center gap-3 hover:bg-surface-raised transition-colors">
                       <div
                         className="w-2 h-2 rounded-full flex-shrink-0"
                         style={{ background: color }}
                       />
                       <div className="flex-1 min-w-0">
-                        <p className="text-sm text-[#0a0a0a] truncate">{a.postTitle}</p>
+                        <p className="text-sm text-foreground truncate">{a.postTitle}</p>
                         <p className="text-[11px] mt-0.5" style={{ color }}>
                           {ACTION_LABELS[a.action] ?? a.action}
                         </p>
                       </div>
-                      <span className="text-[11px] text-[#a3a3a3] flex-shrink-0 tabular-nums">
+                      <span className="text-[11px] text-muted flex-shrink-0 tabular-nums">
                         {timeAgo(a.createdAt)}
                       </span>
                     </div>
@@ -260,9 +260,9 @@ export default function EditorAnalyticsPage() {
           )}
 
           {(data?.recentActivity?.length ?? 0) === 0 && !loading && (
-            <div className="border border-[#f0f0f0] rounded-xl p-12 text-center bg-white">
-              <BookOpen className="w-8 h-8 text-[#d5d5d5] mx-auto mb-3" />
-              <p className="text-sm text-[#a3a3a3]">No editorial activity in this period yet.</p>
+            <div className="border border-subtle rounded-xl p-12 text-center bg-background">
+              <BookOpen className="w-8 h-8 text-muted mx-auto mb-3" />
+              <p className="text-sm text-muted">No editorial activity in this period yet.</p>
             </div>
           )}
         </div>

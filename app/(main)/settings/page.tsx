@@ -2807,7 +2807,11 @@ function ConnectedAccountsTab({ userId }: { userId: number }) {
                 )}
               </div>
               <p className="text-base font-semibold text-foreground">Connect {modalPlatform.label}</p>
-              <p className="text-xs text-muted mt-1">Your credentials are entered securely on {modalPlatform.label}&apos;s page.</p>
+              <p className="text-xs text-muted mt-1">
+                {connectModal === "whatsapp" || connectModal === "messenger"
+                  ? <>You&apos;ll securely log in via <strong className="text-foreground font-medium">Facebook</strong> — {modalPlatform.label} runs on Meta&apos;s platform and has no separate login of its own.</>
+                  : <>Your credentials are entered securely on {modalPlatform.label}&apos;s page.</>}
+              </p>
             </div>
 
             <div className="px-6 pb-6 space-y-3">

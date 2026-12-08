@@ -82,9 +82,16 @@ Title: ${title}`;
       messages: [{ role: "user", content: prompt }],
     })).trim();
 
+    // Models often wrap a requested JSON array in a markdown code fence
+    // (```json ... ```) even when told not to. Strip it before parsing so
+    // that case hits JSON.parse below instead of falling through to the
+    // line-splitting fallback, which would otherwise turn the fence markers
+    // and the array itself into bogus individual items.
+    const unfenced = text.replace(/^```[a-z]*\s*\n?([\s\S]*?)\n?```$/i, "$1").trim();
+
     if (action === "generate-outline") {
       try {
-        const parsed = JSON.parse(text);
+        const parsed = JSON.parse(unfenced);
         return NextResponse.json({ result: Array.isArray(parsed) ? parsed : [] });
       } catch {
         return NextResponse.json({ result: [] });
@@ -93,7 +100,7 @@ Title: ${title}`;
 
     if (action === "suggest-titles" || action === "suggest-tags") {
       try {
-        const parsed = JSON.parse(text);
+        const parsed = JSON.parse(unfenced);
         return NextResponse.json({ result: Array.isArray(parsed) ? parsed : [] });
       } catch {
         const lines = text

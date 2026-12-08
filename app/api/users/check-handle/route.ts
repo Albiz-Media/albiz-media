@@ -1,7 +1,11 @@
+import { guardPublic } from "@/lib/api-guard";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 
 export async function GET(request: Request) {
+  const refused = await guardPublic(request, "check-handle", 60);
+  if (refused) return refused;
+
   const { searchParams } = new URL(request.url);
   const handle = searchParams.get("handle");
   const exclude = searchParams.get("exclude");

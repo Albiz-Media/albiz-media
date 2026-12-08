@@ -414,7 +414,7 @@ export default function AdminAuthorsPage() {
   const akpis = analyticsData?.kpis ?? {};
 
   return (
-    <div className="p-6 lg:p-8 max-w-[1400px]">
+    <div className="p-6 lg:p-10 max-w-[1400px]">
       {/* Main tab bar */}
       <div className="flex items-center justify-between mb-5">
         <AdminPillTabs tabs={MAIN_TABS} activeTab={mainTab} onTabChange={setMainTab} />
@@ -461,7 +461,7 @@ export default function AdminAuthorsPage() {
                   { label: "Total views",    value: fmtN(akpis.totalViews ?? 0), sub: null },
                   { label: "Approval rate",  value: `${akpis.approvalRate ?? 0}%`, sub: `${akpis.published ?? 0} published` },
                 ].map(s => (
-                  <div key={s.label} className="rounded-xl border border-border bg-background p-4">
+                  <div key={s.label} className="rounded-2xl border border-border bg-background p-4">
                     <p className="text-xs text-muted mb-1">{s.label}</p>
                     <p className="text-2xl font-bold text-foreground">{s.value}</p>
                     {s.sub && <p className="text-xs text-muted mt-1">{s.sub}</p>}
@@ -471,7 +471,7 @@ export default function AdminAuthorsPage() {
 
               {/* Chart + status breakdown */}
               <div className="grid grid-cols-1 lg:grid-cols-[1fr_220px] gap-4">
-                <div className="rounded-xl border border-border bg-background">
+                <div className="rounded-2xl border border-border bg-background">
                   <div className="px-5 pt-5 pb-3">
                     <p className="text-sm font-semibold text-foreground">Articles created</p>
                     <p className="text-xs text-muted mt-0.5">Per day in selected period</p>
@@ -499,7 +499,7 @@ export default function AdminAuthorsPage() {
                 </div>
 
                 {/* Status breakdown */}
-                <div className="rounded-xl border border-border bg-background p-5">
+                <div className="rounded-2xl border border-border bg-background p-5">
                   <p className="text-sm font-semibold text-foreground mb-4">Status breakdown</p>
                   {(analyticsData?.statusBreakdown ?? []).length === 0 ? (
                     <p className="text-xs text-muted text-center py-6">No articles yet</p>
@@ -526,7 +526,7 @@ export default function AdminAuthorsPage() {
               </div>
 
               {/* Top authors */}
-              <div className="rounded-xl border border-border bg-background overflow-hidden">
+              <div className="rounded-2xl border border-border bg-background overflow-hidden">
                 <div className="px-5 py-3.5 border-b border-card flex items-center justify-between">
                   <p className="text-sm font-semibold text-foreground">Top authors by articles</p>
                   <span className="text-xs text-muted">All-time</span>
@@ -593,7 +593,7 @@ export default function AdminAuthorsPage() {
 
       {/* List */}
       {loading ? (
-        <div className="rounded-xl border border-border bg-background overflow-hidden">
+        <div className="rounded-2xl border border-border bg-background overflow-hidden">
           {Array.from({ length: 6 }).map((_, i) => (
             <div key={i} className={`flex items-center gap-4 px-5 py-4 animate-pulse ${i < 5 ? "border-b border-card" : ""}`}>
               <div className="w-10 h-10 rounded-full bg-card-hover flex-shrink-0" />
@@ -607,7 +607,7 @@ export default function AdminAuthorsPage() {
           ))}
         </div>
       ) : displayed.length === 0 ? (
-        <div className="rounded-xl border border-border bg-background px-5 py-12 text-center">
+        <div className="rounded-2xl border border-border bg-background px-5 py-12 text-center">
           <p className="text-sm text-muted">
             {searchQ ? "No authors match your search." :
               tab === 1 ? "No users from accepted invitations yet." :
@@ -617,7 +617,7 @@ export default function AdminAuthorsPage() {
           </p>
         </div>
       ) : (
-        <div className="rounded-xl border border-border bg-background overflow-hidden">
+        <div className="rounded-2xl border border-border bg-background overflow-hidden">
           <div>
             {displayed.map((author, i) => (
               <div

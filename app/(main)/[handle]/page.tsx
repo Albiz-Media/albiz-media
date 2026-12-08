@@ -62,7 +62,7 @@ import {
 } from "lucide-react";
 import { FollowingContext, AuthContext, StoryContext } from "@/app/lib/contexts";
 import { users, posts } from "@/app/lib/data";
-import { RightSidebar, AlbizLogo, SaveBookmarkButton, SuggestedProfiles, CommentThread } from "@/app/lib/shared-components";
+import { RightSidebar, AlbizLogo, SaveBookmarkButton, SuggestedProfiles, CommentThread, TranslateControl } from "@/app/lib/shared-components";
 import { useComments, type CommentsAdapter } from "@/app/lib/useComments";
 import { AdminModal, Dropdown } from "@/app/admin/admin-components";
 import { isNative, copyToClipboard, showToast } from "@/app/lib/capacitor";
@@ -529,23 +529,48 @@ function useHandleCheck(handle: string, originalHandle: string) {
 
 // ─── Highlights Editor ───
 
-// Generate archived stories for the picker (mock data simulating past stories)
-function generateArchivedStories(userId: number) {
-  const dates = ["Feb 28", "Feb 25", "Feb 20", "Feb 15", "Feb 10", "Feb 5", "Jan 30", "Jan 25", "Jan 20", "Jan 15", "Jan 10", "Jan 5", "Dec 28", "Dec 20", "Dec 15", "Dec 10"];
-  return dates.map((date, i) => ({
-    id: `archive-${userId}-${i}`,
-    image: `https://picsum.photos/seed/archive-${userId}-${i}/400/700`,
-    date,
-  }));
-}
-
 function HighlightsEditor({ editState, setEditState, inputClass, userId }: { editState: EditState; setEditState: (s: EditState) => void; inputClass: string; userId: number }) {
   const coverRefs = useRef<Record<number, HTMLInputElement | null>>({});
   const storyUploadRefs = useRef<Record<number, HTMLInputElement | null>>({});
   const [expandedId, setExpandedId] = useState<number | null>(null);
   const [showArchive, setShowArchive] = useState<number | null>(null);
 
-  const archivedStories = generateArchivedStories(userId);
+  // The owner's real expired and archived stories
+  const [archivedStories, setArchivedStories] = useState<{ id: number; image: string; date: string }[] | null>(null);
+  const [uploadingCount, setUploadingCount] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    api.getStories(userId, "past")
+      .then((data: any) => {
+        if (cancelled) return;
+        const stories: any[] = data?.storyUsers?.[0]?.stories ?? [];
+        setArchivedStories(stories
+          .filter(st => st.imageUrl && !/\.(mp4|webm|mov|m4v|ogv)(\?|$)/i.test(st.imageUrl)) // the picker shows pictures only
+          .map(st => ({ id: st.id, image: st.imageUrl, date: new Date(st.createdAt).toLocaleDateString(undefined, { month: "short", day: "numeric" }) })));
+      })
+      .catch(() => { if (!cancelled) setArchivedStories([]); });
+    return () => { cancelled = true; };
+  }, [userId]);
+
+  // Uploads finish later, so they must build on the newest state, not the one
+  // from when the file was picked — and do nothing once the editor is closed
+  const latestState = useRef(editState);
+  latestState.current = editState;
+  const isOpen = useRef(true);
+  useEffect(() => {
+    isOpen.current = true;
+    return () => { isOpen.current = false; };
+  }, []);
+
+  const uploadPictures = async (files: File[]): Promise<string[]> => {
+    setUploadingCount(n => n + 1);
+    const results = await Promise.allSettled(files.map(file => api.uploadFile(file, userId, "highlights")));
+    setUploadingCount(n => n - 1);
+    const urls = results.flatMap(r => (r.status === "fulfilled" ? [r.value.url] : []));
+    if (urls.length < files.length) showToast("Some pictures could not be uploaded");
+    return urls;
+  };
 
   const addHighlight = () => {
     const id = Date.now();
@@ -565,24 +590,31 @@ function HighlightsEditor({ editState, setEditState, inputClass, userId }: { edi
   };
 
   const updateHighlight = (id: number, updates: Partial<HighlightItem>) => {
-    setEditState({
-      ...editState,
-      highlights: editState.highlights.map(h => h.id === id ? { ...h, ...updates } : h),
-    });
+    const current = latestState.current;
+    const next = {
+      ...current,
+      highlights: current.highlights.map(h => h.id === id ? { ...h, ...updates } : h),
+    };
+    latestState.current = next;
+    setEditState(next);
   };
 
-  const handleCoverFile = (id: number, e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleCoverFile = async (id: number, e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) updateHighlight(id, { cover: URL.createObjectURL(file) });
+    e.target.value = ""; // allow picking the same file again
+    if (!file) return;
+    const [url] = await uploadPictures([file]);
+    if (url && isOpen.current) updateHighlight(id, { cover: url });
   };
 
-  const handleStoryUpload = (hlId: number, e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
-    if (!files?.length) return;
-    const hl = editState.highlights.find(h => h.id === hlId);
-    if (!hl) return;
-    const newImages = Array.from(files).map(f => URL.createObjectURL(f));
-    const updatedImages = [...hl.images, ...newImages];
+  const handleStoryUpload = async (hlId: number, e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files ?? []);
+    e.target.value = "";
+    if (!files.length) return;
+    const urls = await uploadPictures(files);
+    const hl = latestState.current.highlights.find(h => h.id === hlId);
+    if (!hl || !urls.length || !isOpen.current) return;
+    const updatedImages = [...hl.images, ...urls];
     updateHighlight(hlId, { images: updatedImages, storyCount: updatedImages.length, cover: hl.cover || updatedImages[0] });
   };
 
@@ -699,6 +731,10 @@ function HighlightsEditor({ editState, setEditState, inputClass, userId }: { edi
                       </div>
                     )}
 
+                    {uploadingCount > 0 && (
+                      <p className="text-xs text-muted text-center py-2">Uploading… save after it finishes.</p>
+                    )}
+
                     {hl.images.length === 0 && !isArchiveOpen && (
                       <p className="text-xs text-muted text-center py-3">No stories yet. Add from archive or upload images.</p>
                     )}
@@ -706,9 +742,11 @@ function HighlightsEditor({ editState, setEditState, inputClass, userId }: { edi
                     {/* Archive picker */}
                     {isArchiveOpen && (
                       <div className="rounded-lg border border-border bg-background p-2 mt-1">
-                        <p className="text-[10px] text-muted mb-2">Select from your archived stories</p>
+                        <p className="text-[10px] text-muted mb-2">
+                          {archivedStories === null ? "Loading your past stories…" : archivedStories.length === 0 ? "No past stories yet" : "Select from your past stories"}
+                        </p>
                         <div className="grid grid-cols-5 gap-1.5 max-h-48 overflow-y-auto">
-                          {archivedStories.map(story => {
+                          {(archivedStories ?? []).map(story => {
                             const isAdded = hl.images.includes(story.image);
                             return (
                               <button
@@ -1057,7 +1095,7 @@ function EditProfileInline({
             <button
               onClick={() => setEditState({
                 ...editState,
-                experience: [...editState.experience, { id: Date.now(), role: "", company: "", logo: `https://picsum.photos/seed/co-new-${Date.now()}/100`, period: "", description: "" }],
+                experience: [...editState.experience, { id: Date.now(), role: "", company: "", logo: "", period: "", description: "" }],
               })}
               className="flex items-center gap-1 text-xs text-accent font-medium hover:underline"
             >
@@ -1107,7 +1145,7 @@ function EditProfileInline({
             <button
               onClick={() => setEditState({
                 ...editState,
-                education: [...editState.education, { id: Date.now(), school: "", degree: "", period: "", logo: `https://picsum.photos/seed/edu-new-${Date.now()}/100` }],
+                education: [...editState.education, { id: Date.now(), school: "", degree: "", period: "", logo: "" }],
               })}
               className="flex items-center gap-1 text-xs text-accent font-medium hover:underline"
             >
@@ -1873,60 +1911,11 @@ function HighlightViewer({ highlights, startIndex, onClose }: {
 
 // ─── Sidebar Cards ───
 
-function NetWorthCard({ netWorth }: { netWorth: string }) {
-  return (
-    <div className="bg-background rounded-xl p-4 shadow-[0_1px_3px_rgba(0,0,0,0.08)]">
-      <div className="flex items-center justify-between mb-3">
-        <span className="text-sm font-semibold text-foreground">Net Worth</span>
-        <DollarSign className="w-4 h-4 text-muted" />
-      </div>
-      <div className="flex items-baseline gap-2">
-        <span className="text-2xl font-bold text-foreground">{netWorth}</span>
-        <span className="text-xs text-green-500 flex items-center gap-0.5"><TrendingUp className="w-3 h-3" />+12.5%</span>
-      </div>
-      <p className="text-xs text-muted mt-1">Estimated value</p>
-    </div>
-  );
-}
-
-function RankingsCard({ profile }: { profile: ReturnType<typeof generateProfileData> }) {
-  return (
-    <div className="bg-background rounded-xl p-4 shadow-[0_1px_3px_rgba(0,0,0,0.08)]">
-      <div className="flex items-center justify-between mb-3">
-        <span className="text-sm font-semibold text-foreground">Rankings</span>
-        <Trophy className="w-4 h-4 text-accent" />
-      </div>
-      <div className="space-y-3">
-        {[{ label: "Global", rank: profile.globalRank }, { label: "Sector", rank: profile.sectorRank }, { label: "Category", rank: profile.categoryRank }].map(r => (
-          <div key={r.label} className="flex items-center justify-between">
-            <span className="text-sm text-muted-strong">{r.label}</span>
-            <span className="text-sm font-semibold text-foreground">{r.rank}</span>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function ProfileStatsCard({ profile }: { profile: ReturnType<typeof generateProfileData> }) {
-  return (
-    <div className="bg-background rounded-xl p-4 shadow-[0_1px_3px_rgba(0,0,0,0.08)]">
-      <div className="flex items-center justify-between mb-3">
-        <span className="text-sm font-semibold text-foreground">Profile Stats</span>
-        <BarChart3 className="w-4 h-4 text-muted" />
-      </div>
-      <div className="space-y-3">
-        <div className="flex items-center justify-between">
-          <span className="text-sm text-muted-strong flex items-center gap-2"><Eye className="w-4 h-4" />Profile views</span>
-          <span className="text-sm font-semibold text-foreground">{profile.profileViews}</span>
-        </div>
-        <div className="flex items-center justify-between">
-          <span className="text-sm text-muted-strong flex items-center gap-2"><Users className="w-4 h-4" />Search appearances</span>
-          <span className="text-sm font-semibold text-foreground">{profile.searchAppearances}</span>
-        </div>
-      </div>
-    </div>
-  );
+/** An organisation's logo, or a plain icon when none was provided. */
+function OrgLogo({ src, alt, icon: Icon }: { src: string | null | undefined; alt: string; icon: typeof Building2 }) {
+  return src
+    ? <Image src={src} alt={alt} width={40} height={40} className="object-cover w-full h-full" />
+    : <span className="w-full h-full flex items-center justify-center"><Icon className="w-4 h-4 text-muted" /></span>;
 }
 
 function CompaniesCard({ experience }: { experience: ReturnType<typeof generateProfileData>["experience"] }) {
@@ -1940,7 +1929,7 @@ function CompaniesCard({ experience }: { experience: ReturnType<typeof generateP
         {experience.slice(0, 3).map(exp => (
           <div key={exp.id} className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-lg overflow-hidden bg-card">
-              <Image src={exp.logo} alt={exp.company} width={40} height={40} className="object-cover w-full h-full" />
+              <OrgLogo src={exp.logo} alt={exp.company} icon={Building2} />
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-sm font-medium text-foreground truncate">{exp.company}</p>
@@ -1954,36 +1943,11 @@ function CompaniesCard({ experience }: { experience: ReturnType<typeof generateP
   );
 }
 
-function MutualConnectionsCard({ connections, pathname }: { connections: ReturnType<typeof generateProfileData>["mutualConnections"]; pathname: string }) {
-  return (
-    <div className="bg-background rounded-xl p-4 shadow-[0_1px_3px_rgba(0,0,0,0.08)]">
-      <div className="flex items-center justify-between mb-3">
-        <span className="text-sm font-semibold text-foreground">Mutual Connections</span>
-        <Users className="w-4 h-4 text-muted" />
-      </div>
-      <div className="space-y-2">
-        {connections.slice(0, 3).map(conn => (
-          <Link key={conn.id} href={`/${conn.handle}?from=${encodeURIComponent(pathname)}`} className="flex items-center gap-3 p-1.5 rounded-lg hover:bg-surface-raised transition-colors">
-            <Avatar src={conn.avatar} name={conn.name} alt={conn.name} size={32} className="ring-1 ring-border" />
-            <div className="flex-1 min-w-0">
-              <span className="text-xs font-medium text-foreground truncate block">{conn.name}</span>
-              <span className="text-[10px] text-muted">{conn.mutualCount} mutual</span>
-            </div>
-          </Link>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function ProfileRightSidebar({ profile, isCustomDomain, pathname }: { profile: ReturnType<typeof generateProfileData>; isCustomDomain?: boolean; pathname: string }) {
+// Only information the user actually provided is shown here
+function ProfileRightSidebar({ experience }: { experience: ReturnType<typeof generateProfileData>["experience"] }) {
   return (
     <aside className="hidden xl:block w-80 flex-shrink-0 space-y-4 py-4 pl-4">
-      <NetWorthCard netWorth={profile.netWorth} />
-      <RankingsCard profile={profile} />
-      {!isCustomDomain && <ProfileStatsCard profile={profile} />}
-      <CompaniesCard experience={profile.experience} />
-      {!isCustomDomain && <MutualConnectionsCard connections={profile.mutualConnections} pathname={pathname} />}
+      {experience.length > 0 && <CompaniesCard experience={experience} />}
     </aside>
   );
 }
@@ -2052,6 +2016,7 @@ function ProfilePostCard({ post, user, isOwnProfile, isAdmin, menuOpen, setMenuO
     translated: translatedFields,
     showTranslated,
     isTranslatable,
+    needsLanguage,
     state: translateState,
     handleTranslate,
     toggleOriginal,
@@ -2178,19 +2143,13 @@ function ProfilePostCard({ post, user, isOwnProfile, isAdmin, menuOpen, setMenuO
           />
           {isTranslatable && (
             <div className="mb-3">
-              {showTranslated ? (
-                <button onClick={toggleOriginal} className="text-xs text-muted hover:text-muted-strong transition-colors">
-                  Show original
-                </button>
-              ) : (
-                <button
-                  onClick={handleTranslate}
-                  disabled={translateState === "loading"}
-                  className="text-xs text-muted hover:text-muted-strong transition-colors disabled:opacity-60"
-                >
-                  {translateState === "loading" ? "Translating…" : "Translate"}
-                </button>
-              )}
+              <TranslateControl
+                needsLanguage={needsLanguage}
+                showTranslated={showTranslated}
+                state={translateState}
+                handleTranslate={handleTranslate}
+                toggleOriginal={toggleOriginal}
+              />
             </div>
           )}
         </>
@@ -2864,7 +2823,7 @@ function AboutTab({ profile }: { profile: ReturnType<typeof generateProfileData>
                 <div className="absolute left-5 top-12 w-px h-[calc(100%-12px)] bg-border" />
               )}
               <div className="w-10 h-10 rounded-lg overflow-hidden bg-card flex-shrink-0 z-10">
-                <Image src={exp.logo} alt={exp.company} width={40} height={40} className="object-cover w-full h-full" />
+                <OrgLogo src={exp.logo} alt={exp.company} icon={Building2} />
               </div>
               <div className="flex-1 min-w-0 pb-5">
                 <p className="text-sm font-medium text-foreground">{exp.role}</p>
@@ -2885,7 +2844,7 @@ function AboutTab({ profile }: { profile: ReturnType<typeof generateProfileData>
           {profile.education.map(edu => (
             <div key={edu.id} className="flex gap-3">
               <div className="w-10 h-10 rounded-lg overflow-hidden bg-card flex-shrink-0">
-                <Image src={edu.logo} alt={edu.school} width={40} height={40} className="object-cover w-full h-full" />
+                <OrgLogo src={edu.logo} alt={edu.school} icon={GraduationCap} />
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-medium text-foreground">{edu.school}</p>
@@ -3878,7 +3837,7 @@ export default function UserProfilePage() {
                   <div className="flex-1 min-w-0 space-y-4">
                     {tabContent()}
                   </div>
-                  <ProfileRightSidebar profile={profile} isCustomDomain={isCustomDomain} pathname={pathname} />
+                  <ProfileRightSidebar experience={displayExperience} />
                 </div>
               </>
             )}

@@ -1,0 +1,33 @@
+Type,Parent task,Title,Area,Priority,Description
+Task,,Albiz media bugfixes,All,High,Fix the 31 problems found in the 7 Dec 2026 audit
+Subtask,Albiz media bugfixes,01 Remove admin password from sign-in page,Security,Critical,"Change the password in every environment, then remove the demo login buttons"
+Subtask,Albiz media bugfixes,02 Fix script injection through profile fields,Security,Critical,Escape user text on public profile and article pages
+Subtask,Albiz media bugfixes,03 Replace post content filter,Security,Critical,Use a maintained HTML sanitizer and check existing posts
+Subtask,Albiz media bugfixes,04 Secure social account linking,Security,High,Require sign-in and take the user from the session
+Subtask,Albiz media bugfixes,05 Verify social message webhooks,Security,High,Check signatures on every platform
+Subtask,Albiz media bugfixes,06 Enforce sign-in attempt limits,Security,High,Apply limits on every sign-in path including two-step codes
+Subtask,Albiz media bugfixes,07 Secure Google sign-in,Security,High,Require verified email and two-step login; check Firebase providers
+Subtask,Albiz media bugfixes,08 Restrict file downloads,Security,High,Allow only the owner or permitted users
+Subtask,Albiz media bugfixes,09 Fix password handling,Security,Medium,Stop accepting unhashed passwords and remove the password from the setup script
+Subtask,Albiz media bugfixes,10 Protect open data and services,Security,Medium,Require sign-in where data should not be public
+Subtask,Albiz media bugfixes,11 Close small security gaps,Security,Low,"Password length, reset token storage, script policy, document checks, admin two-step login"
+Subtask,Albiz media bugfixes,12 Fix type error that blocks the build,Features,High,app/admin/admin-components.tsx line 576
+Subtask,Albiz media bugfixes,13 Add content reporting for members,Features,Medium,Connect a report option to the existing report service
+Subtask,Albiz media bugfixes,14 Enforce or remove role permissions,Features,Medium,Needs a product decision
+Subtask,Albiz media bugfixes,15 Remove sample text from empty articles,Features,Medium,Show an empty state instead
+Subtask,Albiz media bugfixes,16 Remove stock pictures from highlights,Features,Medium,Show the user's real past stories
+Subtask,Albiz media bugfixes,17 Stop background jobs being dropped,Performance,High,Fix the duplicate guard in the job queue
+Subtask,Albiz media bugfixes,18 Fix large file uploads,Performance,High,"Test a 10 MB upload on the live site first, then upload directly to storage"
+Subtask,Albiz media bugfixes,19 Show all saved posts,Performance,High,Older saved posts are missing from the Saved page
+Subtask,Albiz media bugfixes,20 Stop screens downloading every user,Performance,Medium,"Messages, notifications and saved screens"
+Subtask,Albiz media bugfixes,21 Send follower notifications in batches,Performance,Medium,Use the job queue; do item 17 first
+Subtask,Albiz media bugfixes,22 Increase job queue speed,Performance,Medium,Process more jobs per run
+Subtask,Albiz media bugfixes,23 Complete realtime updates,Performance,Medium,Send missing events and support more than one server
+Subtask,Albiz media bugfixes,24 Reduce polling,Performance,Medium,Enable realtime and pause hidden tabs
+Subtask,Albiz media bugfixes,25 Limit large queries and cache the feed,Performance,Low,Add pagination and caching
+Subtask,Albiz media bugfixes,26 Add missing database indexes,Performance,Low,Confirm with query plans first
+Subtask,Albiz media bugfixes,27 Set retention for growing tables,Performance,Low,"Visits, impressions, engagement, ad and watch events"
+Subtask,Albiz media bugfixes,28 Get the 5-minute job scheduler running,Jobs,High,Commit the workflow to main and set its secret
+Subtask,Albiz media bugfixes,29 Stop losing failed payment events,Integrations,Medium,Mark events handled only after success
+Subtask,Albiz media bugfixes,30 Encrypt social access tokens,Integrations,Medium,Encrypt before saving
+Subtask,Albiz media bugfixes,31 Add time limits to outside calls,Integrations,Low,Add request timeouts

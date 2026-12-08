@@ -56,25 +56,31 @@ const GoogleSearchWidget = Node.create({
   group: "block",
   atom: true,
   addAttributes() {
+    const stored = (name: string, attribute: string) => ({
+      default: "",
+      parseHTML: (el: HTMLElement) => el.getAttribute(attribute) ?? "",
+      renderHTML: (attrs: Record<string, string>) => ({ [attribute]: attrs[name] ?? "" }),
+    });
     return {
-      query:    { default: "" },
-      title:    { default: "" },
-      imageUrl: { default: "" },
+      query:    stored("query", "data-google-search"),
+      title:    stored("title", "data-title"),
+      imageUrl: stored("imageUrl", "data-image"),
     };
   },
   parseHTML() {
     return [{ tag: "div[data-google-search]" }];
   },
-  renderHTML({ HTMLAttributes }: { HTMLAttributes: Record<string, unknown> }) {
-    const q = String(HTMLAttributes.query ?? "");
-    const title = String(HTMLAttributes.title ?? q);
-    const img = String(HTMLAttributes.imageUrl ?? "");
-    const href = `https://www.google.com/search?q=${encodeURIComponent(q)}`;
-    const imgHtml = img
-      ? `<img src="${img}" alt="" style="width:72px;height:72px;object-fit:cover;border-radius:6px;flex-shrink:0;" />`
-      : `<div style="width:72px;height:72px;border-radius:6px;background:#f1f3f4;flex-shrink:0;display:flex;align-items:center;justify-content:center;">${GOOGLE_G_SVG}</div>`;
-    const inner = `<a href="${href}" target="_blank" rel="noopener noreferrer" style="display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid #e5e5e5;border-radius:10px;text-decoration:none;background:#fff;color:inherit;">${imgHtml}<div style="min-width:0;"><div style="font-weight:600;color:#1a0dab;font-size:14px;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${title}</div><div style="display:flex;align-items:center;gap:4px;">${GOOGLE_G_SVG}<span style="font-size:11px;color:#5f6368;">www.google.com</span></div></div></a>`;
-    return ["div", mergeAttributes({ "data-google-search": q, style: "margin:12px 0;" }, { innerHTML: inner })];
+  renderHTML({ node, HTMLAttributes }: { node: { attrs: Record<string, string> }; HTMLAttributes: Record<string, unknown> }) {
+    const { query, title, imageUrl } = node.attrs;
+    const link = {
+      href: `https://www.google.com/search?q=${encodeURIComponent(query)}`,
+      target: "_blank",
+      rel: "noopener noreferrer",
+    };
+    const label = `${title || query} (google.com)`;
+    return imageUrl
+      ? ["div", HTMLAttributes, ["img", { src: imageUrl, alt: "", style: "width: 72px" }], ["p", ["a", link, label]]]
+      : ["div", HTMLAttributes, ["p", ["a", link, label]]];
   },
   addNodeView() {
     return ({ node }: { node: { attrs: Record<string, string> } }) => {

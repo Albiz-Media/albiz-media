@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { randomInt } from "crypto";
 import { prisma } from "@/lib/prisma";
 import { comparePassword, hashPassword } from "@/app/lib/auth-crypto";
 import { logActivity } from "@/lib/activity-logger";
@@ -93,7 +94,7 @@ export async function POST(request: NextRequest) {
           });
         }
 
-        const code = String(Math.floor(100000 + Math.random() * 900000));
+        const code = String(randomInt(100000, 1000000));
         await prisma.user.update({
           where: { id: user.id },
           data: {

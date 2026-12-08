@@ -1,16 +1,12 @@
 "use client";
 
-import { signIn as nextAuthSignIn } from "next-auth/react";
+import { finishFirebaseSignIn, type SocialSignInResult } from "./firebase-signin";
 import { signInWithPopup } from "firebase/auth";
 import { getFirebaseAuth, getGoogleProvider } from "./firebase-client";
 import { Capacitor } from "@capacitor/core";
 import { FirebaseAuthentication } from "@capacitor-firebase/authentication";
 
-export type GoogleSignInResult = {
-  ok: boolean;
-  showOnboard?: boolean;
-  error?: string;
-};
+export type GoogleSignInResult = SocialSignInResult;
 
 /**
  * Handle Google Sign-In natively on iOS/Android if running under Capacitor,
@@ -38,33 +34,7 @@ export async function signInWithGoogle(callbackUrl: string = "/"): Promise<Googl
       idToken = await result.user.getIdToken();
     }
 
-    const res = await nextAuthSignIn("firebase", {
-      idToken,
-      redirect: false,
-      callbackUrl,
-    });
-
-    if (!res?.ok) {
-      return { ok: false, error: res?.error || "Sign in failed" };
-    }
-
-    // Check if the user needs onboarding (no interests saved yet)
-    let showOnboard = false;
-    try {
-      const sessionRes = await fetch("/api/auth/session");
-      const session = await sessionRes.json();
-      const userId = session?.user?.id;
-      if (userId) {
-        const interestsRes = await fetch(`/api/interests?userId=${userId}`);
-        const interests = await interestsRes.json();
-        const list = Array.isArray(interests) ? interests : interests?.interests;
-        showOnboard = !list || list.length === 0;
-      }
-    } catch {
-      // don't block sign-in if this check fails
-    }
-
-    return { ok: true, showOnboard };
+    return await finishFirebaseSignIn(idToken, callbackUrl);
   } catch (err: any) {
     const code = err?.code as string | undefined;
     if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") {

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useContext } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { Check, ArrowRight, X, Sparkles, Laptop, Briefcase, Bot, Rocket, TrendingUp, Palette, Megaphone, FlaskConical, Heart, Film, Trophy, Landmark, Brush, BarChart3, Globe, Zap, HeartPulse, Music, Radio } from "lucide-react";
 import { AuthContext } from "@/app/lib/contexts";
@@ -106,7 +107,14 @@ export default function OnboardModal({ isOpen, onClose }: OnboardModalProps) {
         })
         .catch(() => setSelectedTopics(new Set()));
     }
-  }, [isOpen, currentUserId, onClose]);
+  // `onClose` deliberately excluded: it's never called in this effect, and
+  // both callers pass a fresh inline arrow function on every render, so
+  // including it here reset the whole wizard back to "profile" the moment
+  // anything else on the page re-rendered — e.g. clicking Continue on this
+  // very step dispatches "albiz-profile-updated", which the Settings page
+  // listens for and re-renders on, which was enough to snap step/gender/
+  // birthYear straight back to their initial values.
+  }, [isOpen, currentUserId]);
 
   const toggleTopic = (id: string) => {
     setSelectedTopics(prev => {
@@ -219,27 +227,33 @@ export default function OnboardModal({ isOpen, onClose }: OnboardModalProps) {
     onClose();
   };
 
-  if (!isOpen || !isSignedIn) return null;
+  if (!isOpen || !isSignedIn || typeof document === "undefined") return null;
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
-      {/* Backdrop — not dismissible on profile step */}
+  // Portal to <body>: this is rendered deep inside page content (e.g. the
+  // Settings page), and a mandatory full-screen modal can't risk inheriting
+  // an ancestor's stacking/containing-block quirks — a `fixed` element only
+  // spans the true viewport when nothing between it and <body> applies a
+  // transform/filter. Matches the same pattern already used for the create
+  // menu in app/(main)/layout.tsx.
+  return createPortal(
+    <div className="fixed inset-0 z-[300] flex items-center justify-center">
+      {/* Backdrop — dismissible on every step, same as the close button */}
       <div
         className="absolute inset-0 bg-black/50 backdrop-blur-sm"
-        onClick={step !== "profile" ? handleSkip : undefined}
+        onClick={handleSkip}
       />
-      
+
       {/* Modal */}
       <div className="relative w-full max-w-lg mx-4 bg-background rounded-2xl shadow-2xl max-h-[90dvh] flex flex-col overflow-hidden">
-        {/* Close button — hidden on profile step since it's required */}
-        {step !== "profile" && (
-          <button
-            onClick={handleSkip}
-            className="absolute top-4 right-4 p-2 rounded-full hover:bg-card transition-colors z-10 min-touch-target"
-          >
-            <X className="w-5 h-5 text-muted" />
-          </button>
-        )}
+        {/* Close button — available on every step; the profile step used to
+            hide this (treating Gender/Birth Year as mandatory), which left
+            no way to back out of the wizard at all without a page refresh. */}
+        <button
+          onClick={handleSkip}
+          className="absolute top-4 right-4 p-2 rounded-full hover:bg-card transition-colors z-10 min-touch-target"
+        >
+          <X className="w-5 h-5 text-muted" />
+        </button>
 
         <div className="p-6 overflow-y-auto flex-1 min-h-0">
           {/* Header */}
@@ -290,7 +304,7 @@ export default function OnboardModal({ isOpen, onClose }: OnboardModalProps) {
                       onClick={() => setGender(option.value)}
                       className={`py-3 px-4 rounded-xl border-2 text-sm font-medium transition-all duration-150 text-left ${
                         gender === option.value
-                          ? "border-accent bg-accent/5 text-accent"
+                          ? "border-accent-strong bg-accent-strong/10 text-accent"
                           : "border-subtle text-muted-strong hover:border-border-strong"
                       }`}
                     >
@@ -359,7 +373,7 @@ export default function OnboardModal({ isOpen, onClose }: OnboardModalProps) {
                           onClick={() => toggleTopic(topic.id)}
                           className={`group p-3 rounded-xl border-2 transition-all duration-200 text-left ${
                             isSelected
-                              ? "border-accent bg-accent/5"
+                              ? "border-accent-strong bg-accent-strong/10"
                               : "border-subtle hover:border-border-strong hover:bg-surface-raised"
                           }`}
                         >
@@ -463,6 +477,7 @@ export default function OnboardModal({ isOpen, onClose }: OnboardModalProps) {
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

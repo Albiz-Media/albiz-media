@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState, useEffect, useCallback } from "react";
 import { Search, MoreVertical, Loader2, Check, X, Trash2 } from "lucide-react";
@@ -197,9 +197,9 @@ export default function AdminUsers() {
   };
 
   return (
-    <div className="p-6 lg:p-8 max-w-[1200px]">
+    <div className="p-6 lg:p-10 max-w-[1280px]">
       <div className="flex items-center justify-between mb-5">
-        <span className="text-xl font-semibold text-foreground">Users</span>
+        <span className="text-[28px] font-bold tracking-tight text-foreground">Users</span>
         <span className="text-sm text-muted">{usersState.length} found</span>
       </div>
 
@@ -207,7 +207,7 @@ export default function AdminUsers() {
         <Search className="w-4 h-4 text-muted absolute left-3 top-1/2 -translate-y-1/2" />
         <input
           type="text"
-          placeholder="Search by name, handle or email…"
+          placeholder="Search by name, handle or emailâ€¦"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           className="w-full pl-9 pr-4 py-2.5 rounded-xl bg-background border border-border text-sm text-foreground placeholder-[#a3a3a3] outline-none focus:ring-2 focus:ring-accent/20 focus:border-accent/40 transition-all"
@@ -264,7 +264,7 @@ export default function AdminUsers() {
         </div>
       )}
 
-      <div className="rounded-xl border border-border bg-background relative">
+      <div className="rounded-2xl border border-border bg-background relative">
         {loading && usersState.length > 0 && (
           <div className="absolute inset-0 bg-white/60 backdrop-blur-[1px] z-10 flex items-center justify-center rounded-xl">
             <Loader2 className="w-5 h-5 text-accent animate-spin" />
@@ -486,7 +486,7 @@ export default function AdminUsers() {
               <textarea
                 value={customReason}
                 onChange={(e) => setCustomReason(e.target.value)}
-                placeholder="Describe the violation…"
+                placeholder="Describe the violationâ€¦"
                 rows={3}
                 className="w-full px-4 py-3 rounded-xl bg-surface-raised border border-border text-sm text-foreground placeholder-[#a3a3a3] outline-none focus:ring-2 focus:ring-accent/20 resize-none transition-all"
               />

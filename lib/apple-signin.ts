@@ -1,15 +1,11 @@
 "use client";
 
-import { signIn as nextAuthSignIn } from "next-auth/react";
+import { finishFirebaseSignIn, type SocialSignInResult } from "./firebase-signin";
 import { signInWithPopup, signInWithCredential } from "firebase/auth";
 import { getFirebaseAuth, getAppleProvider } from "./firebase-client";
 import { isNative } from "@/app/lib/capacitor";
 
-export type AppleSignInResult = {
-  ok: boolean;
-  showOnboard?: boolean;
-  error?: string;
-};
+export type AppleSignInResult = SocialSignInResult;
 
 export async function signInWithApple(callbackUrl: string = "/"): Promise<AppleSignInResult> {
   try {
@@ -23,32 +19,7 @@ export async function signInWithApple(callbackUrl: string = "/"): Promise<AppleS
       idToken = await result.user.getIdToken();
     }
 
-    const res = await nextAuthSignIn("firebase", {
-      idToken,
-      redirect: false,
-      callbackUrl,
-    });
-
-    if (!res?.ok) {
-      return { ok: false, error: res?.error || "Sign in failed" };
-    }
-
-    let showOnboard = false;
-    try {
-      const sessionRes = await fetch("/api/auth/session");
-      const session = await sessionRes.json();
-      const userId = session?.user?.id;
-      if (userId) {
-        const interestsRes = await fetch(`/api/interests?userId=${userId}`);
-        const interests = await interestsRes.json();
-        const list = Array.isArray(interests) ? interests : interests?.interests;
-        showOnboard = !list || list.length === 0;
-      }
-    } catch {
-      // non-blocking
-    }
-
-    return { ok: true, showOnboard };
+    return await finishFirebaseSignIn(idToken, callbackUrl);
   } catch (err: any) {
     const code = err?.code as string | undefined;
     if (

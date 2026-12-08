@@ -19,13 +19,18 @@ const securityHeaders = [
     value: [
       "default-src 'self'",
       // Next.js requires unsafe-inline and unsafe-eval for hydration scripts and styled components
-      "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://js.stripe.com https://apis.google.com https://accounts.google.com",
+      // https://www.gstatic.com is required by the push service worker (app/api/push-sw/route.ts),
+      // which importScripts()s the Firebase Messaging compat SDK from there
+      "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://js.stripe.com https://apis.google.com https://accounts.google.com https://www.gstatic.com",
       "style-src 'self' 'unsafe-inline'",
       // Allow images from Azure Blob, Google avatars, dicebear, and data/blob URIs
       "img-src 'self' data: blob: https:",
       "font-src 'self' data:",
-      // Allow outbound API calls (Firebase, Stripe, Azure, etc.)
-      "connect-src 'self' https: wss:",
+      // Allow outbound API calls (Firebase, Stripe, Azure, etc.). Plain ws:
+      // (unencrypted) is only added in development, where the standalone
+      // realtime server runs over ws://localhost without TLS — production
+      // must only ever use wss:// (see docs/websocket-architecture-comparison.md).
+      `connect-src 'self' https: wss:${process.env.NODE_ENV === 'development' ? ' ws:' : ''}`,
       // Allow media from blob URIs (camera/mic captures) and HTTPS
       "media-src 'self' blob: https:",
       // Completely block plugin/object embeds — highest-value XSS mitigation
@@ -33,7 +38,7 @@ const securityHeaders = [
       // Prevent base-tag injection attacks
       "base-uri 'self'",
       // Allow Stripe iframe for payment elements
-      "frame-src 'self' https://js.stripe.com https://hooks.stripe.com https://accounts.google.com https://albizmedia-dev-a10dc.firebaseapp.com",
+      "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://js.stripe.com https://hooks.stripe.com https://accounts.google.com https://albizmedia-dev-a10dc.firebaseapp.com",
       // Allow service workers and blob workers
       "worker-src 'self' blob:",
     ].join('; '),
@@ -90,6 +95,11 @@ const nextConfig: NextConfig = {
         { protocol: 'https' as const, hostname: 'fastly.picsum.photos' },
       ] : []),
       { protocol: 'https', hostname: 'albizmedia.blob.core.windows.net' },
+      // Actual storage account per AZURE_STORAGE_CONNECTION_STRING (.env) —
+      // the "albizmedia" entry above is a different/legacy account and was
+      // missing this one, so any next/image render of a real upload (avatars,
+      // message attachments, etc.) threw "hostname not configured".
+      { protocol: 'https', hostname: 'albizmediaprod.blob.core.windows.net' },
       { protocol: 'https', hostname: 'aichatbotcdn.blob.core.windows.net' },
       { protocol: 'https', hostname: 'api.dicebear.com' },
       { protocol: 'https', hostname: 'lh3.googleusercontent.com' },

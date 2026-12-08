@@ -1,3 +1,4 @@
+import { fetchWithTimeout } from "@/lib/fetch-timeout";
 const IDENTITY_TOOLKIT_URL = "https://identitytoolkit.googleapis.com/v1/accounts:lookup";
 
 type FirebaseUserInfo = {
@@ -30,7 +31,7 @@ export async function verifyFirebaseIdToken(idToken: string): Promise<{
     throw new Error("NEXT_PUBLIC_FIREBASE_API_KEY is not set");
   }
 
-  const res = await fetch(`${IDENTITY_TOOLKIT_URL}?key=${apiKey}`, {
+  const res = await fetchWithTimeout(`${IDENTITY_TOOLKIT_URL}?key=${apiKey}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ idToken }),

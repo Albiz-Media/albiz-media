@@ -17,6 +17,7 @@ import {
   loadRatchetSession,
 } from "./ratchet";
 import { isNative } from "@/app/lib/capacitor";
+import { useRealtimeEvents } from "./RealtimeProvider";
 
 // --- Types ---
 
@@ -56,8 +57,12 @@ interface ChatConversation {
   typingUserId: number | null;
   typingAt: string | null;
   encryptionEnabled: boolean;
+  muted: boolean;
   hasMoreMessages?: boolean;
   otherUserLastSeenAt: string | null;
+  // Live, server-tracked WS connection presence. null = unknown (realtime
+  // off or unreachable) — callers must fall back to the lastSeenAt heuristic.
+  otherUserOnline?: boolean | null;
   user?: {
     id: number;
     name: string;
@@ -89,6 +94,9 @@ export function useChat(
   activeConvIdRef.current = activeConversationId;
 
   const lastTypingSentRef     = useRef<Record<number, number>>({});
+  // Coalesces bursts of message:new/delivered/read realtime pokes (Phase 3)
+  // into a single immediate poll() call instead of one per event.
+  const pollDebounceRef       = useRef<ReturnType<typeof setTimeout> | null>(null);
   const initialLoadDoneRef    = useRef(false);
   // id → content version ("editedAt" or "createdAt"). A message is decrypted
   // once per version, so an edit (new editedAt) forces a re-decrypt but an
@@ -419,27 +427,19 @@ export function useChat(
     }
   }, [currentUserId, decryptMessagesInPlace, markRead]);
 
+  // Stable access to the latest poll() for the realtime handler below,
+  // which is itself stable (empty deps) and so must not close over poll
+  // directly — same ref pattern already used for conversationsRef etc.
+  const pollRef = useRef(poll);
+  pollRef.current = poll;
+
+  // Initial load only — HTTP, not realtime's job. Ongoing freshness while
+  // connected comes entirely from the realtime-triggered polls below; the
+  // connection-aware recovery interval (after useRealtimeEvents, where
+  // isConnected is available) is the only other thing that calls poll().
   useEffect(() => {
     poll();
-    const intervalMs = activeConversationId ? 1500 : 5000;
-    const id = setInterval(poll, intervalMs);
-    return () => clearInterval(id);
-  }, [poll, activeConversationId]);
-
-  // --- Presence heartbeat ---
-
-  useEffect(() => {
-    const send = () => {
-      fetch("/api/users/presence", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ userId: currentUserId }),
-      }).catch(() => {});
-    };
-    send();
-    const id = setInterval(send, 15_000);
-    return () => clearInterval(id);
-  }, [currentUserId]);
+  }, [poll]);
 
   // --- Typing indicator ---
 
@@ -473,6 +473,59 @@ export function useChat(
     if (conv.typingUserId === currentUserId) return false;
     return Date.now() - new Date(conv.typingAt).getTime() < 3000;
   }, [currentUserId]);
+
+  // Realtime delivery (docs/websocket-architecture-comparison.md §12,
+  // Phases 2-3). No-op entirely when NEXT_PUBLIC_REALTIME_ENABLED isn't
+  // "true" — the poll remains the only source of truth either way.
+  const { isConnected } = useRealtimeEvents(useCallback((event, payload) => {
+    // Typing: patches the same typingUserId/typingAt fields the poll
+    // already maintains, ahead of the next poll tick.
+    if (event === "typing") {
+      const p = payload as { conversationId: number; userId: number; typing: boolean };
+      setConversations(prev => prev.map(c =>
+        c.id === p.conversationId
+          ? { ...c, typingUserId: p.typing ? p.userId : null, typingAt: p.typing ? new Date().toISOString() : null }
+          : c
+      ));
+      return;
+    }
+
+    // message:new/delivered/read: a pure "re-poll now" nudge, not a second
+    // data path — the existing poll()'s decrypt/merge/dedup logic is still
+    // what actually updates message state. Debounced so a burst of events
+    // (e.g. send + near-instant delivered flip) triggers one poll, not several.
+    if (event === "message:new" || event === "message:delivered" || event === "message:read" || event === "connected") {
+      if (pollDebounceRef.current) clearTimeout(pollDebounceRef.current);
+      pollDebounceRef.current = setTimeout(() => pollRef.current(), 150);
+    }
+  }, []));
+
+  useEffect(() => {
+    return () => {
+      if (pollDebounceRef.current) clearTimeout(pollDebounceRef.current);
+    };
+  }, []);
+
+  // Connection-aware polling. While disconnected (including the whole time
+  // the feature flag is off, which preserves today's behavior exactly), this
+  // is a controlled-recovery net: realtime-triggered polls aren't arriving at
+  // all, so HTTP is the only thing keeping data fresh.
+  //
+  // While connected, this still runs, but at a deliberately slow 120s
+  // "reconciliation" cadence — not the always-on 1.5s/5s this replaced. It
+  // exists for one specific, narrow edge case: a single poke frame lost
+  // without the socket itself closing (e.g. a transient server-side send
+  // failure) would never trigger reconnection, so nothing else would notice.
+  // 120s bounds the staleness that edge case can cause to one interval, at
+  // ~0.5 req/min — negligible next to the realtime-triggered polls doing the
+  // real work. A poll is always a full, since-cursor resync (idempotent by
+  // construction), so this running alongside an event-triggered poll never
+  // double-applies anything — it's a no-op resync if nothing was missed.
+  useEffect(() => {
+    const intervalMs = isConnected ? 120_000 : (activeConversationId ? 5_000 : 15_000);
+    const id = setInterval(poll, intervalMs);
+    return () => clearInterval(id);
+  }, [isConnected, poll, activeConversationId]);
 
   // --- Send message ---
   // Returns the confirmed server messageId on success, or null on failure.
@@ -553,6 +606,21 @@ export function useChat(
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ conversationId, encryptionEnabled: next }),
+    }).catch(() => {});
+  }, []);
+
+  // --- Toggle mute (personal preference, never mirrored) ---
+
+  const toggleMute = useCallback((conversationId: number) => {
+    setConversations(prev =>
+      prev.map(c => (c.id === conversationId ? { ...c, muted: !c.muted } : c))
+    );
+    const conv = conversationsRef.current.find(c => c.id === conversationId);
+    const next = !(conv?.muted ?? false);
+    fetch(`/api/conversations/${conversationId}/mute`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ muted: next }),
     }).catch(() => {});
   }, []);
 
@@ -773,6 +841,7 @@ export function useChat(
     setTyping,
     stopTyping,
     toggleEncryption,
+    toggleMute,
     forceRefresh,
     editMessage,
     deleteMessage,

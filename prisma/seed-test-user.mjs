@@ -5,8 +5,21 @@ import { randomBytes, scrypt } from "node:crypto";
 import { promisify } from "node:util";
 
 const scryptAsync = promisify(scrypt);
-const email = "normal-test@albizmedia.test";
-const handle = "normaltest";
+
+const ROLES = {
+  NORMAL: { email: "normal-test@albizmedia.test", handle: "normaltest", name: "Normal Test User" },
+  CIRCLE: { email: "circle-test@albizmedia.test", handle: "circletest", name: "Circle Test User" },
+  AUTHOR: { email: "author-test@albizmedia.test", handle: "authortest", name: "Author Test User" },
+  EDITOR: { email: "editor-test@albizmedia.test", handle: "editortest", name: "Editor Test User" },
+  UPLOADER: { email: "uploader-test@albizmedia.test", handle: "uploadertest", name: "Uploader Test User" },
+};
+
+const role = process.env.TEST_USER_ROLE ?? "NORMAL";
+const profile = ROLES[role];
+if (!profile) {
+  throw new Error(`Unknown TEST_USER_ROLE "${role}". Expected one of: ${Object.keys(ROLES).join(", ")}`);
+}
+const { email, handle, name } = profile;
 const password = process.env.TEST_USER_PASSWORD;
 const connectionString = process.env.DIRECT_URL || process.env.DATABASE_URL;
 
@@ -63,19 +76,19 @@ async function main() {
   const user = await prisma.user.upsert({
     where: { email },
     create: {
-      name: "Normal Test User",
+      name,
       handle,
       email,
       password: hashedPassword,
       title: "Test Account",
       avatar: "",
-      role: "NORMAL",
+      role,
       emailVerified: new Date(),
     },
     update: {
-      name: "Normal Test User",
+      name,
       password: hashedPassword,
-      role: "NORMAL",
+      role,
       emailVerified: new Date(),
       banned: false,
       deactivatedAt: null,
@@ -88,7 +101,7 @@ async function main() {
   console.log("Local test user is ready:");
   console.log(`  Email: ${user.email}`);
   console.log(`  Handle: @${user.handle}`);
-  console.log("  Role: NORMAL");
+  console.log(`  Role: ${user.role}`);
   console.log("  Email verification: complete");
 }
 

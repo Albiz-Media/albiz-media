@@ -55,12 +55,13 @@ export const AuthContext = createContext<{
   canPost: boolean;
   userProfile: UserProfile;
   unreadNotifCount: number;
+  unreadMessagesCount: number;
   signOut: (options?: { callbackUrl?: string, skipNextAuth?: boolean }) => Promise<void> | void;
   signIn: (role?: UserRoleType, userId?: number, canPost?: boolean, profile?: UserProfile) => void;
   openAuthModal: (mode: "signin" | "signup", context?: InteractionContext) => void;
   requireGuestAuth: (context: InteractionContext, callback: () => void) => void;
   updateUserProfile: (profile: UserProfile) => void;
-}>({ isSignedIn: false, userRole: null, currentUserId: 0, canPost: false, userProfile: null, unreadNotifCount: 0, signOut: () => { }, signIn: () => { }, openAuthModal: () => { }, requireGuestAuth: (_ctx, _cb) => { }, updateUserProfile: () => { } });
+}>({ isSignedIn: false, userRole: null, currentUserId: 0, canPost: false, userProfile: null, unreadNotifCount: 0, unreadMessagesCount: 0, signOut: () => { }, signIn: () => { }, openAuthModal: () => { }, requireGuestAuth: (_ctx, _cb) => { }, updateUserProfile: () => { } });
 
 export const StoryContext = createContext<{
   hasActiveStory: boolean;

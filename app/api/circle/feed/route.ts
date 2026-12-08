@@ -1,3 +1,4 @@
+import { refreshArticleMedia } from "@/lib/article-media";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAuthUser } from "@/app/lib/auth";
@@ -250,7 +251,7 @@ export async function GET(req: NextRequest) {
       comments: post.comments,
       shares:   post.shares,
     },
-    articleContent: articleMap.has(post.id) ? { paragraphs: articleMap.get(post.id) } : undefined,
+    articleContent: articleMap.has(post.id) ? { paragraphs: refreshArticleMedia(articleMap.get(post.id)) } : undefined,
     member: user ? {
       id:        user.id,
       name:      user.name,

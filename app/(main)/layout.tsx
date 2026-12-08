@@ -1,5 +1,6 @@
 "use client";
 
+import { startVisiblePolling } from "@/app/lib/visible-polling";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -20,7 +21,7 @@ import Cropper from "react-easy-crop";
 import type { Area } from "react-easy-crop";
 import { getCroppedBlob } from "@/app/lib/crop-image";
 import { users, navItems, bottomNavEntries } from "@/app/lib/data";
-import { AlbizLogo, VerifiedBadge } from "@/app/lib/shared-components";
+import { AlbizLogo, VerifiedBadge, TranslateControl } from "@/app/lib/shared-components";
 import { Avatar } from "@/app/components/Avatar";
 import { api } from "@/app/lib/api";
 import { CircleUpgradeFormData } from "@/types/circle-upgrade";
@@ -33,10 +34,13 @@ import ArticleCreator from "@/app/components/ArticleCreator";
 import { isNative, initNativeApp, haptic, copyToClipboard, showToast } from "@/app/lib/capacitor";
 import { signInWithGoogle } from "@/lib/google-signin";
 import { signInWithApple } from "@/lib/apple-signin";
+import { checkPassword, PASSWORD_HINT } from "@/lib/password-policy";
+import { finishFirebaseSignIn, type SocialSignInResult } from "@/lib/firebase-signin";
 import { Share as CapacitorShare } from '@capacitor/share';
 import { App as CapacitorApp } from '@capacitor/app';
 import { usePushNotifications } from "@/app/lib/use-push-notifications";
 import { PushPromptBanner } from "@/app/components/PushPromptBanner";
+import { RealtimeProvider, useRealtimeEvents } from "@/app/lib/RealtimeProvider";
 
 import { useContentTranslation } from "@/app/lib/useContentTranslation";
 import { normalizeStoryStickers, type StickerElement } from "@/app/lib/storySticker";
@@ -251,6 +255,7 @@ function StoryViewer({ onClose, viewingUserId, isAuthModalOpen }: { onClose: () 
     translated: translatedStoryFields,
     showTranslated: showTranslatedStory,
     isTranslatable: isStoryTranslatable,
+    needsLanguage: storyNeedsLanguage,
     state: storyTranslateState,
     handleTranslate: handleTranslateStory,
     toggleOriginal: toggleOriginalStory,
@@ -721,13 +726,15 @@ function StoryViewer({ onClose, viewingUserId, isAuthModalOpen }: { onClose: () 
         <div className="absolute bottom-0 left-0 right-0 z-20 px-4 pb-4">
           {isStoryTranslatable && (
             <div className="flex justify-center mb-2">
-              <button
-                onClick={showTranslatedStory ? toggleOriginalStory : handleTranslateStory}
-                disabled={storyTranslateState === "loading"}
+              <TranslateControl
+                needsLanguage={storyNeedsLanguage}
+                showTranslated={showTranslatedStory}
+                state={storyTranslateState}
+                handleTranslate={handleTranslateStory}
+                toggleOriginal={toggleOriginalStory}
+                variant="dark"
                 className="text-xs text-white/70 hover:text-white transition-colors bg-black/30 backdrop-blur-sm rounded-full px-3 py-1 disabled:opacity-60"
-              >
-                {showTranslatedStory ? "Show original" : storyTranslateState === "loading" ? "Translating…" : "Translate"}
-              </button>
+              />
             </div>
           )}
           {isOwnStory ? (
@@ -1336,7 +1343,7 @@ function CreateButtons({ collapsed }: { collapsed: boolean }) {
 
 function LeftSidebar({ setShowCircleUpgrade }: { setShowCircleUpgrade: (show: boolean) => void }) {
   const pathname = usePathname();
-  const { isSignedIn, userRole, openAuthModal, currentUserId, userProfile, updateUserProfile, unreadNotifCount } = useContext(AuthContext);
+  const { isSignedIn, userRole, openAuthModal, currentUserId, userProfile, updateUserProfile, unreadNotifCount, unreadMessagesCount } = useContext(AuthContext);
   const [cropImageSrc, setCropImageSrc] = useState<string | null>(null);
   const { hasActiveStory, setShowStoryViewer, setStoryViewingUserId, setShowStoryCreator, setShowCreatePost } = useContext(StoryContext);
   const [showAvatarMenu, setShowAvatarMenu] = useState(false);
@@ -1731,33 +1738,39 @@ function LeftSidebar({ setShowCircleUpgrade }: { setShowCircleUpgrade: (show: bo
           </div>
         )}
 
-        <nav className="sidebar-nav-scroll flex flex-col items-center space-y-0.5 py-1 flex-1 min-h-0 overflow-y-auto" style={{maskImage:'linear-gradient(to bottom,transparent 0,#000 8px,#000 calc(100% - 8px),transparent 100%)',WebkitMaskImage:'linear-gradient(to bottom,transparent 0,#000 8px,#000 calc(100% - 8px),transparent 100%)'}}>
+        <nav className="sidebar-nav-scroll flex flex-col items-center space-y-0.5 pt-2.5 pb-2.5 flex-1 min-h-0 overflow-y-auto" style={{maskImage:'linear-gradient(to bottom,transparent 0,#000 8px,#000 calc(100% - 8px),transparent 100%)',WebkitMaskImage:'linear-gradient(to bottom,transparent 0,#000 8px,#000 calc(100% - 8px),transparent 100%)'}}>
           {navRoutes.map((item) => {
             if (!isCircle && (item.label === "Messages" || item.label === "Profile" || item.label === "Analytics")) return null;
             if (!isSignedIn && (item.label === "Saved" || item.label === "Settings" || item.label === "Notifications")) return null;
             const isNotif = item.label === "Notifications";
+            const isMessagesLink = item.label === "Messages";
+            const showDot = (isNotif && unreadNotifCount > 0) || (isMessagesLink && unreadMessagesCount > 0);
             return (
               <Link
                 key={item.label}
                 href={item.href}
                 // UX-27: the visible label is `hidden xl:block`, so between md
                 // and xl this rail is icon-only with no accessible name at all.
-                aria-label={isNotif && unreadNotifCount > 0 ? `${item.label}, ${unreadNotifCount} unread` : item.label}
+                aria-label={
+                  isNotif && unreadNotifCount > 0 ? `${item.label}, ${unreadNotifCount} unread`
+                    : isMessagesLink && unreadMessagesCount > 0 ? `${item.label}, unread`
+                      : item.label
+                }
                 aria-current={item.active ? "page" : undefined}
                 // xl:w-full rather than a second hardcoded xl:w-40: the rail is
                 // items-stretch at xl, so a full-width row lines its left edge
                 // up with the Story/Create buttons by construction instead of
                 // relying on two independent width values staying equal.
-                className={`w-10 flex items-center justify-center gap-2.5 p-2 rounded-full transition-all duration-200 ${collapsed ? "" : "xl:w-full xl:justify-start xl:px-4 xl:py-1.5"
+                className={`w-10 flex items-center justify-center gap-2.5 p-1.5 rounded-full transition-all duration-200 ${collapsed ? "" : "xl:w-full xl:justify-start xl:px-4 xl:py-1.5"
                   } ${item.active ? "bg-subtle text-foreground" : "text-muted-strong hover:bg-surface-raised hover:text-foreground"}`}
               >
-                <div className={isNotif ? "relative" : undefined}>
+                <div className={showDot ? "relative" : undefined}>
                   {/* Instagram-reference: the active route's icon goes bold
                       rather than relying on the background tint alone —
                       the same strokeWidth convention the mobile bottom nav
                       already uses (pathname === "/" ? 2.5 : 2). */}
                   <item.icon className="w-5 h-5 flex-shrink-0" strokeWidth={item.active ? 2.5 : 2} />
-                  {isNotif && unreadNotifCount > 0 && <span aria-hidden="true" className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-accent" />}
+                  {showDot && <span aria-hidden="true" className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-accent" />}
                 </div>
                 {!collapsed && <span className={`hidden xl:block text-sm ${item.active ? "font-bold" : "font-medium"}`}>{item.label}</span>}
               </Link>
@@ -2198,7 +2211,7 @@ function SwipeablePageContainer({ children, isCircle, isSignedIn, profileHref: p
 
 function MobileBottomNav() {
   const pathname = usePathname();
-  const { userRole, isSignedIn, openAuthModal, userProfile } = useContext(AuthContext);
+  const { userRole, isSignedIn, openAuthModal, userProfile, unreadMessagesCount } = useContext(AuthContext);
   const { setShowCreateContent } = useContext(StoryContext);
   const isCircle = userRole === "CIRCLE" || userRole === "ADMIN";
   // UX-31: the slots below are driven by the shared role-aware definition in
@@ -2242,15 +2255,18 @@ function MobileBottomNav() {
   // tab. Inactive colour moved from #a3a3a3 (2.5:1 on white, below the WCAG AA
   // floor) to #737373 (4.7:1); lucide icons inherit currentColor, so this
   // lifts the icon contrast too.
-  const navLink = (href: string, icon: any, active: boolean, label: string) => (
+  const navLink = (href: string, icon: any, active: boolean, label: string, showDot?: boolean) => (
     <Link
       href={href}
-      aria-label={label}
+      aria-label={showDot ? `${label}, unread` : label}
       aria-current={active ? "page" : undefined}
       onClick={() => haptic.light()}
       className={`flex flex-col items-center justify-center gap-[3px] transition-colors active:scale-90 min-touch-target ${active ? "text-foreground" : "text-muted"}`}
     >
-      {icon}
+      <div className={showDot ? "relative" : undefined}>
+        {icon}
+        {showDot && <span aria-hidden="true" className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-accent" />}
+      </div>
       <span className={`text-[11px] leading-none ${active ? "font-bold" : "font-medium"}`}>{label}</span>
     </Link>
   );
@@ -2300,7 +2316,7 @@ function MobileBottomNav() {
         {(navLabels.has("Messages") || navLabels.has("Saved")) && (
           <div className="flex-1 flex justify-center">
             {navLabels.has("Messages") ? (
-              navLink("/messages", <Mail className="w-[23px] h-[23px]" strokeWidth={pathname.startsWith("/messages") ? 2.5 : 2} />, pathname.startsWith("/messages"), "Messages")
+              navLink("/messages", <Mail className="w-[23px] h-[23px]" strokeWidth={pathname.startsWith("/messages") ? 2.5 : 2} />, pathname.startsWith("/messages"), "Messages", unreadMessagesCount > 0)
             ) : (
               navLink("/saved", <Bookmark className="w-[23px] h-[23px]" strokeWidth={pathname.startsWith("/saved") ? 2.5 : 2} />, pathname.startsWith("/saved"), "Saved")
             )}
@@ -2336,7 +2352,9 @@ function MobileBottomNav() {
   );
 }
 
-function SignInModal({ onClose, onSwitch, onShowOnboard, context }: { onClose: () => void; onSwitch: () => void; onShowOnboard?: () => void; context?: InteractionContext }) {
+type SocialTwoFactor = NonNullable<SocialSignInResult["twoFactor"]>;
+
+function SignInModal({ onClose, onSwitch, onShowOnboard, context, initialSocialTwoFactor }: { onClose: () => void; onSwitch: () => void; onShowOnboard?: () => void; context?: InteractionContext; initialSocialTwoFactor?: SocialTwoFactor }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -2345,7 +2363,9 @@ function SignInModal({ onClose, onSwitch, onShowOnboard, context }: { onClose: (
   const [passwordError, setPasswordError] = useState("");
   const [loading, setLoading] = useState(false);
   const [socialLoading, setSocialLoading] = useState<"google" | "apple" | null>(null);
-  const [view, setView] = useState<"form" | "forgot" | "forgot-sent" | "2fa">("form");
+  const [view, setView] = useState<"form" | "forgot" | "forgot-sent" | "2fa">(initialSocialTwoFactor ? "2fa" : "form");
+  // Set while a Google / Apple sign-in is waiting for its emailed code
+  const [socialTwoFactor, setSocialTwoFactor] = useState<SocialTwoFactor | null>(initialSocialTwoFactor ?? null);
   const [forgotEmail, setForgotEmail] = useState("");
   const [forgotLoading, setForgotLoading] = useState(false);
   const [twoFactorCode, setTwoFactorCode] = useState("");
@@ -2379,7 +2399,8 @@ function SignInModal({ onClose, onSwitch, onShowOnboard, context }: { onClose: (
       ...(code ? { twoFactorCode: code } : {}),
     });
 
-    if (result?.ok) {
+    // A refused sign-in still comes back with ok: true, so check error too
+    if (result?.ok && !result.error) {
       await update(); // Force session update so UI reflects signed-in state immediately
 
       // /api/auth/login returns the user as `id`, not `userId`.
@@ -2407,6 +2428,22 @@ function SignInModal({ onClose, onSwitch, onShowOnboard, context }: { onClose: (
       onClose();
     } else {
       setError("Sign in failed — try again");
+    }
+  };
+
+  const handleSocialResult = async (r: SocialSignInResult) => {
+    if (r.twoFactor) {
+      setSocialTwoFactor(r.twoFactor);
+      setTwoFactorCode("");
+      setTwoFactorError("");
+      setResendMessage("");
+      setView("2fa");
+    } else if (r.ok) {
+      await update();
+      onClose();
+      if (r.showOnboard) onShowOnboard?.();
+    } else if (r.error) {
+      setError(r.error);
     }
   };
 
@@ -2472,6 +2509,13 @@ function SignInModal({ onClose, onSwitch, onShowOnboard, context }: { onClose: (
     setTwoFactorError("");
     setLoading(true);
     try {
+      if (socialTwoFactor) {
+        const r = await finishFirebaseSignIn(socialTwoFactor.idToken, "/", twoFactorCode);
+        if (r.ok) await handleSocialResult(r);
+        else setTwoFactorError(r.error || "Invalid or expired code");
+        return;
+      }
+
       const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -2496,6 +2540,14 @@ function SignInModal({ onClose, onSwitch, onShowOnboard, context }: { onClose: (
     setResendingCode(true);
     setResendMessage("");
     try {
+      if (socialTwoFactor) {
+        // Signing in again without a code sends a new one
+        const r = await finishFirebaseSignIn(socialTwoFactor.idToken);
+        if (r.twoFactor) setResendMessage("A new code has been sent.");
+        else if (r.ok) await handleSocialResult(r);
+        else setResendMessage(r.error || "Couldn't resend — try again.");
+        return;
+      }
       await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -2577,7 +2629,7 @@ function SignInModal({ onClose, onSwitch, onShowOnboard, context }: { onClose: (
                 <span className="px-3 text-xs text-muted font-medium">OR</span>
                 <div className="flex-1 h-px bg-border"></div>
               </div>
-              <button type="button" disabled={socialLoading !== null} onClick={async () => { setSocialLoading("google"); const r = await signInWithGoogle("/"); if (!r.ok && r.error) setError(r.error); else if (r.ok) { await update(); onClose(); if (r.showOnboard) onShowOnboard?.(); } setSocialLoading(null); }} className="w-full py-2.5 rounded-xl border border-border bg-background text-foreground font-semibold hover:bg-surface-raised hover:border-border-strong hover:shadow-sm active:scale-[0.98] transition-all cursor-pointer flex items-center justify-center gap-2.5 disabled:opacity-50">
+              <button type="button" disabled={socialLoading !== null} onClick={async () => { setSocialLoading("google"); const r = await signInWithGoogle("/"); await handleSocialResult(r); setSocialLoading(null); }} className="w-full py-2.5 rounded-xl border border-border bg-background text-foreground font-semibold hover:bg-surface-raised hover:border-border-strong hover:shadow-sm active:scale-[0.98] transition-all cursor-pointer flex items-center justify-center gap-2.5 disabled:opacity-50">
                 {socialLoading === "google" ? <Loader2 className="w-5 h-5 animate-spin text-muted" /> : (
                   <svg className="w-5 h-5" viewBox="0 0 24 24">
                     <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
@@ -2588,7 +2640,7 @@ function SignInModal({ onClose, onSwitch, onShowOnboard, context }: { onClose: (
                 )}
                 Continue with Google
               </button>
-              <button type="button" disabled={socialLoading !== null} onClick={async () => { setSocialLoading("apple"); const r = await signInWithApple("/"); if (!r.ok && r.error) setError(r.error); else if (r.ok) { await update(); onClose(); if (r.showOnboard) onShowOnboard?.(); } setSocialLoading(null); }} className="w-full mt-3 py-2.5 rounded-xl bg-foreground text-white font-semibold hover:bg-[#1a1a1a] hover:shadow-sm active:scale-[0.98] transition-all cursor-pointer flex items-center justify-center gap-2.5 disabled:opacity-50">
+              <button type="button" disabled={socialLoading !== null} onClick={async () => { setSocialLoading("apple"); const r = await signInWithApple("/"); await handleSocialResult(r); setSocialLoading(null); }} className="w-full mt-3 py-2.5 rounded-xl bg-foreground text-white font-semibold hover:bg-[#1a1a1a] hover:shadow-sm active:scale-[0.98] transition-all cursor-pointer flex items-center justify-center gap-2.5 disabled:opacity-50">
                 {socialLoading === "apple" ? <Loader2 className="w-5 h-5 animate-spin text-muted" /> : (
                   <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
                     <path d="M17.05 12.04c-.03-2.6 2.13-3.85 2.23-3.91-1.22-1.78-3.11-2.02-3.78-2.05-1.61-.16-3.14.95-3.96.95-.81 0-2.07-.93-3.4-.9-1.75.03-3.36 1.02-4.26 2.58-1.81 3.15-.46 7.81 1.3 10.37.86 1.25 1.89 2.66 3.23 2.61 1.29-.05 1.78-.84 3.34-.84 1.56 0 2 .84 3.37.81 1.39-.02 2.27-1.28 3.12-2.54.98-1.46 1.39-2.87 1.41-2.95-.03-.01-2.71-1.04-2.74-4.13zM14.6 4.39c.71-.87 1.2-2.07 1.06-3.27-1.03.04-2.27.69-3.01 1.55-.66.76-1.24 1.98-1.08 3.15 1.15.09 2.32-.58 3.03-1.43z" />
@@ -2644,7 +2696,7 @@ function SignInModal({ onClose, onSwitch, onShowOnboard, context }: { onClose: (
 
         {view === "2fa" && (
           <div className="px-8 pt-8 pb-12" style={{ paddingBottom: 'calc(2.5rem + env(safe-area-inset-bottom, 0px))' }}>
-            <button type="button" onClick={() => setView("form")} className="flex items-center gap-1.5 text-xs text-muted hover:text-foreground mb-6 transition-colors cursor-pointer">
+            <button type="button" onClick={() => { setSocialTwoFactor(null); setView("form"); }} className="flex items-center gap-1.5 text-xs text-muted hover:text-foreground mb-6 transition-colors cursor-pointer">
               <ChevronLeft className="w-3.5 h-3.5" /> Back
             </button>
             {!(isNative && isKeyboardOpen) && (
@@ -2653,7 +2705,7 @@ function SignInModal({ onClose, onSwitch, onShowOnboard, context }: { onClose: (
               </div>
             )}
             <h2 className="text-xl font-bold text-center text-foreground mb-1">Enter verification code</h2>
-            <p className="text-sm text-muted text-center mb-6">We sent a 6-digit code to <span className="text-foreground font-medium">{email}</span>.</p>
+            <p className="text-sm text-muted text-center mb-6">We sent a 6-digit code to <span className="text-foreground font-medium">{socialTwoFactor?.email ?? email}</span>.</p>
             <form onSubmit={handleVerifyCode} className="space-y-4">
               <div>
                 <label className="text-xs font-medium text-muted-strong block mb-1.5">Code</label>
@@ -2688,7 +2740,7 @@ function SignInModal({ onClose, onSwitch, onShowOnboard, context }: { onClose: (
   );
 }
 
-function SignUpModal({ onClose, onSwitch, onShowOnboard, context }: { onClose: () => void; onSwitch: () => void; onShowOnboard?: () => void; context?: InteractionContext }) {
+function SignUpModal({ onClose, onSwitch, onShowOnboard, context, onTwoFactor }: { onClose: () => void; onSwitch: () => void; onShowOnboard?: () => void; context?: InteractionContext; onTwoFactor: (twoFactor: SocialTwoFactor) => void }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -2716,7 +2768,8 @@ function SignUpModal({ onClose, onSwitch, onShowOnboard, context }: { onClose: (
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !email.trim() || !password.trim()) { setError("All fields are required"); return; }
-    if (password.length < 6) { setError("Password must be at least 6 characters"); return; }
+    const passwordProblem = checkPassword(password);
+    if (passwordProblem) { setError(passwordProblem); return; }
     setLoading(true);
     setError("");
     try {
@@ -2812,7 +2865,7 @@ function SignUpModal({ onClose, onSwitch, onShowOnboard, context }: { onClose: (
                       type={showPassword ? "text" : "password"}
                       value={password}
                       onChange={e => { setPassword(e.target.value); setError(""); }}
-                      placeholder="At least 6 characters"
+                      placeholder={PASSWORD_HINT}
                       className="w-full px-4 py-2.5 rounded-xl bg-card border border-border text-sm outline-none focus:ring-2 focus:ring-accent/20 transition-all pr-10"
                     />
                     <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted hover:text-muted-strong">
@@ -2838,7 +2891,7 @@ function SignUpModal({ onClose, onSwitch, onShowOnboard, context }: { onClose: (
               <button
                 type="button"
                 disabled={socialLoading !== null}
-                onClick={async () => { setSocialLoading("google"); const r = await signInWithGoogle("/"); if (!r.ok && r.error) setError(r.error); else if (r.ok) { await update(); onClose(); if (r.showOnboard) onShowOnboard?.(); } setSocialLoading(null); }}
+                onClick={async () => { setSocialLoading("google"); const r = await signInWithGoogle("/"); if (r.twoFactor) onTwoFactor(r.twoFactor); else if (!r.ok && r.error) setError(r.error); else if (r.ok) { await update(); onClose(); if (r.showOnboard) onShowOnboard?.(); } setSocialLoading(null); }}
                 className="w-full py-2.5 rounded-xl border border-border bg-background text-foreground font-semibold hover:bg-surface-raised hover:border-border-strong hover:shadow-sm active:scale-[0.98] transition-all cursor-pointer flex items-center justify-center gap-2.5 disabled:opacity-50"
               >
                 {socialLoading === "google" ? <Loader2 className="w-5 h-5 animate-spin text-muted" /> : (
@@ -2851,7 +2904,7 @@ function SignUpModal({ onClose, onSwitch, onShowOnboard, context }: { onClose: (
                 )}
                 Continue with Google
               </button>
-              <button type="button" disabled={socialLoading !== null} onClick={async () => { setSocialLoading("apple"); const r = await signInWithApple("/"); if (!r.ok && r.error) setError(r.error); else if (r.ok) { await update(); onClose(); if (r.showOnboard) onShowOnboard?.(); } setSocialLoading(null); }} className="w-full mt-3 py-2.5 rounded-xl bg-foreground text-white font-semibold hover:bg-[#1a1a1a] hover:shadow-sm active:scale-[0.98] transition-all cursor-pointer flex items-center justify-center gap-2.5 disabled:opacity-50">
+              <button type="button" disabled={socialLoading !== null} onClick={async () => { setSocialLoading("apple"); const r = await signInWithApple("/"); if (r.twoFactor) onTwoFactor(r.twoFactor); else if (!r.ok && r.error) setError(r.error); else if (r.ok) { await update(); onClose(); if (r.showOnboard) onShowOnboard?.(); } setSocialLoading(null); }} className="w-full mt-3 py-2.5 rounded-xl bg-foreground text-white font-semibold hover:bg-[#1a1a1a] hover:shadow-sm active:scale-[0.98] transition-all cursor-pointer flex items-center justify-center gap-2.5 disabled:opacity-50">
                 {socialLoading === "apple" ? <Loader2 className="w-5 h-5 animate-spin text-muted" /> : (
                   <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
                     <path d="M17.05 12.04c-.03-2.6 2.13-3.85 2.23-3.91-1.22-1.78-3.11-2.02-3.78-2.05-1.61-.16-3.14.95-3.96.95-.81 0-2.07-.93-3.4-.9-1.75.03-3.36 1.02-4.26 2.58-1.81 3.15-.46 7.81 1.3 10.37.86 1.25 1.89 2.66 3.23 2.61 1.29-.05 1.78-.84 3.34-.84 1.56 0 2 .84 3.37.81 1.39-.02 2.27-1.28 3.12-2.54.98-1.46 1.39-2.87 1.41-2.95-.03-.01-2.71-1.04-2.74-4.13zM14.6 4.39c.71-.87 1.2-2.07 1.06-3.27-1.03.04-2.27.69-3.01 1.55-.66.76-1.24 1.98-1.08 3.15 1.15.09 2.32-.58 3.03-1.43z" />
@@ -3280,26 +3333,46 @@ function StoryCreator({ onClose, onPublish }: { onClose: () => void; onPublish: 
   const [placeSearchStatus, setPlaceSearchStatus] = useState<"idle" | "ok" | "not-configured" | "failed">("idle");
   const placeSessionToken = useRef(Math.random().toString(36).slice(2));
   const placeDebounceRef = useRef<NodeJS.Timeout | null>(null);
+  // Guards against a slower, older request's response overwriting a newer
+  // one's — the debounce only delays firing, it doesn't stop two requests
+  // from being in flight at once once the user keeps typing past it.
+  const placeSearchGeneration = useRef(0);
+
+  const runPlaceSearch = useCallback((query: string) => {
+    const generation = ++placeSearchGeneration.current;
+    setPlaceSearchLoading(true);
+    api.searchPlaces(query, placeSessionToken.current)
+      .then((res) => {
+        if (placeSearchGeneration.current !== generation) return;
+        setPlaceSuggestions(res.suggestions ?? []);
+        setPlaceSearchStatus(res.notConfigured ? "not-configured" : res.error ? "failed" : "ok");
+      })
+      .catch(() => {
+        if (placeSearchGeneration.current !== generation) return;
+        setPlaceSuggestions([]);
+        setPlaceSearchStatus("failed");
+      })
+      .finally(() => {
+        if (placeSearchGeneration.current === generation) setPlaceSearchLoading(false);
+      });
+  }, []);
 
   useEffect(() => {
     if (!storyLocation.trim()) {
+      placeSearchGeneration.current++;
       setPlaceSuggestions([]);
       setPlaceSearchStatus("idle");
       return;
     }
     if (placeDebounceRef.current) clearTimeout(placeDebounceRef.current);
-    placeDebounceRef.current = setTimeout(() => {
-      setPlaceSearchLoading(true);
-      api.searchPlaces(storyLocation.trim(), placeSessionToken.current)
-        .then((res) => {
-          setPlaceSuggestions(res.suggestions ?? []);
-          setPlaceSearchStatus(res.notConfigured ? "not-configured" : res.error ? "failed" : "ok");
-        })
-        .catch(() => { setPlaceSuggestions([]); setPlaceSearchStatus("failed"); })
-        .finally(() => setPlaceSearchLoading(false));
-    }, 300);
+    const query = storyLocation.trim();
+    placeDebounceRef.current = setTimeout(() => runPlaceSearch(query), 300);
     return () => { if (placeDebounceRef.current) clearTimeout(placeDebounceRef.current); };
-  }, [storyLocation]);
+  }, [storyLocation, runPlaceSearch]);
+
+  const retryPlaceSearch = () => {
+    if (storyLocation.trim()) runPlaceSearch(storyLocation.trim());
+  };
 
   const selectPlace = (suggestion: { placeId: string; description: string }) => {
     setStoryLocation(suggestion.description);
@@ -3309,6 +3382,9 @@ function StoryCreator({ onClose, onPublish }: { onClose: () => void; onPublish: 
         if (details.lat != null && details.lng != null) {
           setLocationGeo({ lat: details.lat, lng: details.lng, placeId: suggestion.placeId });
         }
+        // Google's Places session-token model expects a fresh token per
+        // completed search+details session, not reuse across sessions.
+        placeSessionToken.current = Math.random().toString(36).slice(2);
       })
       .catch(() => {});
   };
@@ -3522,7 +3598,24 @@ function StoryCreator({ onClose, onPublish }: { onClose: () => void; onPublish: 
 
   return (
     <div className="fixed inset-0 z-[200] bg-black flex flex-col lg:flex-row lg:items-center lg:justify-center lg:bg-black/80 lg:backdrop-blur-md lg:p-4" onClick={onClose}>
-      <input ref={storyFileRef} type="file" accept="image/*" multiple onChange={handleStoryFileSelect} className="hidden" tabIndex={-1} aria-hidden="true" />
+      {/* This hidden input is a direct child of the backdrop above (shared by
+          both the mobile and desktop layouts below, which render side by side
+          via responsive classes rather than conditionally). storyFileRef.click()
+          dispatches a real click on it to open the OS file picker, which bubbles
+          like any other click — stopPropagation here keeps that from reaching
+          the backdrop's onClose and closing the whole editor the moment "Add
+          photo" is clicked. */}
+      <input
+        ref={storyFileRef}
+        type="file"
+        accept="image/*"
+        multiple
+        onChange={handleStoryFileSelect}
+        onClick={(e) => e.stopPropagation()}
+        className="hidden"
+        tabIndex={-1}
+        aria-hidden="true"
+      />
 
       {/* ── MOBILE: Full-screen story canvas ── */}
       <div className="flex-1 lg:hidden flex flex-col relative" onClick={(e) => e.stopPropagation()}>
@@ -3692,7 +3785,10 @@ function StoryCreator({ onClose, onPublish }: { onClose: () => void; onPublish: 
             ) : placeSearchStatus === "not-configured" ? (
               <p className="text-white/50 text-xs text-center py-2">Location search isn't set up yet — you can still type a location manually.</p>
             ) : placeSearchStatus === "failed" ? (
-              <p className="text-white/50 text-xs text-center py-2">Location search is temporarily unavailable — you can still type it manually.</p>
+              <div className="text-center py-2">
+                <p className="text-white/50 text-xs mb-1.5">Location search is temporarily unavailable — you can still type it manually.</p>
+                <button onClick={retryPlaceSearch} className="text-white/70 text-xs underline underline-offset-2">Retry</button>
+              </div>
             ) : placeSuggestions.length > 0 ? (
               <div className="flex flex-col gap-1 max-h-40 overflow-y-auto">
                 {placeSuggestions.map((s) => (
@@ -3935,7 +4031,10 @@ function StoryCreator({ onClose, onPublish }: { onClose: () => void; onPublish: 
               ) : placeSearchStatus === "not-configured" ? (
                 <p className="text-muted text-xs">Location search isn't set up yet — you can still type a location manually.</p>
               ) : placeSearchStatus === "failed" ? (
-                <p className="text-muted text-xs">Location search is temporarily unavailable — you can still type it manually.</p>
+                <div>
+                  <p className="text-muted text-xs mb-1">Location search is temporarily unavailable — you can still type it manually.</p>
+                  <button onClick={retryPlaceSearch} className="text-accent text-xs underline underline-offset-2">Retry</button>
+                </div>
               ) : placeSuggestions.length > 0 ? (
                 <div className="flex flex-col gap-1 max-h-36 overflow-y-auto">
                   {placeSuggestions.map((s) => (
@@ -4880,7 +4979,12 @@ function PushNotificationsSetup() {
   return null;
 }
 
-export default function MainLayout({ children }: { children: React.ReactNode }) {
+// Holds everything the member shell has always done. Split out from the
+// default export below only so RealtimeProvider can wrap it: a component
+// can't consume a context it renders itself, so the single shared WebSocket
+// connection (docs/websocket-architecture-comparison.md §12 Phase 5) has to
+// be owned one level up, with this as its child.
+function MainLayoutContent({ children }: { children: React.ReactNode }) {
   // UX-20: MainLayout no longer renders its own SessionProvider (the root
   // layout's provider already covers every route, and it is hydrated with a
   // server-resolved session). Being a child of that provider means the session
@@ -4913,7 +5017,8 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
       : null
   );
   const [unreadNotifCount, setUnreadNotifCount] = useState(0);
-  const [authModal, setAuthModal] = useState<{ mode: "signin" | "signup"; context?: InteractionContext } | null>(null);
+  const [unreadMessagesCount, setUnreadMessagesCount] = useState(0);
+  const [authModal, setAuthModal] = useState<{ mode: "signin" | "signup"; context?: InteractionContext; socialTwoFactor?: SocialTwoFactor } | null>(null);
   const [showOnboard, setShowOnboard] = useState(false);
 
   // Show onboarding only once per user — guard against re-shows
@@ -5039,20 +5144,93 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
   }, []);
 
   // Poll unread notification count every 30s
+  const fetchNotifCount = useCallback(() => {
+    if (!isSignedIn || !currentUserId) return;
+    fetch(`/api/notifications?count=unread`)
+      .then(r => r.json())
+      .then((data: any) => {
+        if (typeof data?.unread === "number") setUnreadNotifCount(data.unread);
+      })
+      .catch(() => { });
+  }, [isSignedIn, currentUserId]);
+
+  // Initial load only — the connection-aware recovery interval (after
+  // useRealtimeEvents below, where isConnected is available) handles
+  // everything else.
   useEffect(() => {
     if (!isSignedIn || !currentUserId) return;
-    const fetchCount = () => {
-      fetch(`/api/notifications?userId=${currentUserId}`)
-        .then(r => r.json())
-        .then((notifs: any[]) => {
-          if (Array.isArray(notifs)) setUnreadNotifCount(notifs.filter(n => n.unread).length);
-        })
-        .catch(() => { });
-    };
-    fetchCount();
-    const id = setInterval(fetchCount, 30000);
-    return () => clearInterval(id);
+    fetchNotifCount();
+  }, [fetchNotifCount, isSignedIn, currentUserId]);
+
+  // Realtime nudge (docs/websocket-architecture-comparison.md §12 Phase 4):
+  // re-fetch the unread count immediately on a notification:new poke instead
+  // of waiting for the next 30s tick. The poll above is unchanged and stays
+  // the only source of truth; this is purely a latency optimization, and a
+  // no-op entirely unless NEXT_PUBLIC_REALTIME_ENABLED is "true".
+  const fetchNotifCountRef = useRef(fetchNotifCount);
+  fetchNotifCountRef.current = fetchNotifCount;
+  const notifPollDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const { isConnected: isRealtimeConnected } = useRealtimeEvents(useCallback((event: string) => {
+    // "notification:read" keeps this user's other open tabs/devices in sync
+    // when one of them marks notifications read; "connected" catches up
+    // immediately after a (re)connect instead of waiting for the next poll.
+    if (event !== "notification:new" && event !== "notification:read" && event !== "connected") return;
+    if (notifPollDebounceRef.current) clearTimeout(notifPollDebounceRef.current);
+    notifPollDebounceRef.current = setTimeout(() => fetchNotifCountRef.current(), 150);
+  }, []));
+
+  // Connection-aware polling: a 15s controlled-recovery net while
+  // disconnected (including the whole time the feature flag is off,
+  // preserving today's behavior exactly), or a deliberately slow 120s
+  // reconciliation tier while connected — see the matching comment in
+  // useChat.ts for why that tier exists (a single lost poke frame that
+  // doesn't close the socket) and why re-running this fetch on top of a
+  // realtime-triggered one is always safe: it just re-counts unread from
+  // scratch, so an extra call changes nothing if nothing was missed.
+  useEffect(() => {
+    if (!isSignedIn || !currentUserId) return;
+    const intervalMs = isRealtimeConnected ? 120_000 : 15_000;
+    return startVisiblePolling(() => fetchNotifCountRef.current(), intervalMs);
+  }, [isSignedIn, currentUserId, isRealtimeConnected]);
+
+  // Global unread-messages count, mirroring the notification-count block
+  // above. Needed because useChat()'s per-conversation unreadCount only
+  // exists while /messages is mounted — anywhere else in the app (e.g. the
+  // Notifications screen), there was previously no signal at all that a new
+  // message had arrived, so the Messages nav icon never showed anything was
+  // unread until you happened to open it.
+  const fetchMessagesUnreadCount = useCallback(() => {
+    if (!isSignedIn || !currentUserId) return;
+    fetch(`/api/conversations/unread-count`)
+      .then(r => r.json())
+      .then((data: any) => {
+        if (typeof data?.count === "number") setUnreadMessagesCount(data.count);
+      })
+      .catch(() => { });
   }, [isSignedIn, currentUserId]);
+
+  useEffect(() => {
+    if (!isSignedIn || !currentUserId) return;
+    fetchMessagesUnreadCount();
+  }, [fetchMessagesUnreadCount, isSignedIn, currentUserId]);
+
+  const fetchMessagesCountRef = useRef(fetchMessagesUnreadCount);
+  fetchMessagesCountRef.current = fetchMessagesUnreadCount;
+  const messagesPollDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useRealtimeEvents(useCallback((event: string) => {
+    // "message:read" keeps this user's other open tabs/devices in sync when
+    // one of them reads a conversation; "connected" catches up immediately
+    // after a (re)connect, same as the notification block above.
+    if (event !== "message:new" && event !== "message:read" && event !== "connected") return;
+    if (messagesPollDebounceRef.current) clearTimeout(messagesPollDebounceRef.current);
+    messagesPollDebounceRef.current = setTimeout(() => fetchMessagesCountRef.current(), 150);
+  }, []));
+
+  useEffect(() => {
+    if (!isSignedIn || !currentUserId) return;
+    const intervalMs = isRealtimeConnected ? 120_000 : 15_000;
+    return startVisiblePolling(() => fetchMessagesCountRef.current(), intervalMs);
+  }, [isSignedIn, currentUserId, isRealtimeConnected]);
 
   // Ping presence on load and every 5 minutes so lastSeenAt stays current for DAU/MAU
   useEffect(() => {
@@ -5170,6 +5348,7 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
     currentUserId,
     canPost,
     unreadNotifCount,
+    unreadMessagesCount,
     signOut: async (options?: { callbackUrl?: string, skipNextAuth?: boolean }) => {
       setIsSignedIn(false);
       setUserRole(null);
@@ -5209,7 +5388,7 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
     updateUserProfile: (profile: UserProfile) => {
       setUserProfile(profile);
     },
-  }), [isSignedIn, userRole, currentUserId, canPost, unreadNotifCount, userProfile]);
+  }), [isSignedIn, userRole, currentUserId, canPost, unreadNotifCount, unreadMessagesCount, userProfile]);
 
   const mobileValue = useMemo(() => ({ isMobile }), [isMobile]);
 
@@ -5437,8 +5616,8 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
                   </div>
                   <MobileBottomNav />
                   <MobileDrawer isOpen={isMobileDrawerOpen} onClose={() => setIsMobileDrawerOpen(false)} />
-                  {authModal?.mode === "signin" && <SignInModal onClose={() => { setAuthModal(null); setHasClosedAuthModal(true); }} onSwitch={() => setAuthModal({ mode: "signup", context: authModal.context })} onShowOnboard={() => setShowOnboard(true)} context={authModal.context} />}
-                  {authModal?.mode === "signup" && <SignUpModal onClose={() => { setAuthModal(null); setHasClosedAuthModal(true); }} onSwitch={() => setAuthModal({ mode: "signin", context: authModal.context })} onShowOnboard={() => setShowOnboard(true)} context={authModal.context} />}
+                  {authModal?.mode === "signin" && <SignInModal initialSocialTwoFactor={authModal.socialTwoFactor} onClose={() => { setAuthModal(null); setHasClosedAuthModal(true); }} onSwitch={() => setAuthModal({ mode: "signup", context: authModal.context })} onShowOnboard={() => setShowOnboard(true)} context={authModal.context} />}
+                  {authModal?.mode === "signup" && <SignUpModal onTwoFactor={socialTwoFactor => setAuthModal({ mode: "signin", context: authModal.context, socialTwoFactor })} onClose={() => { setAuthModal(null); setHasClosedAuthModal(true); }} onSwitch={() => setAuthModal({ mode: "signin", context: authModal.context })} onShowOnboard={() => setShowOnboard(true)} context={authModal.context} />}
                   {showOnboard && <OnboardModal isOpen={showOnboard} onClose={() => { setShowOnboard(false); if (currentUserId > 0) localStorage.setItem(`albiz_onboarded_${currentUserId}`, '1'); }} />}
                   {showStoryViewer && <StoryViewer onClose={() => { setShowStoryViewer(false); setStoryViewingUserId(null); }} viewingUserId={storyViewingUserId} isAuthModalOpen={!!authModal} />}
                   {adStory && <AdStoryViewer ad={adStory} onClose={() => setAdStory(null)} />}
@@ -5490,5 +5669,13 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
         </FollowingContext.Provider>
       </AuthContext.Provider>
     </>
+  );
+}
+
+export default function MainLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <RealtimeProvider>
+      <MainLayoutContent>{children}</MainLayoutContent>
+    </RealtimeProvider>
   );
 }

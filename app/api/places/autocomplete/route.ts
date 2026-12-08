@@ -28,15 +28,19 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Location search is not configured", suggestions: [] }, { status: 503 });
   }
 
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 8000);
   try {
     const res = await fetch("https://places.googleapis.com/v1/places:autocomplete", {
       method: "POST",
       headers: { "Content-Type": "application/json", "X-Goog-Api-Key": key },
       body: JSON.stringify({ input, sessionToken }),
+      signal: controller.signal,
     });
     if (!res.ok) {
-      const errBody = await res.text().catch(() => "");
-      console.error("Places autocomplete error:", res.status, errBody);
+      const errText = await res.text().catch(() => "");
+      const errStatus = (() => { try { return JSON.parse(errText)?.error?.status; } catch { return undefined; } })();
+      console.error("Places autocomplete error:", res.status, errStatus ?? "", errText);
       return NextResponse.json({ error: "Location search failed", suggestions: [] }, { status: 502 });
     }
     const json = await res.json();
@@ -50,7 +54,9 @@ export async function GET(req: NextRequest) {
       }));
     return NextResponse.json({ suggestions });
   } catch (e: any) {
-    console.error("Places autocomplete error:", e);
+    console.error("Places autocomplete error:", e.name === "AbortError" ? "timed out" : e);
     return NextResponse.json({ error: "Location search failed", suggestions: [] }, { status: 500 });
+  } finally {
+    clearTimeout(timeout);
   }
 }

@@ -886,7 +886,7 @@ export default function AdminUploadersPage() {
                     { label: "Total likes",      value: fmtU(ukpis.totalLikes ?? 0),    sub: null },
                     { label: "Approval rate",    value: `${ukpis.approvalRate ?? 0}%`,  sub: `${ukpis.published ?? 0} published` },
                   ].map(s => (
-                    <div key={s.label} className="rounded-xl border border-border bg-background p-4">
+                    <div key={s.label} className="rounded-2xl border border-border bg-background p-4">
                       <p className="text-xs text-muted mb-1">{s.label}</p>
                       <p className="text-2xl font-bold text-foreground">{s.value}</p>
                       {s.sub && <p className="text-xs text-muted mt-1">{s.sub}</p>}
@@ -896,7 +896,7 @@ export default function AdminUploadersPage() {
 
                 {/* Uploads over time + status breakdown */}
                 <div className="grid grid-cols-1 lg:grid-cols-[1fr_220px] gap-4">
-                  <div className="rounded-xl border border-border bg-background">
+                  <div className="rounded-2xl border border-border bg-background">
                     <div className="px-5 pt-5 pb-3">
                       <p className="text-sm font-semibold text-foreground">Uploads over time</p>
                       <p className="text-xs text-muted mt-0.5">Videos submitted per day</p>
@@ -924,7 +924,7 @@ export default function AdminUploadersPage() {
                   </div>
 
                   {/* Status breakdown */}
-                  <div className="rounded-xl border border-border bg-background p-5">
+                  <div className="rounded-2xl border border-border bg-background p-5">
                     <p className="text-sm font-semibold text-foreground mb-4">Status breakdown</p>
                     {(analyticsData?.statusBreakdown ?? []).length === 0 ? (
                       <p className="text-xs text-muted text-center py-6">No videos yet</p>
@@ -952,7 +952,7 @@ export default function AdminUploadersPage() {
 
                 {/* Top uploaders */}
                 {(analyticsData?.topUploaders ?? []).length > 0 && (
-                  <div className="rounded-xl border border-border bg-background overflow-hidden">
+                  <div className="rounded-2xl border border-border bg-background overflow-hidden">
                     <div className="px-5 py-3.5 border-b border-card">
                       <p className="text-sm font-semibold text-foreground">Top uploaders by video count</p>
                     </div>

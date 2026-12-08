@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState, useEffect } from "react";
 import Image from "next/image";
@@ -277,9 +277,9 @@ export default function AdminContent() {
   };
 
   return (
-    <div className="p-6 lg:p-8 max-w-[1200px]">
+    <div className="p-6 lg:p-10 max-w-[1280px]">
       <div className="flex items-center justify-between mb-4">
-        <h1 className="text-xl font-semibold text-foreground">Content Manager</h1>
+        <h1 className="text-[28px] font-bold tracking-tight text-foreground">Content Manager</h1>
         <span className="text-sm text-muted">{allItems.length} items</span>
       </div>
 
@@ -302,7 +302,7 @@ export default function AdminContent() {
         {loading ? (
           <>
             {Array.from({ length: 5 }).map((_, i) => (
-              <div key={i} className="rounded-xl border border-border bg-background animate-pulse">
+              <div key={i} className="rounded-2xl border border-border bg-background animate-pulse">
                 <div className="flex">
                   <div className="w-32 sm:w-40 flex-shrink-0 hidden sm:block h-28 bg-card-hover rounded-l-xl" />
                   <div className="flex-1 p-4 space-y-3">
@@ -325,12 +325,12 @@ export default function AdminContent() {
             ))}
           </>
         ) : filtered.length === 0 ? (
-          <div className="rounded-xl border border-border bg-background px-5 py-12 text-center">
+          <div className="rounded-2xl border border-border bg-background px-5 py-12 text-center">
             <p className="text-sm text-muted">No content found.</p>
           </div>
         ) : (
           filtered.map(post => (
-            <div key={`${post.type}-${post.id}`} className="rounded-xl border border-border bg-background hover:border-border-strong transition-colors">
+            <div key={`${post.type}-${post.id}`} className="rounded-2xl border border-border bg-background hover:border-border-strong transition-colors">
               <div className="flex">
                 {post.image && (
                   <div className="w-32 sm:w-40 flex-shrink-0 hidden sm:block overflow-hidden rounded-l-xl">

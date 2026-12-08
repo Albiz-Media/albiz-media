@@ -173,7 +173,7 @@ function LiveAdsTab() {
     return (
       <div className="space-y-6">
         {Array.from({ length: 3 }).map((_, i) => (
-          <div key={i} className="rounded-xl border border-border bg-background overflow-hidden animate-pulse">
+          <div key={i} className="rounded-2xl border border-border bg-background overflow-hidden animate-pulse">
             <div className="flex items-center justify-between px-5 py-3 border-b border-border">
               <div className="flex items-center gap-3">
                 <div className="h-3.5 bg-card-hover rounded w-28" />
@@ -208,7 +208,7 @@ function LiveAdsTab() {
         const daysLeft = getDaysRemaining(ad.endDateRaw);
         const pacing = getPacing(ad.budgetRaw, ad.spentRaw, ad.startDateRaw, ad.endDateRaw);
         return (
-          <div key={ad.id} className="rounded-xl border border-border bg-background overflow-hidden">
+          <div key={ad.id} className="rounded-2xl border border-border bg-background overflow-hidden">
             <div className="flex items-center justify-between px-5 py-3 border-b border-border">
               <div className="flex items-center gap-3">
                 <span className="text-sm font-medium text-foreground">{ad.name}</span>
@@ -792,7 +792,7 @@ function CampaignsTab() {
           </p>
         )}
         {filtered.map(campaign => (
-          <div key={campaign.id} className="rounded-xl border border-border bg-background overflow-hidden hover:border-border-strong transition-colors">
+          <div key={campaign.id} className="rounded-2xl border border-border bg-background overflow-hidden hover:border-border-strong transition-colors">
             <div className="flex items-start gap-4 p-5">
               {campaign.image && (
                 <div className="w-24 h-16 rounded-lg overflow-hidden flex-shrink-0 hidden sm:block">
@@ -1590,10 +1590,10 @@ function PerformanceTab() {
       />
 
       {/* Stat cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {statsLoading
           ? Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="rounded-xl border border-border bg-background h-24 animate-pulse" />
+              <div key={i} className="rounded-2xl border border-border bg-background h-24 animate-pulse" />
             ))
           : (stats?.stats ?? []).map(s => <AdminStatCard key={s.label} {...s} />)}
       </div>
@@ -1602,21 +1602,21 @@ function PerformanceTab() {
       {comparable.length > 0 && (
         <div className="grid grid-cols-3 gap-3">
           {topCtr && (
-            <div className="rounded-xl border border-border bg-background p-4">
+            <div className="rounded-2xl border border-border bg-background p-4">
               <p className="text-[10px] text-muted mb-1.5">Best CTR</p>
               <p className="text-sm font-medium text-foreground truncate">{topCtr.name}</p>
               <p className="text-xl font-bold text-accent mt-0.5">{topCtr.ctr}</p>
             </div>
           )}
           {topImpr && (
-            <div className="rounded-xl border border-border bg-background p-4">
+            <div className="rounded-2xl border border-border bg-background p-4">
               <p className="text-[10px] text-muted mb-1.5">Most impressions</p>
               <p className="text-sm font-medium text-foreground truncate">{topImpr.name}</p>
               <p className="text-xl font-bold text-foreground mt-0.5">{topImpr.impressions}</p>
             </div>
           )}
           {topRev && topRev.spentRaw > 0 && (
-            <div className="rounded-xl border border-border bg-background p-4">
+            <div className="rounded-2xl border border-border bg-background p-4">
               <p className="text-[10px] text-muted mb-1.5">Most revenue</p>
               <p className="text-sm font-medium text-foreground truncate">{topRev.name}</p>
               <p className="text-xl font-bold text-[#22c55e] mt-0.5">{topRev.spent}</p>
@@ -1626,7 +1626,7 @@ function PerformanceTab() {
       )}
 
       {/* Placement performance with CTR bars */}
-      <div className="rounded-xl border border-border bg-background overflow-hidden">
+      <div className="rounded-2xl border border-border bg-background overflow-hidden">
         <div className="px-5 py-4 border-b border-border">
           <span className="text-sm font-semibold text-foreground">Placement performance</span>
         </div>
@@ -1667,7 +1667,7 @@ function PerformanceTab() {
       </div>
 
       {/* Sortable campaign comparison */}
-      <div className="rounded-xl border border-border bg-background overflow-hidden">
+      <div className="rounded-2xl border border-border bg-background overflow-hidden">
         <div className="px-5 py-4 border-b border-border">
           <span className="text-sm font-semibold text-foreground">Campaign comparison</span>
         </div>
@@ -1774,19 +1774,19 @@ function RevenueTab() {
       </div>
 
       {/* Stat cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {(stats?.stats ?? []).map(s => <AdminStatCard key={s.label} {...s} />)}
       </div>
 
       {/* Projected revenue */}
       {(totalEarned > 0 || projectedRemaining > 0) && (
         <div className="grid grid-cols-2 gap-3">
-          <div className="rounded-xl border border-border bg-background p-5">
+          <div className="rounded-2xl border border-border bg-background p-5">
             <p className="text-xs text-muted mb-1">Earned to date</p>
             <p className="text-2xl font-bold text-[#22c55e]">{fmt(totalEarned)}</p>
             <p className="text-xs text-muted mt-1">across {campaigns.filter(c => c.spentRaw > 0).length} campaigns</p>
           </div>
-          <div className="rounded-xl border border-border bg-background p-5">
+          <div className="rounded-2xl border border-border bg-background p-5">
             <p className="text-xs text-muted mb-1">Committed remaining</p>
             <p className="text-2xl font-bold text-foreground">{fmt(projectedRemaining)}</p>
             <p className="text-xs text-muted mt-1">from {activeCampaigns.length} active {activeCampaigns.length === 1 ? "campaign" : "campaigns"}</p>
@@ -1799,7 +1799,7 @@ function RevenueTab() {
 
       {/* By placement + by campaign */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div className="rounded-xl border border-border bg-background p-5">
+        <div className="rounded-2xl border border-border bg-background p-5">
           <span className="text-sm font-semibold text-foreground block mb-4">By placement</span>
           {placementPerformance.length === 0 && (
             <p className="text-xs text-muted py-4 text-center">No data for this period</p>
@@ -1821,7 +1821,7 @@ function RevenueTab() {
           })}
         </div>
 
-        <div className="rounded-xl border border-border bg-background p-5">
+        <div className="rounded-2xl border border-border bg-background p-5">
           <span className="text-sm font-semibold text-foreground block mb-4">By campaign</span>
           {campaigns.filter(c => c.spentRaw > 0).length === 0 && (
             <p className="text-xs text-muted py-4 text-center">No spending recorded yet</p>
@@ -1852,7 +1852,7 @@ function RevenueTab() {
 
       {/* Advertiser breakdown */}
       {byAdvertiser.length > 0 && (
-        <div className="rounded-xl border border-border bg-background overflow-hidden">
+        <div className="rounded-2xl border border-border bg-background overflow-hidden">
           <div className="px-5 py-4 border-b border-border">
             <span className="text-sm font-semibold text-foreground">By advertiser</span>
           </div>
@@ -1948,7 +1948,7 @@ function ConfigurationTab() {
 
   return (
     <div className="space-y-4">
-      <div className="rounded-xl border border-border bg-background overflow-hidden">
+      <div className="rounded-2xl border border-border bg-background overflow-hidden">
         <div className="px-5 py-4 border-b border-border">
           <span className="text-sm font-semibold text-foreground">Ad display settings</span>
         </div>
@@ -1988,7 +1988,7 @@ function ConfigurationTab() {
         </div>
       </div>
 
-      <div className="rounded-xl border border-border bg-background overflow-hidden">
+      <div className="rounded-2xl border border-border bg-background overflow-hidden">
         <div className="px-5 py-4 border-b border-border">
           <span className="text-sm font-semibold text-foreground">Campaign settings</span>
         </div>
@@ -2035,7 +2035,7 @@ function ConfigurationTab() {
         </div>
       </div>
 
-      <div className="rounded-xl border border-border bg-background overflow-hidden">
+      <div className="rounded-2xl border border-border bg-background overflow-hidden">
         <div className="px-5 py-4 border-b border-border">
           <span className="text-sm font-semibold text-foreground">Ad placements</span>
         </div>
@@ -2199,7 +2199,7 @@ function AlgorithmTab() {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Weights */}
-        <div className="rounded-xl border border-border bg-background overflow-hidden">
+        <div className="rounded-2xl border border-border bg-background overflow-hidden">
           <div className="px-5 py-4 border-b border-border">
             <span className="text-sm font-semibold text-foreground">Ranking weights</span>
           </div>
@@ -2216,7 +2216,7 @@ function AlgorithmTab() {
         </div>
 
         {/* Guards */}
-        <div className="rounded-xl border border-border bg-background overflow-hidden">
+        <div className="rounded-2xl border border-border bg-background overflow-hidden">
           <div className="px-5 py-4 border-b border-border">
             <span className="text-sm font-semibold text-foreground">Delivery guards</span>
           </div>
@@ -2254,7 +2254,7 @@ function AlgorithmTab() {
       </div>
 
       {/* Live ranking preview */}
-      <div className="rounded-xl border border-border bg-background overflow-hidden">
+      <div className="rounded-2xl border border-border bg-background overflow-hidden">
         <div className="px-5 py-4 border-b border-border flex items-center justify-between">
           <span className="text-sm font-semibold text-foreground">Ranking preview</span>
           <span className="text-xs text-muted">{active.length} eligible · relevance assumed average</span>
@@ -2652,7 +2652,7 @@ function PlacementsTab() {
       </div>
 
       {loading ? (
-        <div className="rounded-xl border border-border bg-background overflow-hidden animate-pulse">
+        <div className="rounded-2xl border border-border bg-background overflow-hidden animate-pulse">
           {Array.from({ length: 4 }).map((_, i) => (
             <div key={i} className="flex items-center gap-4 px-5 py-4 border-b border-subtle last:border-0">
               <div className="w-5 h-5 bg-card-hover rounded flex-shrink-0" />
@@ -2673,7 +2673,7 @@ function PlacementsTab() {
           </button>
         </div>
       ) : (
-        <div className="rounded-xl border border-border bg-background overflow-hidden">
+        <div className="rounded-2xl border border-border bg-background overflow-hidden">
           <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
             <SortableContext items={zones.map(z => z.id)} strategy={verticalListSortingStrategy}>
               <div className="divide-y divide-subtle">
@@ -2707,9 +2707,9 @@ export default function AdminAds() {
   }, []);
 
   return (
-    <div className="p-6 lg:p-8 max-w-[1400px]">
-      <div className="flex items-center justify-between mb-4">
-        <h1 className="text-xl font-semibold text-foreground">Ads Management</h1>
+    <div className="p-6 lg:p-10 max-w-[1400px]">
+      <div className="flex items-center justify-between mb-5">
+        <h1 className="text-[28px] font-bold tracking-tight text-foreground">Ads Management</h1>
         <div className="flex items-center gap-2 text-xs text-muted">
           <DollarSign className="w-4 h-4 text-[#22c55e]" />
           <span className="font-medium text-foreground">{totalRevenue ?? "—"}</span>
@@ -2717,7 +2717,7 @@ export default function AdminAds() {
         </div>
       </div>
 
-      <div className="mb-6">
+      <div className="mb-8">
         <AdminPillTabs tabs={tabs} activeTab={activeTab} onTabChange={setActiveTab} />
       </div>
 

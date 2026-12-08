@@ -145,14 +145,14 @@ export default function AdminMusicPage() {
   };
 
   return (
-    <div className="max-w-4xl mx-auto p-6">
-      <div className="flex items-center gap-2 mb-6">
+    <div className="max-w-6xl mx-auto p-6 lg:p-10">
+      <div className="flex items-center gap-2 mb-8">
         <Music className="w-5 h-5 text-accent" />
-        <h1 className="text-lg font-semibold text-foreground">Music Library</h1>
+        <h1 className="text-[28px] font-bold tracking-tight text-foreground">Music Library</h1>
       </div>
 
       {/* Add track */}
-      <div className="bg-background border border-subtle rounded-2xl p-5 mb-6">
+      <div className="bg-background border border-subtle rounded-2xl p-5 mb-8">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
           <input
             value={form.title}

@@ -1,3 +1,4 @@
+import { runAfterResponse, sendInBatches, PUSH_BATCH_SIZE, EMAIL_BATCH_SIZE } from "@/lib/follower-alerts";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAuthUser, unauthorized } from "@/app/lib/auth";
@@ -6,7 +7,8 @@ import { sendNewStoryEmail, sendStoryLikeEmail } from "@/lib/circle-email-servic
 import { rateLimit } from "@/lib/rate-limit";
 import { normalizeStoryStickers, validateStickerElement } from "@/app/lib/storySticker";
 
-// GET /api/stories?userId=1&status=published|draft|archived
+// GET /api/stories?userId=1&status=published|draft|archived|past
+// "past" = the owner's archived and expired stories, newest first
 export async function GET(req: NextRequest) {
   try {
     const userId = req.nextUrl.searchParams.get("userId");
@@ -23,7 +25,11 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ storyUsers: [] });
     }
 
-    const where: Record<string, unknown> = { status };
+    // Anything but "published" has already been limited to the owner above
+    const isPast = status === "past";
+    const where: Record<string, unknown> = isPast
+      ? { OR: [{ status: "archived" }, { status: "published", expiresAt: { lte: now } }] }
+      : { status };
 
     // Only filter by expiry for published stories
     if (status === "published") {
@@ -47,7 +53,7 @@ export async function GET(req: NextRequest) {
           select: { id: true, name: true, handle: true, avatar: true, verified: true, role: true },
         },
       },
-      orderBy: { createdAt: "asc" }, // oldest first — new stories come after old
+      orderBy: { createdAt: isPast ? "desc" : "asc" }, // oldest first — new stories come after old
       take: 500,
     });
 
@@ -215,58 +221,64 @@ export async function POST(req: NextRequest) {
             ON CONFLICT (type, "userId", "recipientId", "postId") DO NOTHING
           `;
 
-          // Send FCM push notifications
-          const pushFollowers = await prisma.$queryRaw<{ id: number }[]>`
-            SELECT u.id
-            FROM "UserFollow" uf
-            JOIN "User" u ON u.id = uf."followerId"
-            WHERE uf."followingId" = ${userId}
-              AND (
-                u."notificationPrefs" IS NULL
-                OR u."notificationPrefs"->'push'->>'stories' IS NULL
-                OR (u."notificationPrefs"->'push'->>'stories')::boolean = true
-              )
-          `;
-          if (pushFollowers.length > 0) {
-            const { sendPushToUser } = await import("@/lib/fcm-send");
-            await Promise.allSettled(
-              pushFollowers.map((f: { id: number; }) =>
-                sendPushToUser(f.id, {
-                  title: `${author.name} posted a new story`,
-                  body: "Tap to view",
-                  url: `/?story=${userId}`,
-                  icon: author.image || undefined,
-                  image: storyImageUrl || undefined,
-                })
-              )
-            ).catch((err) => console.error("Push story err:", err));
-          }
-
-          // Email notifications — followers who have email.stories enabled
-          const emailFollowers = await prisma.$queryRaw<{ email: string; name: string }[]>`
-            SELECT u.email, u.name
-            FROM "UserFollow" uf
-            JOIN "User" u ON u.id = uf."followerId"
-            WHERE uf."followingId" = ${userId}
-              AND u.email IS NOT NULL
-              AND (
-                u."notificationPrefs" IS NULL
-                OR u."notificationPrefs"->'email'->>'stories' IS NULL
-                OR (u."notificationPrefs"->'email'->>'stories')::boolean = true
-              )
-          `;
-          // Fire-and-forget
-          Promise.allSettled(
-            emailFollowers.map((f: { email: any; name: any; }) =>
-              sendNewStoryEmail({
-                recipientEmail: f.email,
-                recipientName: f.name,
-                authorName: author.name,
-                authorHandle: author.handle,
-                storyImage: storyImageUrl || undefined,
-              })
-            )
-          ).catch(() => {});
+          // Push and email go out after the response, a group at a time. The two
+          // run side by side so emails do not wait for every push.
+          runAfterResponse("[Story Creation]", () => Promise.allSettled([
+            (async () => {
+              // Send FCM push notifications
+              const pushFollowers = await prisma.$queryRaw<{ id: number }[]>`
+                SELECT u.id
+                FROM "UserFollow" uf
+                JOIN "User" u ON u.id = uf."followerId"
+                WHERE uf."followingId" = ${userId}
+                  AND (
+                    u."notificationPrefs" IS NULL
+                    OR u."notificationPrefs"->'push'->>'stories' IS NULL
+                    OR (u."notificationPrefs"->'push'->>'stories')::boolean = true
+                  )
+              `;
+              if (pushFollowers.length > 0) {
+                const { sendPushToUser } = await import("@/lib/fcm-send");
+                await sendInBatches("[Story Creation] push", pushFollowers, PUSH_BATCH_SIZE, (f: { id: number }) =>
+                  sendPushToUser(f.id, {
+                    title: `${author.name} posted a new story`,
+                    body: "Tap to view",
+                    url: `/?story=${userId}`,
+                    icon: author.image || undefined,
+                    image: storyImageUrl || undefined,
+                  }),
+                );
+              }
+            })(),
+            (async () => {
+              // Email notifications — followers who have email.stories enabled
+              const emailFollowers = await prisma.$queryRaw<{ email: string; name: string }[]>`
+                SELECT u.email, u.name
+                FROM "UserFollow" uf
+                JOIN "User" u ON u.id = uf."followerId"
+                WHERE uf."followingId" = ${userId}
+                  AND u.email IS NOT NULL
+                  AND (
+                    u."notificationPrefs" IS NULL
+                    OR u."notificationPrefs"->'email'->>'stories' IS NULL
+                    OR (u."notificationPrefs"->'email'->>'stories')::boolean = true
+                  )
+              `;
+              await sendInBatches("[Story Creation] email", emailFollowers, EMAIL_BATCH_SIZE, (f: { email: string; name: string }) =>
+                sendNewStoryEmail({
+                  recipientEmail: f.email,
+                  recipientName: f.name,
+                  authorName: author.name,
+                  authorHandle: author.handle,
+                  storyImage: storyImageUrl || undefined,
+                }),
+              );
+            })(),
+          ]).then((results) => {
+            for (const r of results) {
+              if (r.status === "rejected") console.error("[Story Creation] follower alerts failed:", r.reason);
+            }
+          }));
         }
       } catch (notifErr) {
         console.error("Error creating new story notifications:", notifErr);

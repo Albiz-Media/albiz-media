@@ -1,10 +1,22 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAuthUser, unauthorized } from "@/app/lib/auth";
+import { rateLimit } from "@/lib/rate-limit";
+import { publishToUser } from "@/lib/realtime-publish";
 
 export async function POST(req: NextRequest) {
   const authUser = await getAuthUser(req);
   if (!authUser) return unauthorized();
+
+  // RT-5: the client debounces this to one call per 2s per conversation;
+  // 90/min gives generous headroom over that while still bounding abuse.
+  const typingLimit = await rateLimit(`typing-ping:${authUser.id}`, 90, 60_000);
+  if (!typingLimit.allowed) {
+    return NextResponse.json(typingLimit.error, {
+      status: 429,
+      headers: { "Retry-After": String(Math.ceil((typingLimit.resetAt - Date.now()) / 1000)) },
+    });
+  }
 
   const { conversationId, userId, typing } = await req.json();
   if (!conversationId || (userId && authUser.id !== userId)) {
@@ -39,6 +51,11 @@ export async function POST(req: NextRequest) {
       ? { typingUserId: null, typingAt: null }
       : { typingUserId: authUser.id, typingAt: new Date() },
   });
+
+  // Realtime delivery is a pure latency optimization on top of the write
+  // above, which is already complete and unaffected by it either way — the
+  // recipient's next poll picks up the same typingUserId/typingAt regardless.
+  publishToUser(conv.userId, "typing", { conversationId: mirror.id, userId: authUser.id, typing: !isStop });
 
   return NextResponse.json({ ok: true });
 }

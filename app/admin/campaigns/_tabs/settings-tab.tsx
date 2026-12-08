@@ -123,7 +123,7 @@ export default function SettingsTab() {
       )}
 
       {/* Sender */}
-      <div className="bg-background border border-border rounded-xl overflow-hidden mb-4">
+      <div className="bg-background border border-border rounded-2xl overflow-hidden mb-4">
         <div className="px-5 py-3 border-b border-subtle">
           <p className="text-xs font-semibold text-muted-strong uppercase tracking-wide">Sender</p>
         </div>
@@ -144,7 +144,7 @@ export default function SettingsTab() {
       </div>
 
       {/* Delivery */}
-      <div className="bg-background border border-border rounded-xl overflow-hidden mb-4">
+      <div className="bg-background border border-border rounded-2xl overflow-hidden mb-4">
         <div className="px-5 py-3 border-b border-subtle">
           <p className="text-xs font-semibold text-muted-strong uppercase tracking-wide">Delivery</p>
         </div>
@@ -165,7 +165,7 @@ export default function SettingsTab() {
       </div>
 
       {/* Tracking */}
-      <div className="bg-background border border-border rounded-xl overflow-hidden mb-4">
+      <div className="bg-background border border-border rounded-2xl overflow-hidden mb-4">
         <div className="px-5 py-3 border-b border-subtle">
           <p className="text-xs font-semibold text-muted-strong uppercase tracking-wide">Tracking</p>
         </div>
@@ -180,7 +180,7 @@ export default function SettingsTab() {
       </div>
 
       {/* Footer */}
-      <div className="bg-background border border-border rounded-xl overflow-hidden mb-6">
+      <div className="bg-background border border-border rounded-2xl overflow-hidden mb-6">
         <div className="px-5 py-3 border-b border-subtle">
           <p className="text-xs font-semibold text-muted-strong uppercase tracking-wide">Footer</p>
         </div>

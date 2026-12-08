@@ -238,10 +238,10 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
       for (let i = 0; i < body.highlights.length; i++) {
         const h = body.highlights[i];
         const name = h.name || "";
-        const cover = h.cover?.startsWith("blob:") ? `https://picsum.photos/seed/hl-${user.id}-${i}/200/200` : (h.cover || "");
-        const images = (h.images || []).map((img: string) =>
-          img.startsWith("blob:") ? `https://picsum.photos/seed/hlimg-${user.id}-${i}-${Math.random().toString(36).slice(2, 8)}/400/700` : img
-        );
+        // "blob:" addresses exist only in the sender's browser, so they cannot be saved
+        const isSaveable = (url: string) => !url.startsWith("blob:");
+        const images: string[] = (h.images || []).filter(isSaveable);
+        const cover = h.cover && isSaveable(h.cover) ? h.cover : (images[0] || "");
         const storyCount = images.length || h.storyCount || 0;
         const visibility = h.visibility === "hidden" ? "hidden" : "public";
         await prisma.$executeRaw`

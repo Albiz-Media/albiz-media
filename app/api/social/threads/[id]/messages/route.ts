@@ -2,14 +2,26 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { saveSocialMessage, sendToSocialPlatform } from "@/lib/social-sync";
 import { blobStorageService } from "@/lib/blob-storage";
+import { getAuthUser, unauthorized } from "@/app/lib/auth";
 
 // GET /api/social/threads/[id]/messages
 export async function GET(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const authUser = await getAuthUser(request);
+  if (!authUser) return unauthorized();
+
   const { id } = await params;
   try {
+    const thread = await prisma.socialThread.findUnique({
+      where: { id: Number(id) },
+      include: { connection: true },
+    });
+    if (!thread || thread.connection.userId !== authUser.id) {
+      return NextResponse.json({ messages: [], error: "Not found" }, { status: 404 });
+    }
+
     const messages = await (prisma.socialMessage as any).findMany({
       where: { threadId: Number(id) },
       orderBy: { createdAt: "asc" },
@@ -33,6 +45,9 @@ export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const authUser = await getAuthUser(request);
+  if (!authUser) return unauthorized();
+
   const { id } = await params;
   try {
     const { text } = await request.json();
@@ -44,6 +59,9 @@ export async function POST(
     });
 
     if (!thread) return NextResponse.json({ error: "Thread not found" }, { status: 404 });
+    if (thread.connection.userId !== authUser.id) {
+      return NextResponse.json({ error: "Thread not found" }, { status: 404 });
+    }
 
     const { connection, externalUserId } = thread;
     const platform = thread.platform ?? connection.platform;

@@ -12,7 +12,7 @@ import {
 import { AnimatePresence, motion } from "framer-motion";
 import { useAuthorContext } from "../context";
 import { RichEditor, type RichEditorHandle } from "../../admin/news/RichEditor";
-import { sanitizeHtml } from "@/lib/html-sanitize";
+import { sanitizeArticleHtml } from "@/lib/html-sanitize";
 
 // ─── Flesch-Kincaid readability ───────────────────────────────────────────────
 
@@ -814,7 +814,7 @@ function WriteArticleContent() {
             initial={{ opacity: 0, scale: 0.95, y: 4 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 4 }}
             transition={{ type: "spring", duration: 0.18, bounce: 0 }}
             style={{ position: "fixed", top: improveState.rect.top, left: Math.max(8, Math.min(improveState.rect.left - 120, window.innerWidth - 260)), zIndex: 100 }}
-            className="bg-foreground rounded-xl shadow-[0_8px_32px_rgba(0,0,0,0.25)] flex items-center overflow-hidden"
+            className="bg-surface-inverse rounded-xl shadow-[0_8px_32px_rgba(0,0,0,0.25)] flex items-center overflow-hidden"
           >
             <span className="text-[10px] text-muted px-3">Improve</span>
             {[
@@ -841,7 +841,7 @@ function WriteArticleContent() {
           <motion.div
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
             style={{ position: "fixed", top: improveState.rect.top, left: Math.max(8, Math.min(improveState.rect.left - 120, window.innerWidth - 260)), zIndex: 100 }}
-            className="bg-foreground rounded-xl shadow-[0_8px_32px_rgba(0,0,0,0.25)] px-4 py-2.5 flex items-center gap-2"
+            className="bg-surface-inverse rounded-xl shadow-[0_8px_32px_rgba(0,0,0,0.25)] px-4 py-2.5 flex items-center gap-2"
           >
             <Loader2 className="w-3.5 h-3.5 text-white animate-spin" />
             <span className="text-xs text-white">{improveState.action}…</span>
@@ -909,7 +909,7 @@ function WriteArticleContent() {
                   <div><p className="text-sm font-semibold text-foreground">{user?.name}</p><p className="text-xs text-muted">Draft · {readTime} min read</p></div>
                 </div>
                 {coverImage && <div className="rounded-2xl overflow-hidden mb-8 aspect-video relative bg-card"><Image src={coverImage} alt={title || "Cover"} fill className="object-cover" sizes="680px" quality={85} /></div>}
-                {content && content !== "<p></p>" ? <div className="ProseMirror text-body text-base leading-7" dangerouslySetInnerHTML={{ __html: sanitizeHtml(content) }} /> : <div className="space-y-2">{[...Array(5)].map((_, i) => <div key={i} className="h-4 bg-card rounded" style={{ width: `${85 - i * 7}%` }} />)}</div>}
+                {content && content !== "<p></p>" ? <div className="ProseMirror text-body text-base leading-7" dangerouslySetInnerHTML={{ __html: sanitizeArticleHtml(content) }} /> : <div className="space-y-2">{[...Array(5)].map((_, i) => <div key={i} className="h-4 bg-card rounded" style={{ width: `${85 - i * 7}%` }} />)}</div>}
               </div>
             </motion.div>
           </>

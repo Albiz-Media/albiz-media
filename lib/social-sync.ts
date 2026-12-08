@@ -1,3 +1,4 @@
+import { DOWNLOAD_TIMEOUT_MS, isTimeout } from "@/lib/fetch-timeout";
 import { prisma } from "@/lib/prisma";
 import { getValidAccessToken, fetchWithRetry, classifySocialApiFailure } from "./social-auth";
 import { blobStorageService } from "@/lib/blob-storage";
@@ -131,7 +132,7 @@ export async function persistIncomingMedia(
     const res = await fetchWithRetry(
       mediaUrl,
       extraHeaders ? { headers: extraHeaders } : undefined,
-      { label: `media-download/connection-${connectionId}` }
+      { label: `media-download/connection-${connectionId}`, timeoutMs: DOWNLOAD_TIMEOUT_MS }
     );
     if (!res.ok) {
       console.warn(`[social-sync] Failed to download incoming media (${res.status}) for connection ${connectionId} — will retry later if transient`);
@@ -562,7 +563,8 @@ export async function sendToSocialPlatform(
   } catch (err) {
     const msg = err instanceof Error ? err.message : "Platform send failed";
     console.error(`[social/send/${platform}] connection ${connection.id} exception:`, err);
-    // A thrown network error (not an HTTP response at all) is transient by definition.
-    return { sent: false, externalId, error: msg, retryable: true };
+    // A thrown network error (not an HTTP response at all) is transient — except
+    // a timeout, where the message may have arrived and resending could duplicate it.
+    return { sent: false, externalId, error: msg, retryable: !isTimeout(err) };
   }
 }

@@ -1,13 +1,15 @@
 "use client";
 
+import { startVisiblePolling } from "@/app/lib/visible-polling";
 import Image from "next/image";
 import Link from "next/link";
 import { Crown, Hourglass, X, Bell } from "lucide-react";
-import { useState, useContext, useEffect } from "react";
+import { useState, useContext, useEffect, useCallback, useRef } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { FollowingContext, AuthContext, StoryContext } from "@/app/lib/contexts";
 import { VerifiedBadge, RightSidebar } from "@/app/lib/shared-components";
 import { api } from "@/app/lib/api";
+import { useRealtimeEvents } from "@/app/lib/RealtimeProvider";
 
 type Notification = {
   id: number;
@@ -27,7 +29,6 @@ export default function NotificationsPage() {
   const router = useRouter();
   const [filter, setFilter] = useState<"all" | "unread" | "follow" | "like" | "comment" | "circle" | "other" | "posts" | "stories">("all");
   const [notifState, setNotifState] = useState<Notification[]>([]);
-  const [users, setUsers] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [actionError, setActionError] = useState("");
@@ -48,15 +49,12 @@ export default function NotificationsPage() {
     }
     setLoading(true);
     setLoadError(false);
-    Promise.all([api.getNotifications(currentUserId), api.getUsers()])
-      .then(([n, u]) => {
+    api.getNotifications(currentUserId)
+      .then((n) => {
         // The shared API helper returns an error object for authorization
         // failures, so validate response shapes before storing them as lists.
-        if (!Array.isArray(n) || !Array.isArray(u)) throw new Error("Invalid notification response");
-        if (!cancelled) {
-          setNotifState(n);
-          setUsers(u);
-        }
+        if (!Array.isArray(n)) throw new Error("Invalid notification response");
+        if (!cancelled) setNotifState(n);
       })
       .catch(() => {
         if (!cancelled) setLoadError(true);
@@ -66,6 +64,42 @@ export default function NotificationsPage() {
       });
     return () => { cancelled = true; };
   }, [currentUserId, isSignedIn, reloadKey]);
+
+  // Silent background refresh — same fetch as the mount effect above, minus
+  // the loading skeleton (this is never the first paint). Without this, the
+  // list above was fetched exactly once on mount and never again: a second
+  // or newer notification (e.g. another message from someone already shown)
+  // sat in the database but never appeared here until you navigated away and
+  // back. Mirrors the realtime nudge + poll fallback already used for the
+  // nav badge count in app/(main)/layout.tsx, and matches what the rate-limit
+  // comment on GET /api/notifications already assumed ("client polls this
+  // every 30s") but nothing here actually did.
+  const refreshNotifications = useCallback(() => {
+    if (!isSignedIn || !currentUserId) return;
+    api.getNotifications(currentUserId)
+      .then((n) => {
+        if (Array.isArray(n)) setNotifState(n);
+      })
+      .catch(() => { });
+  }, [isSignedIn, currentUserId]);
+
+  const refreshRef = useRef(refreshNotifications);
+  refreshRef.current = refreshNotifications;
+  const notifListDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const { isConnected: isRealtimeConnected } = useRealtimeEvents(useCallback((event: string) => {
+    // "notification:read" keeps this list in sync when another of this
+    // user's tabs/devices (or this same tab's own mark-as-read call) changes
+    // read state, instead of showing a stale unread dot until the next poll.
+    if (event !== "notification:new" && event !== "notification:read" && event !== "connected") return;
+    if (notifListDebounceRef.current) clearTimeout(notifListDebounceRef.current);
+    notifListDebounceRef.current = setTimeout(() => refreshRef.current(), 150);
+  }, []));
+
+  useEffect(() => {
+    if (!isSignedIn || !currentUserId) return;
+    const intervalMs = isRealtimeConnected ? 120_000 : 30_000;
+    return startVisiblePolling(() => refreshRef.current(), intervalMs);
+  }, [isSignedIn, currentUserId, isRealtimeConnected]);
 
   const markAllRead = async () => {
     setActionError("");
@@ -97,8 +131,7 @@ export default function NotificationsPage() {
     if (filter === "like") return notifState.filter(n => n.type === "like" || n.type === "like_story");
     if (filter === "comment") return notifState.filter(n => n.type === "comment");
     if (filter === "circle") {
-      const circleUserIds = users.filter(u => u.role === "CIRCLE").map(u => u.id);
-      return notifState.filter(n => circleUserIds.includes(n.userId) || n.type === "new_post" || n.type === "new_story");
+      return notifState.filter(n => (n as any).user?.role === "CIRCLE" || n.type === "new_post" || n.type === "new_story");
     }
     if (filter === "other") {
       return notifState.filter(n => !["follow", "like", "like_story", "comment", "new_post", "new_story", "message"].includes(n.type));
@@ -266,7 +299,7 @@ export default function NotificationsPage() {
                     <div className="px-4 space-y-2">
                       {items.map(notif => {
                         const isSystemNotif = ["circle_welcome", "circle_pending", "circle_rejected"].includes(notif.type);
-                        const user = users.find(u => u.id === notif.userId);
+                        const user = (notif as any).user;
                         if (!user && !isSystemNotif) return null;
                         const isFollowingUser = user ? following.has(user.id) : false;
                         const canShowFollowButton = userRole === "CIRCLE" && user?.role === "CIRCLE";

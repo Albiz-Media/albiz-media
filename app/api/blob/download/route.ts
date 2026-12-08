@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthUser, unauthorized } from "@/app/lib/auth";
 import { blobStorageService } from "@/lib/blob-storage";
+import { canAccessBlob } from "@/lib/blob-access";
 
 /**
  * GET /api/blob/download?blob_name=...&download=true
@@ -18,6 +19,11 @@ export async function GET(request: NextRequest) {
 
     if (!blobName) {
       return NextResponse.json({ error: "blob_name query parameter is required" }, { status: 400 });
+    }
+
+    // Checked before the existence lookup so others' file names cannot be probed
+    if (!canAccessBlob(authUser, blobName)) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
     if (!blobStorageService.isAvailable) {

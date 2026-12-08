@@ -172,22 +172,22 @@ function EditorAnalyticsTab() {
 
       {loading ? (
         <div className="space-y-4">
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             {Array.from({ length: 8 }).map((_, i) => (
-              <div key={i} className="rounded-xl border border-border bg-background p-4 animate-pulse">
+              <div key={i} className="rounded-2xl border border-border bg-background p-4 animate-pulse">
                 <div className="h-3 bg-card-hover rounded w-20 mb-3" />
                 <div className="h-7 bg-card-hover rounded w-14" />
               </div>
             ))}
           </div>
-          <div className="rounded-xl border border-border bg-background h-52 animate-pulse" />
+          <div className="rounded-2xl border border-border bg-background h-52 animate-pulse" />
         </div>
       ) : (
         <>
           {/* KPI cards */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             {[
-              { label: "Pending review",  value: kpis.pendingReview ?? 0,  color: (kpis.pendingReview ?? 0) > 10 ? "#D97706" : "#0a0a0a" },
+              { label: "Pending review", value: kpis.pendingReview ?? 0,  color: (kpis.pendingReview ?? 0) > 10 ? "#D97706" : "#0a0a0a" },
               { label: "In review",       value: kpis.inReview ?? 0,        color: "#0a0a0a" },
               { label: "Approved",        value: kpis.approved ?? 0,        color: "#22c55e" },
               { label: "Revisions sent",  value: kpis.revisions ?? 0,       color: "#F59E0B" },
@@ -201,7 +201,7 @@ function EditorAnalyticsTab() {
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ type: "spring", stiffness: 400, damping: 35 }}
-                className="rounded-xl border border-border bg-background p-4"
+                className="rounded-2xl border border-border bg-background p-4"
               >
                 <p className="text-xs text-muted mb-1.5">{card.label}</p>
                 <p className="text-2xl font-semibold tabular-nums" style={{ color: card.color }}>
@@ -213,7 +213,7 @@ function EditorAnalyticsTab() {
 
           {/* Daily activity + action breakdown */}
           <div className="grid grid-cols-1 lg:grid-cols-[1fr_260px] gap-4">
-            <div className="rounded-xl border border-border bg-background">
+            <div className="rounded-2xl border border-border bg-background">
               <div className="px-5 pt-5 pb-3">
                 <p className="text-sm font-semibold text-foreground">Review activity</p>
                 <p className="text-xs text-muted mt-0.5">Approvals, revisions and publications per day</p>
@@ -259,7 +259,7 @@ function EditorAnalyticsTab() {
             </div>
 
             {/* Action breakdown bars */}
-            <div className="rounded-xl border border-border bg-background p-5">
+            <div className="rounded-2xl border border-border bg-background p-5">
               <p className="text-sm font-semibold text-foreground mb-4">Action breakdown</p>
               {(data?.actionBreakdown ?? []).filter((ab: any) => ab.action !== "note_added").length === 0 ? (
                 <p className="text-xs text-muted text-center py-6">No activity in this period</p>
@@ -292,7 +292,7 @@ function EditorAnalyticsTab() {
 
           {/* Editor leaderboard + recent activity */}
           <div className="grid grid-cols-1 lg:grid-cols-[1fr_300px] gap-4">
-            <div className="rounded-xl border border-border bg-background overflow-hidden">
+            <div className="rounded-2xl border border-border bg-background overflow-hidden">
               <div className="px-5 py-3.5 border-b border-card">
                 <p className="text-sm font-semibold text-foreground">Editor output</p>
               </div>
@@ -332,7 +332,7 @@ function EditorAnalyticsTab() {
             </div>
 
             {/* Recent activity feed */}
-            <div className="rounded-xl border border-border bg-background overflow-hidden">
+            <div className="rounded-2xl border border-border bg-background overflow-hidden">
               <div className="px-5 py-3.5 border-b border-card">
                 <p className="text-sm font-semibold text-foreground">Recent activity</p>
               </div>
@@ -368,7 +368,7 @@ function EditorAnalyticsTab() {
 
           {/* Oldest pending articles */}
           {(data?.oldestPending ?? []).length > 0 && (
-            <div className="rounded-xl border border-border bg-background overflow-hidden">
+            <div className="rounded-2xl border border-border bg-background overflow-hidden">
               <div className="px-5 py-3.5 border-b border-card flex items-center justify-between">
                 <p className="text-sm font-semibold text-foreground">Oldest pending</p>
                 <span className="text-xs text-muted">{data.oldestPending.length} waiting</span>
@@ -717,7 +717,7 @@ export default function AdminEditorsPage() {
     }));
 
   return (
-    <div className="p-6 lg:p-8 max-w-[1400px]">
+    <div className="p-6 lg:p-10 max-w-[1400px]">
       {/* Stats bar */}
       {!loading && (
         <div className="flex items-center gap-3 mb-5 flex-wrap">
@@ -773,7 +773,7 @@ export default function AdminEditorsPage() {
       {/* Editors list */}
       {mainTab === "editors" && (
         loading ? (
-          <div className="rounded-xl border border-border bg-background overflow-hidden">
+          <div className="rounded-2xl border border-border bg-background overflow-hidden">
             {Array.from({ length: 5 }).map((_, i) => (
               <div key={i} className={`flex items-center gap-4 px-5 py-4 animate-pulse ${i < 4 ? "border-b border-card" : ""}`}>
                 <div className="w-10 h-10 rounded-full bg-card-hover flex-shrink-0" />
@@ -786,13 +786,13 @@ export default function AdminEditorsPage() {
             ))}
           </div>
         ) : filtered.length === 0 ? (
-          <div className="rounded-xl border border-border bg-background px-5 py-12 text-center">
+          <div className="rounded-2xl border border-border bg-background px-5 py-12 text-center">
             <p className="text-sm text-muted">
               {searchQ ? "No editors match your search." : "No editors yet. Use Invite to add editors."}
             </p>
           </div>
         ) : (
-          <div className="rounded-xl border border-border bg-background overflow-hidden">
+          <div className="rounded-2xl border border-border bg-background overflow-hidden">
             {filtered.map((editor, i) => (
               <div
                 key={editor.id}
@@ -848,7 +848,7 @@ export default function AdminEditorsPage() {
       {/* Coverage view */}
       {mainTab === "coverage" && (
         loading ? (
-          <div className="rounded-xl border border-border bg-background overflow-hidden">
+          <div className="rounded-2xl border border-border bg-background overflow-hidden">
             {Array.from({ length: 4 }).map((_, i) => (
               <div key={i} className={`px-5 py-4 animate-pulse ${i < 3 ? "border-b border-card" : ""}`}>
                 <div className="h-3.5 bg-card-hover rounded w-32 mb-3" />
@@ -860,11 +860,11 @@ export default function AdminEditorsPage() {
             ))}
           </div>
         ) : coverageData.length === 0 ? (
-          <div className="rounded-xl border border-border bg-background px-5 py-12 text-center">
+          <div className="rounded-2xl border border-border bg-background px-5 py-12 text-center">
             <p className="text-sm text-muted">No sections configured.</p>
           </div>
         ) : (
-          <div className="rounded-xl border border-border bg-background overflow-hidden">
+          <div className="rounded-2xl border border-border bg-background overflow-hidden">
             {coverageData.map(({ section, sectionEditors }, i) => (
               <div key={section.id} className={`px-5 py-4 ${i < coverageData.length - 1 ? "border-b border-card" : ""}`}>
                 <div className="flex items-center gap-2 mb-2.5">
@@ -904,7 +904,7 @@ export default function AdminEditorsPage() {
       {mainTab === "sections" && (
         <div className="space-y-3">
           {/* Create new section */}
-          <div className="rounded-xl border border-border bg-background p-4 space-y-3">
+          <div className="rounded-2xl border border-border bg-background p-4 space-y-3">
             <p className="text-xs font-semibold text-muted uppercase tracking-wide">New section</p>
             <div className="flex gap-2">
               <input
@@ -932,7 +932,7 @@ export default function AdminEditorsPage() {
           </div>
 
           {/* Section list */}
-          <div className="rounded-xl border border-border bg-background overflow-hidden">
+          <div className="rounded-2xl border border-border bg-background overflow-hidden">
             {allSections.length === 0 ? (
               <div className="px-5 py-10 text-center">
                 <p className="text-sm text-muted">No sections yet.</p>

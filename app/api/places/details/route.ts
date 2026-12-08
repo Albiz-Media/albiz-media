@@ -24,13 +24,17 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Location search is not configured" }, { status: 503 });
   }
 
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 8000);
   try {
     const res = await fetch(`https://places.googleapis.com/v1/places/${encodeURIComponent(placeId)}`, {
       headers: { "X-Goog-Api-Key": key, "X-Goog-FieldMask": "id,displayName,formattedAddress,location" },
+      signal: controller.signal,
     });
     if (!res.ok) {
-      const errBody = await res.text().catch(() => "");
-      console.error("Places details error:", res.status, errBody);
+      const errText = await res.text().catch(() => "");
+      const errStatus = (() => { try { return JSON.parse(errText)?.error?.status; } catch { return undefined; } })();
+      console.error("Places details error:", res.status, errStatus ?? "", errText);
       return NextResponse.json({ error: "Failed to resolve location" }, { status: 502 });
     }
     const json = await res.json();
@@ -42,7 +46,9 @@ export async function GET(req: NextRequest) {
       lng: json.location?.longitude ?? null,
     });
   } catch (e: any) {
-    console.error("Places details error:", e);
+    console.error("Places details error:", e.name === "AbortError" ? "timed out" : e);
     return NextResponse.json({ error: "Failed to resolve location" }, { status: 500 });
+  } finally {
+    clearTimeout(timeout);
   }
 }

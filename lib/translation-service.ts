@@ -14,7 +14,13 @@
 
 import { niaChatCompletion } from "@/lib/nia-client";
 
-const NIA_MODEL = process.env.NIA_TRANSLATE_MODEL ?? "anthropic/claude-haiku-4-5";
+// Haiku previously ran this to save cost, but it's a small model with much
+// less training data for mid/lower-resource languages — exactly where
+// translation quality visibly suffered (e.g. Malayalam). Sonnet is already
+// the bar this app holds itself to elsewhere (see app/api/author/ai/route.ts);
+// matching it here trades a bit of per-call cost/latency for translations
+// that are actually usable in those languages, not just technically correct.
+const NIA_MODEL = process.env.NIA_TRANSLATE_MODEL ?? "anthropic/claude-sonnet-4-6";
 
 export interface TranslateBatchResult {
   /** Same length/order as the input `texts`. Echoes the originals back when `ok` is false. */
@@ -91,7 +97,7 @@ function buildSystemPrompt(targetLang: string): string {
     "4. Preserve ALL @mentions, #hashtags, URLs, and email addresses EXACTLY as they appear — do NOT translate, transliterate, or modify them.",
     "5. Preserve ALL HTML tags and attributes exactly. Only translate the visible text content between tags.",
     "6. Keep Arabic numerals for numbers, dates, and units.",
-    "7. Use natural, conversational phrasing appropriate for social media content.",
+    "7. Translate for meaning, not word-for-word. Use the phrasing a native speaker would actually write for social media — natural idiom, word order, and tone for the target language — never a literal/stilted rendering of the source sentence structure.",
     "8. Also return a \"detectedLanguage\" field with the ISO 639-1 code of the source language you detected.",
     "",
     "Output format (raw JSON only, no markdown fences):",

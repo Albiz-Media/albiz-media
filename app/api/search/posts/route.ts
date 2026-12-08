@@ -1,3 +1,4 @@
+import { refreshArticleMedia } from "@/lib/article-media";
 import { NextRequest, NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
@@ -52,8 +53,7 @@ export async function GET(req: NextRequest) {
            p."countryCode", p."contentScope", p."createdAt"
     FROM "Post" p
     JOIN "User" u ON u.id = p."userId"
-    WHERE p.published = true
-      AND p."deletedAt" IS NULL
+    WHERE (p.status = 'published' OR p.status IS NULL)
       AND u.banned = false
       AND u."deactivatedAt" IS NULL
       ${excludeFragment}
@@ -106,7 +106,7 @@ export async function GET(req: NextRequest) {
     countryCode:  post.countryCode ?? null,
     contentScope: post.contentScope ?? "GLOBAL",
     stats: { views: post.views, likes: post.likes, comments: post.comments, shares: post.shares },
-    articleContent: articleMap.has(post.id) ? { paragraphs: articleMap.get(post.id) } : undefined,
+    articleContent: articleMap.has(post.id) ? { paragraphs: refreshArticleMedia(articleMap.get(post.id)) } : undefined,
     user: userMap.get(post.userId) ?? null,
   }));
 

@@ -2,19 +2,20 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { syncTwitterMessages } from "@/lib/social-sync";
 import { blobStorageService } from "@/lib/blob-storage";
+import { getAuthUser, unauthorized } from "@/app/lib/auth";
 
 const db = prisma as any;
 
-// GET /api/social/threads?userId=&platform=
-// Returns threads grouped by sender, each with the latest message and unread count.
+// GET /api/social/threads?platform=
+// Returns threads grouped by sender, each with the latest message and unread count,
+// for the authenticated caller. (A userId query param is no longer trusted for
+// authorization — the viewed inbox is always the session's own user.)
 export async function GET(request: NextRequest) {
-  const userIdParam = request.nextUrl.searchParams.get("userId");
-  const userId = Number(userIdParam ?? 1);
-  const platform = request.nextUrl.searchParams.get("platform") ?? undefined;
+  const authUser = await getAuthUser(request);
+  if (!authUser) return unauthorized();
 
-  if (userIdParam && isNaN(userId)) {
-    return NextResponse.json({ threads: [], error: "Invalid userId" }, { status: 400 });
-  }
+  const userId = authUser.id;
+  const platform = request.nextUrl.searchParams.get("platform") ?? undefined;
 
   try {
     const whereConnection = {
@@ -94,9 +95,21 @@ export async function GET(request: NextRequest) {
 // GET /api/social/threads/[id]/messages — thread messages
 export async function POST(request: NextRequest) {
   // Mark a thread as read
+  const authUser = await getAuthUser(request);
+  if (!authUser) return unauthorized();
+
   try {
     const { threadId } = await request.json();
     if (!threadId) return NextResponse.json({ error: "threadId required" }, { status: 400 });
+
+    const thread = await db.socialThread.findUnique({
+      where: { id: Number(threadId) },
+      include: { connection: true },
+    });
+    if (!thread || thread.connection.userId !== authUser.id) {
+      return NextResponse.json({ error: "Not found" }, { status: 404 });
+    }
+
     await db.socialThread.update({
       where: { id: Number(threadId) },
       data: { unreadCount: 0 },

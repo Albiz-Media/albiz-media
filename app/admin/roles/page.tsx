@@ -470,7 +470,7 @@ export default function AdminRolesPage() {
     const gridCols = `1fr repeat(${colCount}, 72px)`;
 
     return (
-      <div className="p-6 lg:p-8 max-w-[1200px]">
+      <div className="p-6 lg:p-10 max-w-[1200px]">
         {/* Breadcrumb */}
         <div className="flex items-center gap-2 mb-6">
           <button
@@ -502,7 +502,7 @@ export default function AdminRolesPage() {
         </div>
 
         {/* Permission matrix */}
-        <div className="rounded-xl border border-border bg-background overflow-x-auto">
+        <div className="rounded-2xl border border-border bg-background overflow-x-auto">
           {/* Header row */}
           <div
             className="border-b border-border px-5 py-3"
@@ -593,10 +593,10 @@ export default function AdminRolesPage() {
   // ═══════════════════════════════════════════════════════════
 
   return (
-    <div className="p-6 lg:p-8 max-w-[1200px]">
+    <div className="p-6 lg:p-10 max-w-[1200px]">
       {/* Header */}
       <div className="flex items-center justify-between mb-5">
-        <span className="text-xl font-semibold text-foreground">Roles & Permissions</span>
+        <span className="text-[28px] font-bold tracking-tight text-foreground">Roles & Permissions</span>
         <div className="flex items-center gap-2">
           <button
             onClick={() => setView("permissions")}
@@ -615,14 +615,14 @@ export default function AdminRolesPage() {
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-8">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
         {[
           { label: "Roles", value: ALL_ROLES.length, loading: false },
           { label: "Users", value: totalUsers, loading: loadingPerms },
           { label: "Active Roles", value: activeRolesCount, loading: loadingPerms },
           { label: "Permissions", value: permissions.length, loading: loadingPerms },
         ].map(stat => (
-          <div key={stat.label} className="rounded-xl border border-border p-4 bg-background">
+          <div key={stat.label} className="rounded-2xl border border-border p-4 bg-background">
             <p className="text-xs text-muted mb-1">{stat.label}</p>
             <p className="text-2xl font-bold text-foreground">
               {stat.loading ? "…" : stat.value.toLocaleString()}
@@ -636,7 +636,7 @@ export default function AdminRolesPage() {
         <p className="text-xs font-semibold text-muted uppercase tracking-wider mb-3">
           Management Roles <span className="font-normal normal-case">· App + Dashboard</span>
         </p>
-        <div className="rounded-xl border border-border bg-background overflow-hidden overflow-x-auto">
+        <div className="rounded-2xl border border-border bg-background overflow-hidden overflow-x-auto">
           <div className="grid grid-cols-[1fr_72px_72px_120px_72px] px-5 py-2.5 border-b border-border text-[10px] font-medium text-muted uppercase tracking-wider" style={{ minWidth: 520 }}>
             <span>Role</span>
             <span className="text-center">Users</span>
@@ -678,7 +678,7 @@ export default function AdminRolesPage() {
         <p className="text-xs font-semibold text-muted uppercase tracking-wider mb-3">
           Consumer Roles <span className="font-normal normal-case">· App only</span>
         </p>
-        <div className="rounded-xl border border-border bg-background overflow-hidden overflow-x-auto">
+        <div className="rounded-2xl border border-border bg-background overflow-hidden overflow-x-auto">
           <div className="grid grid-cols-[1fr_72px_72px_120px_72px] px-5 py-2.5 border-b border-border text-[10px] font-medium text-muted uppercase tracking-wider" style={{ minWidth: 520 }}>
             <span>Role</span>
             <span className="text-center">Users</span>
@@ -842,7 +842,7 @@ export default function AdminRolesPage() {
 
       {/* Pending invites */}
       {loadingInvites ? (
-        <div className="rounded-xl border border-border bg-background overflow-hidden mb-4 animate-pulse">
+        <div className="rounded-2xl border border-border bg-background overflow-hidden mb-4 animate-pulse">
           {Array.from({ length: 3 }).map((_, i) => (
             <div key={i} className="flex items-center gap-4 px-5 py-3.5 border-b border-card last:border-0">
               <div className="flex-1 min-w-0 space-y-1.5">
@@ -856,7 +856,7 @@ export default function AdminRolesPage() {
       ) : (
         <>
           {pendingInvites.length > 0 && (
-            <div className="rounded-xl border border-border bg-background overflow-hidden mb-4">
+            <div className="rounded-2xl border border-border bg-background overflow-hidden mb-4">
               <div className="px-5 py-3 border-b border-card">
                 <span className="text-xs font-medium text-muted">Pending</span>
               </div>
@@ -911,7 +911,7 @@ export default function AdminRolesPage() {
 
           {/* Past invites */}
           {pastInvites.length > 0 && (
-            <div className="rounded-xl border border-border bg-background overflow-hidden">
+            <div className="rounded-2xl border border-border bg-background overflow-hidden">
               <div className="px-5 py-3 border-b border-card flex items-center justify-between">
                 <span className="text-xs font-medium text-muted">History</span>
                 <button onClick={fetchInvites} className="p-1 hover:bg-card rounded text-muted hover:text-muted-strong transition-colors cursor-pointer">

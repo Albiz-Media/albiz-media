@@ -56,6 +56,22 @@
   --accent-tint: #fef2f2;
   --accent-tint-border: #fecaca;
   --accent-on-tint: #B91C1C; /* 5.9:1 on --accent-tint */
+
+  /* The three Create Content cards (Post/Article/Story) each carry their own
+     hue, independent of the single red --accent-tint — redefined below for
+     dark/system so they read as dark tinted surfaces instead of leftover
+     light-mode pastel boxes. */
+  --create-post-tint: #FFF5F5;
+  --create-article-tint: #EFF6FF;
+  --create-story-tint: #F5F3FF;
+
+  /* Deliberately NOT redefined for dark/system below (same reasoning as
+     --accent-strong): a few surfaces — e.g. the editor's floating "Improve"
+     toolbar — are hardcoded dark chrome with white text/icons regardless of
+     theme, not a themed surface. Use this instead of --foreground wherever
+     that's the intent, since --foreground inverts to near-white in dark mode
+     and would wash the white text out. */
+  --surface-inverse: #0a0a0a;
 }
 
 /* ─── Dark theme (UX-22) ─────────────────────────────────────────────────────
@@ -100,6 +116,9 @@
   --accent-tint: #2a1618;
   --accent-tint-border: #5c2a2d;
   --accent-on-tint: #ffb3b3; /* 10.1:1 on --accent-tint */
+  --create-post-tint: #4a2c30;
+  --create-article-tint: #1f3c59;
+  --create-story-tint: #3f2f54;
 
   color-scheme: dark;
 }
@@ -125,6 +144,9 @@
     --accent-tint: #2a1618;
     --accent-tint-border: #5c2a2d;
     --accent-on-tint: #ffb3b3;
+    --create-post-tint: #4a2c30;
+    --create-article-tint: #1f3c59;
+    --create-story-tint: #3f2f54;
     color-scheme: dark;
   }
 }
@@ -149,6 +171,7 @@
   --color-accent-tint: var(--accent-tint);
   --color-accent-tint-border: var(--accent-tint-border);
   --color-accent-on-tint: var(--accent-on-tint);
+  --color-surface-inverse: var(--surface-inverse);
   --font-sans: var(--font-urbanist);
 }
 
@@ -305,15 +328,33 @@ div.bookmark-scrollbar {
   }
 }
 
-/* Sidebar nav — hidden scrollbar, smooth scroll, fade hints */
+/* Sidebar nav — visible accent scrollbar, no arrow buttons, smooth scroll.
+   Deliberately NOT setting scrollbar-width/scrollbar-color here: Chromium
+   switches to its modern standard-scrollbar renderer the moment either is
+   present, and that renderer draws its own up/down arrow buttons that
+   ::-webkit-scrollbar-button cannot touch. Legacy ::-webkit-scrollbar-* rules
+   alone keep Chromium on the older custom-scrollbar path, where hiding the
+   button pseudo-element actually works. Firefox falls back to its default
+   scrollbar here, which has no arrow buttons to begin with. */
 .sidebar-nav-scroll {
-  scrollbar-width: none !important;
-  -ms-overflow-style: none !important;
   -webkit-overflow-scrolling: touch;
   scroll-behavior: smooth;
 }
 .sidebar-nav-scroll::-webkit-scrollbar {
+  width: 4px !important;
+  display: block !important;
+}
+.sidebar-nav-scroll::-webkit-scrollbar-track {
+  background: transparent !important;
+}
+.sidebar-nav-scroll::-webkit-scrollbar-thumb {
+  background: var(--accent) !important;
+  border-radius: 9999px !important;
+}
+.sidebar-nav-scroll::-webkit-scrollbar-button {
   display: none !important;
+  height: 0 !important;
+  width: 0 !important;
 }
 
 @keyframes fadeInUp {

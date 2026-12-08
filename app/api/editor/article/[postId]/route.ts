@@ -1,3 +1,4 @@
+import { refreshArticleMedia } from "@/lib/article-media";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAuthUser, unauthorized } from "@/app/lib/auth";
@@ -84,7 +85,7 @@ export async function GET(
     const { editorNotes, ...rest } = post;
     const canSeeNotes = isAssignedEditor(user, post);
 
-    return NextResponse.json({ article: { ...rest, editorNotes: canSeeNotes ? editorNotes : [], canPublish } });
+    return NextResponse.json({ article: { ...rest, articleContent: rest.articleContent && { paragraphs: refreshArticleMedia(rest.articleContent.paragraphs) }, editorNotes: canSeeNotes ? editorNotes : [], canPublish } });
   } catch (err) {
     console.error("[editor/article GET]", err);
     return NextResponse.json({ error: "Failed to load article" }, { status: 500 });

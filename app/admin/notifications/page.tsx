@@ -161,12 +161,12 @@ export default function AdminNotificationsPage() {
   }, [filtered]);
 
   return (
-    <div className="p-6 lg:p-8 max-w-[1200px]">
+    <div className="p-6 lg:p-10 max-w-[1280px]">
 
       {/* Page header */}
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-3">
-          <h1 className="text-xl font-semibold text-foreground">Notifications</h1>
+          <h1 className="text-[28px] font-bold tracking-tight text-foreground">Notifications</h1>
           {unreadCount > 0 && (
             <span className="px-2.5 py-0.5 rounded-full bg-accent-strong text-white text-xs font-semibold">
               {unreadCount}
@@ -192,7 +192,7 @@ export default function AdminNotificationsPage() {
       {loading ? (
         <div className="space-y-2">
           {Array.from({ length: 7 }).map((_, i) => (
-            <div key={i} className="rounded-xl border border-border bg-background p-4 flex items-center gap-3 animate-pulse">
+            <div key={i} className="rounded-2xl border border-border bg-background p-4 flex items-center gap-3 animate-pulse">
               <div className="w-9 h-9 rounded-full bg-card-hover flex-shrink-0" />
               <div className="flex-1 min-w-0 space-y-1.5">
                 <div className="h-3.5 bg-card-hover rounded" style={{ width: `${40 + (i % 4) * 12}%` }} />
@@ -212,7 +212,7 @@ export default function AdminNotificationsPage() {
             transition={{ type: "spring", stiffness: 400, damping: 30, duration: 0.15 }}
           >
             {filtered.length === 0 ? (
-              <div className="rounded-xl border border-border bg-background px-5 py-12 text-center">
+              <div className="rounded-2xl border border-border bg-background px-5 py-12 text-center">
                 <p className="text-sm text-muted">No notifications to show.</p>
               </div>
             ) : (
@@ -250,7 +250,7 @@ export default function AdminNotificationsPage() {
                             >
                               <div
                                 onClick={() => notif.unread && markAsRead(notif.id)}
-                                className={`flex items-center gap-4 p-4 rounded-xl border bg-background transition-all duration-200 ${
+                                className={`flex items-center gap-4 p-4 rounded-2xl border bg-background transition-all duration-200 ${
                                   notif.unread
                                     ? "border-accent/20 shadow-[0_0_15px_rgba(244,68,68,0.05)]"
                                     : "border-border hover:border-border-strong hover:shadow-sm"

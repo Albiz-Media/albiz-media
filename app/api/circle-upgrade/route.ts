@@ -1,3 +1,4 @@
+import { matchesFileSignature } from '@/lib/file-signature';
 import { NextRequest, NextResponse } from 'next/server';
 import { v4 as uuidv4 } from 'uuid';
 import { logActivity } from '@/lib/activity-logger';
@@ -98,6 +99,9 @@ function validateRegistrationNumber(type: CompanyRegistrationType, value: string
   return undefined;
 }
 
+/** A problem with the applicant's file, safe to show them. */
+class RejectedFileError extends Error {}
+
 // Helper function to save uploaded file
 async function saveUploadedFile(file: File, userId: string): Promise<string> {
   // Validate file size (server-side enforcement)
@@ -115,6 +119,13 @@ async function saveUploadedFile(file: File, userId: string): Promise<string> {
 
   const bytes = await file.arrayBuffer();
   const buffer = Buffer.from(bytes);
+
+  // The type above is only what the sender claims; check the contents too
+  if (!matchesFileSignature(buffer, mime)) {
+    throw new RejectedFileError(
+      `File "${file.name}" is not a valid JPEG, PNG or PDF. Please upload the original file.`
+    );
+  }
 
   // Derive extension from validated MIME type rather than user-supplied filename
   const mimeExtMap: Record<string, string> = {
@@ -307,6 +318,9 @@ export async function POST(request: NextRequest) {
       }
     } catch (error: any) {
       console.error('File upload error:', error);
+      if (error instanceof RejectedFileError) {
+        return NextResponse.json({ success: false, message: error.message } as CircleUpgradeResponse, { status: 400 });
+      }
       return NextResponse.json({
         success: false,
         message: 'Failed to upload documents to Azure Storage'

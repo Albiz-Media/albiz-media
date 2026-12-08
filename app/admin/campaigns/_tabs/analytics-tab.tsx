@@ -65,7 +65,7 @@ function buildEmptyVolumeTrend(days: number | null): { date: string; value: numb
 
 function KpiCard({ label, value, sub }: { label: string; value: string | number; sub?: string }) {
   return (
-    <div className="bg-background border border-border rounded-xl p-4">
+    <div className="bg-background border border-border rounded-2xl p-4">
       <p className="text-xs text-muted mb-1">{label}</p>
       <p className="text-2xl font-bold text-foreground">{value}</p>
       {sub && <p className="text-[11px] text-muted mt-0.5">{sub}</p>}
@@ -149,7 +149,7 @@ export default function AnalyticsTab() {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* delivery trend */}
-        <div className="bg-background border border-border rounded-xl p-4">
+        <div className="bg-background border border-border rounded-2xl p-4">
           <div className="flex items-baseline gap-2 mb-4">
             <p className="text-xs font-medium text-muted-strong">Delivery trend</p>
             {noDeliveryData && <p className="text-[10px] text-muted">No broadcasts in this period</p>}
@@ -181,7 +181,7 @@ export default function AnalyticsTab() {
         </div>
 
         {/* volume trend */}
-        <div className="bg-background border border-border rounded-xl p-4">
+        <div className="bg-background border border-border rounded-2xl p-4">
           <div className="flex items-baseline gap-2 mb-4">
             <p className="text-xs font-medium text-muted-strong">Broadcast volume</p>
             {noVolumeData && <p className="text-[10px] text-muted">No broadcasts in this period</p>}
@@ -201,7 +201,7 @@ export default function AnalyticsTab() {
       </div>
 
       {/* audience distribution */}
-      <div className="bg-background border border-border rounded-xl p-4">
+      <div className="bg-background border border-border rounded-2xl p-4">
         <p className="text-xs font-medium text-muted-strong mb-4">Audience distribution</p>
         {audienceDistribution.length === 0 ? (
           <p className="text-xs text-muted">No data</p>
@@ -228,7 +228,7 @@ export default function AnalyticsTab() {
       </div>
 
       {/* top broadcasts */}
-      <div className="bg-background border border-border rounded-xl overflow-hidden">
+      <div className="bg-background border border-border rounded-2xl overflow-hidden">
         <div className="px-4 py-3 border-b border-subtle">
           <p className="text-xs font-medium text-muted-strong">Top broadcasts by delivery</p>
         </div>

@@ -2,7 +2,25 @@
 
 import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, Circle, Check, ChevronDown, Loader2, type LucideIcon } from "lucide-react";
+import { X, Circle, Check, ChevronDown, Loader2, Users, FileText, Zap, UserPlus, ShieldCheck, Flag, Newspaper, MessagesSquare, type LucideIcon } from "lucide-react";
+
+// Server Components (e.g. app/admin/page.tsx) can't pass function/component
+// references as props into these "use client" components — React can only
+// serialize plain data across that boundary. Callers pass one of these string
+// keys instead, resolved to the real icon here on the client side.
+const ICON_MAP = {
+  users: Users,
+  fileText: FileText,
+  zap: Zap,
+  userPlus: UserPlus,
+  shieldCheck: ShieldCheck,
+  flag: Flag,
+  newspaper: Newspaper,
+  messagesSquare: MessagesSquare,
+  circle: Circle,
+} as const;
+
+export type AdminIconKey = keyof typeof ICON_MAP;
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, ReferenceLine } from "recharts";
 import { Avatar } from "@/app/components/Avatar";
 
@@ -47,18 +65,24 @@ export function Sparkline({ data, color = "#F44444", width = 80, height = 30 }: 
 }
 
 // ─── AdminStatCard ───
-export function AdminStatCard({ label, value, change, up, sparkline }: { label: string; value: string; change: number; up: boolean; sparkline: number[] }) {
+export function AdminStatCard({ label, value, change, up, sparkline, icon }: { label: string; value: string; change: number; up: boolean; sparkline: number[]; icon?: AdminIconKey }) {
+  const Icon = icon ? ICON_MAP[icon] : null;
   return (
-    <div className="rounded-xl border border-border p-4 bg-background">
-      <p className="text-xs text-muted mb-2">{label}</p>
-      <div className="flex items-end justify-between">
-        <div className="flex items-baseline gap-2">
-          <span className="text-2xl font-bold text-foreground">{value}</span>
-          <span className={`text-[11px] font-medium flex items-center gap-0.5 ${up ? "text-[#22c55e]" : "text-accent"}`}>
-            {up ? "▲" : "▼"} {change}%
-          </span>
-        </div>
-        <Sparkline data={sparkline} color={up ? "#F44444" : "#a3a3a3"} width={60} height={24} />
+    <div className="rounded-2xl border border-border p-5 bg-background">
+      <div className="flex items-center justify-between mb-4">
+        {Icon && (
+          <div className="w-11 h-11 rounded-full bg-accent/10 flex items-center justify-center flex-shrink-0">
+            <Icon className="w-[18px] h-[18px] text-accent" />
+          </div>
+        )}
+        <Sparkline data={sparkline} color={up ? "#F44444" : "#a3a3a3"} width={64} height={26} />
+      </div>
+      <p className="text-sm text-muted mb-2">{label}</p>
+      <div className="flex items-baseline gap-2">
+        <span className="text-[28px] leading-none font-bold text-foreground">{value}</span>
+        <span className={`text-[11px] font-medium flex items-center gap-0.5 ${up ? "text-[#22c55e]" : "text-accent"}`}>
+          {up ? "▲" : "▼"} {change}%
+        </span>
       </div>
     </div>
   );
@@ -438,6 +462,7 @@ export function UserGrowthChart({
     </div>
   );
 }
+
 
 // ─── AdminModal ───
 export function AdminModal({ isOpen, onClose, title, children }: { isOpen: boolean; onClose: () => void; title: string; children: React.ReactNode }) {

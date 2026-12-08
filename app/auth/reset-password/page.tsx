@@ -1,5 +1,6 @@
 "use client";
 
+import { checkPassword, PASSWORD_HINT } from "@/lib/password-policy";
 import { useState, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
@@ -18,7 +19,8 @@ function ResetPasswordContent() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (password.length < 6) { setError("Password must be at least 6 characters"); return; }
+    const passwordProblem = checkPassword(password);
+    if (passwordProblem) { setError(passwordProblem); return; }
     if (password !== confirm) { setError("Passwords do not match"); return; }
     if (!token) { setError("Invalid reset link"); return; }
 
@@ -44,7 +46,7 @@ function ResetPasswordContent() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-foreground">
+    <div className="h-screen overflow-y-auto flex items-center justify-center bg-foreground">
       <div className="w-full max-w-sm px-6">
         <div className="flex justify-center mb-8">
           <AlbizLogo size={48} />
@@ -64,7 +66,7 @@ function ResetPasswordContent() {
                       type={showPassword ? "text" : "password"}
                       value={password}
                       onChange={e => { setPassword(e.target.value); setError(""); }}
-                      placeholder="At least 6 characters"
+                      placeholder={PASSWORD_HINT}
                       className="w-full px-4 py-2.5 rounded-xl bg-[#1a1a1a] border border-body text-sm text-border outline-none focus:border-accent focus:ring-1 focus:ring-accent/20 transition-all pr-10 placeholder:text-muted-strong"
                       autoFocus
                     />
@@ -115,7 +117,7 @@ function ResetPasswordContent() {
 export default function ResetPasswordPage() {
   return (
     <Suspense fallback={
-      <div className="min-h-screen flex items-center justify-center bg-card">
+      <div className="h-screen overflow-y-auto flex items-center justify-center bg-card">
         <div className="w-full max-w-sm px-6">
           <div className="flex justify-center mb-8">
             <AlbizLogo size={44} />

@@ -44,18 +44,16 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     );
   }
 
-  // Idempotency guard: skip events already recorded in the database.
-  // stripeEventId has a @unique constraint so a duplicate insert throws P2002.
+  // Idempotency guard: skip events already handled. An event is recorded only
+  // after it has been processed, so a failed one is processed on Stripe's retry.
+  // (Two copies arriving together may both run; the handlers only upsert.)
   try {
-    await prisma.stripeWebhookEvent.create({
-      data: { stripeEventId: event.id, type: event.type },
+    const handled = await prisma.stripeWebhookEvent.findUnique({
+      where: { stripeEventId: event.id },
+      select: { id: true },
     });
-  } catch {
-    // Unique constraint violation means we already handled this event — safe to ack it.
-    return NextResponse.json({ received: true });
-  }
+    if (handled) return NextResponse.json({ received: true });
 
-  try {
     switch (event.type) {
       case "customer.subscription.created":
       case "customer.subscription.updated":
@@ -74,6 +72,8 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
         // Unhandled event types are acknowledged without processing
         break;
     }
+
+    await recordHandled(event);
   } catch (err) {
     console.error("[stripe/webhook] Error processing event", event.type, err);
     // Return 500 so Stripe retries the delivery
@@ -81,6 +81,18 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   }
 
   return NextResponse.json({ received: true });
+}
+
+async function recordHandled(event: Stripe.Event): Promise<void> {
+  try {
+    await prisma.stripeWebhookEvent.create({
+      data: { stripeEventId: event.id, type: event.type },
+    });
+  } catch (err) {
+    // P2002: another copy of this event recorded it first. Anything else is a
+    // real failure, and Stripe should send the event again.
+    if ((err as { code?: string }).code !== "P2002") throw err;
+  }
 }
 
 async function handleSubscriptionChange(sub: Stripe.Subscription): Promise<void> {

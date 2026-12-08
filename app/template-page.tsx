@@ -4044,7 +4044,7 @@ function SignInModal({ onClose, onSwitch }: { onClose: () => void; onSwitch: () 
           <div className="mt-4 space-y-2">
             <button
               type="button"
-              onClick={() => { setEmail("jessinsam@demo.albiz.com"); setPassword("demo123"); }}
+              onClick={() => { setEmail("jessinsam@demo.albiz.com"); setPassword(""); }}
               className="w-full px-4 py-3 rounded-xl bg-[#f5f5f5] border border-[#e5e5e5] hover:border-[#F44444]/40 hover:bg-[#FFF8F8] transition-all cursor-pointer text-left"
             >
               <div className="flex items-center justify-between mb-1">
@@ -4056,7 +4056,7 @@ function SignInModal({ onClose, onSwitch }: { onClose: () => void; onSwitch: () 
             </button>
             <button
               type="button"
-              onClick={() => { setEmail("priyasharma@demo.albiz.com"); setPassword("demo123"); }}
+              onClick={() => { setEmail("priyasharma@demo.albiz.com"); setPassword(""); }}
               className="w-full px-4 py-3 rounded-xl bg-[#f5f5f5] border border-[#e5e5e5] hover:border-[#525252]/30 hover:bg-[#fafafa] transition-all cursor-pointer text-left"
             >
               <div className="flex items-center justify-between mb-1">

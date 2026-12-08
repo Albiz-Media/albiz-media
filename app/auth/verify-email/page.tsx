@@ -59,7 +59,7 @@ function VerifyEmailContent() {
   }, [token, router]);
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-foreground">
+    <div className="h-screen overflow-y-auto flex items-center justify-center bg-foreground">
       <div className="w-full max-w-sm px-6">
         <div className="flex justify-center mb-8">
           <AlbizLogo size={48} />
@@ -114,7 +114,7 @@ function VerifyEmailContent() {
 export default function VerifyEmailPage() {
   return (
     <Suspense fallback={
-      <div className="min-h-screen flex items-center justify-center bg-card">
+      <div className="h-screen overflow-y-auto flex items-center justify-center bg-card">
         <div className="w-full max-w-sm px-6">
           <div className="flex justify-center mb-8">
             <AlbizLogo size={44} />

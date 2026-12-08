@@ -4,6 +4,7 @@ import { getAuthUser, unauthorized } from "@/app/lib/auth";
 import { sendLikeEmail } from "@/lib/circle-email-service";
 import { sendPushToUser } from "@/lib/fcm-send";
 import { rateLimit } from "@/lib/rate-limit";
+import { publishToUser } from "@/lib/realtime-publish";
 
 function parseStat(s: string): number {
   if (!s) return 0;
@@ -83,6 +84,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
                 VALUES ('LIKE', ${userId}, ${rows[0].ownerId}, NOW(), 'TODAY', true, ${postPreview}, ${postImage}, ${postId})
                 ON CONFLICT (type, "userId", "recipientId", "postId") DO NOTHING
               `;
+              publishToUser(rows[0].ownerId, "notification:new", {});
             }
 
             const liker = await prisma.user.findUnique({

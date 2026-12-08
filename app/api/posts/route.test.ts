@@ -42,7 +42,7 @@ vi.mock("@/lib/prisma", () => ({
     // side path, which these tests aren't asserting on — resolving null
     // keeps that path a clean no-op instead of throwing into the route's
     // own catch block and spamming test output.
-    user: { findUnique: vi.fn().mockResolvedValue(null) },
+    user: { findUnique: vi.fn().mockResolvedValue(null), findMany: vi.fn().mockResolvedValue([]) },
     editorSectionAssignment: { findUnique: vi.fn().mockResolvedValue(null) },
   },
 }));
@@ -170,5 +170,45 @@ describe("PUT /api/posts — content write ordering around the optimistic lock (
     expect(res.status).toBe(200);
     expect(postUpdateMock).toHaveBeenCalledWith({ where: { id: 1 }, data: expect.objectContaining({ title: "Just a title edit" }) });
     expect(transitionPostStateMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("GET /api/posts?ids= (Saved page)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    queryRawMock.mockResolvedValue([{ id: 3 }]);
+    postFindManyMock.mockResolvedValue([]);
+  });
+
+  // Values bound to the SQL query (Prisma.join wraps the id list)
+  const boundIds = () => queryRawMock.mock.calls[0][1].values as number[];
+  const sqlText = () => (queryRawMock.mock.calls[0][0] as string[]).join("?");
+
+  it("looks up exactly the requested published posts", async () => {
+    await GET(getReq("?ids=3,9"));
+    expect(boundIds()).toEqual([3, 9]);
+    expect(sqlText()).toContain("status = 'published'");
+    expect(postFindManyMock.mock.calls[0][0].where).toEqual({ id: { in: [3] } });
+    expect(postFindManyMock.mock.calls[0][0].take).toBeUndefined();
+  });
+
+  it("cannot be widened to drafts or editor notes by other parameters", async () => {
+    await GET(getReq("?ids=3&status=all&userId=7"));
+    expect(sqlText()).toContain("status = 'published'");
+    expect(postFindManyMock.mock.calls[0][0].include.editorNotes).toBe(false);
+  });
+
+  it("drops invalid values and duplicates, and limits the count to 100", async () => {
+    const many = Array.from({ length: 150 }, (_, i) => i + 1).join(",");
+    await GET(getReq(`?ids=abc,-4,1.5,1,${many}`));
+    expect(boundIds()).toHaveLength(100);
+    expect(new Set(boundIds()).size).toBe(100);
+  });
+
+  it("returns nothing, without querying, when no id is valid", async () => {
+    const res = await GET(getReq("?ids="));
+    expect(await res.json()).toEqual([]);
+    expect(queryRawMock).not.toHaveBeenCalled();
+    expect(postFindManyMock).not.toHaveBeenCalled();
   });
 });

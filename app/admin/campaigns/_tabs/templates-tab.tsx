@@ -257,7 +257,7 @@ export default function TemplatesTab() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {filtered.map(t => (
-            <div key={t.id} className="bg-background border border-border rounded-xl p-4 flex flex-col gap-3">
+            <div key={t.id} className="bg-background border border-border rounded-2xl p-4 flex flex-col gap-3">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <p className="text-sm font-medium text-foreground truncate">{t.name}</p>

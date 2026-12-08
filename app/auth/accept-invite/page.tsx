@@ -1,5 +1,6 @@
 "use client";
 
+import { checkPassword, PASSWORD_HINT } from "@/lib/password-policy";
 import { useEffect, useState, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
@@ -101,7 +102,8 @@ function AcceptInviteContent() {
     e.preventDefault();
     if (!invite) return;
     if (!invite.hasAccount && !name.trim()) { setFieldError("Name is required"); return; }
-    if (!invite.hasAccount && password.length < 6) { setFieldError("Password must be at least 6 characters"); return; }
+    const passwordProblem = invite.hasAccount ? null : checkPassword(password);
+    if (passwordProblem) { setFieldError(passwordProblem); return; }
     const trimmedHandle = handle.trim().toLowerCase().replace(/[^a-z0-9_]/g, "");
     if (!invite.hasAccount && !trimmedHandle) { setFieldError("Username is required"); return; }
     if (!invite.hasAccount && trimmedHandle.length < 3) { setFieldError("Username must be at least 3 characters"); return; }
@@ -265,7 +267,7 @@ function AcceptInviteContent() {
                               type={showPassword ? "text" : "password"}
                               value={password}
                               onChange={e => { setPassword(e.target.value); setFieldError(""); }}
-                              placeholder="At least 6 characters"
+                              placeholder={PASSWORD_HINT}
                               className="w-full px-3.5 py-2.5 rounded-xl bg-surface-raised border border-border text-sm outline-none focus:border-accent focus:ring-1 focus:ring-accent/20 transition-all pr-10"
                             />
                             <button

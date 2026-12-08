@@ -71,7 +71,7 @@ export default function HistoryTab() {
         <p className="text-xs text-muted">{total} events</p>
       </div>
 
-      <div className="bg-background border border-border rounded-xl overflow-hidden">
+      <div className="bg-background border border-border rounded-2xl overflow-hidden">
         {loading ? (
           <div className="flex items-center justify-center h-48">
             <Loader2 className="w-5 h-5 text-accent animate-spin" />

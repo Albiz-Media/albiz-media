@@ -5,6 +5,7 @@ import { sendFollowEmail } from "@/lib/circle-email-service";
 import { sendPushToUser } from "@/lib/fcm-send";
 import { rateLimit } from "@/lib/rate-limit";
 import { checkFollowAbuse, checkUnfollowAbuse } from "@/lib/abuse-detection";
+import { publishToUser } from "@/lib/realtime-publish";
 
 export async function POST(request: NextRequest) {
   try {
@@ -72,6 +73,7 @@ export async function POST(request: NextRequest) {
             VALUES ('FOLLOW', ${authUser.id}, ${followingId}, NOW(), 'TODAY', true, '', '')
             ON CONFLICT (type, "userId", "recipientId", "postId") DO UPDATE SET time = NOW(), unread = true
           `;
+          publishToUser(followingId, "notification:new", {});
         }
 
         const follower = await prisma.user.findUnique({

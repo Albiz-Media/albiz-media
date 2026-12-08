@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState, useRef, useEffect, useCallback } from "react";
 import Image from "next/image";
@@ -12,13 +12,13 @@ import {
 } from "lucide-react";
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
 import { AdminPillTabs, StatusBadge, UserAvatar, AdminModal, Dropdown } from "../admin-components";
-import { sanitizeHtml } from "@/lib/html-sanitize";
+import { sanitizeArticleHtml } from "@/lib/html-sanitize";
 import { RichEditor } from "./RichEditor";
 import type { PostStatus } from "@/lib/editor-workflow";
 
-// ─── Workflow config ───────────────────────────────────────────────────────────
+// â”€â”€â”€ Workflow config â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 // This is intentionally a curated subset (the linear "happy path" only, no
-// scheduled/rejected/archived) for the step-progress bar below — but it's now
+// scheduled/rejected/archived) for the step-progress bar below â€” but it's now
 // typed against the single authoritative PostStatus union instead of the
 // separate, independently-drifted ArticleWorkflowStatus type that used to
 // live in admin-data.ts (audit finding M-2).
@@ -55,7 +55,7 @@ function WorkflowBadge({ status }: { status: string }) {
   );
 }
 
-// ─── KPI cards ────────────────────────────────────────────────────────────────
+// â”€â”€â”€ KPI cards â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 interface NewsStats {
   total: number; draft: number; submitted: number; under_review: number;
@@ -68,17 +68,17 @@ interface NewsStats {
 
 function KpiCards({ stats }: { stats: NewsStats | null }) {
   const cards = [
-    { label: "Total Articles",   value: stats?.total          ?? "—", accent: "#0a0a0a" },
-    { label: "Pending Review",   value: stats?.pending         ?? "—", accent: "#F59E0B" },
-    { label: "Approved",         value: stats?.approved        ?? "—", accent: "#22c55e" },
-    { label: "Published Today",  value: stats?.published_today ?? "—", accent: "#F44444" },
-    { label: "Scheduled",        value: stats?.scheduled       ?? "—", accent: "#7C3AED" },
-    { label: "Rejected",         value: stats?.rejected        ?? "—", accent: "#DC2626" },
+    { label: "Total Articles",   value: stats?.total          ?? "â€”", accent: "#0a0a0a" },
+    { label: "Pending Review",   value: stats?.pending         ?? "â€”", accent: "#F59E0B" },
+    { label: "Approved",         value: stats?.approved        ?? "â€”", accent: "#22c55e" },
+    { label: "Published Today",  value: stats?.published_today ?? "â€”", accent: "#F44444" },
+    { label: "Scheduled",        value: stats?.scheduled       ?? "â€”", accent: "#7C3AED" },
+    { label: "Rejected",         value: stats?.rejected        ?? "â€”", accent: "#DC2626" },
   ];
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-6">
+    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 mb-8">
       {cards.map(c => (
-        <div key={c.label} className="rounded-xl border border-border bg-background p-4">
+        <div key={c.label} className="rounded-2xl border border-border bg-background p-4">
           <p className="text-[10px] text-muted font-medium mb-1.5">{c.label}</p>
           {stats ? (
             <p className="text-2xl font-bold" style={{ color: c.accent }}>{c.value}</p>
@@ -91,7 +91,7 @@ function KpiCards({ stats }: { stats: NewsStats | null }) {
   );
 }
 
-// ─── Article card for editorial queue ─────────────────────────────────────────
+// â”€â”€â”€ Article card for editorial queue â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 interface Article {
   id: number; userId: number; userName: string; userHandle: string;
@@ -136,7 +136,7 @@ function ArticleCard({
   }, [menuOpen]);
 
   return (
-    <div className="rounded-xl border border-border bg-background hover:border-border-strong transition-colors">
+    <div className="rounded-2xl border border-border bg-background hover:border-border-strong transition-colors">
       <div className="flex gap-0 p-4">
         {/* Thumbnail */}
         {article.image && (
@@ -166,23 +166,23 @@ function ArticleCard({
             <span className="text-muted-strong font-medium">{article.userName}</span>
             {article.assignedEditor && (
               <>
-                <span className="text-muted">→ ed:</span>
+                <span className="text-muted">â†’ ed:</span>
                 <span>{article.assignedEditor.name}</span>
               </>
             )}
-            <span className="text-border">·</span>
+            <span className="text-border">Â·</span>
             <span>{article.date || fmtDate(article.createdAt)}</span>
             {article.wordCount > 0 && (
               <>
-                <span className="text-border">·</span>
+                <span className="text-border">Â·</span>
                 <span className="flex items-center gap-0.5"><BookOpen className="w-3 h-3" /> {article.wordCount.toLocaleString()} words</span>
-                <span className="text-border">·</span>
+                <span className="text-border">Â·</span>
                 <span className="flex items-center gap-0.5"><Clock className="w-3 h-3" /> {readTime} min</span>
               </>
             )}
             {article.publishAt && article.status === "scheduled" && (
               <>
-                <span className="text-border">·</span>
+                <span className="text-border">Â·</span>
                 <span className="flex items-center gap-0.5 text-[#7C3AED]"><Calendar className="w-3 h-3" /> {fmtDate(article.publishAt)}</span>
               </>
             )}
@@ -263,7 +263,7 @@ function ArticleCard({
             </button>
           )}
           {article.status === "revision_requested" && (
-            <span className="text-xs text-muted py-1.5">Awaiting author…</span>
+            <span className="text-xs text-muted py-1.5">Awaiting authorâ€¦</span>
           )}
 
           {/* Edit */}
@@ -282,7 +282,7 @@ function ArticleCard({
               <div className="absolute right-0 top-full mt-1 w-40 bg-background rounded-xl shadow-[0_4px_20px_rgba(0,0,0,0.12)] border border-border py-1 z-30">
                 {/* "Approve directly" (submitted -> approved, skipping under_review)
                     used to work only because the admin PATCH route bypassed
-                    the state machine entirely — the exact integrity gap the
+                    the state machine entirely â€” the exact integrity gap the
                     audit flagged (finding C-7). Now that SIMPLE_TRANSITIONS
                     routes through transitionPostState, this action always
                     fails validation, so the shortcut is removed rather than
@@ -317,7 +317,7 @@ function ArticleCard({
   );
 }
 
-// ─── Editorial Queue Tab ───────────────────────────────────────────────────────
+// â”€â”€â”€ Editorial Queue Tab â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 const QUEUE_TABS = ["All", "Draft", "Submitted", "Under Review", "Revision Req.", "Approved", "Scheduled", "Published", "Rejected", "Archived"];
 const QUEUE_STATUS_VALUES = [null, "draft", "submitted", "under_review", "revision_requested", "approved", "scheduled", "published", "rejected", "archived"];
@@ -426,7 +426,7 @@ function EditorialQueueTab({ onEdit }: { onEdit: (a: any) => void }) {
       </div>
 
       {/* Workflow steps */}
-      <div className="rounded-xl border border-border bg-background p-4 mb-4">
+      <div className="rounded-2xl border border-border bg-background p-4 mb-4">
         <div className="flex items-center justify-between gap-1">
           {workflowSteps.filter(s => s.key !== "revision_requested").map((step, i, arr) => (
             <div key={step.key} className="flex items-center gap-1 flex-1">
@@ -446,7 +446,7 @@ function EditorialQueueTab({ onEdit }: { onEdit: (a: any) => void }) {
       {loading ? (
         <div className="space-y-2">
           {Array.from({ length: 5 }).map((_, i) => (
-            <div key={i} className="rounded-xl border border-border bg-background animate-pulse">
+            <div key={i} className="rounded-2xl border border-border bg-background animate-pulse">
               <div className="flex gap-4 p-4">
                 <div className="w-24 h-16 rounded-lg bg-card-hover flex-shrink-0 hidden sm:block" />
                 <div className="flex-1 space-y-2">
@@ -462,7 +462,7 @@ function EditorialQueueTab({ onEdit }: { onEdit: (a: any) => void }) {
           ))}
         </div>
       ) : articles.length === 0 ? (
-        <div className="rounded-xl border border-border bg-background px-5 py-14 text-center">
+        <div className="rounded-2xl border border-border bg-background px-5 py-14 text-center">
           <p className="text-sm font-medium text-foreground mb-1">No articles found</p>
           <p className="text-xs text-muted">
             {searchQuery ? "Try a different search term." : "Articles in this stage will appear here."}
@@ -546,7 +546,7 @@ function EditorialQueueTab({ onEdit }: { onEdit: (a: any) => void }) {
   );
 }
 
-// ─── Authors Tab ──────────────────────────────────────────────────────────────
+// â”€â”€â”€ Authors Tab â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 function AuthorsTab() {
   return (
@@ -561,7 +561,7 @@ function AuthorsTab() {
   );
 }
 
-// ─── Published Tab ─────────────────────────────────────────────────────────────
+// â”€â”€â”€ Published Tab â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 interface DBArticle {
   id: number; title: string | null; description?: string | null;
@@ -639,7 +639,7 @@ function PublishedTab({ onEdit }: { onEdit: (a: DBArticle) => void }) {
       {loading ? (
         <div className="space-y-2">
           {Array.from({ length: 5 }).map((_, i) => (
-            <div key={i} className="rounded-xl border border-border bg-background animate-pulse">
+            <div key={i} className="rounded-2xl border border-border bg-background animate-pulse">
               <div className="flex items-center gap-4 p-3.5">
                 <div className="w-16 h-16 rounded-lg bg-card-hover flex-shrink-0" />
                 <div className="flex-1 min-w-0 space-y-2">
@@ -655,14 +655,14 @@ function PublishedTab({ onEdit }: { onEdit: (a: DBArticle) => void }) {
           ))}
         </div>
       ) : filtered.length === 0 ? (
-        <div className="rounded-xl border border-border bg-background px-5 py-16 text-center">
+        <div className="rounded-2xl border border-border bg-background px-5 py-16 text-center">
           <p className="text-sm text-foreground font-medium mb-1">No articles yet</p>
           <p className="text-xs text-muted">Write and publish your first article using the editor.</p>
         </div>
       ) : (
         <div className="space-y-2">
           {filtered.map((article, idx) => (
-            <div key={article.id} className="rounded-xl border border-border bg-background hover:border-border-strong transition-colors">
+            <div key={article.id} className="rounded-2xl border border-border bg-background hover:border-border-strong transition-colors">
               <div className="flex items-center gap-4 p-3.5">
                 <button type="button" onClick={() => confirmDelete === null ? onEdit(article) : undefined}
                   className="flex items-center gap-4 flex-1 min-w-0 text-left cursor-pointer hover:opacity-80 transition-opacity">
@@ -768,7 +768,7 @@ function PublishedTab({ onEdit }: { onEdit: (a: DBArticle) => void }) {
                 <div className="flex items-center gap-2">
                   <Eye className="w-4 h-4 text-muted" />
                   <span className="text-sm font-medium text-foreground">Preview</span>
-                  <span className="text-xs text-muted">— how readers see it</span>
+                  <span className="text-xs text-muted">â€” how readers see it</span>
                 </div>
                 <button onClick={() => setPreviewArticle(null)} className="p-1.5 hover:bg-card rounded-lg">
                   <X className="w-4 h-4 text-muted" />
@@ -789,7 +789,7 @@ function PublishedTab({ onEdit }: { onEdit: (a: DBArticle) => void }) {
                 <div className="flex items-center gap-2 mb-6 pb-6 border-b border-subtle text-xs text-muted">
                   <span>{previewArticle.date}</span>
                   {previewArticle.sectionName && (
-                    <><span>·</span><span style={{ color: previewArticle.sectionColor ?? "#525252" }}>{previewArticle.sectionName}</span></>
+                    <><span>Â·</span><span style={{ color: previewArticle.sectionColor ?? "#525252" }}>{previewArticle.sectionName}</span></>
                   )}
                 </div>
                 {previewArticle.image && (
@@ -801,7 +801,7 @@ function PublishedTab({ onEdit }: { onEdit: (a: DBArticle) => void }) {
                   (() => {
                     const p = previewArticle.articleContent!.paragraphs[0];
                     return p.trim().startsWith("<") ? (
-                      <div className="ProseMirror text-body text-base leading-7" dangerouslySetInnerHTML={{ __html: sanitizeHtml(p) }} />
+                      <div className="ProseMirror text-body text-base leading-7" dangerouslySetInnerHTML={{ __html: sanitizeArticleHtml(p) }} />
                     ) : (
                       <div className="space-y-4">
                         {previewArticle.articleContent!.paragraphs.map((para, i) => (
@@ -826,7 +826,7 @@ function PublishedTab({ onEdit }: { onEdit: (a: DBArticle) => void }) {
   );
 }
 
-// ─── Analytics Tab ─────────────────────────────────────────────────────────────
+// â”€â”€â”€ Analytics Tab â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 function AnalyticsTab({ stats }: { stats: NewsStats | null }) {
   const fmtDate = (iso: string) => {
@@ -868,7 +868,7 @@ function AnalyticsTab({ stats }: { stats: NewsStats | null }) {
       {!stats ? (
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="rounded-xl border border-border bg-background p-4 animate-pulse">
+            <div key={i} className="rounded-2xl border border-border bg-background p-4 animate-pulse">
               <div className="h-3 bg-card-hover rounded w-20 mb-2" />
               <div className="h-7 bg-card-hover rounded w-12" />
             </div>
@@ -877,7 +877,7 @@ function AnalyticsTab({ stats }: { stats: NewsStats | null }) {
       ) : (
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
           {statCards.map(c => (
-            <div key={c.label} className="rounded-xl border border-border bg-background p-4">
+            <div key={c.label} className="rounded-2xl border border-border bg-background p-4">
               <p className="text-[10px] text-muted font-medium mb-1.5">{c.label}</p>
               <p className="text-2xl font-bold" style={{ color: c.color }}>{c.value}</p>
             </div>
@@ -886,8 +886,8 @@ function AnalyticsTab({ stats }: { stats: NewsStats | null }) {
       )}
 
       {/* Publishing trend */}
-      <div className="rounded-xl border border-border bg-background p-5">
-        <p className="text-xs font-semibold text-foreground mb-4">Articles published — last 30 days</p>
+      <div className="rounded-2xl border border-border bg-background p-5">
+        <p className="text-xs font-semibold text-foreground mb-4">Articles published â€” last 30 days</p>
         {!stats ? (
           <div className="h-40 bg-surface-raised rounded-lg animate-pulse" />
         ) : (
@@ -921,7 +921,7 @@ function AnalyticsTab({ stats }: { stats: NewsStats | null }) {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Status distribution */}
-        <div className="rounded-xl border border-border bg-background p-5">
+        <div className="rounded-2xl border border-border bg-background p-5">
           <p className="text-xs font-semibold text-foreground mb-4">Articles by status</p>
           {!stats ? (
             <div className="space-y-2">
@@ -953,7 +953,7 @@ function AnalyticsTab({ stats }: { stats: NewsStats | null }) {
         </div>
 
         {/* Top authors */}
-        <div className="rounded-xl border border-border bg-background p-5">
+        <div className="rounded-2xl border border-border bg-background p-5">
           <p className="text-xs font-semibold text-foreground mb-4">Top authors by article count</p>
           {!stats ? (
             <div className="space-y-3">
@@ -991,7 +991,7 @@ function AnalyticsTab({ stats }: { stats: NewsStats | null }) {
   );
 }
 
-// ─── TagInput ──────────────────────────────────────────────────────────────────
+// â”€â”€â”€ TagInput â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 const ALL_TAGS = ["News", "Technology", "Business", "AI", "Policy", "Update", "Startups", "Finance", "Space", "Health", "Climate", "India", "Global", "Science", "Culture"];
 
@@ -1046,7 +1046,7 @@ function TagInput({ tags, onChange }: { tags: string[]; onChange: (t: string[]) 
               if (e.key === "Escape") setOpen(false);
               if (e.key === "Backspace" && !input && tags.length) onChange(tags.slice(0, -1));
             }}
-            placeholder="Search or create tag…"
+            placeholder="Search or create tagâ€¦"
             className="flex-1 text-xs bg-transparent outline-none text-foreground placeholder:text-muted"
           />
         </div>
@@ -1080,7 +1080,7 @@ function TagInput({ tags, onChange }: { tags: string[]; onChange: (t: string[]) 
   );
 }
 
-// ─── Main page ─────────────────────────────────────────────────────────────────
+// â”€â”€â”€ Main page â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 export default function AdminNews() {
   const [activeTab, setActiveTab] = useState(0);
@@ -1294,7 +1294,7 @@ export default function AdminNews() {
     setView("editor");
   };
 
-  // ─── EDITOR VIEW ─────────────────────────────────────────────────────────────
+  // â”€â”€â”€ EDITOR VIEW â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   if (view === "editor") {
     return (
       <>
@@ -1306,7 +1306,7 @@ export default function AdminNews() {
                   <ArrowLeft className="w-5 h-5 text-muted-strong" />
                 </button>
                 <span className="text-sm font-medium text-foreground flex-shrink-0">Write Article</span>
-                {title && <span className="text-xs text-muted hidden lg:block truncate">— {title.substring(0, 40)}{title.length > 40 ? "..." : ""}</span>}
+                {title && <span className="text-xs text-muted hidden lg:block truncate">â€” {title.substring(0, 40)}{title.length > 40 ? "..." : ""}</span>}
               </div>
               <div className="flex items-center gap-2 flex-shrink-0">
                 <button onClick={() => setShowPreview(true)} className="p-2 hover:bg-card rounded-lg transition-colors text-muted hover:text-foreground" title="Preview">
@@ -1355,7 +1355,7 @@ export default function AdminNews() {
               <div className="flex items-center gap-4 py-3 border-t border-border mt-4 text-xs text-muted">
                 <span>{wordCount} words</span>
                 <span>{readTime} min read</span>
-                {autoSaveState === "saving" && <span className="ml-auto text-muted">Saving…</span>}
+                {autoSaveState === "saving" && <span className="ml-auto text-muted">Savingâ€¦</span>}
                 {autoSaveState === "saved" && <span className="ml-auto text-[#22c55e]">Saved</span>}
                 {publishError && <span className="text-accent ml-auto">{publishError}</span>}
               </div>
@@ -1377,7 +1377,7 @@ export default function AdminNews() {
                   <p className="text-[10px] font-semibold text-muted uppercase tracking-wider mb-2">Section</p>
                   <Dropdown value={sectionId ? String(sectionId) : ""}
                     onChange={v => setSectionId(v ? Number(v) : null)}
-                    placeholder={sections.length ? "No section" : "Add in Settings →"}
+                    placeholder={sections.length ? "No section" : "Add in Settings â†’"}
                     options={[
                       { value: "", label: "None" },
                       ...sections.map(s => ({ value: String(s.id), label: s.name, badge: { label: s.name, color: s.color, bg: s.color + "20" } })),
@@ -1466,7 +1466,7 @@ export default function AdminNews() {
                     </div>
                   )}
                   {content && content !== "<p></p>" ? (
-                    <div className="ProseMirror text-body text-base leading-7" dangerouslySetInnerHTML={{ __html: sanitizeHtml(content) }} />
+                    <div className="ProseMirror text-body text-base leading-7" dangerouslySetInnerHTML={{ __html: sanitizeArticleHtml(content) }} />
                   ) : (
                     <div className="space-y-2">
                       {[...Array(5)].map((_, i) => (
@@ -1483,11 +1483,11 @@ export default function AdminNews() {
     );
   }
 
-  // ─── LIST VIEW ───────────────────────────────────────────────────────────────
+  // â”€â”€â”€ LIST VIEW â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   return (
-    <div className="p-6 lg:p-8 max-w-[1200px]">
+    <div className="p-6 lg:p-10 max-w-[1280px]">
       <div className="flex items-center justify-between mb-5">
-        <h1 className="text-xl font-semibold text-foreground">News & Editorial</h1>
+        <h1 className="text-[28px] font-bold tracking-tight text-foreground">News & Editorial</h1>
         <button onClick={() => openEditor()}
           className="px-4 py-2 rounded-full bg-accent-strong text-white text-sm font-medium hover:bg-accent-strong-hover transition-colors flex items-center gap-2">
           <FileText className="w-4 h-4" />
@@ -1497,7 +1497,7 @@ export default function AdminNews() {
 
       <KpiCards stats={kpiStats} />
 
-      <div className="mb-6">
+      <div className="mb-8">
         <AdminPillTabs tabs={tabs} activeTab={activeTab} onTabChange={i => {
           if (i === 4) { openEditor(); return; }
           setActiveTab(i);

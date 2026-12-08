@@ -1,11 +1,17 @@
-export async function GET(req: Request) {
+import { fetchWithTimeout, QUICK_TIMEOUT_MS } from "@/lib/fetch-timeout";
+import type { NextRequest } from "next/server";
+import { guardSignedIn } from "@/lib/api-guard";
+export async function GET(req: NextRequest) {
+  const refused = await guardSignedIn(req, "web-search", 60);
+  if (refused) return refused;
+
   const { searchParams } = new URL(req.url);
   const q = searchParams.get("q") ?? "";
 
   if (!q.trim()) return Response.json({ title: "", image: "", description: "" });
 
   try {
-    const res = await fetch(
+    const res = await fetchWithTimeout(
       `https://api.duckduckgo.com/?q=${encodeURIComponent(q)}&format=json&no_html=1&skip_disambig=1`,
       {
         headers: {
@@ -13,8 +19,7 @@ export async function GET(req: Request) {
           "User-Agent": "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
         },
         next: { revalidate: 300 },
-      }
-    );
+      }, QUICK_TIMEOUT_MS);
     if (!res.ok) return Response.json({ title: q, image: "", description: "" });
     const data = await res.json();
 

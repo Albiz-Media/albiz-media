@@ -134,7 +134,7 @@ export default function AdminDomainsPage() {
     <div className="max-w-6xl mx-auto p-6">
       <div className="flex items-center gap-2 mb-1">
         <Globe className="w-5 h-5 text-foreground" />
-        <h1 className="text-lg font-semibold text-foreground">Custom Domains</h1>
+        <h1 className="text-[28px] font-bold tracking-tight text-foreground">Custom Domains</h1>
       </div>
       <p className="text-sm text-muted mb-5">Every custom domain connected to the platform — ownership verification, SSL provisioning, and moderation.</p>
 
@@ -157,7 +157,7 @@ export default function AdminDomainsPage() {
         ))}
       </div>
 
-      <div className="rounded-xl border border-border overflow-hidden bg-background">
+      <div className="rounded-2xl border border-border overflow-hidden bg-background">
         {loading ? (
           <div className="py-16 flex justify-center"><Loader2 className="w-5 h-5 animate-spin text-muted" /></div>
         ) : domains.length === 0 ? (

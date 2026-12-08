@@ -119,9 +119,6 @@ export const api = {
       body: JSON.stringify({ storyId, action, userId }),
     }).then(r => r.json()),
 
-  // Users
-  getUsers: () => get<any[]>("/users"),
-
   // Posts
   getPosts: (opts?: { status?: "all" | "drafts"; userId?: number }) => {
     const params = new URLSearchParams();
@@ -131,8 +128,16 @@ export const api = {
     return get<any[]>(`/posts${qs ? `?${qs}` : ""}`);
   },
 
+  // Published posts by id, requested in the groups of 100 the server accepts
+  getPostsByIds: async (ids: number[]) => {
+    const groups: number[][] = [];
+    for (let i = 0; i < ids.length; i += 100) groups.push(ids.slice(i, i + 100));
+    const results = await Promise.all(groups.map((group) => get<any[]>(`/posts?ids=${group.join(",")}`)));
+    return results.flatMap((r) => (Array.isArray(r) ? r : [])).sort((a, b) => b.id - a.id);
+  },
+
   // Trending
-  getTrending: () => get<{ source: string; topics: any[] }>("/trending"),
+  getTrending:() => get<{ source: string; topics: any[] }>("/trending"),
 
   // Circle
   getCircleMembers: (mode?: "explore" | "suggested") =>
@@ -284,7 +289,15 @@ export const api = {
         try {
           resolve(JSON.parse(xhr.responseText));
         } catch {
-          reject(new Error("Invalid upload response"));
+          // A non-JSON body here means something in front of the app (e.g. a
+          // reverse proxy's own body-size limit) rejected the request before
+          // it ever reached our route handler — surface a clear reason
+          // instead of a raw parse error.
+          resolve({
+            error: xhr.status === 413
+              ? "That file is too large to upload."
+              : "Upload failed. Please try again.",
+          });
         }
       };
       xhr.onerror = () => reject(new Error("Network error"));

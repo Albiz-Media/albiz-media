@@ -225,6 +225,9 @@ model Post {
   @@index([status])
   @@index([status, flagged])
   @@index([countryCode])
+  @@index([createdAt(sort: Desc), id(sort: Desc)])
+  @@index([sectionId])
+  @@index([assignedEditorId])
 }
 
 model VisitorLog {
@@ -308,6 +311,7 @@ model Notification {
   @@unique([type, userId, recipientId, shortId])
   @@index([recipientId, unread])
   @@index([userId])
+  @@index([postId])
 }
 
 model Conversation {
@@ -321,6 +325,10 @@ model Conversation {
   typingUserId      Int?
   typingAt          DateTime?
   encryptionEnabled Boolean   @default(false)
+  // Per-view mute: only affects this (participantId, userId) row, never the
+  // other participant's mirror conversation — muting is a personal preference,
+  // unlike encryptionEnabled which is shared state for the whole thread.
+  muted             Boolean   @default(false)
   participantId     Int?
   participant       User?     @relation("ParticipantConversations", fields: [participantId], references: [id], onDelete: SetNull)
   user              User      @relation("OtherUserConversations", fields: [userId], references: [id], onDelete: Cascade)
@@ -958,6 +966,7 @@ model SocialMessage {
   @@unique([connectionId, externalId])
   @@index([pendingMediaUrl])
   @@index([deliveryFailed])
+  @@index([threadId])
 }
 
 model CircleUpgradeRequest {

@@ -61,7 +61,7 @@ const STATUS_DOT: Record<string, string> = {
 
 function KpiCard({ label, value, sub }: { label: string; value: string | number; sub?: string }) {
   return (
-    <div className="bg-background border border-border rounded-xl p-4">
+    <div className="bg-background border border-border rounded-2xl p-4">
       <p className="text-xs text-muted mb-1">{label}</p>
       <p className="text-2xl font-bold text-foreground">{value}</p>
       {sub && <p className="text-[11px] text-muted mt-0.5">{sub}</p>}
@@ -131,7 +131,7 @@ export default function DashboardTab() {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         {/* Activity chart */}
-        <div className="lg:col-span-2 bg-background border border-border rounded-xl p-4">
+        <div className="lg:col-span-2 bg-background border border-border rounded-2xl p-4">
           <p className="text-xs font-medium text-muted-strong mb-4">Broadcast activity</p>
           {series.length === 0 ? (
             <div className="h-48 flex items-center justify-center text-xs text-muted">No data for this period</div>
@@ -160,7 +160,7 @@ export default function DashboardTab() {
 
         {/* Channels + status */}
         <div className="flex flex-col gap-4">
-          <div className="bg-background border border-border rounded-xl p-4 flex-1">
+          <div className="bg-background border border-border rounded-2xl p-4 flex-1">
             <p className="text-xs font-medium text-muted-strong mb-3">Channels</p>
             <div className="space-y-2.5">
               {[
@@ -183,7 +183,7 @@ export default function DashboardTab() {
               })}
             </div>
           </div>
-          <div className="bg-background border border-border rounded-xl p-4">
+          <div className="bg-background border border-border rounded-2xl p-4">
             <p className="text-xs font-medium text-muted-strong mb-3">Status breakdown</p>
             <div className="space-y-1.5">
               {[
@@ -208,7 +208,7 @@ export default function DashboardTab() {
       </div>
 
       {/* Recent */}
-      <div className="bg-background border border-border rounded-xl overflow-hidden">
+      <div className="bg-background border border-border rounded-2xl overflow-hidden">
         <div className="px-4 py-3 border-b border-subtle">
           <p className="text-xs font-medium text-muted-strong">Recent broadcasts</p>
         </div>

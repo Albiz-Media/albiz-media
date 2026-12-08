@@ -6,6 +6,7 @@ import { sendPushToUser } from "@/lib/fcm-send";
 import { rateLimit } from "@/lib/rate-limit";
 import { checkCommentAbuse } from "@/lib/abuse-detection";
 import { blobStorageService } from "@/lib/blob-storage";
+import { publishToUser } from "@/lib/realtime-publish";
 
 // Get comments for a post — supports cursor-based pagination.
 // Two shapes, same endpoint:
@@ -168,6 +169,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
             VALUES ('COMMENT', ${userId}, ${ownerId}, NOW(), 'TODAY', true, ${postPreview}, ${postImage})
             ON CONFLICT (type, "userId", "recipientId", "postId") DO UPDATE SET time = NOW(), unread = true, "postPreview" = ${postPreview}
           `;
+          publishToUser(ownerId, "notification:new", {});
         }
 
         const commenter = await prisma.user.findUnique({
@@ -235,7 +237,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
                       VALUES ('MENTION', ${userId}, ${mUser.id}, NOW(), 'TODAY', true, ${contentSnippet.substring(0, 50)}, ${postId}, 'mentioned you in a comment')
                       ON CONFLICT (type, "userId", "recipientId", "postId") DO UPDATE SET time = NOW(), unread = true
                     `.catch(() => {});
-                    
+                    publishToUser(mUser.id, "notification:new", {});
+
                     sendPushToUser(mUser.id, {
                       title: `${commenter.name} mentioned you`,
                       body: contentSnippet,

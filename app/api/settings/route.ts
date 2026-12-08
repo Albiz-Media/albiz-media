@@ -1,18 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { blobStorageService } from "@/lib/blob-storage";
+import { getAuthUser, unauthorized } from "@/app/lib/auth";
 
 export async function GET(request: NextRequest) {
-  const userId = Number(request.nextUrl.searchParams.get("userId"));
+  const authUser = await getAuthUser(request);
+  if (!authUser) return unauthorized();
 
   const [language, user] = await Promise.all([
     prisma.languageRegionSetting.findMany({ orderBy: { id: "asc" } }),
-    userId
-      ? prisma.user.findUnique({
-          where: { id: userId },
-          select: { email: true, handle: true, name: true, title: true, avatar: true, gender: true, birthYear: true },
-        })
-      : null,
+    prisma.user.findUnique({
+      where: { id: authUser.id },
+      select: { email: true, handle: true, name: true, title: true, avatar: true, gender: true, birthYear: true },
+    }),
   ]);
 
   const account = user

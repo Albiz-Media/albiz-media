@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { prisma } from "@/lib/prisma";
 import { blobStorageService } from "@/lib/blob-storage";
+import { serializeJsonLd } from "@/lib/json-ld";
 import PublicProfile from "./PublicProfile";
 
 export const revalidate = 60;
@@ -185,7 +186,7 @@ export default async function PublicProfilePage({ params }: Props) {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
       />
       <PublicProfile user={userData} posts={postsData} />
     </>

@@ -43,7 +43,7 @@ export default function CreateContentModal({ isOpen, onClose }: Props) {
       desc: "Share your thoughts, images, videos or updates with your network.",
       iconBg: "#FFE0E0",
       iconColor: "#F44444",
-      cardBg: "#FFF5F5",
+      cardBg: "var(--create-post-tint)",
     },
     ...(canWriteArticles
       ? [
@@ -54,7 +54,7 @@ export default function CreateContentModal({ isOpen, onClose }: Props) {
             desc: "Write long form content and submit for review. Share your ideas in depth.",
             iconBg: "#DBEAFE",
             iconColor: "#3B82F6",
-            cardBg: "#EFF6FF",
+            cardBg: "var(--create-article-tint)",
           },
         ]
       : []),
@@ -67,7 +67,7 @@ export default function CreateContentModal({ isOpen, onClose }: Props) {
             desc: "Share moments that disappear in 24 hours. Photos, videos and quick updates.",
             iconBg: "#EDE9FE",
             iconColor: "#8B5CF6",
-            cardBg: "#F5F3FF",
+            cardBg: "var(--create-story-tint)",
           },
         ]
       : []),

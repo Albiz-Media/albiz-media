@@ -13,7 +13,7 @@
  */
 export default function Loading() {
   return (
-    <div className="min-h-screen bg-background" role="status" aria-live="polite">
+    <div className="h-screen overflow-y-auto bg-background" role="status" aria-live="polite">
       <span className="sr-only">Loading article…</span>
 
       {/* Nav bar */}

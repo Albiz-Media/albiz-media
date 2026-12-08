@@ -1,8 +1,10 @@
+import { refreshArticleMedia } from "@/lib/article-media";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { getAuthUser } from "@/app/lib/auth";
+import { serializeJsonLd } from "@/lib/json-ld";
 import { TranslateArticle } from "./TranslateArticle";
 import { ArticleEngagement } from "./ArticleEngagement";
 
@@ -106,7 +108,7 @@ function ArticleJsonLd({ article }: { article: NonNullable<Awaited<ReturnType<ty
   return (
     <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
     />
   );
 }
@@ -190,14 +192,14 @@ export default async function ArticlePage({ params }: { params: Promise<{ id: st
   const article = await getArticle(Number(resolved.id));
   if (!article) notFound();
 
-  const paragraphs = article.articleContent?.paragraphs ?? (article.content ? [article.content] : []);
+  const paragraphs = refreshArticleMedia(article.articleContent?.paragraphs ?? (article.content ? [article.content] : []));
   const engagement = await getEngagementContext(article);
 
   return (
     <>
       <ArticleJsonLd article={article} />
 
-      <div className="min-h-screen bg-background">
+      <div className="h-screen overflow-y-auto bg-background">
         {/* Nav */}
         <div className="border-b border-subtle px-6 py-4 flex items-center justify-between max-w-3xl mx-auto">
           <Link href="/" className="flex items-center gap-2 text-foreground hover:opacity-70 transition-opacity">

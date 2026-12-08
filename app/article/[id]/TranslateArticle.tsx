@@ -2,9 +2,10 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { sanitizeHtml } from "@/lib/html-sanitize";
+import { sanitizeArticleHtml } from "@/lib/html-sanitize";
 import { useContentTranslation } from "@/app/lib/useContentTranslation";
 import { Avatar } from "@/app/components/Avatar";
+import { TranslateControl } from "@/app/lib/shared-components";
 
 interface Author {
   name: string;
@@ -37,7 +38,7 @@ export function TranslateArticle({
 }) {
   const isHtmlBody = paragraphs.length === 1 && paragraphs[0].startsWith("<");
 
-  const { state, translated, showTranslated, isTranslatable, handleTranslate, toggleOriginal, isRtl } = useContentTranslation(
+  const { state, translated, showTranslated, isTranslatable, needsLanguage, handleTranslate, toggleOriginal, isRtl } = useContentTranslation(
     "article",
     postId,
     {
@@ -101,7 +102,7 @@ export function TranslateArticle({
         <div
           className="ProseMirror text-body text-base leading-7"
           dir={isRtl ? "rtl" : undefined}
-          dangerouslySetInnerHTML={{ __html: sanitizeHtml(showTranslated ? translated?.[`paragraph:0`] ?? paragraphs[0] : paragraphs[0]) }}
+          dangerouslySetInnerHTML={{ __html: sanitizeArticleHtml(showTranslated ? translated?.[`paragraph:0`] ?? paragraphs[0] : paragraphs[0]) }}
         />
       ) : (
         <div className="space-y-5" dir={isRtl ? "rtl" : undefined}>
@@ -113,19 +114,13 @@ export function TranslateArticle({
 
       {isTranslatable && (
         <div className="mt-4">
-          {showTranslated ? (
-            <button onClick={toggleOriginal} className="text-xs text-muted hover:text-muted-strong transition-colors">
-              Show original
-            </button>
-          ) : (
-            <button
-              onClick={handleTranslate}
-              disabled={state === "loading"}
-              className="text-xs text-muted hover:text-muted-strong transition-colors disabled:opacity-60"
-            >
-              {state === "loading" ? "Translating…" : "Translate"}
-            </button>
-          )}
+          <TranslateControl
+            needsLanguage={needsLanguage}
+            showTranslated={showTranslated}
+            state={state}
+            handleTranslate={handleTranslate}
+            toggleOriginal={toggleOriginal}
+          />
         </div>
       )}
     </>

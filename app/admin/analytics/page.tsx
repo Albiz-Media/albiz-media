@@ -96,7 +96,7 @@ function RangeTabs({ value, onChange }: { value: number | null; onChange: (d: nu
 function StatCard({ label, value, sub, icon: Icon, accent, change }: { label: string; value: string | number; sub?: string; icon: typeof Globe; accent?: string; change?: number }) {
   const up = (change ?? 0) >= 0;
   return (
-    <div className="rounded-xl border border-border bg-background p-4">
+    <div className="rounded-2xl border border-border bg-background p-4">
       <div className="flex items-start justify-between mb-3">
         <p className="text-xs text-muted">{label}</p>
         <div className="w-7 h-7 rounded-lg flex items-center justify-center" style={{ backgroundColor: (accent ?? "#F44444") + "15" }}>
@@ -135,7 +135,7 @@ function HBar({ label, count, max, flag }: { label: string; count: number | stri
 
 function Panel({ title, sub, children }: { title: string; sub?: string; children: React.ReactNode }) {
   return (
-    <div className="rounded-xl border border-border bg-background p-5">
+    <div className="rounded-2xl border border-border bg-background p-5">
       <p className="text-sm font-semibold text-foreground mb-0.5">{title}</p>
       {sub && <p className="text-xs text-muted mb-4">{sub}</p>}
       {!sub && <div className="mb-4" />}
@@ -154,7 +154,7 @@ function Skeleton() {
   return (
     <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
       {Array.from({ length: 4 }).map((_, i) => (
-        <div key={i} className="rounded-xl border border-border bg-background p-4 animate-pulse">
+        <div key={i} className="rounded-2xl border border-border bg-background p-4 animate-pulse">
           <div className="h-3 bg-card-hover rounded w-20 mb-3" />
           <div className="h-7 bg-card-hover rounded w-16" />
         </div>
@@ -267,7 +267,7 @@ function OverviewMetricChart({
     : `${v}`;
 
   return (
-    <div className="rounded-xl border border-border bg-background overflow-hidden">
+    <div className="rounded-2xl border border-border bg-background overflow-hidden">
       <div className="px-5 pt-5 pb-3 flex items-start justify-between gap-4 flex-wrap">
         <div>
           <p className="text-xs text-muted mb-1.5">{active.label}</p>
@@ -360,7 +360,7 @@ function LiveSignupsCard({ stats }: { stats: any }) {
   const hourly = stats?.signupsLastHour ?? 0;
   const up     = (stats?.newSignupsChange ?? 0) >= 0;
   return (
-    <div className="rounded-xl border border-border bg-background p-4">
+    <div className="rounded-2xl border border-border bg-background p-4">
       <div className="flex items-start justify-between mb-3">
         <p className="text-xs text-muted">New signups</p>
         <div className="w-7 h-7 rounded-lg flex items-center justify-center bg-[#22c55e15]">
@@ -491,7 +491,7 @@ function relTime(iso: string) {
 
 function ActivityFeed({ entries }: { entries: any[] }) {
   return (
-    <div className="rounded-xl border border-border bg-background p-5">
+    <div className="rounded-2xl border border-border bg-background p-5">
       <p className="text-sm font-semibold text-foreground mb-0.5">Recent activity</p>
       <p className="text-xs text-muted mb-4">Platform events</p>
       {!entries?.length ? (
@@ -537,7 +537,7 @@ function UserRolesPanel({ roleBreakdown, totalUsers }: { roleBreakdown: any[]; t
   const hasData  = roleBreakdown.some(r => r.total > 0);
 
   return (
-    <div className="rounded-xl border border-border bg-background overflow-hidden">
+    <div className="rounded-2xl border border-border bg-background overflow-hidden">
       <div className="px-5 pt-5 pb-3 flex items-start justify-between">
         <div>
           <p className="text-sm font-semibold text-foreground">Users by role</p>
@@ -628,7 +628,7 @@ function OverviewTab({ days }: { days: number | null }) {
   const { data, loading, error } = useTab(api.getAdminOverview, days);
   if (loading && !data) return <Skeleton />;
   if (error) return (
-    <div className="rounded-xl border border-border bg-background p-6 text-center">
+    <div className="rounded-2xl border border-border bg-background p-6 text-center">
       <p className="text-sm font-medium text-foreground mb-1">Failed to load analytics</p>
       <p className="text-xs text-muted font-mono">{error}</p>
     </div>
@@ -699,7 +699,7 @@ function EngagementTrendChart({ timeSeries }: { timeSeries: any[] }) {
   const tickFmt = (v: number) => metric === "rate" ? `${v}%` : v >= 1000 ? `${(v / 1000).toFixed(0)}K` : `${v}`;
 
   return (
-    <div className="rounded-xl border border-border bg-background overflow-hidden">
+    <div className="rounded-2xl border border-border bg-background overflow-hidden">
       <div className="px-5 pt-5 pb-3 flex items-start justify-between gap-3">
         <div>
           <p className="text-sm font-semibold text-foreground">Engagement over time</p>
@@ -808,7 +808,7 @@ function PeakHoursPanel({ heatmapData }: { heatmapData: { day: number; hour: num
   }));
 
   return (
-    <div className="rounded-xl border border-border bg-background p-6">
+    <div className="rounded-2xl border border-border bg-background p-6">
       {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-4 mb-6">
         <div>
@@ -905,7 +905,7 @@ function ActionComparison({ rows }: { rows: { action: string; current: number; p
   const COLOR: Record<string, string> = { Likes: "#F44444", Comments: "#8B5CF6", Shares: "#F59E0B" };
   const isEmpty = !rows.some(r => r.current > 0 || r.prev > 0);
   return (
-    <div className="rounded-xl border border-border bg-background p-5">
+    <div className="rounded-2xl border border-border bg-background p-5">
       <p className="text-sm font-semibold text-foreground mb-0.5">vs prior period</p>
       <p className="text-xs text-muted mb-4">Same length window before this one</p>
       {isEmpty ? (
@@ -962,7 +962,7 @@ function TypePerformance({ rows }: { rows: { type: string; impressions: number; 
   const maxImp = Math.max(1, ...rows.map(r => r.impressions));
   const isEmpty = rows.length === 0;
   return (
-    <div className="rounded-xl border border-border bg-background p-5">
+    <div className="rounded-2xl border border-border bg-background p-5">
       <p className="text-sm font-semibold text-foreground mb-0.5">Post type performance</p>
       <p className="text-xs text-muted mb-4">Impressions and engagement rate by type</p>
       {isEmpty ? (
@@ -1017,7 +1017,7 @@ function RoleEngagementPanel({
   });
 
   return (
-    <div className="rounded-xl border border-border bg-background overflow-hidden">
+    <div className="rounded-2xl border border-border bg-background overflow-hidden">
       <div className="px-6 pt-6 pb-5 border-b border-card">
         <p className="text-base font-semibold text-foreground">Engagement by role</p>
         <p className="text-sm text-muted mt-0.5">who engages and whose content performs</p>
@@ -1117,7 +1117,7 @@ function EngagementTab({ days }: { days: number | null }) {
   const { data, loading, error } = useTab(api.getAdminEngagement, days);
   if (loading && !data) return <Skeleton />;
   if (error) return (
-    <div className="rounded-xl border border-border bg-background p-6 text-center">
+    <div className="rounded-2xl border border-border bg-background p-6 text-center">
       <p className="text-sm font-medium text-foreground mb-1">Failed to load engagement data</p>
       <p className="text-xs text-muted font-mono">{error}</p>
     </div>
@@ -1202,7 +1202,7 @@ function PublishVolumeChart({ data }: { data: { date: string; value: number }[] 
     : `${v}`;
 
   return (
-    <div className="rounded-xl border border-border bg-background overflow-hidden">
+    <div className="rounded-2xl border border-border bg-background overflow-hidden">
       <div className="px-5 pt-5 pb-3">
         <p className="text-xs text-muted mb-1">Posts published</p>
         <div className="flex items-baseline gap-2">
@@ -1256,7 +1256,7 @@ function ContentTab({ days }: { days: number | null }) {
   const { data, loading, error } = useTab(api.getAdminContent, days);
   if (loading && !data) return <Skeleton />;
   if (error) return (
-    <div className="rounded-xl border border-border bg-background p-6 text-center">
+    <div className="rounded-2xl border border-border bg-background p-6 text-center">
       <p className="text-sm font-medium text-foreground mb-1">Failed to load content data</p>
       <p className="text-xs text-muted font-mono">{error}</p>
     </div>
@@ -1299,7 +1299,7 @@ function ContentTab({ days }: { days: number | null }) {
       {/* Row 3: type breakdown + tag breakdown */}
       <motion.div className="grid grid-cols-1 lg:grid-cols-2 gap-4" {...fadeUp(0.14)}>
         {/* Type performance */}
-        <div className="rounded-xl border border-border bg-background p-5">
+        <div className="rounded-2xl border border-border bg-background p-5">
           <p className="text-sm font-semibold text-foreground mb-0.5">By type</p>
           <p className="text-xs text-muted mb-4">posts published in period</p>
           {!(data?.typeBreakdown?.length) ? (
@@ -1337,7 +1337,7 @@ function ContentTab({ days }: { days: number | null }) {
         </div>
 
         {/* Tag breakdown */}
-        <div className="rounded-xl border border-border bg-background p-5">
+        <div className="rounded-2xl border border-border bg-background p-5">
           <p className="text-sm font-semibold text-foreground mb-0.5">Top tags</p>
           <p className="text-xs text-muted mb-4">from posts published in period</p>
           {!(data?.tagBreakdown?.length) ? (
@@ -1354,7 +1354,7 @@ function ContentTab({ days }: { days: number | null }) {
 
       {/* Top authors */}
       <motion.div {...fadeUp(0.18)}>
-        <div className="rounded-xl border border-border bg-background overflow-hidden">
+        <div className="rounded-2xl border border-border bg-background overflow-hidden">
           <div className="px-5 pt-5 pb-3 border-b border-card flex items-center justify-between">
             <div>
               <p className="text-sm font-semibold text-foreground">Top authors</p>
@@ -1417,7 +1417,7 @@ function ContentTab({ days }: { days: number | null }) {
 
       {/* Top Circle members */}
       <motion.div {...fadeUp(0.2)}>
-        <div className="rounded-xl border border-border bg-background overflow-hidden">
+        <div className="rounded-2xl border border-border bg-background overflow-hidden">
           <div className="px-5 pt-5 pb-3 border-b border-card flex items-center justify-between">
             <div>
               <p className="text-sm font-semibold text-foreground">Top Circle members</p>
@@ -1473,7 +1473,7 @@ function ContentTab({ days }: { days: number | null }) {
 
       {/* Top posts by Albiz score */}
       <motion.div {...fadeUp(0.25)}>
-        <div className="rounded-xl border border-border bg-background overflow-hidden">
+        <div className="rounded-2xl border border-border bg-background overflow-hidden">
           <div className="px-5 pt-5 pb-3 border-b border-card">
             <p className="text-sm font-semibold text-foreground">Top posts by Albiz score</p>
             <p className="text-xs text-muted mt-0.5">ranked across the whole platform</p>
@@ -1529,7 +1529,7 @@ function SignupTrendChart({ data }: { data: { date: string; count: number }[] })
   const tickFmt = (v: number) => v >= 1_000 ? `${(v / 1_000).toFixed(0)}k` : `${v}`;
   const chartData = data.map(d => ({ ...d, value: d.count }));
   return (
-    <div className="rounded-xl border border-border bg-background overflow-hidden">
+    <div className="rounded-2xl border border-border bg-background overflow-hidden">
       <div className="px-5 pt-5 pb-3">
         <p className="text-xs text-muted mb-1">New signups</p>
         <div className="flex items-baseline gap-2">
@@ -1581,7 +1581,7 @@ function AudienceTab({ days }: { days: number | null }) {
   const { data, loading, error } = useTab(api.getAdminAudience, days);
   if (loading && !data) return <Skeleton />;
   if (error) return (
-    <div className="rounded-xl border border-border bg-background p-6 text-center">
+    <div className="rounded-2xl border border-border bg-background p-6 text-center">
       <p className="text-sm font-medium text-foreground mb-1">Failed to load audience data</p>
       <p className="text-xs text-muted font-mono">{error}</p>
     </div>
@@ -1608,7 +1608,7 @@ function AudienceTab({ days }: { days: number | null }) {
 
       {/* New users by role breakdown */}
       {(data?.newByRole?.length ?? 0) > 0 && (
-        <div className="rounded-xl border border-border bg-background p-5">
+        <div className="rounded-2xl border border-border bg-background p-5">
           <p className="text-sm font-semibold text-foreground mb-0.5">New users by role</p>
           <p className="text-xs text-muted mb-4">Accounts created in period</p>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
@@ -1751,7 +1751,7 @@ function TrafficTab() {
           />
         </div>
 
-        <div className="rounded-xl border border-border bg-background p-5 overflow-y-auto" style={{ maxHeight: 500 }}>
+        <div className="rounded-2xl border border-border bg-background p-5 overflow-y-auto" style={{ maxHeight: 500 }}>
           <p className="text-sm font-semibold text-foreground mb-0.5">Top countries</p>
           <p className="text-xs text-muted mb-4">Last 30 days</p>
           {loading && !data ? (
@@ -1773,14 +1773,14 @@ function TrafficTab() {
           {hourlyChartData.length > 0 ? (
             <AdminChart data={hourlyChartData} title="Visits — last 24 hours" />
           ) : (
-            <div className="rounded-xl border border-border bg-background p-4 flex flex-col">
+            <div className="rounded-2xl border border-border bg-background p-4 flex flex-col">
               <p className="text-sm font-semibold text-foreground mb-4">Visits — last 24 hours</p>
               <div className="flex items-center justify-center flex-1 h-32 text-xs text-muted">No traffic data yet</div>
             </div>
           )}
         </div>
 
-        <div className="rounded-xl border border-border bg-background p-5">
+        <div className="rounded-2xl border border-border bg-background p-5">
           <p className="text-sm font-semibold text-foreground mb-0.5">Devices</p>
           <p className="text-xs text-muted mb-4">Last 30 days</p>
           {(data?.devices ?? []).map(d => {
@@ -1803,7 +1803,7 @@ function TrafficTab() {
         </div>
       </div>
 
-      <div className="rounded-xl border border-border bg-background p-5">
+      <div className="rounded-2xl border border-border bg-background p-5">
         <p className="text-sm font-semibold text-foreground mb-0.5">Top pages</p>
         <p className="text-xs text-muted mb-4">Last 30 days</p>
         {!data?.pages.length ? (
@@ -1854,7 +1854,7 @@ function PostDetail({ postId, onBack }: { postId: number; onBack: () => void }) 
       <button onClick={onBack} className="flex items-center gap-1.5 text-xs text-muted hover:text-foreground transition-colors cursor-pointer">
         <ArrowLeft className="w-3.5 h-3.5" /> All posts
       </button>
-      <div className="rounded-xl border border-border bg-background p-6 text-center">
+      <div className="rounded-2xl border border-border bg-background p-6 text-center">
         <p className="text-sm text-foreground mb-1">Failed to load post</p>
         <p className="text-xs text-muted font-mono">{error}</p>
       </div>
@@ -1913,7 +1913,7 @@ function PostDetail({ postId, onBack }: { postId: number; onBack: () => void }) 
         <StatCard label="Scroll-past" value={fmt(s?.scrollPast ?? 0)}      icon={MousePointerClick} accent="#a3a3a3" />
       </motion.div>
 
-      <motion.div className="rounded-xl border border-border bg-background overflow-hidden" {...fadeUp(0.15)}>
+      <motion.div className="rounded-2xl border border-border bg-background overflow-hidden" {...fadeUp(0.15)}>
         <div className="px-5 pt-5 pb-3">
           <p className="text-sm font-semibold text-foreground">Impressions — last 30 days</p>
         </div>
@@ -2011,7 +2011,7 @@ function PostsTab({ days }: { days: number | null }) {
       </div>
 
       {/* Posts list */}
-      <div className="rounded-xl border border-border bg-background overflow-hidden">
+      <div className="rounded-2xl border border-border bg-background overflow-hidden">
         {/* Column headers */}
         <div className="flex items-center gap-4 px-5 py-3 border-b border-card">
           <span className="w-5 flex-shrink-0 text-[10px] text-muted uppercase tracking-wider tabular-nums">#</span>
@@ -2115,7 +2115,7 @@ function ReferrersTab({ days }: { days: number | null }) {
 
   if (loading && !data) return <Skeleton />;
   if (error) return (
-    <div className="rounded-xl border border-border bg-background p-6 text-center">
+    <div className="rounded-2xl border border-border bg-background p-6 text-center">
       <p className="text-sm text-foreground mb-1">Failed to load referrer data</p>
       <p className="text-xs text-muted">{error}</p>
     </div>
@@ -2250,7 +2250,7 @@ function ActivityTab() {
 
   return (
     <div className="space-y-5">
-      <div className="rounded-xl border border-border bg-background p-4 space-y-4">
+      <div className="rounded-2xl border border-border bg-background p-4 space-y-4">
         <div className="flex gap-3 flex-wrap items-center">
           <div className="relative flex-1 min-w-48">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted" />
@@ -2307,11 +2307,11 @@ function ActivityTab() {
       {loading && !data ? (
         <Skeleton />
       ) : !entries.length ? (
-        <div className="rounded-xl border border-border bg-background p-8 text-center">
+        <div className="rounded-2xl border border-border bg-background p-8 text-center">
           <p className="text-sm text-muted">No activity matching your filters</p>
         </div>
       ) : (
-        <div className="rounded-xl border border-border bg-background overflow-hidden">
+        <div className="rounded-2xl border border-border bg-background overflow-hidden">
           <div className="divide-y divide-card">
             {entries.map((entry: any, i: number) => {
               const color = EVENT_COLORS[entry.eventType] ?? "#737373";
@@ -2380,7 +2380,7 @@ export default function AdminAnalyticsPage() {
   const [days, setDays] = useState<number | null>(30);
 
   return (
-    <div className="p-6 lg:p-8 space-y-6 max-w-[1400px]">
+    <div className="p-6 lg:p-10 space-y-8 max-w-[1400px]">
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <AdminPillTabs tabs={TABS} activeTab={tab} onTabChange={setTab} />
         {tab !== 4 && tab !== 7 && <RangeTabs value={days} onChange={setDays} />}

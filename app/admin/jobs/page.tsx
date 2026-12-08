@@ -138,7 +138,7 @@ function formatDuration(ms: number): string {
 function QueueCard({ label, value, color, neutral }: { label: string; value: number; color: string; neutral?: boolean }) {
   const highlighted = value > 0 && !neutral;
   return (
-    <div className="rounded-xl border border-border bg-background p-4 transition-all duration-300 hover:shadow-[0_2px_8px_rgba(0,0,0,0.04)]">
+    <div className="rounded-2xl border border-border bg-background p-4 transition-all duration-300 hover:shadow-[0_2px_8px_rgba(0,0,0,0.04)]">
       <div className="flex items-start justify-between mb-2">
         <p className="text-[11px] font-medium text-muted">{label}</p>
         <div
@@ -219,7 +219,7 @@ function SystemTab() {
   return (
     <div className="space-y-6">
       {/* Health Signals */}
-      <div className="rounded-xl border border-border bg-background">
+      <div className="rounded-2xl border border-border bg-background">
         <div className="flex items-center justify-between px-5 py-4 border-b border-subtle">
           <span className="text-sm font-semibold text-foreground">Health signals</span>
           <button
@@ -263,7 +263,7 @@ function SystemTab() {
       </div>
 
       {/* Manual Maintenance Trigger */}
-      <div className="rounded-xl border border-border bg-background p-5">
+      <div className="rounded-2xl border border-border bg-background p-5">
         <div className="flex items-start justify-between gap-4">
           <div>
             <p className="text-sm font-semibold text-foreground mb-1">Manual maintenance</p>
@@ -288,7 +288,7 @@ function SystemTab() {
       </div>
 
       {/* Maintenance History */}
-      <div className="rounded-xl border border-border bg-background">
+      <div className="rounded-2xl border border-border bg-background">
         <div className="px-5 py-4 border-b border-subtle">
           <span className="text-sm font-semibold text-foreground">Maintenance history</span>
         </div>
@@ -432,17 +432,17 @@ function QueueTab() {
   return (
     <div className="space-y-6">
       {error && (
-        <div className="rounded-xl border border-border bg-background p-6 text-center">
+        <div className="rounded-2xl border border-border bg-background p-6 text-center">
           <p className="text-sm font-medium text-foreground mb-1">Failed to load system task queue</p>
           <p className="text-xs text-muted font-mono">{error}</p>
         </div>
       )}
 
       {/* Queue & Email Stats Grid */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-8 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-8 gap-4">
         {loading && !data ? (
           Array.from({ length: 8 }).map((_, i) => (
-            <div key={i} className="rounded-xl border border-border bg-background p-4 animate-pulse">
+            <div key={i} className="rounded-2xl border border-border bg-background p-4 animate-pulse">
               <div className="h-3 bg-card-hover rounded w-16 mb-3" />
               <div className="h-7 bg-card-hover rounded w-10 mt-3" />
             </div>
@@ -513,9 +513,9 @@ function QueueTab() {
       </div>
 
       {/* Jobs table */}
-      <div className="rounded-xl border border-border bg-background relative">
+      <div className="rounded-2xl border border-border bg-background relative">
         {loading && jobs.length > 0 && (
-          <div className="absolute inset-0 bg-white/60 backdrop-blur-[1px] z-10 flex items-center justify-center rounded-xl">
+          <div className="absolute inset-0 bg-white/60 backdrop-blur-[1px] z-10 flex items-center justify-center rounded-2xl">
             <Loader2 className="w-5 h-5 text-accent animate-spin" />
           </div>
         )}
@@ -651,9 +651,9 @@ export default function AdminJobsPage() {
   const [activeTab, setActiveTab] = useState(0);
 
   return (
-    <div className="p-6 max-w-[1400px] mx-auto space-y-6">
+    <div className="p-6 lg:p-10 max-w-[1400px] mx-auto space-y-8">
       <div className="flex items-center justify-between">
-        <span className="text-xl font-semibold text-foreground">System Tasks</span>
+        <span className="text-[28px] font-bold tracking-tight text-foreground">System Tasks</span>
         <AdminPillTabs
           tabs={PAGE_TABS}
           activeTab={activeTab}

@@ -7,9 +7,9 @@ import { useParams, useSearchParams, usePathname } from "next/navigation";
 import { useState, useContext, useEffect, useRef, useCallback } from "react";
 import { Eye, EyeOff, ThumbsUp, MessageCircle, Share2, MoreVertical, Search, SlidersHorizontal, Circle, Check, Heart, Bookmark, X, ArrowLeft, Clock, MapPin, ArrowUp, Loader2, Trash2, LinkIcon, Briefcase, Laptop, Bot, Rocket, TrendingUp, Radio, Landmark, Globe, Brush, Megaphone, FlaskConical, HeartPulse, Film, Trophy, Zap, BellOff } from "lucide-react";
 import { FollowingContext, AuthContext, type InteractionContext } from "@/app/lib/contexts";
-import { users as fallbackUsers, posts as fallbackPosts, filterTabs, generateArticleContent, newsAuthors, newsArticles, generateNewsArticleContent, sponsoredPosts, generateSponsoredArticleContent } from "@/app/lib/data";
+import { users as fallbackUsers, posts as fallbackPosts, filterTabs, newsAuthors, newsArticles, generateNewsArticleContent, sponsoredPosts, generateSponsoredArticleContent } from "@/app/lib/data";
 import { api } from "@/app/lib/api";
-import { VerifiedBadge, SaveBookmarkButton, ReadButton, RecentStories, RightSidebar, CommentThread, ShareSheet, SuggestedProfiles } from "@/app/lib/shared-components";
+import { VerifiedBadge, SaveBookmarkButton, ReadButton, RecentStories, RightSidebar, CommentThread, ShareSheet, SuggestedProfiles, TranslateControl } from "@/app/lib/shared-components";
 import { useComments, type CommentsAdapter } from "@/app/lib/useComments";
 import { Avatar } from "@/app/components/Avatar";
 import { isNative, copyToClipboard, showToast } from "@/app/lib/capacitor";
@@ -17,7 +17,7 @@ import { rankPosts } from "@/app/lib/algorithm";
 import { getUserTimezone, formatDate } from "@/app/lib/format-date";
 import { useContentTranslation } from "@/app/lib/useContentTranslation";
 import { Share as CapacitorShare } from '@capacitor/share';
-import { sanitizeHtml, looksLikeHtml } from '@/lib/html-sanitize';
+import { sanitizeHtml, sanitizeArticleHtml, looksLikeHtml, highlightHashtags } from '@/lib/html-sanitize';
 import { usePullToRefresh } from "@/app/lib/use-pull-to-refresh";
 
 const defaultTopics = [
@@ -321,6 +321,7 @@ function PostCard({ post, users, initialLiked = false, initialSaved = false, sav
     translated: translatedFields,
     showTranslated,
     isTranslatable: hasTranslatableContent,
+    needsLanguage,
     handleTranslate,
     toggleOriginal,
     isRtl,
@@ -645,24 +646,18 @@ function PostCard({ post, users, initialLiked = false, initialSaved = false, sav
             className="text-[15px] text-body mb-1 md:mb-2 [&_b]:font-bold [&_i]:italic [&_a]:text-accent [&_a]:underline [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5"
             dir={isRtl ? "rtl" : undefined}
             dangerouslySetInnerHTML={{
-              __html: sanitizeHtml(showTranslated && translatedContent ? translatedContent : post.content).replace(/#(\w+)/g, '<span style="color:#F44444;font-weight:500">#$1</span>'),
+              __html: highlightHashtags(sanitizeHtml(showTranslated && translatedContent ? translatedContent : post.content)),
             }}
           />
           {hasTranslatableContent && (
             <div className="mb-2 md:mb-3">
-              {showTranslated ? (
-                <button onClick={toggleOriginal} className="text-xs text-muted hover:text-muted-strong transition-colors">
-                  Show original
-                </button>
-              ) : (
-                <button
-                  onClick={handleTranslate}
-                  disabled={translateState === "loading"}
-                  className="text-xs text-muted hover:text-muted-strong transition-colors disabled:opacity-60"
-                >
-                  {translateState === "loading" ? "Translating…" : "Translate"}
-                </button>
-              )}
+              <TranslateControl
+                needsLanguage={needsLanguage}
+                showTranslated={showTranslated}
+                state={translateState}
+                handleTranslate={handleTranslate}
+                toggleOriginal={toggleOriginal}
+              />
             </div>
           )}
         </>
@@ -1286,7 +1281,7 @@ function ArticleDetailView({ postId, posts, users, onBack, onSaveChange, savedPo
     ? generateSponsoredArticleContent(postId)
     : isNewsArticle
       ? generateNewsArticleContent(postId)
-      : dbContent.length > 0 ? dbContent : generateArticleContent(postId);
+      : dbContent;
   const displayName = author?.name || postUser?.name || "";
   const displayAvatar = author?.avatar || postUser?.avatar || "";
   const displayTitle = author ? `${author.role} @ ${author.org}` : postUser?.title || "";
@@ -1389,9 +1384,12 @@ function ArticleDetailView({ postId, posts, users, onBack, onSaveChange, savedPo
         )}
 
         <div className="mb-10">
+          {content.every((paragraph: string) => !paragraph.trim()) && (
+            <p className="text-muted text-sm">This article has no content yet.</p>
+          )}
           {content.map((paragraph: string, i: number) =>
             paragraph.trim().startsWith("<") ? (
-              <div key={i} className="ProseMirror text-body leading-relaxed text-base sm:text-lg" dangerouslySetInnerHTML={{ __html: sanitizeHtml(paragraph) }} />
+              <div key={i} className="ProseMirror text-body leading-relaxed text-base sm:text-lg" dangerouslySetInnerHTML={{ __html: sanitizeArticleHtml(paragraph) }} />
             ) : (
               <p key={i} className="text-body leading-relaxed mb-5 text-base sm:text-lg">{paragraph}</p>
             )

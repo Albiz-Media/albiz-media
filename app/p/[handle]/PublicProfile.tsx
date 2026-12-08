@@ -106,7 +106,7 @@ export default function PublicProfile({
   }
 
   return (
-    <div className="min-h-screen" style={{ background: "#f6f6f6" }}>
+    <div className="h-screen overflow-y-auto" style={{ background: "#f6f6f6" }}>
       <PublicHero
         user={user}
         displayLocation={displayLocation}

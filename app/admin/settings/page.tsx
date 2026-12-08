@@ -63,7 +63,7 @@ function SectionForm({
   const autoSlug = (n: string) => n.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
   return (
-    <div className="bg-surface-raised border border-border rounded-xl p-4 space-y-3">
+    <div className="bg-surface-raised border border-border rounded-2xl p-4 space-y-3">
       <div className="grid grid-cols-2 gap-3">
         <div>
           <label className="text-xs font-medium text-muted-strong block mb-1.5">Name</label>
@@ -216,14 +216,14 @@ function WorkflowTab() {
       {loading ? (
         <div className="flex justify-center py-8"><Loader2 className="w-4 h-4 text-muted animate-spin" /></div>
       ) : presets.length === 0 && !showCreate ? (
-        <div className="rounded-xl border border-border bg-background px-5 py-12 text-center mb-6">
+        <div className="rounded-2xl border border-border bg-background px-5 py-12 text-center mb-6">
           <p className="text-sm font-medium text-foreground mb-1">No workflow presets</p>
           <p className="text-xs text-muted">Create presets like "Fast Track" (Draft → Published) or "Full Review" (all stages).</p>
         </div>
       ) : (
         <div className="space-y-2 mb-8">
           {presets.map(preset => (
-            <div key={preset.id} className="rounded-xl border border-border bg-background p-4">
+            <div key={preset.id} className="rounded-2xl border border-border bg-background p-4">
               <div className="flex items-start justify-between gap-3 mb-3">
                 <div className="min-w-0">
                   <p className="text-sm font-semibold text-foreground">{preset.name}</p>
@@ -262,7 +262,7 @@ function WorkflowTab() {
         <div>
           <p className="text-sm font-semibold text-foreground mb-1">Section assignments</p>
           <p className="text-xs text-muted mb-4">Assign a workflow preset to each section. Articles in that section will follow the assigned stages.</p>
-          <div className="rounded-xl border border-border bg-background overflow-hidden">
+          <div className="rounded-2xl border border-border bg-background overflow-hidden">
             {sections.map((section, i) => (
               <div key={section.id} className={`flex items-center gap-4 px-5 py-3.5 ${i < sections.length - 1 ? "border-b border-card" : ""}`}>
                 <div className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ backgroundColor: section.color }} />
@@ -302,7 +302,7 @@ function PresetForm({ initial, onSave, onCancel, saving }: {
   };
 
   return (
-    <div className="bg-surface-raised border border-border rounded-xl p-4 space-y-4">
+    <div className="bg-surface-raised border border-border rounded-2xl p-4 space-y-4">
       <div className="grid grid-cols-2 gap-3">
         <div>
           <label className="text-xs font-medium text-muted-strong block mb-1.5">Preset name</label>
@@ -508,7 +508,7 @@ function NotificationsTab() {
         </div>
       </div>
 
-      <div className="rounded-xl border border-border bg-background overflow-hidden">
+      <div className="rounded-2xl border border-border bg-background overflow-hidden">
         {NOTIF_ITEMS.map((item, i) => {
           const Icon = item.icon;
           const on   = prefs[item.key] !== false;
@@ -613,7 +613,7 @@ export default function AdminSettingsPage() {
 
   return (
     <div className="p-8 max-w-3xl">
-      <div className="mb-6">
+      <div className="mb-8">
         <AdminPillTabs tabs={["Sections", "Workflow", "Notifications"]} activeTab={tab} onTabChange={setTab} />
       </div>
 
@@ -637,12 +637,12 @@ export default function AdminSettingsPage() {
           {loading ? (
             <div className="flex justify-center py-10"><Loader2 className="w-5 h-5 text-muted animate-spin" /></div>
           ) : sections.length === 0 && !showCreate ? (
-            <div className="rounded-xl border border-border bg-background px-5 py-12 text-center">
+            <div className="rounded-2xl border border-border bg-background px-5 py-12 text-center">
               <p className="text-sm font-medium text-foreground mb-1">No sections yet</p>
               <p className="text-xs text-muted">Create sections to organise articles — e.g. Technology, Business, AI.</p>
             </div>
           ) : (
-            <div className="rounded-xl border border-border bg-background overflow-hidden">
+            <div className="rounded-2xl border border-border bg-background overflow-hidden">
               {sections.map((section, i) => (
                 <div key={section.id}>
                   {editingId === section.id ? (

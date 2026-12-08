@@ -26,6 +26,108 @@ import type { CommentItem } from "@/app/lib/useComments";
 
 
 
+interface LocaleLanguage { code: string; name: string; nativeName: string }
+
+// Module-level cache: the language list is static per server/session, so
+// every TranslateControl instance on a page (one per post/comment/story)
+// shares a single fetch instead of each firing its own on first open.
+let localeLanguagesCache: LocaleLanguage[] | null = null;
+let localeLanguagesPromise: Promise<LocaleLanguage[]> | null = null;
+
+function loadLocaleLanguages(): Promise<LocaleLanguage[]> {
+  if (localeLanguagesCache) return Promise.resolve(localeLanguagesCache);
+  if (!localeLanguagesPromise) {
+    localeLanguagesPromise = fetch("/api/locale?type=languages")
+      .then(r => r.json())
+      .then((data: LocaleLanguage[]) => { localeLanguagesCache = data; return data; })
+      .catch(() => []);
+  }
+  return localeLanguagesPromise;
+}
+
+// Shared "Translate" affordance behind every Post/Article/Comment/Story
+// translation action (useContentTranslation). Always visible once there is
+// translatable content — no Settings trip required first. When the hook
+// can't infer a target language from Settings or the browser (`needsLanguage`),
+// tapping it opens a small inline picker instead of translating straight away;
+// whatever is picked there becomes the standing preference for next time too.
+export function TranslateControl({
+  needsLanguage,
+  showTranslated,
+  state,
+  handleTranslate,
+  toggleOriginal,
+  className = "text-xs text-muted hover:text-muted-strong transition-colors",
+  variant = "light",
+}: {
+  needsLanguage: boolean;
+  showTranslated: boolean;
+  state: "idle" | "loading" | "done";
+  handleTranslate: (langCode?: string) => void;
+  toggleOriginal: () => void;
+  className?: string;
+  variant?: "light" | "dark";
+}) {
+  const [open, setOpen] = useState(false);
+  const [languages, setLanguages] = useState<LocaleLanguage[]>(localeLanguagesCache ?? []);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open || languages.length > 0) return;
+    loadLocaleLanguages().then(setLanguages);
+  }, [open, languages.length]);
+
+  useEffect(() => {
+    if (!open) return;
+    const handle = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false); };
+    document.addEventListener("mousedown", handle);
+    return () => document.removeEventListener("mousedown", handle);
+  }, [open]);
+
+  if (showTranslated) {
+    return <button onClick={toggleOriginal} className={className}>Show original</button>;
+  }
+
+  const dark = variant === "dark";
+
+  return (
+    <div ref={ref} className="relative inline-block">
+      <button
+        type="button"
+        onClick={() => (needsLanguage ? setOpen(v => !v) : handleTranslate())}
+        disabled={state === "loading"}
+        className={className}
+      >
+        {state === "loading" ? "Translating…" : "Translate"}
+      </button>
+      {open && (
+        <div
+          className={`absolute z-30 bottom-full mb-1 left-0 w-48 max-h-56 overflow-y-auto rounded-xl border shadow-[0_4px_20px_rgba(0,0,0,0.12)] ${
+            dark ? "bg-[#1a1a1a] border-white/10" : "bg-background border-border"
+          }`}
+        >
+          {languages.length === 0 ? (
+            <div className={`px-3 py-2.5 text-xs ${dark ? "text-white/60" : "text-muted"}`}>Loading…</div>
+          ) : (
+            languages.map(lang => (
+              <button
+                key={lang.code}
+                type="button"
+                onMouseDown={() => { setOpen(false); handleTranslate(lang.code); }}
+                className={`w-full text-left px-3 py-2 text-xs transition-colors ${
+                  dark ? "text-white/90 hover:bg-white/10" : "text-foreground hover:bg-surface-raised"
+                }`}
+              >
+                {lang.name}
+              </button>
+            ))
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 // Single row in a comment list — used by both the feed's PostCard and the
 // profile page's ProfilePostCard, which previously each kept their own
 // byte-for-byte copy of this markup, and now also by Shorts comments.
@@ -46,7 +148,7 @@ export function CommentRow({
   onReply?: (commentId: number) => void;
   isReply?: boolean;
 }) {
-  const { translated, showTranslated, isTranslatable, state, handleTranslate, toggleOriginal, isRtl } = useContentTranslation(
+  const { translated, showTranslated, isTranslatable, needsLanguage, state, handleTranslate, toggleOriginal, isRtl } = useContentTranslation(
     "comment",
     comment.id,
     { content: comment.text }
@@ -73,13 +175,14 @@ export function CommentRow({
         <p className="text-xs text-body mt-0.5" dir={isRtl ? "rtl" : undefined}>{displayText}</p>
         <div className="flex items-center gap-3 mt-0.5">
           {isTranslatable && (
-            <button
-              onClick={showTranslated ? toggleOriginal : handleTranslate}
-              disabled={state === "loading"}
+            <TranslateControl
+              needsLanguage={needsLanguage}
+              showTranslated={showTranslated}
+              state={state}
+              handleTranslate={handleTranslate}
+              toggleOriginal={toggleOriginal}
               className="text-[10px] text-muted hover:text-muted-strong transition-colors disabled:opacity-60"
-            >
-              {showTranslated ? "Show original" : state === "loading" ? "Translating…" : "Translate"}
-            </button>
+            />
           )}
           {onReply && (
             <button

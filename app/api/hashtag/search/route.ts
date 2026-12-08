@@ -1,3 +1,4 @@
+import { guardSignedIn } from "@/lib/api-guard";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 
@@ -9,6 +10,9 @@ import { prisma } from "@/lib/prisma";
 // one value. Empty `q` returns the most-used tags overall, so a picker has
 // something to browse before the user types anything.
 export async function GET(req: NextRequest) {
+  const refused = await guardSignedIn(req, "hashtag-search", 120);
+  if (refused) return refused;
+
   const q = (req.nextUrl.searchParams.get("q") ?? "").trim().toLowerCase().replace(/^#/, "");
   const prefix = `${q}%`;
 

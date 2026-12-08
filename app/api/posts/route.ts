@@ -1,3 +1,5 @@
+import { refreshArticleMedia } from "@/lib/article-media";
+import { runAfterResponse, sendInBatches, PUSH_BATCH_SIZE, EMAIL_BATCH_SIZE } from "@/lib/follower-alerts";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAuthUser, unauthorized } from "@/app/lib/auth";
@@ -7,7 +9,11 @@ import { transitionPostState } from "@/lib/editor-workflow";
 import { autoAssignEditor } from "@/lib/editor-assignment";
 import { isSafeMediaReference } from "@/lib/url-validation";
 import { rateLimit } from "@/lib/rate-limit";
-import { sanitizeHtml } from "@/lib/html-sanitize";
+import { sanitizeHtml, sanitizeArticleHtml } from "@/lib/html-sanitize";
+import { publishToUser } from "@/lib/realtime-publish";
+import { Prisma } from "@prisma/client";
+
+const MAX_IDS_PER_REQUEST = 100;
 
 export async function GET(request: NextRequest) {
   const statusParam = request.nextUrl.searchParams.get("status");
@@ -22,7 +28,22 @@ export async function GET(request: NextRequest) {
   let postIds: number[] | null = null;
   // When true the IDs are already sliced to one page — skip take/skip in findMany.
   let postIdsPaginated = false;
-  if (statusParam === "all" && !userIdParam) {
+  const idsParam = request.nextUrl.searchParams.get("ids");
+  if (idsParam !== null) {
+    // Specific posts (the Saved page). Checked first so that no other parameter
+    // can widen it: published posts only, never editor notes.
+    const requested = [...new Set(idsParam.split(",").map(Number))]
+      .filter((id) => Number.isInteger(id) && id > 0 && id <= 2147483647)
+      .slice(0, MAX_IDS_PER_REQUEST);
+    if (!requested.length) return NextResponse.json([]);
+    const rows = await prisma.$queryRaw<any[]>`
+      SELECT id FROM "Post"
+      WHERE id IN (${Prisma.join(requested)}) AND (status = 'published' OR status IS NULL)
+    `;
+    postIds = rows.map((r: { id: any; }) => r.id);
+    postIdsPaginated = true;
+    if (!postIds?.length) return NextResponse.json([]);
+  } else if (statusParam === "all" && !userIdParam) {
     // Full, unfiltered listing across every status — admin tooling only
     // (app/admin/ads, app/admin/news). Previously this matched none of the
     // branches below and fell through to an unauthenticated, unfiltered
@@ -79,7 +100,7 @@ export async function GET(request: NextRequest) {
     include: {
       articleContent: true,
       section: true,
-      editorNotes: userIdParam
+      editorNotes: userIdParam && idsParam === null
         ? {
           orderBy: { createdAt: "asc" },
           select: {
@@ -98,6 +119,17 @@ export async function GET(request: NextRequest) {
     ...(needsPagination ? { take: PAGE_SIZE, skip: page * PAGE_SIZE } : postIdsPaginated ? {} : {}),
   } as any);
 
+  // Posts asked for by id (the Saved page) carry their author, so that screen
+  // does not need the member list.
+  const authorById = new Map<number, unknown>();
+  if (idsParam !== null) {
+    const authors = await prisma.user.findMany({
+      where: { id: { in: [...new Set<number>(posts.map((p) => p.userId))] } },
+      select: { id: true, name: true, handle: true, title: true, avatar: true, verified: true },
+    });
+    for (const a of authors) authorById.set(a.id, { ...a, avatar: blobStorageService.resolveMediaUrl(a.avatar) });
+  }
+
   // Transform to match frontend shape
   const transformed = posts.map(p => {
     const finalImage = blobStorageService.resolveMediaUrl(p.image);
@@ -105,6 +137,7 @@ export async function GET(request: NextRequest) {
     return {
       id: p.id,
       userId: p.userId,
+      ...(idsParam !== null ? { user: authorById.get(p.userId) ?? null } : {}),
       type: p.type.toLowerCase() as "post" | "article", // POST→post, ARTICLE→article
       content: p.content,
       title: p.title,
@@ -122,7 +155,7 @@ export async function GET(request: NextRequest) {
       language: p.language ?? "en",
       stats: { views: p.views, likes: p.likes, comments: p.comments, shares: p.shares },
       articleContent: p.articleContent
-        ? { paragraphs: p.articleContent.paragraphs }
+        ? { paragraphs: refreshArticleMedia(p.articleContent.paragraphs) }
         : undefined,
       editorNotes: (p as any).editorNotes ?? [],
     };
@@ -285,7 +318,7 @@ export async function POST(request: NextRequest) {
     // Create article content if paragraphs provided
     if (postType === "ARTICLE" && Array.isArray(articleParagraphs) && articleParagraphs.length) {
       const sanitizedParagraphs = articleParagraphs
-        .map((p: unknown) => (typeof p === "string" ? sanitizeHtml(p) : ""))
+        .map((p: unknown) => (typeof p === "string" ? sanitizeArticleHtml(p) : ""))
         .filter(Boolean);
       await prisma.articleContent.create({
         data: {
@@ -359,6 +392,7 @@ export async function POST(request: NextRequest) {
                       VALUES ('MENTION', ${userId}, ${mUser.id}, NOW(), 'TODAY', true, ${contentSnippet.substring(0, 50)}, ${post.id}, 'mentioned you in a post')
                       ON CONFLICT (type, "userId", "recipientId", "postId") DO UPDATE SET time = NOW(), unread = true
                     `.catch(() => { });
+                    publishToUser(mUser.id, "notification:new", {});
 
                     sendPushToUser(mUser.id, {
                       title: `${author.name} mentioned you`,
@@ -380,6 +414,12 @@ export async function POST(request: NextRequest) {
           const postImage = image || "";
 
           // Push notifications — filtered by follower's push.posts preference
+          // NOTE: deliberately not wired to realtime publish — this is a
+          // set-based fan-out (every follower, via SQL SELECT), not a known
+          // single recipient id like the other notification sites. Mirroring
+          // its WHERE clause into a separate JS query just to get publish
+          // targets would risk silently drifting out of sync with this one.
+          // Followers still see a new post via the existing 30s poll.
           await prisma.$executeRaw`
             INSERT INTO "Notification" (type, "userId", "recipientId", time, "group", unread, "postPreview", "postImage", "postId")
             SELECT 'NEW_POST', ${userId}, uf."followerId", NOW(), 'TODAY', true, ${postPreview}, ${postImage}, ${post.id}
@@ -394,65 +434,71 @@ export async function POST(request: NextRequest) {
             ON CONFLICT (type, "userId", "recipientId", "postId") DO NOTHING
           `;
 
-          // Send FCM push notifications
-          const pushFollowers = await prisma.$queryRaw<{ id: number }[]>`
-            SELECT u.id
-            FROM "UserFollow" uf
-            JOIN "User" u ON u.id = uf."followerId"
-            WHERE uf."followingId" = ${userId}
-              AND (
-                u."notificationPrefs" IS NULL
-                OR u."notificationPrefs"->'push'->>'posts' IS NULL
-                OR (u."notificationPrefs"->'push'->>'posts')::boolean = true
-              )
-          `;
-          if (pushFollowers.length > 0) {
-            const { sendPushToUser } = await import("@/lib/fcm-send");
-            const senderInfo = await prisma.user.findUnique({ where: { id: userId }, select: { name: true, avatar: true } });
-            if (senderInfo) {
-              await Promise.allSettled(
-                pushFollowers.map((f: { id: number; }) =>
-                  sendPushToUser(f.id, {
-                    title: `${senderInfo.name} posted a new update`,
-                    body: postPreview || "Tap to view",
-                    url: `/?post=${post.id}`,
-                    icon: senderInfo.avatar || undefined,
-                    image: postImage || undefined,
-                  })
-                )
-              ).catch((err) => console.error("[Post Creation] Push post err:", err));
-            } else {
-              console.warn(`[Post Creation] Could not find sender info for user ${userId}`);
+          // Push and email go out after the response, a group at a time. The two
+          // run side by side so emails do not wait for every push.
+          runAfterResponse("[Post Creation]", () => Promise.allSettled([
+            (async () => {
+              // Send FCM push notifications
+              const pushFollowers = await prisma.$queryRaw<{ id: number }[]>`
+                SELECT u.id
+                FROM "UserFollow" uf
+                JOIN "User" u ON u.id = uf."followerId"
+                WHERE uf."followingId" = ${userId}
+                  AND (
+                    u."notificationPrefs" IS NULL
+                    OR u."notificationPrefs"->'push'->>'posts' IS NULL
+                    OR (u."notificationPrefs"->'push'->>'posts')::boolean = true
+                  )
+              `;
+              if (pushFollowers.length > 0) {
+                const { sendPushToUser } = await import("@/lib/fcm-send");
+                const senderInfo = await prisma.user.findUnique({ where: { id: userId }, select: { name: true, avatar: true } });
+                if (senderInfo) {
+                  await sendInBatches("[Post Creation] push", pushFollowers, PUSH_BATCH_SIZE, (f: { id: number }) =>
+                    sendPushToUser(f.id, {
+                      title: `${senderInfo.name} posted a new update`,
+                      body: postPreview || "Tap to view",
+                      url: `/?post=${post.id}`,
+                      icon: senderInfo.avatar || undefined,
+                      image: postImage || undefined,
+                    }),
+                  );
+                } else {
+                  console.warn(`[Post Creation] Could not find sender info for user ${userId}`);
+                }
+              }
+            })(),
+            (async () => {
+              // Email notifications — followers who have email.posts enabled
+              const emailFollowers = await prisma.$queryRaw<{ email: string; name: string }[]>`
+                SELECT u.email, u.name
+                FROM "UserFollow" uf
+                JOIN "User" u ON u.id = uf."followerId"
+                WHERE uf."followingId" = ${userId}
+                  AND u.email IS NOT NULL
+                  AND (
+                    u."notificationPrefs" IS NULL
+                    OR u."notificationPrefs"->'email'->>'posts' IS NULL
+                    OR (u."notificationPrefs"->'email'->>'posts')::boolean = true
+                  )
+              `;
+              await sendInBatches("[Post Creation] email", emailFollowers, EMAIL_BATCH_SIZE, (f: { email: string; name: string }) =>
+                sendNewPostEmail({
+                  recipientEmail: f.email,
+                  recipientName: f.name,
+                  authorName: author.name,
+                  authorHandle: author.handle,
+                  postPreview,
+                  postImage: postImage || undefined,
+                  postId: post.id,
+                }),
+              );
+            })(),
+          ]).then((results) => {
+            for (const r of results) {
+              if (r.status === "rejected") console.error("[Post Creation] follower alerts failed:", r.reason);
             }
-          }
-
-          // Email notifications — followers who have email.posts enabled
-          const emailFollowers = await prisma.$queryRaw<{ email: string; name: string }[]>`
-            SELECT u.email, u.name
-            FROM "UserFollow" uf
-            JOIN "User" u ON u.id = uf."followerId"
-            WHERE uf."followingId" = ${userId}
-              AND u.email IS NOT NULL
-              AND (
-                u."notificationPrefs" IS NULL
-                OR u."notificationPrefs"->'email'->>'posts' IS NULL
-                OR (u."notificationPrefs"->'email'->>'posts')::boolean = true
-              )
-          `;
-          // Fire-and-forget — don't block the response
-          Promise.allSettled(
-            emailFollowers.map((f: { email: any; name: any; }) =>
-              sendNewPostEmail({
-                recipientEmail: f.email,
-                recipientName: f.name,
-                authorName: author.name,
-                authorHandle: author.handle,
-                postPreview,
-                postImage: postImage || undefined,
-                postId: post.id,
-              })
-            )
-          ).catch(() => { });
+          }));
         }
       } catch (notifErr) {
         console.error("Error creating new post notifications:", notifErr);
@@ -599,7 +645,7 @@ export async function PUT(request: NextRequest) {
     // Update article body content
     if (Array.isArray(articleParagraphs) && articleParagraphs.length) {
       const sanitizedParagraphs = articleParagraphs
-        .map((p: unknown) => (typeof p === "string" ? sanitizeHtml(p) : ""))
+        .map((p: unknown) => (typeof p === "string" ? sanitizeArticleHtml(p) : ""))
         .filter(Boolean);
       const existing = await prisma.articleContent.findUnique({ where: { postId } });
       if (existing) {

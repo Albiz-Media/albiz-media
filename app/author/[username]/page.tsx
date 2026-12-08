@@ -80,7 +80,7 @@ export default async function AuthorProfilePage({ params }: { params: Promise<{ 
   const articles = await getAuthorArticles(author.id);
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="h-screen overflow-y-auto bg-background">
       {/* Top bar */}
       <div className="border-b border-subtle">
         <div className="max-w-4xl mx-auto px-6 py-4 flex items-center justify-between">

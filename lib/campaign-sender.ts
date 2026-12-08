@@ -136,7 +136,7 @@ export async function fanOutCampaign(campaignId: string): Promise<number> {
           type: "send-campaign-email",
           payload: { campaignId, recipientRowId: r.recipientRowId } as Prisma.InputJsonValue,
           maxAttempts: 3,
-          priority: 5,
+          priority: 4, // behind account emails (5)
           scheduledAt: new Date(),
         })),
       });
@@ -157,7 +157,7 @@ export async function fanOutCampaign(campaignId: string): Promise<number> {
             body:  msgBody,
           } as Prisma.InputJsonValue,
           maxAttempts: 2,
-          priority: 5,
+          priority: 4, // behind account emails (5)
           scheduledAt: new Date(),
         })),
       });

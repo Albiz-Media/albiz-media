@@ -9,7 +9,7 @@ import { api } from "@/app/lib/api";
 import { showToast } from "@/app/lib/capacitor";
 import { AuthContext } from "@/app/lib/contexts";
 import { SaveBookmarkButton } from "@/app/lib/shared-components";
-import { VerifiedBadge, SuggestedProfiles } from "@/app/lib/shared-components";
+import { VerifiedBadge, SuggestedProfiles, TranslateControl } from "@/app/lib/shared-components";
 import { sanitizeHtml, looksLikeHtml } from '@/lib/html-sanitize';
 import { useContentTranslation } from "@/app/lib/useContentTranslation";
 import { mapShort, ShortCard, ShortViewer, formatCount } from "@/app/lib/shorts-viewer";
@@ -60,19 +60,22 @@ function SavedShortRow({ short, onOpen, onUnsave }: { short: any; onOpen: () => 
   );
 }
 
-function TranslateToggle({ isTranslatable, showTranslated, state, handleTranslate, toggleOriginal }: { isTranslatable: boolean; showTranslated: boolean; state: "idle" | "loading" | "done"; handleTranslate: () => void; toggleOriginal: () => void }) {
+function TranslateToggle({ isTranslatable, needsLanguage, showTranslated, state, handleTranslate, toggleOriginal }: { isTranslatable: boolean; needsLanguage: boolean; showTranslated: boolean; state: "idle" | "loading" | "done"; handleTranslate: (langCode?: string) => void; toggleOriginal: () => void }) {
   if (!isTranslatable) return null;
-  return showTranslated ? (
-    <button onClick={toggleOriginal} className="text-[11px] text-muted hover:text-muted-strong transition-colors">Show original</button>
-  ) : (
-    <button onClick={handleTranslate} disabled={state === "loading"} className="text-[11px] text-muted hover:text-muted-strong transition-colors disabled:opacity-60">
-      {state === "loading" ? "Translating…" : "Translate"}
-    </button>
+  return (
+    <TranslateControl
+      needsLanguage={needsLanguage}
+      showTranslated={showTranslated}
+      state={state}
+      handleTranslate={handleTranslate}
+      toggleOriginal={toggleOriginal}
+      className="text-[11px] text-muted hover:text-muted-strong transition-colors"
+    />
   );
 }
 
 function SavedArticleCard({ post, displayName, displayAvatar, unsavePost }: { post: any; displayName: string; displayAvatar: string; unsavePost: (postId: number) => void }) {
-  const { translated, showTranslated, isTranslatable, state, handleTranslate, toggleOriginal, isRtl } = useContentTranslation("article", post.id, {
+  const { translated, showTranslated, isTranslatable, needsLanguage, state, handleTranslate, toggleOriginal, isRtl } = useContentTranslation("article", post.id, {
     title: "title" in post ? post.title ?? undefined : undefined,
     description: "description" in post ? post.description ?? undefined : undefined,
   });
@@ -105,7 +108,7 @@ function SavedArticleCard({ post, displayName, displayAvatar, unsavePost }: { po
               <span className="text-xs text-muted">{displayName}</span>
             </div>
             <div className="flex items-center gap-3">
-              <TranslateToggle isTranslatable={isTranslatable} showTranslated={showTranslated} state={state} handleTranslate={handleTranslate} toggleOriginal={toggleOriginal} />
+              <TranslateToggle isTranslatable={isTranslatable} needsLanguage={needsLanguage} showTranslated={showTranslated} state={state} handleTranslate={handleTranslate} toggleOriginal={toggleOriginal} />
               <SaveBookmarkButton postId={post.id} initialSaved={true} onSaveChange={(postId, isSaved) => { if (!isSaved) unsavePost(postId); }} />
             </div>
           </div>
@@ -116,7 +119,7 @@ function SavedArticleCard({ post, displayName, displayAvatar, unsavePost }: { po
 }
 
 function SavedPostCard({ post, displayName, displayAvatar, displayJobTitle, verified, unsavePost }: { post: any; displayName: string; displayAvatar: string; displayJobTitle: string; verified: boolean; unsavePost: (postId: number) => void }) {
-  const { translated, showTranslated, isTranslatable, state, handleTranslate, toggleOriginal, isRtl } = useContentTranslation("post", post.id, {
+  const { translated, showTranslated, isTranslatable, needsLanguage, state, handleTranslate, toggleOriginal, isRtl } = useContentTranslation("post", post.id, {
     content: post.content ? (looksLikeHtml(post.content) ? { html: post.content } : post.content) : undefined,
   });
   const translatedContent = translated?.content ?? null;
@@ -147,7 +150,7 @@ function SavedPostCard({ post, displayName, displayAvatar, displayJobTitle, veri
             dangerouslySetInnerHTML={{ __html: sanitizeHtml(showTranslated && translatedContent ? translatedContent : post.content) }}
           />
           <div className="mb-3">
-            <TranslateToggle isTranslatable={isTranslatable} showTranslated={showTranslated} state={state} handleTranslate={handleTranslate} toggleOriginal={toggleOriginal} />
+            <TranslateToggle isTranslatable={isTranslatable} needsLanguage={needsLanguage} showTranslated={showTranslated} state={state} handleTranslate={handleTranslate} toggleOriginal={toggleOriginal} />
           </div>
         </>
       )}
@@ -229,7 +232,6 @@ export default function SavedPage() {
   // ALL hooks must be called before any conditional returns
   const [activeTab, setActiveTab] = useState(0);
   const [posts, setPosts] = useState(fallbackPosts);
-  const [users, setUsers] = useState(fallbackUsers);
   const [collections, setCollections] = useState<any[]>([]);
   const [savedItems, setSavedItems] = useState<{ postId: number; collectionId: number | null; savedAt?: string }[]>([]);
   const [shorts, setShorts] = useState<any[]>([]);
@@ -292,8 +294,7 @@ export default function SavedPage() {
   // Data loading effect (runs on every render but only loads data when authenticated)
   useEffect(() => {
     const loadData = () => {
-      // Always load posts and users
-      Promise.all([api.getPosts(), api.getUsers()]).then(([p, u]) => { setPosts(p); setUsers(u); }).catch(() => {});
+      // Posts are loaded below from the saved ids, each with its author
       
       // Only load saved data if user is authenticated
       if (currentUserId) {
@@ -315,7 +316,13 @@ export default function SavedPage() {
 
           setSavedItems(uniqueItems);
           setShorts((s.shorts || []).map((sh: any) => ({ ...mapShort(sh), collectionId: sh.collectionId ?? null, savedAt: sh.savedAt ?? null })));
-          setLoadingSaved(false);
+
+          // Fetch exactly the saved posts, however old they are. Keep the loading
+          // state until they arrive so the empty state does not flash.
+          api.getPostsByIds([...new Set<number>(uniqueItems.map((item: { postId: number }) => item.postId))])
+            .then(setPosts)
+            .catch(() => showToast("Could not load your saved posts"))
+            .finally(() => setLoadingSaved(false));
         }).catch((error) => {
           setLoadingSaved(false);
         });
@@ -634,7 +641,7 @@ export default function SavedPage() {
                 }
                 const post = entry.post;
                 // Handle both regular posts (userId) and news articles (authorId)
-                const postUser = 'userId' in post ? users.find((u: any) => u.id === post.userId) : null;
+                const postUser = 'userId' in post ? (post as any).user ?? fallbackUsers.find((u: any) => u.id === post.userId) : null;
                 const author = 'authorId' in post ? newsAuthors.find((a: any) => a.id === post.authorId) : null;
                 const displayName = postUser?.name || author?.name || "Unknown";
                 const displayAvatar = postUser?.avatar || author?.avatar || "";

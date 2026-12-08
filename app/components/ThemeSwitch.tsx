@@ -40,10 +40,16 @@ export function ThemeSwitch({
   showLabel = false,
   labelClassName = "",
   className = "",
+  iconOnly = false,
 }: {
   showLabel?: boolean;
   labelClassName?: string;
   className?: string;
+  // Compact square icon button instead of the pill switch — for chrome like
+  // a top bar where a full track/knob control would be too wide. Same
+  // underlying state/toggle as the pill variant below, just a different
+  // render, so both stay in sync via the same data-theme observer.
+  iconOnly?: boolean;
 }) {
   // Starts false (light) to match what the server renders when no cookie is
   // set, then syncs on mount. Guessing differently would cause a hydration
@@ -87,6 +93,21 @@ export function ThemeSwitch({
     applyTheme(next);
     haptic.light();
   }, []);
+
+  if (iconOnly) {
+    return (
+      <button
+        type="button"
+        role="switch"
+        aria-checked={dark}
+        aria-label="Toggle dark mode"
+        onClick={toggle}
+        className={`min-touch-target flex items-center justify-center w-9 h-9 rounded-lg text-muted-strong hover:text-foreground hover:bg-card transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${className}`}
+      >
+        {dark ? <Moon className="w-[18px] h-[18px]" /> : <Sun className="w-[18px] h-[18px]" />}
+      </button>
+    );
+  }
 
   return (
     <div className={`flex items-center gap-3 ${className}`}>

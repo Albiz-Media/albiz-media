@@ -2,16 +2,18 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState, useEffect, useRef, useCallback, memo } from "react";
+import { useState, useEffect, useMemo, useRef, useCallback, memo, type ReactNode } from "react";
 import { Search, X, ArrowUp, ArrowDown, Check, CheckCheck, Lock, Plus,
   Paperclip, ImagePlus, FileText, Music, Copy, Pencil, Trash2, Bookmark, BookmarkCheck,
   Video, Download, Send, RefreshCw, Play, Pause, AlertCircle,
-  Twitter, Facebook, Instagram as InstagramIcon, Linkedin, MessageCircle, Send as TelegramIcon, Info
+  Twitter, Facebook, Instagram as InstagramIcon, Linkedin, MessageCircle, Send as TelegramIcon, Info,
+  ChevronRight, Link2, ShieldCheck, Shield, Bell,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { VerifiedBadge } from "@/app/lib/shared-components";
 import { api } from "@/app/lib/api";
 import { Avatar } from "@/app/components/Avatar";
+import { useRealtimeEvents } from "@/app/lib/RealtimeProvider";
 
 // --- Utilities ---
 
@@ -37,9 +39,14 @@ export function formatLastSeen(lastSeenAt: string | null | undefined): string {
   } catch { return "Offline"; }
 }
 
+// 2 minutes: comfortably wider than the realtime connection's 90s presence
+// re-touch interval (realtime/server.js) so a long-lived, still-open
+// connection never flickers "offline" between refreshes. Was 30s when
+// presence depended on a 15s client heartbeat; that heartbeat is gone now
+// that the WebSocket connection's own lifecycle keeps lastSeenAt current.
 export function isOnline(lastSeenAt: string | null | undefined): boolean {
   if (!lastSeenAt) return false;
-  try { return Date.now() - new Date(lastSeenAt).getTime() < 30_000; } catch { return false; }
+  try { return Date.now() - new Date(lastSeenAt).getTime() < 120_000; } catch { return false; }
 }
 
 export function getDateLabel(dateStr: string): string {
@@ -71,11 +78,15 @@ function formatDuration(seconds: number): string {
 // Kept in sync with the server-side allowlist in app/api/upload/route.ts.
 export const VIDEO_ACCEPT = "video/mp4,video/webm,video/quicktime,video/x-m4v,video/ogg";
 export const MAX_VIDEO_CLIENT_SIZE = 100 * 1024 * 1024; // 100 MB
+export const MAX_ATTACHMENT_CLIENT_SIZE = 30 * 1024 * 1024; // 30 MB, non-video
 
 // --- Small Components ---
 
 export function MessageStatus({ status, light = false }: { status: string; light?: boolean }) {
-  if (status === "read") return <CheckCheck className={`w-3 h-3 ${light ? "text-white/70" : "text-accent"}`} />;
+  // Read receipts render black (text-foreground) rather than the
+  // translucent/accent tones used for sent/delivered, so a read message is
+  // unmistakable at a glance regardless of which bubble background it's on.
+  if (status === "read") return <CheckCheck className="w-3 h-3 text-foreground" />;
   if (status === "delivered") return <CheckCheck className={`w-3 h-3 ${light ? "text-white/50" : "text-muted"}`} />;
   if (status === "sent") return <Check className={`w-3 h-3 ${light ? "text-white/50" : "text-muted"}`} />;
   if (status === "sending") return (
@@ -112,10 +123,351 @@ export function TypingDots() {
 
 export function DateSeparator({ label }: { label: string }) {
   return (
-    <div className="flex items-center justify-center py-4">
-      <span className="bg-card shadow-[0_1px_3px_rgba(0,0,0,0.08)] rounded-full px-3.5 py-1.5 text-[12px] text-muted font-medium">
+    <div className="flex items-center gap-[10px] pt-1 pb-4">
+      <div className="flex-1 h-px bg-subtle" />
+      <span className="flex-shrink-0 bg-surface-raised shadow-[0_1px_3px_rgba(0,0,0,0.04)] rounded-full px-3.5 py-1 text-[11px] text-muted font-semibold">
         {label}
       </span>
+      <div className="flex-1 h-px bg-subtle" />
+    </div>
+  );
+}
+
+// Shows only when the realtime layer is enabled (NEXT_PUBLIC_REALTIME_ENABLED) —
+// never on a feature-flagged-off polling setup, where there is no live socket
+// to report on at all. Once enabled, it always shows a small status pill:
+// green "Connected" in the normal case, amber "Reconnecting" after a short
+// debounce (so a normal initial-connect moment never flashes the amber state).
+export function RealtimeReconnectBanner() {
+  const [showDisconnected, setShowDisconnected] = useState(false);
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const { isConnected } = useRealtimeEvents(useCallback(() => {}, []));
+  const enabled = process.env.NEXT_PUBLIC_REALTIME_ENABLED === "true";
+
+  useEffect(() => {
+    if (!enabled) return;
+    if (isConnected) {
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+      setShowDisconnected(false);
+      return;
+    }
+    debounceRef.current = setTimeout(() => setShowDisconnected(true), 2500);
+    return () => { if (debounceRef.current) clearTimeout(debounceRef.current); };
+  }, [isConnected, enabled]);
+
+  if (!enabled) return null;
+
+  return (
+    <div className="flex items-center justify-center py-2 flex-shrink-0" role="status">
+      {showDisconnected ? (
+        <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-600 text-xs font-medium">
+          <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse flex-shrink-0" />
+          Reconnecting — messages may be delayed
+        </span>
+      ) : (
+        <span className="inline-flex items-center gap-[7px] px-4 py-1.5 rounded-full bg-[#f0fdf4] border border-[#bbf7d0] shadow-[0_1px_3px_rgba(0,0,0,0.04)] text-[#16a34a] text-xs font-semibold">
+          <RefreshCw className="w-[13px] h-[13px]" />
+          Connected
+        </span>
+      )}
+    </div>
+  );
+}
+
+// --- Contact Detail Panel ---
+
+const LINK_REGEX = /https?:\/\/[^\s<]+[^\s<.,:;"')\]]/g;
+
+function getHostname(url: string): string {
+  try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return url; }
+}
+
+function linkifyText(text: string, linkClassName: string): ReactNode {
+  const regex = new RegExp(LINK_REGEX.source, "g");
+  const nodes: ReactNode[] = [];
+  let lastIndex = 0;
+  let m: RegExpExecArray | null;
+  let key = 0;
+  while ((m = regex.exec(text))) {
+    if (m.index > lastIndex) nodes.push(text.slice(lastIndex, m.index));
+    nodes.push(
+      <a
+        key={key++}
+        href={m[0]}
+        target="_blank"
+        rel="noopener noreferrer"
+        onClick={(e) => e.stopPropagation()}
+        className={linkClassName}
+      >
+        {m[0]}
+      </a>
+    );
+    lastIndex = regex.lastIndex;
+  }
+  if (lastIndex < text.length) nodes.push(text.slice(lastIndex));
+  return nodes.length ? nodes : text;
+}
+
+const DOC_COLORS: Record<string, string> = {
+  pdf: "#ef4444", doc: "#2563eb", docx: "#2563eb", xls: "#16a34a", xlsx: "#16a34a",
+  ppt: "#f59e0b", pptx: "#f59e0b", zip: "#8b5cf6", rar: "#8b5cf6", txt: "#737373", csv: "#16a34a",
+};
+
+function getDocColor(name?: string): string {
+  const ext = (name?.split(".").pop() || "").toLowerCase();
+  return DOC_COLORS[ext] || "#3b82f6";
+}
+
+type AccordionSection = "media" | "files" | "links" | null;
+
+function AccordionRow({
+  icon, label, count, open, onToggle,
+}: { icon: ReactNode; label: string; count: number; open: boolean; onToggle: () => void }) {
+  return (
+    <button
+      onClick={onToggle}
+      disabled={count === 0}
+      className={`w-full flex items-center gap-3 px-4 py-3 text-left transition-colors ${
+        count === 0 ? "cursor-default" : "hover:bg-card"
+      }`}
+    >
+      <span className={`w-8 h-8 rounded-lg bg-card flex items-center justify-center flex-shrink-0 ${count === 0 ? "text-muted" : "text-muted-strong"}`}>
+        {icon}
+      </span>
+      <span className={`flex-1 text-[13px] font-semibold ${count === 0 ? "text-muted" : "text-foreground"}`}>
+        {label}
+      </span>
+      <span className="text-[12px] text-muted">{count}</span>
+      {count > 0 && (
+        <ChevronRight className={`w-4 h-4 text-muted transition-transform ${open ? "rotate-90" : ""}`} />
+      )}
+    </button>
+  );
+}
+
+export function ContactDetailPanel({
+  user, online, typing, encryptionEnabled, onToggleEncryption, muted, onToggleMute, messages, onClose,
+}: {
+  user: { name: string; avatar: string; verified?: boolean; title?: string };
+  online: boolean;
+  typing: boolean;
+  encryptionEnabled: boolean;
+  onToggleEncryption: () => void;
+  muted: boolean;
+  onToggleMute: () => void;
+  messages: any[];
+  onClose: () => void;
+}) {
+  const [expanded, setExpanded] = useState<AccordionSection>(null);
+
+  // Derived from the messages already loaded for this thread (not a separate
+  // fetch) — cheap, and covers full history for the vast majority of threads
+  // where the whole conversation fits in the loaded page.
+  const media = useMemo(
+    () => messages.filter(m => !m.deleted && m.attachmentUrl && (m.attachmentType === "image" || m.attachmentType === "video")),
+    [messages]
+  );
+  const files = useMemo(
+    () => messages.filter(m => !m.deleted && m.attachmentUrl && (m.attachmentType === "document" || m.attachmentType === "audio")),
+    [messages]
+  );
+  const links = useMemo(() => {
+    const seen = new Set<string>();
+    const found: { url: string; messageId: number }[] = [];
+    for (const m of messages) {
+      if (m.deleted || !m.text) continue;
+      const matches = m.text.match(LINK_REGEX);
+      if (!matches) continue;
+      for (const url of matches) {
+        if (seen.has(url)) continue;
+        seen.add(url);
+        found.push({ url, messageId: m.id });
+      }
+    }
+    return found;
+  }, [messages]);
+
+  const toggleSection = (s: Exclude<AccordionSection, null>) =>
+    setExpanded(prev => (prev === s ? null : s));
+
+  return (
+    <div className="w-[300px] flex-shrink-0 min-h-0 overflow-y-auto hidden xl:flex xl:flex-col bg-background xl:rounded-2xl xl:shadow-[0_1px_2px_rgba(0,0,0,0.05),0_10px_28px_rgba(0,0,0,0.05)]">
+      <div className="flex flex-col items-center text-center px-6 pt-8 pb-6">
+        <Avatar src={user.avatar} name={user.name} size={88} className="ring-1 ring-black/[0.06]" />
+        <div className="flex items-center gap-1.5 mt-3">
+          <span className="text-[16px] font-semibold text-foreground">{user.name}</span>
+          {user.verified && <VerifiedBadge className="scale-90 flex-shrink-0" />}
+        </div>
+        <p className="text-[12px] mt-0.5">
+          {typing ? (
+            <span className="text-accent font-medium">typing...</span>
+          ) : online ? (
+            <span className="text-[#22c55e] font-medium">Online</span>
+          ) : (
+            <span className="text-muted">Offline</span>
+          )}
+        </p>
+
+        <button
+          onClick={onToggleEncryption}
+          title={encryptionEnabled ? "End-to-end encryption is on" : "Turn on end-to-end encryption"}
+          className={`mt-5 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[12px] font-medium transition-colors ${
+            encryptionEnabled ? "bg-[#22c55e]/10 text-[#22c55e]" : "bg-card text-muted-strong hover:bg-card/70"
+          }`}
+        >
+          {encryptionEnabled
+            ? <ShieldCheck className="w-3.5 h-3.5" />
+            : <Shield className="w-3.5 h-3.5" />
+          }
+          {encryptionEnabled ? "Encrypted" : "Turn on encryption"}
+        </button>
+      </div>
+
+      {user.title && (
+        <div className="border-t border-subtle px-5 py-4 text-left">
+          <span className="text-[10.5px] font-bold text-muted uppercase tracking-wider">About</span>
+          <p className="text-[12.5px] text-muted-strong mt-1.5 leading-relaxed">{user.title}</p>
+        </div>
+      )}
+
+      <div className="border-t border-subtle">
+        <div className="flex items-center justify-between px-4 pt-3.5">
+          <span className="text-[13px] font-semibold text-foreground">Shared media</span>
+          {media.length > 3 && (
+            <button onClick={() => toggleSection("media")} className="text-[11.5px] font-medium text-accent hover:underline">
+              See all
+            </button>
+          )}
+        </div>
+        {media.length > 0 ? (
+          <div className="flex gap-1.5 px-4 pt-2.5 pb-1">
+            {media.slice(0, 3).map(m => (
+              <a
+                key={m.id}
+                href={m.attachmentUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="relative w-12 h-12 rounded-lg overflow-hidden bg-card flex-shrink-0"
+              >
+                {m.attachmentType === "image" ? (
+                  <Image src={m.attachmentUrl} alt={m.attachmentName || "Shared image"} fill sizes="48px" className="object-cover" />
+                ) : (
+                  <>
+                    <video src={m.attachmentUrl} className="w-full h-full object-cover" />
+                    <span className="absolute inset-0 flex items-center justify-center bg-black/20">
+                      <Play className="w-3 h-3 text-white" fill="white" />
+                    </span>
+                  </>
+                )}
+              </a>
+            ))}
+            {media.length > 3 && (
+              <button
+                onClick={() => toggleSection("media")}
+                className="w-12 h-12 rounded-lg bg-card flex-shrink-0 flex items-center justify-center text-[12px] font-semibold text-muted-strong"
+              >
+                +{media.length - 3}
+              </button>
+            )}
+          </div>
+        ) : (
+          <p className="px-4 pt-2 pb-1 text-[12px] text-muted">No shared media yet</p>
+        )}
+        {expanded === "media" && media.length > 3 && (
+          <div className="grid grid-cols-3 gap-1 px-4 pb-3">
+            {media.map(m => (
+              <a
+                key={m.id}
+                href={m.attachmentUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="relative aspect-square rounded-md overflow-hidden bg-card"
+              >
+                {m.attachmentType === "image" ? (
+                  <Image src={m.attachmentUrl} alt={m.attachmentName || "Shared image"} fill sizes="90px" className="object-cover" />
+                ) : (
+                  <>
+                    <video src={m.attachmentUrl} className="w-full h-full object-cover" />
+                    <span className="absolute inset-0 flex items-center justify-center bg-black/20">
+                      <Play className="w-4 h-4 text-white" fill="white" />
+                    </span>
+                  </>
+                )}
+              </a>
+            ))}
+          </div>
+        )}
+
+        <AccordionRow
+          icon={<FileText className="w-4 h-4" />}
+          label="Files"
+          count={files.length}
+          open={expanded === "files"}
+          onToggle={() => toggleSection("files")}
+        />
+        {expanded === "files" && (
+          <div className="flex flex-col gap-1 px-4 pb-3">
+            {files.map(m => (
+              <a
+                key={m.id}
+                href={m.attachmentUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-2.5 bg-card rounded-lg px-2.5 py-2 hover:bg-card/70 transition-colors"
+              >
+                {m.attachmentType === "audio"
+                  ? <Music className="w-4 h-4 text-muted-strong flex-shrink-0" />
+                  : <FileText className="w-4 h-4 text-muted-strong flex-shrink-0" />
+                }
+                <div className="flex-1 min-w-0">
+                  <p className="text-[12px] font-medium truncate">{m.attachmentName || "Attachment"}</p>
+                  {m.attachmentSize != null && <p className="text-[10px] text-muted">{formatFileSize(m.attachmentSize)}</p>}
+                </div>
+                <Download className="w-3.5 h-3.5 text-muted flex-shrink-0" />
+              </a>
+            ))}
+          </div>
+        )}
+
+        <AccordionRow
+          icon={<Link2 className="w-4 h-4" />}
+          label="Links"
+          count={links.length}
+          open={expanded === "links"}
+          onToggle={() => toggleSection("links")}
+        />
+        {expanded === "links" && (
+          <div className="flex flex-col gap-1 px-4 pb-3">
+            {links.map(l => (
+              <a
+                key={`${l.messageId}-${l.url}`}
+                href={l.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="block bg-card rounded-lg px-2.5 py-2 hover:bg-card/70 transition-colors"
+              >
+                <p className="text-[12px] font-medium text-accent truncate">{getHostname(l.url)}</p>
+                <p className="text-[10px] text-muted truncate">{l.url}</p>
+              </a>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div className="border-t border-subtle px-4 py-3.5 flex items-center justify-between mt-auto">
+        <span className="flex items-center gap-2.5 text-[13px] font-medium text-foreground">
+          <Bell className="w-4 h-4 text-muted-strong" />
+          Mute notifications
+        </span>
+        <button
+          role="switch"
+          aria-checked={muted}
+          onClick={onToggleMute}
+          className={`relative w-10 h-6 rounded-full transition-colors flex-shrink-0 ${muted ? "bg-accent" : "bg-border"}`}
+        >
+          <span className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow-sm transition-transform ${muted ? "translate-x-4" : "translate-x-0"}`} />
+        </button>
+      </div>
     </div>
   );
 }
@@ -174,7 +526,7 @@ export function CircleGate() {
 
 // --- Attachment Renderers ---
 
-export function ImageAttachment({ url, name }: { url: string; name?: string }) {
+export function ImageAttachment({ url, name, fullBleed = false, onLoad }: { url: string; name?: string; fullBleed?: boolean; onLoad?: () => void }) {
   const [expanded, setExpanded] = useState(false);
   const [failed, setFailed] = useState(false);
 
@@ -191,8 +543,21 @@ export function ImageAttachment({ url, name }: { url: string; name?: string }) {
 
   return (
     <>
-      <button onClick={() => setExpanded(true)} className="block max-w-[200px] rounded-xl overflow-hidden ring-1 ring-black/[0.06]" aria-label={name ? `View image: ${name}` : "View image"}>
-        <Image src={url} alt={name || "Image"} width={200} height={150} className="object-cover w-full" unoptimized onError={() => setFailed(true)} />
+      <button
+        onClick={() => setExpanded(true)}
+        className={fullBleed ? "block w-full" : "block max-w-[200px] rounded-xl overflow-hidden ring-1 ring-black/[0.06]"}
+        aria-label={name ? `View image: ${name}` : "View image"}
+      >
+        <Image
+          src={url}
+          alt={name || "Image"}
+          width={fullBleed ? 280 : 200}
+          height={fullBleed ? 210 : 150}
+          className="object-cover w-full"
+          unoptimized
+          onLoad={onLoad}
+          onError={() => setFailed(true)}
+        />
       </button>
       {expanded && (
         <div className="fixed inset-0 z-[100] bg-black/80 flex items-center justify-center" onClick={() => setExpanded(false)}>
@@ -206,20 +571,29 @@ export function ImageAttachment({ url, name }: { url: string; name?: string }) {
   );
 }
 
-export function DocumentAttachment({ url, name, size }: { url: string; name?: string; size?: number }) {
+export function DocumentAttachment({ url, name, size, mine = false }: { url: string; name?: string; size?: number; mine?: boolean }) {
+  const ext = (name?.split(".").pop() || "FILE").toUpperCase().slice(0, 4);
+  const color = getDocColor(name);
   return (
     <a
       href={url}
       target="_blank"
       rel="noopener noreferrer"
-      className="flex items-center gap-2.5 bg-black/[0.05] rounded-xl px-3 py-2 min-w-[160px] hover:bg-black/[0.08] transition-colors"
+      className={`flex items-center gap-3 rounded-xl px-3 py-2.5 min-w-[200px] max-w-[260px] transition-colors ${
+        mine ? "bg-white/15 hover:bg-white/20" : "bg-card hover:bg-card-hover"
+      }`}
     >
-      <FileText className="w-7 h-7 text-[#3b82f6] flex-shrink-0" />
+      <span
+        className="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 text-white text-[9px] font-bold tracking-tight"
+        style={{ backgroundColor: color }}
+      >
+        {ext}
+      </span>
       <div className="flex-1 min-w-0">
-        <p className="text-[12px] font-medium truncate">{name || "Document"}</p>
-        {size && <p className="text-[10px] text-muted">{formatFileSize(size)}</p>}
+        <p className={`text-[13px] font-semibold truncate ${mine ? "text-white" : "text-foreground"}`}>{name || "Document"}</p>
+        {size && <p className={`text-[11px] mt-0.5 ${mine ? "text-white/70" : "text-muted"}`}>{formatFileSize(size)}</p>}
       </div>
-      <Download className="w-3.5 h-3.5 text-muted flex-shrink-0" />
+      <Download className={`w-4 h-4 flex-shrink-0 ${mine ? "text-white/80" : "text-muted"}`} />
     </a>
   );
 }
@@ -333,7 +707,7 @@ export function AudioAttachment({ url, name, mine = false }: { url: string; name
   );
 }
 
-export function VideoAttachment({ url, name }: { url: string; name?: string }) {
+export function VideoAttachment({ url, name, fullBleed = false, onLoad }: { url: string; name?: string; fullBleed?: boolean; onLoad?: () => void }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [inView, setInView] = useState(false);
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
@@ -354,7 +728,7 @@ export function VideoAttachment({ url, name }: { url: string; name?: string }) {
   }, []);
 
   return (
-    <div ref={containerRef} className="max-w-[240px] rounded-xl overflow-hidden ring-1 ring-black/[0.06] bg-black relative">
+    <div ref={containerRef} className={fullBleed ? "w-full bg-black relative" : "max-w-[240px] rounded-xl overflow-hidden ring-1 ring-black/[0.06] bg-black relative"}>
       {inView ? (
         <video
           src={url}
@@ -362,12 +736,12 @@ export function VideoAttachment({ url, name }: { url: string; name?: string }) {
           playsInline
           preload="metadata"
           aria-label={name || "Video"}
-          className="block w-full max-h-[280px] bg-black"
-          onLoadedData={() => setState("ready")}
-          onError={() => setState("error")}
+          className={fullBleed ? "block w-full max-h-[320px] bg-black" : "block w-full max-h-[280px] bg-black"}
+          onLoadedData={() => { setState("ready"); onLoad?.(); }}
+          onError={() => { setState("error"); onLoad?.(); }}
         />
       ) : (
-        <div className="w-[240px] aspect-video" />
+        <div className={fullBleed ? "w-full aspect-video" : "w-[240px] aspect-video"} />
       )}
       {inView && state === "loading" && (
         <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
@@ -595,9 +969,11 @@ export interface MessageBubbleProps {
   isSearchMatch: boolean;
   isSearchFocus: boolean;
   isNew: boolean;
+  isLastOutbound: boolean;
   onContextMenu: (e: React.MouseEvent, msg: any) => void;
   onRetry: (msg: any) => void;
   onCancelUpload: (msg: any) => void;
+  onMediaLoad?: () => void;
 }
 
 function bubblePropsEqual(a: MessageBubbleProps, b: MessageBubbleProps): boolean {
@@ -606,21 +982,24 @@ function bubblePropsEqual(a: MessageBubbleProps, b: MessageBubbleProps): boolean
     x.id === y.id &&
     x.text === y.text &&
     x.status === y.status &&
+    x.errorMessage === y.errorMessage &&
     x.edited === y.edited &&
     x.deleted === y.deleted &&
     x.editedAt === y.editedAt &&
     x.attachmentUrl === y.attachmentUrl &&
     x.uploadProgress === y.uploadProgress &&
     x.time === y.time &&
+    x.updatedAt === y.updatedAt &&
     x.fromMe === y.fromMe &&
     a.isSearchMatch === b.isSearchMatch &&
     a.isSearchFocus === b.isSearchFocus &&
-    a.isNew === b.isNew
+    a.isNew === b.isNew &&
+    a.isLastOutbound === b.isLastOutbound
   );
 }
 
 export const MessageBubble = memo(function MessageBubble({
-  msg, isSearchMatch, isSearchFocus, isNew, onContextMenu, onRetry, onCancelUpload,
+  msg, isSearchMatch, isSearchFocus, isNew, isLastOutbound, onContextMenu, onRetry, onCancelUpload, onMediaLoad,
 }: MessageBubbleProps) {
   const isMine = msg.fromMe;
 
@@ -637,6 +1016,23 @@ export const MessageBubble = memo(function MessageBubble({
   const uploading = msg.status === "sending" && typeof msg.uploadProgress === "number";
   const failed = msg.status === "failed";
   const isMediaThumb = msg.attachmentType === "image" || msg.attachmentType === "video";
+  const showText = !!msg.text && (!hasAttachment || msg.text !== msg.attachmentName);
+  const linkClass = isMine
+    ? "underline underline-offset-2 decoration-white/60"
+    : "underline underline-offset-2 text-accent-strong";
+  // Nothing renders below a captionless image (its time+status overlay the
+  // image itself instead), so it can sit flush against the bubble's bottom
+  // edge too, not just its sides.
+  const imageFlush = msg.attachmentType === "image" && !showText;
+  const meta = (
+    <>
+      {msg.edited && <span className="text-[10px] italic">edited</span>}
+      {timeStr}
+      {!uploading && isMine && (msg.status === "sending" || msg.status === "retrying") && (
+        <MessageStatus status={msg.status} light={true} />
+      )}
+    </>
+  );
 
   let storyReply: { type: string; storyImage: string; text: string } | null = null;
   try {
@@ -655,15 +1051,20 @@ export const MessageBubble = memo(function MessageBubble({
       className={`flex ${isMine ? "justify-end" : "justify-start"} mb-1`}
       onContextMenu={(e) => onContextMenu(e, msg)}
     >
-      <div className={`${storyReply ? "" : "max-w-[75%] md:max-w-[65%]"} rounded-2xl overflow-hidden ${
+      {/* The width cap lives on this column, not the bubble: this column is
+          a shrink-to-fit flex item, so a percentage max-width on the bubble
+          would resolve against the bubble's own content width and force
+          every message to wrap. Here it resolves against the full row. */}
+      <div className={`flex flex-col min-w-0 ${isMine ? "items-end" : "items-start"} ${storyReply ? "" : "max-w-[85%] md:max-w-[70%]"}`}>
+      <div className={`max-w-full rounded-[18px] overflow-hidden ${
         isSearchFocus
           ? "ring-2 ring-accent ring-offset-1 ring-offset-background"
           : isSearchMatch
           ? "ring-1 ring-accent/40"
           : ""
       } ${isMine
-          ? "bg-accent-strong text-white rounded-br-[5px]"
-          : "bg-card text-foreground rounded-bl-[5px] shadow-[0_1px_3px_rgba(0,0,0,0.08)]"
+          ? "bg-gradient-to-br from-accent to-accent-strong text-white shadow-[0_2px_8px_rgba(209,43,43,0.22)]"
+          : "bg-surface-raised border border-subtle text-foreground"
       } ${failed ? "opacity-90" : ""}`}>
         {storyReply ? (
           <div className="w-[180px] md:w-[220px]">
@@ -674,19 +1075,19 @@ export const MessageBubble = memo(function MessageBubble({
             </div>
             <div className="px-3 py-2 flex items-end justify-between gap-2">
               <span className="text-[13px] font-medium leading-snug">{storyReply.text}</span>
-              <span className={`text-[10px] flex-shrink-0 font-medium ${isMine ? "text-white/60" : "text-muted"}`}>{timeStr}</span>
+              <span className={`text-[10px] flex-shrink-0 whitespace-nowrap font-medium ${isMine ? "text-white/60" : "text-muted"}`}>{timeStr}</span>
             </div>
           </div>
         ) : (
-          <div className="px-4 py-3">
+          <div className="px-[15px] py-[11px] min-w-[64px]">
             {hasAttachment && (
-              <div className="mb-2 relative">
-                {msg.attachmentType === "image" && <ImageAttachment url={msg.attachmentUrl} name={msg.attachmentName} />}
-                {msg.attachmentType === "video" && <VideoAttachment url={msg.attachmentUrl} name={msg.attachmentName} />}
-                {msg.attachmentType === "document" && <DocumentAttachment url={msg.attachmentUrl} name={msg.attachmentName} size={msg.attachmentSize} />}
+              <div className={isMediaThumb ? `relative -mx-[15px] -mt-[11px] ${imageFlush ? "-mb-[11px]" : "mb-2"}` : "mb-2 relative"}>
+                {msg.attachmentType === "image" && <ImageAttachment url={msg.attachmentUrl} name={msg.attachmentName} fullBleed onLoad={onMediaLoad} />}
+                {msg.attachmentType === "video" && <VideoAttachment url={msg.attachmentUrl} name={msg.attachmentName} fullBleed onLoad={onMediaLoad} />}
+                {msg.attachmentType === "document" && <DocumentAttachment url={msg.attachmentUrl} name={msg.attachmentName} size={msg.attachmentSize} mine={isMine} />}
                 {msg.attachmentType === "audio" && <AudioAttachment url={msg.attachmentUrl} name={msg.attachmentName} mine={isMine} />}
                 {uploading && isMediaThumb && (
-                  <div className="absolute inset-0 bg-black/40 rounded-xl flex flex-col items-center justify-center gap-1">
+                  <div className="absolute inset-0 bg-black/40 flex flex-col items-center justify-center gap-1">
                     <div className="w-7 h-7 border-2 border-white/40 border-t-white rounded-full animate-spin" />
                     <span className="text-[10px] text-white font-medium tabular-nums">{msg.uploadProgress}%</span>
                     <button
@@ -698,39 +1099,96 @@ export const MessageBubble = memo(function MessageBubble({
                     </button>
                   </div>
                 )}
+                {!uploading && !failed && imageFlush && (
+                  <span className="absolute bottom-2 right-2.5 inline-flex items-center gap-1 px-1.5 py-[3px] rounded-[6px] bg-black/50 text-white text-[10px] font-medium">
+                    {timeStr}
+                    {isMine && (msg.status === "sending" || msg.status === "retrying") && (
+                      <MessageStatus status={msg.status} light={true} />
+                    )}
+                  </span>
+                )}
               </div>
             )}
-            {msg.text && (!hasAttachment || msg.text !== msg.attachmentName) && (
-              <p className="text-[14px] md:text-[15px] leading-relaxed">{msg.text}</p>
-            )}
-
-            {failed ? (
-              <button
-                onClick={() => onRetry(msg)}
-                className={`flex items-center gap-1 mt-1.5 text-[11px] font-medium ${isMine ? "text-white/90" : "text-accent"}`}
-              >
-                <AlertCircle className="w-3 h-3" /> Failed · Tap to retry
-              </button>
-            ) : uploading && hasAttachment && !isMediaThumb ? (
-              <div className="flex items-center gap-2 mt-1.5">
-                <div className="flex-1 h-1 rounded-full bg-white/25 overflow-hidden">
-                  <div className="h-full bg-background rounded-full transition-[width]" style={{ width: `${msg.uploadProgress}%` }} />
-                </div>
-                <span className="text-[10px] tabular-nums text-white/80">{msg.uploadProgress}%</span>
-                <button onClick={() => onCancelUpload(msg)} aria-label="Cancel upload" className="text-white/80 hover:text-white">
-                  <X className="w-3 h-3" />
-                </button>
-              </div>
+            {showText && !hasAttachment && !failed ? (
+              // WhatsApp-style time placement: an invisible copy of the meta
+              // reserves room at the end of the last line, and the visible
+              // copy is pinned bottom-right. Short messages sit on one line
+              // next to their time; long ones end with the time on the last
+              // line, or it drops to its own line only when there's no room.
+              <p className="relative text-[14px] leading-relaxed break-words [overflow-wrap:anywhere]">
+                {linkifyText(msg.text, linkClass)}
+                <span aria-hidden="true" className="invisible inline-flex items-center gap-1 ml-[10px] whitespace-nowrap text-[11px] align-baseline">
+                  {meta}
+                </span>
+                <span className={`absolute right-0 bottom-[3px] inline-flex items-center gap-1 whitespace-nowrap text-[11px] leading-none ${isMine ? "text-white/65" : "text-muted"}`}>
+                  {meta}
+                </span>
+              </p>
             ) : (
-              <div className={`flex items-center justify-end gap-1 mt-1.5 ${isMine ? "text-white/60" : "text-muted"}`}>
-                {msg.edited && <span className="text-[10px] italic">edited</span>}
-                <span className="text-[11px] font-medium">{timeStr}</span>
-                {/* Media uploads show progress in the overlay; others show status. */}
-                {!uploading && isMine && <MessageStatus status={msg.status || "sent"} light={true} />}
-              </div>
+              <>
+                {showText && (
+                  <p className="text-[14px] leading-relaxed break-words [overflow-wrap:anywhere]">{linkifyText(msg.text, linkClass)}</p>
+                )}
+
+                {failed ? (
+                  <button
+                    onClick={() => onRetry(msg)}
+                    className={`flex items-center gap-1.5 mt-1.5 text-[11px] font-medium text-left ${isMine ? "text-white/90" : "text-accent"}`}
+                  >
+                    <AlertCircle className="w-3 h-3 flex-shrink-0" />
+                    <span>{msg.errorMessage ? `${msg.errorMessage} · Tap to retry` : "Failed · Tap to retry"}</span>
+                  </button>
+                ) : uploading && hasAttachment && !isMediaThumb ? (
+                  <div className="flex items-center gap-2 mt-1.5">
+                    <div className="flex-1 h-1 rounded-full bg-white/25 overflow-hidden">
+                      <div className="h-full bg-background rounded-full transition-[width]" style={{ width: `${msg.uploadProgress}%` }} />
+                    </div>
+                    <span className="text-[10px] tabular-nums text-white/80">{msg.uploadProgress}%</span>
+                    <button onClick={() => onCancelUpload(msg)} aria-label="Cancel upload" className="text-white/80 hover:text-white">
+                      <X className="w-3 h-3" />
+                    </button>
+                  </div>
+                ) : imageFlush ? null : (
+                  <div className={`flex items-center justify-end gap-1 mt-1.5 whitespace-nowrap ${isMine ? "text-white/65" : "text-muted"}`}>
+                    {msg.edited && <span className="text-[10px] italic">edited</span>}
+                    <span className="text-[11px] font-medium">{timeStr}</span>
+                    {/* Sent/delivered/read no longer show a tick here — see the
+                        "Delivered"/"Read <time>" label below the bubble instead.
+                        In-flight states (sending/retrying) still need per-bubble
+                        feedback, since those describe this specific message. */}
+                    {!uploading && isMine && (msg.status === "sending" || msg.status === "retrying") && (
+                      <MessageStatus status={msg.status} light={true} />
+                    )}
+                  </div>
+                )}
+              </>
             )}
           </div>
         )}
+      </div>
+      {/* Read-receipt ladder — only below the single most recent outbound
+          message. Unlike a fading toast, each state (Sent/Delivered/Read)
+          stays visible until the next one actually happens, so the sender
+          always knows where the message currently stands. */}
+      <AnimatePresence>
+        {isMine && isLastOutbound && (msg.status === "sent" || msg.status === "delivered" || msg.status === "read") && (
+          <motion.div
+            key={msg.status}
+            initial={{ opacity: 0, y: -2 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.25 }}
+            className="flex items-center gap-1 text-[11px] text-muted font-semibold mt-1 whitespace-nowrap"
+          >
+            {msg.status === "read" && <Check className="w-[11px] h-[11px]" strokeWidth={3} />}
+            {msg.status === "read"
+              ? `Read · ${formatMessageTime(msg.updatedAt, timeStr)}`
+              : msg.status === "delivered"
+              ? "Delivered"
+              : "Sent"}
+          </motion.div>
+        )}
+      </AnimatePresence>
       </div>
     </motion.div>
   );
@@ -762,12 +1220,12 @@ export const ConversationRow = memo(function ConversationRow({
   return (
     <button
       onClick={() => onSelect(convoId)}
-      className={`w-full flex items-center gap-4 px-6 py-4 text-left transition-colors border-b border-subtle/50 border-l-2 ${
-        isActive ? "bg-accent-strong/8 border-l-accent-strong" : "border-l-transparent hover:bg-surface-raised"
+      className={`w-full flex items-center gap-3 px-4 py-3.5 text-left transition-colors rounded-xl border-l-2 ${
+        isActive ? "bg-accent-tint border-l-accent-strong" : "border-l-transparent hover:bg-surface-raised"
       }`}
     >
       <div className="relative flex-shrink-0">
-        <Avatar src={avatar || ""} name={name} size={56} className="ring-1 ring-black/[0.06]" />
+        <Avatar src={avatar || ""} name={name} size={48} className="ring-1 ring-black/[0.06]" />
         {online && (
           <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-[#22c55e] ring-2 ring-background" />
         )}

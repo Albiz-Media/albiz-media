@@ -14,11 +14,14 @@
     "lint": "eslint",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:e2e": "playwright test",
     "db:migrate": "prisma migrate deploy",
     "db:push": "prisma db push",
     "db:seed": "prisma db seed",
     "db:seed:test-user": "node prisma/seed-test-user.mjs",
     "db:cleanup-duplicates": "node scripts/cleanup-duplicates.js",
+    "realtime:dev": "node realtime/server.js",
+    "realtime:test-client": "node realtime/test-client.js",
     "cap:sync": "npx cap sync",
     "cap:open:ios": "npx cap open ios",
     "cap:open:android": "npx cap open android",
@@ -93,7 +96,8 @@
     "stripe": "^22.3.0",
     "three": "^0.184.0",
     "topojson-client": "^3.1.0",
-    "uuid": "^13.0.0"
+    "uuid": "^13.0.0",
+    "ws": "^8.18.0"
   },
   "prisma": {
     "seed": "npx ts-node --compiler-options {\"module\":\"CommonJS\"} prisma/seed.ts"
@@ -101,6 +105,7 @@
   "packageManager": "pnpm@11.9.0",
   "devDependencies": {
     "@eslint/eslintrc": "^3",
+    "@playwright/test": "^1.65.2",
     "@tailwindcss/postcss": "^4",
     "@types/d3-geo": "^3.1.0",
     "@types/fluent-ffmpeg": "^2.1.28",

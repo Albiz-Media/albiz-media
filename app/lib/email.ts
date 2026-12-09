@@ -117,6 +117,30 @@ export async function sendViaSMTP(opts: RawSendOptions): Promise<void> {
   const fromDomain = sender.email.split("@")[1] || "albiz.com";
   const text = convert(opts.html, { wordwrap: 130 });
 
+  // Local development: EMAIL_MODE=console prints the message instead of sending
+  // it. Ignored in production, so a stray variable can never swallow real mail.
+  if (process.env.EMAIL_MODE === "console" && process.env.NODE_ENV !== "production") {
+    const links = new Set(
+      [...opts.html.matchAll(/href=["'](https?:[^"']+)["']/g)].map((m) => m[1].replace(/&amp;/g, "&")),
+    );
+    console.log(
+      [
+        "",
+        "──────────────── EMAIL (not sent) ────────────────",
+        `To:      ${opts.to}`,
+        `From:    ${sender.name} <${sender.email}>`,
+        `Subject: ${opts.subject}`,
+        "",
+        text,
+        "",
+        "Links:",
+        ...[...links].map((link) => `  ${link}`),
+        "──────────────────────────────────────────────────",
+      ].join("\n"),
+    );
+    return;
+  }
+
   // Domain-aligned Message-ID improves deliverability by matching SPF/DKIM domain
   const messageId = `<${randomUUID()}@${fromDomain}>`;
 

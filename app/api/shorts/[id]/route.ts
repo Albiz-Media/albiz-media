@@ -1,3 +1,4 @@
+import { extractTags, sanitizeTags } from "@/lib/short-meta";
 import { NextRequest, NextResponse, after } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAuthUser } from "@/app/lib/auth";
@@ -74,6 +75,12 @@ export async function PATCH(
   if (description !== undefined)  updates.description  = description?.trim().slice(0, 1000) ?? null;
   if (videoUrl !== undefined)     updates.videoUrl     = videoUrl.trim();
   if (thumbnailUrl !== undefined) updates.thumbnailUrl = thumbnailUrl?.trim() ?? null;
+  // Keep interest tags in step with the text (explicit tags win).
+  const explicitTags = sanitizeTags(body.tags);
+  if (explicitTags) updates.tags = explicitTags;
+  else if (title !== undefined || description !== undefined) {
+    updates.tags = extractTags(updates.title ?? short.title, updates.description ?? short.description);
+  }
 
   const updated = await prisma.short.update({ where: { id: short.id }, data: updates }) as any;
 

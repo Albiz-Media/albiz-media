@@ -1,9 +1,15 @@
+import { recomputeAffinityJob } from "@/lib/affinity-job";
+import { recomputeContentStatsJob } from "@/lib/content-stats-job";
+import { rollupRecMetricsJob } from "@/lib/rec-metrics";
+import { pruneBehaviourEventsJob } from "@/lib/behaviour-retention";
 /**
  * Works through the job queue; shared by the 5-minute and daily cron routes.
  *
  * Keeps taking small batches while there is time left. Email and push jobs run
  * a few at a time; everything else runs one at a time.
  */
+import { reconcileCountersJob } from "@/lib/counter-reconcile";
+import { pruneFeedSessionsJob } from "@/lib/feed-session";
 import { claimJobs, completeJob, failJob, type ClaimedJob, type JobPayloads, type JobType } from "@/lib/job-queue";
 import { processEmailJob, handleEmailJobFailure } from "@/lib/workers/email-worker";
 import { processPushJob } from "@/lib/workers/push-worker";
@@ -42,6 +48,12 @@ async function execute(job: ClaimedJob): Promise<void> {
     case "cleanup-expired-stories": await cleanupExpiredStories(); return;
     case "cleanup-notifications": await cleanupReadNotifications(p?.keepPerRecipient); return;
     case "prune-email-logs": await pruneEmailLogs(p?.retentionDays); return;
+    case "recompute-affinity": await recomputeAffinityJob(); return;
+    case "recompute-content-stats": await recomputeContentStatsJob(); return;
+    case "rollup-rec-metrics": await rollupRecMetricsJob(p?.date); return;
+    case "prune-behaviour-events": await pruneBehaviourEventsJob(); return;
+    case "reconcile-counters": await reconcileCountersJob(); return;
+    case "prune-feed-sessions": await pruneFeedSessionsJob(p?.retentionDays); return;
     case "publish-scheduled-article": await processScheduledPublish(p as JobPayloads["publish-scheduled-article"]); return;
     case "publish-scheduled-short": await processScheduledShortPublish(p as JobPayloads["publish-scheduled-short"]); return;
     case "send-scheduled-alert": await processScheduledAlert(p as JobPayloads["send-scheduled-alert"]); return;

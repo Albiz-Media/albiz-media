@@ -31,7 +31,7 @@ export async function GET(request: NextRequest) {
       prisma.postLike.groupBy({ by: ["postId"], where: { createdAt: { gte: rangeStart } }, _count: { _all: true } }),
       prisma.postComment.groupBy({ by: ["postId"], where: { createdAt: { gte: rangeStart } }, _count: { _all: true } }),
       prisma.postShareEvent.groupBy({ by: ["postId"], where: { createdAt: { gte: rangeStart } }, _count: { _all: true } }),
-      prisma.post.count({ where: { flagged: true } }),
+      prisma.post.count({ where: { OR: [{ flagged: true }, { contentReports: { some: { status: "PENDING" } } }] } }),
       prisma.post.count(),
       prisma.post.findMany({
         where: { createdAt: { gte: rangeStart } },

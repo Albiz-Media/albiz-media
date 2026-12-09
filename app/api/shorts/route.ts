@@ -1,3 +1,4 @@
+import { extractTags, sanitizeTags, normalizeCountry } from "@/lib/short-meta";
 import { NextRequest, NextResponse, after } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAuthUser } from "@/app/lib/auth";
@@ -83,8 +84,19 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Thumbnail URL must be a valid public http(s) URL" }, { status: 400 });
   }
 
+  // Interest/geo signals for the recommendation engine. Best-effort: a failed
+  // lookup just leaves the fields empty, exactly as before.
+  const explicitTags = sanitizeTags(body.tags);
+  const tags = explicitTags ?? extractTags(title, description);
+  const author = await prisma.user
+    .findUnique({ where: { id: authUser.id }, select: { countryCode: true } })
+    .catch(() => null);
+  const countryCode = normalizeCountry(author?.countryCode);
+
   const short = await prisma.short.create({
     data: {
+      tags,
+      countryCode,
       title:       title.trim().slice(0, 200),
       description: description?.trim().slice(0, 1000) ?? null,
       videoUrl:    videoUrl.trim(),

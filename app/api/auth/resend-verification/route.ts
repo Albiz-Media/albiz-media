@@ -1,3 +1,4 @@
+import { hashResetToken } from "@/lib/reset-token";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { generateToken } from "@/app/lib/auth-crypto";
@@ -45,7 +46,7 @@ export async function POST(request: Request) {
 
   await prisma.user.update({
     where: { id: user.id },
-    data: { verificationToken: token, verificationTokenExpiry: expiry },
+    data: { verificationToken: hashResetToken(token), verificationTokenExpiry: expiry },
   });
 
   const { subject, html } = verifyEmailTemplate({ name: user.name, token });

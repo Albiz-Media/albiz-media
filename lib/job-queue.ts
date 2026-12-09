@@ -10,6 +10,12 @@ export type JobType =
   | "cleanup-expired-stories"
   | "cleanup-notifications"
   | "prune-email-logs"
+  | "prune-feed-sessions"
+  | "reconcile-counters"
+  | "prune-behaviour-events"
+  | "rollup-rec-metrics"
+  | "recompute-affinity"
+  | "recompute-content-stats"
   | "publish-scheduled-article"
   | "publish-scheduled-short"
   | "send-scheduled-alert"
@@ -41,6 +47,12 @@ export interface JobPayloads {
   "cleanup-expired-stories": Record<string, never>;
   "cleanup-notifications": { keepPerRecipient?: number };
   "prune-email-logs": { retentionDays?: number };
+  "prune-feed-sessions": { retentionDays?: number };
+  "reconcile-counters": Record<string, never>;
+  "prune-behaviour-events": Record<string, never>;
+  "rollup-rec-metrics": { date?: string };
+  "recompute-affinity": Record<string, never>;
+  "recompute-content-stats": Record<string, never>;
   "publish-scheduled-article": { postId: number; scheduleJobId: string };
   "publish-scheduled-short": { shortId: number; scheduleJobId: string };
   "send-scheduled-alert": { alertId: string };
@@ -73,6 +85,12 @@ const JOB_CONFIGS: Record<JobType, { maxAttempts: number; priority: number }> = 
   "cleanup-expired-stories":      { maxAttempts: 2, priority: 2  },
   "cleanup-notifications":        { maxAttempts: 2, priority: 2  },
   "prune-email-logs":             { maxAttempts: 2, priority: 1  },
+  "prune-feed-sessions":          { maxAttempts: 2, priority: 1  },
+  "reconcile-counters":           { maxAttempts: 2, priority: 1  },
+  "prune-behaviour-events":       { maxAttempts: 2, priority: 1  },
+  "rollup-rec-metrics":           { maxAttempts: 2, priority: 1  },
+  "recompute-affinity":           { maxAttempts: 2, priority: 1  },
+  "recompute-content-stats":      { maxAttempts: 2, priority: 1  },
   "publish-scheduled-article":    { maxAttempts: 3, priority: 10 },
   "publish-scheduled-short":      { maxAttempts: 3, priority: 10 },
   "send-scheduled-alert":         { maxAttempts: 3, priority: 7  },

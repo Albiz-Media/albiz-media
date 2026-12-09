@@ -5,7 +5,7 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["**/*.test.ts"],
-    exclude: ["node_modules/**", ".next/**"],
+    exclude: ["node_modules/**", ".next/**", "**/*.db.test.ts"], // DB-backed tests: see vitest.db.config.ts
   },
   resolve: {
     alias: {

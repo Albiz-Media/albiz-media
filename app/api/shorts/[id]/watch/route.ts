@@ -4,7 +4,7 @@ import { getAuthUser } from "@/app/lib/auth";
 
 const VALID_ACTIONS = new Set([
   "view", "like", "share", "comment", "skip", "complete",
-  "follow_after", "not_interested",
+  "follow_after", "not_interested", "watch",
 ]);
 
 export async function POST(
@@ -33,6 +33,12 @@ export async function POST(
     // Empty body is valid for a bare "view" event
   }
 
+  // A missing action still means "view" (existing clients). A PRESENT but
+  // unrecognised action used to be silently stored as a view, which would
+  // corrupt behaviour data once new event types exist — reject it instead.
+  if (body.action !== undefined && body.action !== null && body.action !== "" && !VALID_ACTIONS.has(body.action)) {
+    return NextResponse.json({ error: "Invalid action" }, { status: 400 });
+  }
   const action     = VALID_ACTIONS.has(body.action) ? (body.action as string) : "view";
   const watchedMs  = Math.max(0, parseInt(body.watchedMs  ?? "0") || 0);
   const durationMs = Math.max(0, parseInt(body.durationMs ?? "0") || 0);
@@ -61,6 +67,17 @@ export async function POST(
       }
     }
 
+    // A signed-in user's first share of a Short counts once (repeat shares and
+    // anonymous shares are still logged as events but do not move the counter).
+    let countsAsNewShare = false;
+    if (action === "share" && userId) {
+      const prior = await prisma.$queryRaw<{ count: bigint }[]>`
+        SELECT COUNT(*)::bigint AS count FROM "ShortWatchEvent"
+        WHERE "shortId" = ${shortId} AND "userId" = ${userId} AND action = 'share'
+      `;
+      countsAsNewShare = Number(prior[0]?.count ?? 0) === 0;
+    }
+
     await prisma.$executeRaw`
       INSERT INTO "ShortWatchEvent"
         ("shortId", "userId", "sessionId", "action", "watchedMs", "durationMs",
@@ -73,6 +90,12 @@ export async function POST(
     if (countsAsNewView) {
       await prisma.$executeRaw`
         UPDATE "Short" SET views = views + 1 WHERE id = ${shortId}
+      `.catch(() => {});
+    }
+
+    if (countsAsNewShare) {
+      await prisma.$executeRaw`
+        UPDATE "Short" SET shares = shares + 1 WHERE id = ${shortId}
       `.catch(() => {});
     }
 

@@ -50,38 +50,38 @@ export function globalSocialProofMultiplier(f: TrendingFeatures): number {
 
 interface WindowCounts { postId: number; recent: number; prior: number; }
 
-async function windowedLikeCounts(ids: number[], windowMinutes: number): Promise<WindowCounts[]> {
+async function windowedLikeCounts(ids: number[], windowMinutes: number, strict = false): Promise<WindowCounts[]> {
   if (ids.length === 0) return [];
   return prisma.$queryRaw<WindowCounts[]>`
     SELECT "postId",
       COUNT(*) FILTER (WHERE "createdAt" >= NOW() - make_interval(mins => ${windowMinutes}))::int AS recent,
       COUNT(*) FILTER (WHERE "createdAt" >= NOW() - make_interval(mins => ${windowMinutes * 2}) AND "createdAt" < NOW() - make_interval(mins => ${windowMinutes}))::int AS prior
     FROM "PostLike"
-    WHERE "postId" = ANY(${ids}::int[])
+    WHERE "postId" = ANY(${ids}::int[]) AND (${!strict}::boolean OR ("userId" IS NOT NULL AND "userId" <> (SELECT "userId" FROM "Post" WHERE id = "postId") AND "userId" IN (SELECT id FROM "User" WHERE "createdAt" < NOW() - INTERVAL '24 hours')))
     GROUP BY "postId"
   `.catch(() => []);
 }
 
-async function windowedCommentCounts(ids: number[], windowMinutes: number): Promise<WindowCounts[]> {
+async function windowedCommentCounts(ids: number[], windowMinutes: number, strict = false): Promise<WindowCounts[]> {
   if (ids.length === 0) return [];
   return prisma.$queryRaw<WindowCounts[]>`
     SELECT "postId",
       COUNT(DISTINCT "userId") FILTER (WHERE "createdAt" >= NOW() - make_interval(mins => ${windowMinutes}))::int AS recent,
       COUNT(DISTINCT "userId") FILTER (WHERE "createdAt" >= NOW() - make_interval(mins => ${windowMinutes * 2}) AND "createdAt" < NOW() - make_interval(mins => ${windowMinutes}))::int AS prior
     FROM "PostComment"
-    WHERE "postId" = ANY(${ids}::int[])
+    WHERE "postId" = ANY(${ids}::int[]) AND (${!strict}::boolean OR ("userId" IS NOT NULL AND "userId" <> (SELECT "userId" FROM "Post" WHERE id = "postId") AND "userId" IN (SELECT id FROM "User" WHERE "createdAt" < NOW() - INTERVAL '24 hours')))
     GROUP BY "postId"
   `.catch(() => []);
 }
 
-async function windowedShareCounts(ids: number[], windowMinutes: number): Promise<WindowCounts[]> {
+async function windowedShareCounts(ids: number[], windowMinutes: number, strict = false): Promise<WindowCounts[]> {
   if (ids.length === 0) return [];
   return prisma.$queryRaw<WindowCounts[]>`
     SELECT "postId",
       COUNT(DISTINCT "userId") FILTER (WHERE "createdAt" >= NOW() - make_interval(mins => ${windowMinutes}))::int AS recent,
       COUNT(DISTINCT "userId") FILTER (WHERE "createdAt" >= NOW() - make_interval(mins => ${windowMinutes * 2}) AND "createdAt" < NOW() - make_interval(mins => ${windowMinutes}))::int AS prior
     FROM "PostShareEvent"
-    WHERE "postId" = ANY(${ids}::int[])
+    WHERE "postId" = ANY(${ids}::int[]) AND (${!strict}::boolean OR ("userId" IS NOT NULL AND "userId" <> (SELECT "userId" FROM "Post" WHERE id = "postId") AND "userId" IN (SELECT id FROM "User" WHERE "createdAt" < NOW() - INTERVAL '24 hours')))
     GROUP BY "postId"
   `.catch(() => []);
 }
@@ -89,32 +89,32 @@ async function windowedShareCounts(ids: number[], windowMinutes: number): Promis
 // "Clicks" reuse the existing profile_click/photo_expand PostEngagement
 // actions instead of inventing a new event type — there is no dedicated
 // click table, and these are already real timestamped rows.
-async function windowedClickCounts(ids: number[], windowMinutes: number): Promise<WindowCounts[]> {
+async function windowedClickCounts(ids: number[], windowMinutes: number, strict = false): Promise<WindowCounts[]> {
   if (ids.length === 0) return [];
   return prisma.$queryRaw<WindowCounts[]>`
     SELECT "postId",
       COUNT(DISTINCT "userId") FILTER (WHERE "createdAt" >= NOW() - make_interval(mins => ${windowMinutes}))::int AS recent,
       COUNT(DISTINCT "userId") FILTER (WHERE "createdAt" >= NOW() - make_interval(mins => ${windowMinutes * 2}) AND "createdAt" < NOW() - make_interval(mins => ${windowMinutes}))::int AS prior
     FROM "PostEngagement"
-    WHERE "postId" = ANY(${ids}::int[]) AND action IN ('profile_click', 'photo_expand')
+    WHERE "postId" = ANY(${ids}::int[]) AND action IN ('profile_click', 'photo_expand') AND (${!strict}::boolean OR ("userId" IS NOT NULL AND "userId" <> (SELECT "userId" FROM "Post" WHERE id = "postId") AND "userId" IN (SELECT id FROM "User" WHERE "createdAt" < NOW() - INTERVAL '24 hours')))
     GROUP BY "postId"
   `.catch(() => []);
 }
 
 interface CountryCount { postId: number; countryCode: string; count: bigint; }
 
-async function windowedCountryCounts(ids: number[], windowMinutes: number): Promise<CountryCount[]> {
+async function windowedCountryCounts(ids: number[], windowMinutes: number, strict = false): Promise<CountryCount[]> {
   if (ids.length === 0) return [];
   // Engagement events carry no geo themselves — the only way to know where an
   // engager is from is joining back to User.countryCode.
   return prisma.$queryRaw<CountryCount[]>`
     SELECT u."countryCode" AS "countryCode", e."postId", COUNT(*) AS count
     FROM (
-      SELECT "postId", "userId" FROM "PostLike" WHERE "postId" = ANY(${ids}::int[]) AND "createdAt" >= NOW() - make_interval(mins => ${windowMinutes})
+      SELECT "postId", "userId" FROM "PostLike" WHERE "postId" = ANY(${ids}::int[]) AND "createdAt" >= NOW() - make_interval(mins => ${windowMinutes}) AND (${!strict}::boolean OR ("userId" IS NOT NULL AND "userId" <> (SELECT "userId" FROM "Post" WHERE id = "postId") AND "userId" IN (SELECT id FROM "User" WHERE "createdAt" < NOW() - INTERVAL '24 hours')))
       UNION ALL
-      SELECT "postId", "userId" FROM "PostComment" WHERE "postId" = ANY(${ids}::int[]) AND "createdAt" >= NOW() - make_interval(mins => ${windowMinutes})
+      SELECT "postId", "userId" FROM "PostComment" WHERE "postId" = ANY(${ids}::int[]) AND "createdAt" >= NOW() - make_interval(mins => ${windowMinutes}) AND (${!strict}::boolean OR ("userId" IS NOT NULL AND "userId" <> (SELECT "userId" FROM "Post" WHERE id = "postId") AND "userId" IN (SELECT id FROM "User" WHERE "createdAt" < NOW() - INTERVAL '24 hours')))
       UNION ALL
-      SELECT "postId", "userId" FROM "PostShareEvent" WHERE "postId" = ANY(${ids}::int[]) AND "userId" IS NOT NULL AND "createdAt" >= NOW() - make_interval(mins => ${windowMinutes})
+      SELECT "postId", "userId" FROM "PostShareEvent" WHERE "postId" = ANY(${ids}::int[]) AND "userId" IS NOT NULL AND "createdAt" >= NOW() - make_interval(mins => ${windowMinutes}) AND (${!strict}::boolean OR ("userId" IS NOT NULL AND "userId" <> (SELECT "userId" FROM "Post" WHERE id = "postId") AND "userId" IN (SELECT id FROM "User" WHERE "createdAt" < NOW() - INTERVAL '24 hours')))
     ) e
     JOIN "User" u ON u.id = e."userId" AND u."countryCode" IS NOT NULL
     GROUP BY e."postId", u."countryCode"
@@ -154,16 +154,17 @@ const MIN_COUNTRY_SAMPLE = 3; // ignore countries with too few engagers to avoid
 
 export async function extractTrendingFeatures(
   candidateIds: number[],
-  windowMinutes = 15
+  windowMinutes = 15,
+  strict = false // trending anti-abuse (plan 7.7): only count distinct signed-in users, not the author, not accounts < 24 h old
 ): Promise<Map<number, TrendingFeatures>> {
   if (candidateIds.length === 0) return new Map();
 
   const [likes, comments, shares, clicks, countryCounts, baseline, prevViews, posts] = await Promise.all([
-    windowedLikeCounts(candidateIds, windowMinutes),
-    windowedCommentCounts(candidateIds, windowMinutes),
-    windowedShareCounts(candidateIds, windowMinutes),
-    windowedClickCounts(candidateIds, windowMinutes),
-    windowedCountryCounts(candidateIds, windowMinutes),
+    windowedLikeCounts(candidateIds, windowMinutes, strict),
+    windowedCommentCounts(candidateIds, windowMinutes, strict),
+    windowedShareCounts(candidateIds, windowMinutes, strict),
+    windowedClickCounts(candidateIds, windowMinutes, strict),
+    windowedCountryCounts(candidateIds, windowMinutes, strict),
     getCountryBaseline(),
     getPreviousViewsSnapshot(candidateIds),
     prisma.post.findMany({ where: { id: { in: candidateIds } }, select: { id: true, viewsCount: true } }),
@@ -220,4 +221,22 @@ export async function getCurrentViewsSnapshot(ids: number[]): Promise<Map<number
   if (ids.length === 0) return new Map();
   const posts = await prisma.post.findMany({ where: { id: { in: ids } }, select: { id: true, viewsCount: true } });
   return new Map(posts.map((p) => [p.id, p.viewsCount]));
+}
+
+/** Distinct qualifying engagers per post over the last `hours` (not the author, account older than 24 h). */
+export async function qualifyingEngagerCounts(ids: number[], hours = 72): Promise<Map<number, number>> {
+  if (ids.length === 0) return new Map();
+  const rows = await prisma.$queryRaw<{ postId: number; n: number }[]>`
+    SELECT e."postId", COUNT(DISTINCT e."userId")::int AS n
+    FROM (
+      SELECT "postId", "userId", "createdAt" FROM "PostLike"
+      UNION ALL SELECT "postId", "userId", "createdAt" FROM "PostComment"
+      UNION ALL SELECT "postId", "userId", "createdAt" FROM "PostShareEvent" WHERE "userId" IS NOT NULL
+    ) e
+    JOIN "Post" p ON p.id = e."postId" AND p."userId" <> e."userId"
+    JOIN "User" u ON u.id = e."userId" AND u."createdAt" < NOW() - INTERVAL '24 hours'
+    WHERE e."postId" = ANY(${ids}::int[]) AND e."createdAt" >= NOW() - make_interval(hours => ${hours})
+    GROUP BY e."postId"
+  `.catch(() => []);
+  return new Map(rows.map(r => [r.postId, r.n]));
 }

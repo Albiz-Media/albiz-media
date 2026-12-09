@@ -1,6 +1,9 @@
 import { NextResponse, NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAuthUser } from "@/app/lib/auth";
+import { getHiddenAuthorIds } from "@/lib/eligibility";
+import { isRecFlagEnabled } from "@/lib/rec-flags";
+import { rerankCreators, loadCreatorSignals } from "@/lib/creator-rank";
 import { blobStorageService } from "@/lib/blob-storage";
 
 function parseFollowers(s: string): number {
@@ -61,7 +64,17 @@ export async function GET(req: NextRequest) {
   if (candidates.length === 0) return NextResponse.json([]);
 
   // Exclude current user + already-followed (JS filter — avoids dynamic SQL interpolation)
-  const unfollowed = candidates.filter(u => u.id !== userId && !followingIds.has(u.id));
+  // Never suggest blocked / blocking / muted users. Fails closed.
+  let hidden = new Set<number>();
+  if (userId) {
+    try {
+      hidden = await getHiddenAuthorIds(userId);
+    } catch {
+      return NextResponse.json([]);
+    }
+  }
+
+  const unfollowed = candidates.filter(u => u.id !== userId && !followingIds.has(u.id) && !hidden.has(u.id));
   if (unfollowed.length === 0) return NextResponse.json([]);
 
   const candidateIds = unfollowed.map(u => u.id);
@@ -182,7 +195,18 @@ export async function GET(req: NextRequest) {
 
   scored.sort((a, b) => b.score - a.score);
 
-  const top = scored.slice(0, limit);
+  // Suggested creators v2 (plan 7.6): refines the scores above for signed-in viewers; any error keeps the order as-is.
+  let top = scored.slice(0, limit);
+  if (userId && await isRecFlagEnabled("ranking_v2_home").catch(() => false)) {
+    try {
+      const sig = await loadCreatorSignals(userId, scored.map(x => x.user.id));
+      const byId = new Map(scored.map(x => [x.user.id, x]));
+      const ranked = rerankCreators(scored.map(x => ({ id: x.user.id, score: x.score, followers: parseFollowers(x.user.followers ?? "0") })), sig, limit);
+      top = ranked.map(r => byId.get(r.id)!);
+    } catch (err: any) {
+      console.error("[suggested creators v2] using default order:", err?.message);
+    }
+  }
 
   return NextResponse.json(
     top.map(({ user, score, mutual, reason }) => ({

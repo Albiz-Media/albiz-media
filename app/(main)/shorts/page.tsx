@@ -36,16 +36,32 @@ export default function ShortsPage() {
   const [showCountryDropdown, setShowCountryDropdown] = useState(false);
   const [viewingShort, setViewingShort] = useState<number | null>(null);
   const countryRef = useRef<HTMLDivElement>(null);
+  // Load-more state. Only used when the server returns a paged feed (feedV2);
+  // otherwise the page behaves exactly as before (one page).
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [hasMore, setHasMore] = useState(false);
+  const loadingMoreRef = useRef(false);
+  const sentinelRef = useRef<HTMLDivElement>(null);
 
   const loadShorts = useCallback(() => {
     setShortsData(null);
     setShortsError(false);
-    fetch("/api/shorts/feed")
+    setNextCursor(null);
+    setHasMore(false);
+    // One key per user-initiated load so a retry reuses the same server session.
+    const rk = typeof crypto !== "undefined" && typeof crypto.randomUUID === "function" ? crypto.randomUUID() : null;
+    fetch(rk ? `/api/shorts/feed?rk=${encodeURIComponent(rk)}` : "/api/shorts/feed")
       .then(r => {
         if (!r.ok) throw new Error("Could not load shorts");
         return r.json();
       })
-      .then(d => setShortsData((d.shorts ?? []).map(mapShort)))
+      .then(d => {
+        setShortsData((d.shorts ?? []).map(mapShort));
+        if (d.feedV2 && d.hasMore && d.nextCursor) {
+          setNextCursor(d.nextCursor);
+          setHasMore(true);
+        }
+      })
       .catch(() => {
         setShortsData([]);
         setShortsError(true);
@@ -53,6 +69,36 @@ export default function ShortsPage() {
   }, []);
 
   useEffect(() => { loadShorts(); }, [loadShorts]);
+
+  const loadMore = useCallback(() => {
+    if (!nextCursor || loadingMoreRef.current) return;
+    loadingMoreRef.current = true;
+    fetch(`/api/shorts/feed?cursor=${encodeURIComponent(nextCursor)}`)
+      .then(r => {
+        if (!r.ok) throw new Error("Could not load more shorts");
+        return r.json();
+      })
+      .then(d => {
+        const fresh = (d.shorts ?? []).map(mapShort);
+        setShortsData(prev => {
+          const have = new Set((prev ?? []).map((x: any) => x.id));
+          return [...(prev ?? []), ...fresh.filter((x: any) => !have.has(x.id))];
+        });
+        if (d.hasMore && d.nextCursor) setNextCursor(d.nextCursor);
+        else { setNextCursor(null); setHasMore(false); }
+      })
+      .catch(() => { /* keep what is loaded; the sentinel retries on next intersect */ })
+      .finally(() => { loadingMoreRef.current = false; });
+  }, [nextCursor]);
+
+  // Infinite scroll: fetch the next page when the sentinel below the grid comes into view.
+  useEffect(() => {
+    const el = sentinelRef.current;
+    if (!hasMore || !el) return;
+    const obs = new IntersectionObserver(([e]) => { if (e.isIntersecting) loadMore(); }, { rootMargin: "400px" });
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, [hasMore, loadMore, shortsData]);
 
   const handleLikeChange = (id: number, liked: boolean) => {
     setShortsData(prev => prev ? prev.map(s => s.id === id ? { ...s, liked, likes: Math.max(0, s.likes + (liked ? 1 : -1)) } : s) : prev);
@@ -240,6 +286,7 @@ export default function ShortsPage() {
               ))}
             </div>
           )}
+          {hasMore && <div ref={sentinelRef} aria-hidden="true" className="h-8" />}
         </div>
       </main>
 

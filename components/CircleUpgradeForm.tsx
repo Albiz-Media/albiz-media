@@ -1,3 +1,4 @@
+import { useCircleRequest } from '@/app/components/UpgradeUnlessPending';
 import React, { useState, useEffect, useRef } from 'react';
 import { X, Check, AlertCircle, User, Building, Briefcase, MapPin, Globe, Linkedin, FileText, ChevronDown, Plus, Trash2, Search } from 'lucide-react';
 import { Country, State, City } from 'country-state-city';
@@ -182,7 +183,25 @@ function CustomDropdown({
   );
 }
 
-export default function CircleUpgradeForm({ onSubmit, loading = false, onClose, initialData }: CircleUpgradeFormProps & { onClose?: () => void }) {
+type FormProps = CircleUpgradeFormProps & { onClose?: () => void };
+
+/** Wherever it is opened from, a member who has already applied is told so instead. */
+export default function CircleUpgradeForm(props: FormProps) {
+  const request = useCircleRequest();
+  if (request !== "pending") return <CircleUpgradeFields {...props} />;
+  return (
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+      <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={props.onClose} />
+      <div role="dialog" aria-label="Circle request under review" className="relative w-full max-w-sm rounded-2xl bg-background p-6 text-center shadow-xl">
+        <h2 className="text-lg font-bold text-foreground mb-2">Circle request under review</h2>
+        <p className="text-sm text-muted mb-5">You have already applied. We&apos;ll notify you once it has been reviewed.</p>
+        <button type="button" onClick={props.onClose} className="px-5 py-2 rounded-full bg-accent-strong text-white text-sm font-medium">Got it</button>
+      </div>
+    </div>
+  );
+}
+
+function CircleUpgradeFields({ onSubmit, loading = false, onClose, initialData }: FormProps) {
   // Helper to find country ISO code from name
   const getCountryCode = (name: string) => {
     if (!name) return "";

@@ -59,7 +59,11 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       if (affected > 0) diff = 1;
 
       // X-algorithm: record engagement signal for personalization
-      await prisma.$executeRaw`INSERT INTO "PostEngagement" ("userId", "postId", action, "createdAt") VALUES (${userId}, ${postId}, 'like', NOW()) ON CONFLICT DO NOTHING`;
+      // Only when the like was actually new (D6): retries / double-taps must not
+      // inflate the signal.
+      if (affected > 0) {
+        await prisma.$executeRaw`INSERT INTO "PostEngagement" ("userId", "postId", action, "createdAt") VALUES (${userId}, ${postId}, 'like', NOW())`;
+      }
 
       // Create notification + email for post owner
       if (affected > 0 && rows[0].ownerId !== userId) {
@@ -122,7 +126,11 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     } else if (action === "unlike" && userId) {
       // Remove like record
       const affected = await prisma.$executeRaw`DELETE FROM "PostLike" WHERE "postId" = ${postId} AND "userId" = ${userId}`;
-      if (affected > 0) diff = -1;
+      if (affected > 0) {
+        diff = -1;
+        // An unliked post must no longer count as a like signal (D6).
+        await prisma.$executeRaw`DELETE FROM "PostEngagement" WHERE "userId" = ${userId} AND "postId" = ${postId} AND action = 'like'`.catch(() => {});
+      }
     }
 
     // Count actual likes from PostLike table (authoritative source)

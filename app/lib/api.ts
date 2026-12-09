@@ -1,6 +1,11 @@
 // Centralized API fetch module — all Supabase data flows through here
 
+import { track, trackerEnabled } from "./tracker";
+
 const BASE = "/api";
+
+// Start the one-off "is batch tracking on?" probe as early as possible (browser only; no effect on the server).
+if (typeof window !== "undefined") void trackerEnabled();
 
 async function get<T>(path: string): Promise<T> {
   const res = await fetch(`${BASE}${path}`);
@@ -776,9 +781,9 @@ export const api = {
     ),
 
   // X-Algorithm feed (server-side ranked) — all 6 tab modes
-  getFeed: (mode: "for-you" | "local" | "trending" | "following" | "news" | "ai" | "technology" = "for-you", cursor: string | number = 0, limit = 20) =>
-    get<{ posts: any[]; nextCursor: string | number; hasMore: boolean; total: number }>(
-      `/feed?mode=${mode}&cursor=${cursor}&limit=${limit}`
+  getFeed: (mode: "for-you" | "local" | "trending" | "following" | "news" | "ai" | "technology" = "for-you", cursor: string | number = 0, limit = 20, requestKey?: string) =>
+    get<{ posts: any[]; nextCursor: string | number; hasMore: boolean; total: number; feedV2?: boolean }>(
+      `/feed?mode=${mode}&cursor=${cursor}&limit=${limit}${requestKey ? `&rk=${encodeURIComponent(requestKey)}` : ""}`
     ),
 
   searchPosts: (q: string, offset = 0, limit = 20) =>
@@ -794,11 +799,25 @@ export const api = {
     dwellSeconds?: number,
     position?: number
   ) =>
+    // When batch tracking is on, queue the event; otherwise (or for any other action) use
+    // the legacy endpoint, unchanged.
+    (action === "view" || action === "dwell" || action === "scroll_past") && track({
+      type: action === "view" ? "post_impression" : action === "dwell" ? "post_dwell" : "post_scroll_past",
+      postId, position, seconds: dwellSeconds, surface: "home",
+    }) ? Promise.resolve({ ok: true }) :
     fetch(`${BASE}/posts/${postId}/impression`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action, userId, dwellSeconds, position }),
     }).then(r => r.json()).catch(() => ({ ok: true })),
+
+  // "Show fewer from this author" (only offered while batch tracking is on)
+  showFewerFromAuthor: (authorId: number) =>
+    fetch(`${BASE}/rec/feedback`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ kind: "author", key: authorId }),
+    }).then(r => r.ok).catch(() => false),
 
   // Negative signal: not interested in a post
   notInterested: (postId: number) =>

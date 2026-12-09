@@ -1,5 +1,7 @@
 "use client";
 
+import { ReportPostDialog } from "@/app/components/ReportPost";
+import { UpgradeUnlessPending, CIRCLE_REQUESTED_EVENT } from "@/app/components/UpgradeUnlessPending";
 import { startVisiblePolling } from "@/app/lib/visible-polling";
 import Image from "next/image";
 import Link from "next/link";
@@ -1583,12 +1585,14 @@ function LeftSidebar({ setShowCircleUpgrade }: { setShowCircleUpgrade: (show: bo
               <div className="hidden xl:block mx-3 mb-4">
                 <div className="rounded-xl border border-border p-3 bg-surface-raised">
                   <p className="text-xs text-muted-strong mb-2">Unlock messaging, analytics, and more</p>
-                  <button
-                    onClick={() => setShowCircleUpgrade(true)}
-                    className="w-full py-1.5 rounded-full bg-accent-strong text-white text-xs font-medium hover:bg-accent-strong-hover transition-colors cursor-pointer"
-                  >
-                    Upgrade to Circle
-                  </button>
+                  <UpgradeUnlessPending>
+                    <button
+                      onClick={() => setShowCircleUpgrade(true)}
+                      className="w-full py-1.5 rounded-full bg-accent-strong text-white text-xs font-medium hover:bg-accent-strong-hover transition-colors cursor-pointer"
+                    >
+                      Upgrade to Circle
+                    </button>
+                  </UpgradeUnlessPending>
                 </div>
               </div>
             )}
@@ -2011,12 +2015,14 @@ function MobileDrawer({ isOpen, onClose }: { isOpen: boolean; onClose: () => voi
               <div className="p-4 border-t border-subtle">
                 <div className="rounded-xl border border-border p-3 bg-surface-raised">
                   <p className="text-xs text-muted-strong mb-2 font-medium">Unlock messaging, analytics, and more</p>
-                  <button
-                    onClick={() => { onClose(); window.dispatchEvent(new Event("albiz-circle-upgrade")); }}
-                    className="w-full py-2 rounded-full bg-accent-strong text-white text-xs font-bold hover:bg-accent-strong-hover active:scale-95 transition-all"
-                  >
-                    Upgrade to Circle
-                  </button>
+                  <UpgradeUnlessPending>
+                    <button
+                      onClick={() => { onClose(); window.dispatchEvent(new Event("albiz-circle-upgrade")); }}
+                      className="w-full py-2 rounded-full bg-accent-strong text-white text-xs font-bold hover:bg-accent-strong-hover active:scale-95 transition-all"
+                    >
+                      Upgrade to Circle
+                    </button>
+                  </UpgradeUnlessPending>
                 </div>
               </div>
             )}
@@ -5488,6 +5494,7 @@ function MainLayoutContent({ children }: { children: React.ReactNode }) {
 
       setShowCircleUpgrade(false);
       setShowCircleUpgradeSuccess(true);
+      window.dispatchEvent(new Event(CIRCLE_REQUESTED_EVENT));
     } catch (error) {
       console.error('Circle upgrade error:', error);
       throw error;
@@ -5598,6 +5605,7 @@ function MainLayoutContent({ children }: { children: React.ReactNode }) {
                   onTouchMove={handleTouchMove}
                 >
                   <PushPromptBanner />
+                  <ReportPostDialog />
                   <MobileHeader onOpenDrawer={() => setIsMobileDrawerOpen(true)} />
                   {/* UX-31: handle follows the same rule as the edge-swipe. */}
                   {isSignedIn && !isMobileDrawerOpen && (

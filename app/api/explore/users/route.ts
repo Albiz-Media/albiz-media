@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAuthUser } from "@/app/lib/auth";
+import { getHiddenAuthorIds } from "@/lib/eligibility";
 import { blobStorageService } from "@/lib/blob-storage";
 
 function parseFollowers(s: string): number {
@@ -76,6 +77,16 @@ export async function GET(req: NextRequest) {
       orderBy: { id: "desc" },
       take: 500,
     }).catch(() => []);
+  }
+
+  // Never list blocked / blocking / muted users. Fails closed.
+  if (userId) {
+    try {
+      const hidden = await getHiddenAuthorIds(userId);
+      if (hidden.size > 0) rawUsers = rawUsers.filter(u => !hidden.has(u.id));
+    } catch {
+      return NextResponse.json({ users: [], nextCursor: 0, hasMore: false, total: 0 });
+    }
   }
 
   // Tab filter in JS

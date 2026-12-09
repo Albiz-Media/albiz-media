@@ -207,7 +207,7 @@ export default function AdminUsers() {
         <Search className="w-4 h-4 text-muted absolute left-3 top-1/2 -translate-y-1/2" />
         <input
           type="text"
-          placeholder="Search by name, handle or emailâ€¦"
+          placeholder="Search by name, handle or email…"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           className="w-full pl-9 pr-4 py-2.5 rounded-xl bg-background border border-border text-sm text-foreground placeholder-[#a3a3a3] outline-none focus:ring-2 focus:ring-accent/20 focus:border-accent/40 transition-all"
@@ -486,7 +486,7 @@ export default function AdminUsers() {
               <textarea
                 value={customReason}
                 onChange={(e) => setCustomReason(e.target.value)}
-                placeholder="Describe the violationâ€¦"
+                placeholder="Describe the violation…"
                 rows={3}
                 className="w-full px-4 py-3 rounded-xl bg-surface-raised border border-border text-sm text-foreground placeholder-[#a3a3a3] outline-none focus:ring-2 focus:ring-accent/20 resize-none transition-all"
               />

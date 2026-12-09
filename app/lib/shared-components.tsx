@@ -982,6 +982,7 @@ export function RecentStories() {
   }, [storyAd]);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [dbStoryUsers, setDbStoryUsers] = useState<any[]>([]);
+  const [serverOrdered, setServerOrdered] = useState(false);
   const [isHovering, setIsHovering] = useState(false);
 
   // Handle mouse wheel horizontal scrolling
@@ -1022,6 +1023,7 @@ export function RecentStories() {
           });
         }
       }
+      setServerOrdered(!!data.ordered);
       setDbStoryUsers(storyUsersList);
     }).catch(() => { });
   }, [hasActiveStory]); // re-fetch when hasActiveStory changes (after posting/deleting)
@@ -1030,6 +1032,7 @@ export function RecentStories() {
   const storyUsers = dbStoryUsers
     .filter((u: any) => u.id !== currentUserId)
     .sort((a: any, b: any) => {
+      if (serverOrdered) return 0; // server already ordered the row (stable sort keeps it)
       // Primary sort: most recent story first (descending)
       const timeDiff = (b.mostRecentStoryTime || 0) - (a.mostRecentStoryTime || 0);
       if (timeDiff !== 0) return timeDiff;

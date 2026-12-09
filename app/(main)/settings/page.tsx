@@ -9,6 +9,7 @@ import OnboardModal from "@/app/components/OnboardModal";
 import { AuthContext } from "@/app/lib/contexts";
 import { settingsTabs, languageRegion as fallbackLang, quickSnapshot, newsAuthors, domainConfig } from "@/app/lib/data";
 import { api } from "@/app/lib/api";
+import { trackerEnabled } from "@/app/lib/tracker";
 import { ThemeToggle } from "@/app/components/ThemeToggle";
 import { AlbizLogo, VerifiedBadge, RecentStories, SuggestedProfiles, AdCard } from "@/app/lib/shared-components";
 import { EMAIL_TEMPLATES } from "@/app/lib/email-templates";
@@ -1762,6 +1763,73 @@ function AccountTab({ accountInfo, setAccountInfo, languageRegion: initialLangua
   );
 }
 
+// Shown only while behaviour tracking is switched on server-side. Tells people what is
+// recorded and lets them turn it off or clear it.
+function PersonalizationCard() {
+  const [prefs, setPrefs] = useState<{ personalizationEnabled: boolean } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [inferred, setInferred] = useState<{ topics: { key: string; label: string }[]; authors: { key: string; label: string }[] }>({ topics: [], authors: [] });
+  const on = trackerEnabled();
+  useEffect(() => {
+    if (!on) return;
+    fetch("/api/rec/prefs").then(r => (r.ok ? r.json() : null)).then(j => j && setPrefs(j)).catch(() => { });
+    fetch("/api/rec/affinity").then(r => (r.ok ? r.json() : null)).then(j => j && setInferred(j)).catch(() => { });
+  }, [on]);
+  const removeInferred = async (kind: "topic" | "author", key: string) => {
+    const r = await fetch("/api/rec/affinity", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind, key }) }).catch(() => null);
+    if (r?.ok) setInferred(p => ({ topics: p.topics.filter(t => !(kind === "topic" && t.key === key)), authors: p.authors.filter(a => !(kind === "author" && a.key === key)) }));
+  };
+  if (!on || !prefs) return null;
+  const update = async (body: object, msg: string) => {
+    setBusy(true);
+    try {
+      const r = await fetch("/api/rec/prefs", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      if (r.ok) { setPrefs(await r.json()); showToast(msg); } else showToast("Could not update. Please try again.");
+    } catch { showToast("Could not update. Please try again."); }
+    setBusy(false);
+  };
+  return (
+    <div className="rounded-xl border border-border overflow-hidden">
+      <div className="px-4 py-3 border-b border-border flex items-center gap-2">
+        <Shield className="w-4 h-4 text-muted" />
+        <p className="text-[10px] font-semibold tracking-widest text-muted uppercase">Personalised recommendations</p>
+      </div>
+      <p className="px-4 pt-3 pb-2 text-xs text-muted">
+        To tailor your feed we record which posts and videos you view, how long you watch or read, what you save and follow,
+        the profiles you open and what you search for. Search text is kept for 30 days and profile visits for 90 days.
+        We never use private messages.
+      </p>
+      {prefs.personalizationEnabled && (inferred.topics.length > 0 || inferred.authors.length > 0) && (
+        <div className="px-4 pb-3">
+          <p className="text-xs text-muted mb-2">Topics and creators we think you like (remove any you don&apos;t want):</p>
+          <div className="flex flex-wrap gap-2">
+            {inferred.topics.map(t => (
+              <span key={`t${t.key}`} className="inline-flex items-center gap-1 px-2.5 py-1 text-xs rounded-full border border-border">
+                {t.label}<button aria-label={`Remove ${t.label}`} onClick={() => removeInferred("topic", t.key)} className="text-muted hover:text-foreground">×</button>
+              </span>
+            ))}
+            {inferred.authors.map(a => (
+              <span key={`a${a.key}`} className="inline-flex items-center gap-1 px-2.5 py-1 text-xs rounded-full border border-border">
+                {a.label}<button aria-label={`Remove ${a.label}`} onClick={() => removeInferred("author", a.key)} className="text-muted hover:text-foreground">×</button>
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+      <div className="px-4 pb-4 flex flex-wrap gap-2">
+        <button disabled={busy} onClick={() => update({ enabled: !prefs.personalizationEnabled }, prefs.personalizationEnabled ? "Personalisation turned off" : "Personalisation turned on")}
+          className="px-3 py-1.5 text-xs rounded-lg border border-border hover:bg-surface-raised disabled:opacity-50">
+          {prefs.personalizationEnabled ? "Turn off personalisation" : "Turn on personalisation"}
+        </button>
+        <button disabled={busy} onClick={() => update({ reset: true }, "Your activity data was cleared")}
+          className="px-3 py-1.5 text-xs rounded-lg border border-border hover:bg-surface-raised disabled:opacity-50">
+          Clear my activity data
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function PrivacySafetyTab({ userId }: { userId: number }) {
   const pathname = usePathname();
   const [blockedUsers, setBlockedUsers] = useState<any[]>([]);
@@ -1806,6 +1874,7 @@ function PrivacySafetyTab({ userId }: { userId: number }) {
 
   return (
     <div className="space-y-6">
+      <PersonalizationCard />
       {/* Muted Users */}
       <div className="rounded-xl border border-border overflow-hidden">
         <div className="px-4 py-3 border-b border-border">

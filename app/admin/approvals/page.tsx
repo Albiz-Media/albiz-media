@@ -69,7 +69,7 @@ function PaginationBar({ page, total, limit, onPrev, onNext }: {
   const end = Math.min(page * limit, total);
   return (
     <div className="flex items-center justify-between mt-3 pt-3 border-t border-subtle">
-      <span className="text-xs text-muted">{start}â€“{end} of {total}</span>
+      <span className="text-xs text-muted">{start}–{end} of {total}</span>
       <div className="flex items-center gap-2">
         <button onClick={onPrev} disabled={page === 1} className="px-3 py-1 rounded-lg border border-border text-xs text-muted-strong disabled:opacity-40 disabled:cursor-not-allowed hover:bg-surface-raised transition-colors">Previous</button>
         <span className="text-xs text-muted">{page} / {pages}</span>
@@ -88,7 +88,7 @@ export default function AdminApprovals() {
     setTimeout(() => setActionError(null), 5000);
   };
 
-  // â”€â”€â”€ Circle Requests â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ─── Circle Requests ────────────────────────────────────────────────────────
   const [circleActiveSubTab, setCircleActiveSubTab] = useState(0);
   const [circleRequests, setCircleRequests] = useState<CircleUpgradeRequestWithUser[]>([]);
   const [circleLoading, setCircleLoading] = useState(true);
@@ -106,7 +106,7 @@ export default function AdminApprovals() {
     open: false, requestId: null, requestName: "", submitting: false, error: "",
   });
 
-  // â”€â”€â”€ Verification Requests â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ─── Verification Requests ───────────────────────────────────────────────────
   const [verifyRequests, setVerifyRequests] = useState<VerificationRequest[]>([]);
   const [verifyLoading, setVerifyLoading] = useState(false);
   const [verifySubTab, setVerifySubTab] = useState(0);
@@ -119,7 +119,7 @@ export default function AdminApprovals() {
     open: false, id: null, name: "", note: "", submitting: false, error: "",
   });
 
-  // â”€â”€â”€ Flagged Content â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ─── Flagged Content ─────────────────────────────────────────────────────────
   const [flaggedPosts, setFlaggedPosts] = useState<FlaggedPost[]>([]);
   const [flaggedLoading, setFlaggedLoading] = useState(false);
   const [flaggedSubTab, setFlaggedSubTab] = useState(0);
@@ -132,7 +132,7 @@ export default function AdminApprovals() {
     open: false, postId: null, postTitle: "", reason: "", submitting: false, error: "",
   });
 
-  // â”€â”€â”€ Utils â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ─── Utils ───────────────────────────────────────────────────────────────────
 
   useEffect(() => { if (!docModal.open) setZoom(1.0); }, [docModal.open]);
   useEffect(() => { setCirclePage(1); }, [circleActiveSubTab]);
@@ -146,7 +146,7 @@ export default function AdminApprovals() {
 
   const pendingCount = pendingCircleCount + pendingVerifyCount + pendingFlaggedCount;
 
-  // â”€â”€â”€ Circle: fetch â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ─── Circle: fetch ────────────────────────────────────────────────────────────
 
   const fetchCircleRequests = useCallback(async () => {
     setCircleLoading(true);
@@ -172,7 +172,7 @@ export default function AdminApprovals() {
     }
   }, [circleActiveSubTab, activeTab, fetchCircleRequests]);
 
-  // â”€â”€â”€ Circle: actions â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ─── Circle: actions ─────────────────────────────────────────────────────────
 
   const openApproveModal = (id: number, name: string) => setApproveModal({ open: true, requestId: id, requestName: name, submitting: false, error: "" });
   const closeApproveModal = () => setApproveModal(prev => ({ ...prev, open: false }));
@@ -226,7 +226,7 @@ export default function AdminApprovals() {
     }
   };
 
-  // â”€â”€â”€ Verification: fetch â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ─── Verification: fetch ──────────────────────────────────────────────────────
 
   const fetchVerifyRequests = useCallback(async () => {
     setVerifyLoading(true);
@@ -252,7 +252,7 @@ export default function AdminApprovals() {
     }
   }, [verifySubTab, activeTab, fetchVerifyRequests]);
 
-  // â”€â”€â”€ Verification: actions â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ─── Verification: actions ────────────────────────────────────────────────────
 
   const approveVerification = async (id: number) => {
     try {
@@ -298,7 +298,7 @@ export default function AdminApprovals() {
     }
   };
 
-  // â”€â”€â”€ Flagged Content: fetch â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ─── Flagged Content: fetch ───────────────────────────────────────────────────
 
   const fetchFlaggedReports = useCallback(async () => {
     setFlaggedLoading(true);
@@ -324,7 +324,7 @@ export default function AdminApprovals() {
     }
   }, [flaggedSubTab, activeTab, fetchFlaggedReports]);
 
-  // â”€â”€â”€ Flagged Content: actions â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ─── Flagged Content: actions ─────────────────────────────────────────────────
 
   const dismissReport = async (postId: number) => {
     try {
@@ -372,7 +372,7 @@ export default function AdminApprovals() {
     }
   };
 
-  // â”€â”€â”€ Render â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ─── Render ───────────────────────────────────────────────────────────────────
 
   return (
     <div className="p-6 lg:p-10 max-w-[1280px]">
@@ -393,7 +393,7 @@ export default function AdminApprovals() {
         </div>
       )}
 
-      {/* â”€â”€â”€ Tab 0: Circle Requests â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+      {/* ─── Tab 0: Circle Requests ─────────────────────────────────────────── */}
       {activeTab === 0 && (
         <>
           <div className="mb-6 flex items-center justify-between gap-3">
@@ -438,7 +438,7 @@ export default function AdminApprovals() {
                           <div className="flex items-center gap-2 mb-1">
                             <span className="font-semibold text-sm text-foreground">{req.fullName}</span>
                             <span className="text-xs text-muted">@{req.user.handle}</span>
-                            <span className="text-xs text-muted">Â· {req.user.email}</span>
+                            <span className="text-xs text-muted">· {req.user.email}</span>
                           </div>
                           <div className="grid grid-cols-2 gap-x-4 gap-y-1 mb-3">
                             <div><span className="text-xs text-muted">Title:</span><span className="text-xs text-foreground ml-1">{req.professionalTitle}</span></div>
@@ -640,7 +640,7 @@ export default function AdminApprovals() {
         </>
       )}
 
-      {/* â”€â”€â”€ Tab 1: Verification Requests â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+      {/* ─── Tab 1: Verification Requests ──────────────────────────────────── */}
       {activeTab === 1 && (
         <>
           <div className="mb-4">
@@ -681,8 +681,8 @@ export default function AdminApprovals() {
                           )}
                         </div>
                         <span className="text-xs text-muted block mb-1">
-                          {req.user.email} Â· {req.user.followers} followers
-                          {req.user.joinedDate ? ` Â· Joined ${req.user.joinedDate}` : ""}
+                          {req.user.email} · {req.user.followers} followers
+                          {req.user.joinedDate ? ` · Joined ${req.user.joinedDate}` : ""}
                         </span>
                         {req.reason && (
                           <p className="text-xs text-muted-strong mb-3 leading-relaxed">{req.reason}</p>
@@ -713,7 +713,7 @@ export default function AdminApprovals() {
         </>
       )}
 
-      {/* â”€â”€â”€ Tab 2: Flagged Content â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+      {/* ─── Tab 2: Flagged Content ─────────────────────────────────────────── */}
       {activeTab === 2 && (
         <>
           <div className="mb-4">
@@ -750,7 +750,7 @@ export default function AdminApprovals() {
                         <div className="flex items-center gap-2 mb-1 flex-wrap">
                           <span className="font-medium text-sm text-foreground">{item.post?.user.name ?? "Unknown author"}</span>
                           {item.post?.user.handle && <span className="text-xs text-muted">@{item.post.user.handle}</span>}
-                          <span className="text-xs text-muted">Â·</span>
+                          <span className="text-xs text-muted">·</span>
                           <span className="text-xs px-1.5 py-0.5 rounded bg-card text-muted-strong">{item.post?.type ?? "POST"}</span>
                           <span className="ml-auto text-xs text-accent font-medium">{item.reportCount} {item.reportCount === 1 ? "report" : "reports"}</span>
                         </div>
@@ -770,10 +770,10 @@ export default function AdminApprovals() {
                             <div key={report.id} className="flex items-center gap-1.5">
                               <UserAvatar src={report.reporter.avatar} alt={report.reporter.name} size={18} />
                               <span className="text-xs text-muted">@{report.reporter.handle}</span>
-                              <span className="text-xs text-muted">Â·</span>
+                              <span className="text-xs text-muted">·</span>
                               <span className="text-xs text-muted-strong">{report.reason}</span>
                               {report.description && (
-                                <span className="text-xs text-muted truncate max-w-[160px]">â€” {report.description}</span>
+                                <span className="text-xs text-muted truncate max-w-[160px]">— {report.description}</span>
                               )}
                             </div>
                           ))}
@@ -806,7 +806,7 @@ export default function AdminApprovals() {
         </>
       )}
 
-      {/* â”€â”€â”€ Circle: Approve modal â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+      {/* ─── Circle: Approve modal ──────────────────────────────────────────── */}
       <AdminModal isOpen={approveModal.open} onClose={closeApproveModal} title="Approve request">
         <p className="text-sm text-muted-strong mb-1">You're about to approve <span className="font-medium text-foreground">{approveModal.requestName}</span>'s Circle request.</p>
         <p className="text-sm text-muted">Their account will be upgraded to Circle and they'll receive a welcome email.</p>
@@ -815,12 +815,12 @@ export default function AdminApprovals() {
           <button onClick={closeApproveModal} className="px-4 py-2 rounded-full border border-border text-sm text-muted-strong font-medium hover:bg-surface-raised transition-colors">Cancel</button>
           <button onClick={submitApprove} disabled={approveModal.submitting} className="px-4 py-2 rounded-full bg-accent-strong text-sm text-white font-medium hover:bg-accent-strong-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2">
             {approveModal.submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-            {approveModal.submitting ? "Approvingâ€¦" : "Approve & notify"}
+            {approveModal.submitting ? "Approving…" : "Approve & notify"}
           </button>
         </div>
       </AdminModal>
 
-      {/* â”€â”€â”€ Circle: Decline modal â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+      {/* ─── Circle: Decline modal ──────────────────────────────────────────── */}
       <AdminModal isOpen={declineModal.open} onClose={closeDeclineModal} title="Decline request">
         <p className="text-sm text-muted-strong mb-4">Let <span className="font-medium text-foreground">{declineModal.requestName}</span> know why their request was declined.</p>
         <textarea value={declineModal.reason} onChange={e => setDeclineModal(prev => ({ ...prev, reason: e.target.value }))} placeholder="e.g. The documents provided were incomplete or unclear." rows={4} className="w-full px-3 py-2.5 rounded-xl border border-border text-sm text-foreground placeholder:text-muted resize-none focus:outline-none focus:border-border-strong bg-surface-raised" />
@@ -829,12 +829,12 @@ export default function AdminApprovals() {
           <button onClick={closeDeclineModal} className="px-4 py-2 rounded-full border border-border text-sm text-muted-strong font-medium hover:bg-surface-raised transition-colors">Cancel</button>
           <button onClick={submitDecline} disabled={declineModal.submitting || !declineModal.reason.trim()} className="px-4 py-2 rounded-full bg-accent-strong text-sm text-white font-medium hover:bg-accent-strong-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2">
             {declineModal.submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-            {declineModal.submitting ? "Sendingâ€¦" : "Decline & notify"}
+            {declineModal.submitting ? "Sending…" : "Decline & notify"}
           </button>
         </div>
       </AdminModal>
 
-      {/* â”€â”€â”€ Verification: Reject modal â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+      {/* ─── Verification: Reject modal ─────────────────────────────────────── */}
       <AdminModal isOpen={rejectVerifyModal.open} onClose={closeRejectVerifyModal} title="Decline verification">
         <p className="text-sm text-muted-strong mb-4">Optionally explain to <span className="font-medium text-foreground">{rejectVerifyModal.name}</span> why their verification request was declined.</p>
         <textarea value={rejectVerifyModal.note} onChange={e => setRejectVerifyModal(prev => ({ ...prev, note: e.target.value }))} placeholder="e.g. Your account doesn't yet meet the follower threshold for verification." rows={3} className="w-full px-3 py-2.5 rounded-xl border border-border text-sm text-foreground placeholder:text-muted resize-none focus:outline-none focus:border-border-strong bg-surface-raised" />
@@ -843,12 +843,12 @@ export default function AdminApprovals() {
           <button onClick={closeRejectVerifyModal} className="px-4 py-2 rounded-full border border-border text-sm text-muted-strong font-medium hover:bg-surface-raised transition-colors">Cancel</button>
           <button onClick={submitRejectVerification} disabled={rejectVerifyModal.submitting} className="px-4 py-2 rounded-full bg-foreground text-sm text-white font-medium hover:bg-[#1a1a1a] transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2">
             {rejectVerifyModal.submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-            {rejectVerifyModal.submitting ? "Decliningâ€¦" : "Decline"}
+            {rejectVerifyModal.submitting ? "Declining…" : "Decline"}
           </button>
         </div>
       </AdminModal>
 
-      {/* â”€â”€â”€ Flagged: Remove modal â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+      {/* ─── Flagged: Remove modal ──────────────────────────────────────────── */}
       <AdminModal isOpen={removeModal.open} onClose={closeRemoveModal} title="Remove content">
         <p className="text-sm text-muted-strong mb-4">You're about to permanently remove <span className="font-medium text-foreground">"{removeModal.postTitle}"</span>. The author will be notified.</p>
         <textarea value={removeModal.reason} onChange={e => setRemoveModal(prev => ({ ...prev, reason: e.target.value }))} placeholder="e.g. Content removed for violating community guidelines on hate speech." rows={3} className="w-full px-3 py-2.5 rounded-xl border border-border text-sm text-foreground placeholder:text-muted resize-none focus:outline-none focus:border-border-strong bg-surface-raised" />
@@ -857,12 +857,12 @@ export default function AdminApprovals() {
           <button onClick={closeRemoveModal} className="px-4 py-2 rounded-full border border-border text-sm text-muted-strong font-medium hover:bg-surface-raised transition-colors">Cancel</button>
           <button onClick={submitRemoveContent} disabled={removeModal.submitting} className="px-4 py-2 rounded-full bg-accent-strong text-sm text-white font-medium hover:bg-accent-strong-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2">
             {removeModal.submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-            {removeModal.submitting ? "Removingâ€¦" : "Remove content"}
+            {removeModal.submitting ? "Removing…" : "Remove content"}
           </button>
         </div>
       </AdminModal>
 
-      {/* â”€â”€â”€ Document viewer â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+      {/* ─── Document viewer ────────────────────────────────────────────────── */}
       <AnimatePresence>
         {docModal.open && (
           <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 sm:p-6 md:p-12">

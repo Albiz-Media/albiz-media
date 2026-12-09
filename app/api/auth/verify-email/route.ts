@@ -1,3 +1,4 @@
+import { hashResetToken, HASH_PREFIX } from "@/lib/reset-token";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { sendEmail } from "@/app/lib/email";
@@ -12,7 +13,10 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Token is required" }, { status: 400 });
   }
 
-  const user = await prisma.user.findFirst({ where: { verificationToken: token } });
+  // Codes are stored hashed. Links sent before that still match as they are, but a
+  // stored hash is never accepted as a code.
+  const accepted = token.startsWith(HASH_PREFIX) ? [] : [hashResetToken(token), token];
+  const user = await prisma.user.findFirst({ where: { verificationToken: { in: accepted } } });
 
   if (!user) {
     return NextResponse.json({ error: "Invalid or expired verification link" }, { status: 400 });

@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { getRankingCandidates } from "@/app/lib/algorithm/candidates";
-import { extractTrendingFeatures, getCurrentViewsSnapshot } from "@/app/lib/algorithm/trendingSignals";
+import { isRecFlagEnabled } from "@/lib/rec-flags";
+import { extractTrendingFeatures, getCurrentViewsSnapshot, qualifyingEngagerCounts } from "@/app/lib/algorithm/trendingSignals";
 import { computeScore, RankingContext } from "@/app/lib/algorithm/computeScore";
 import { applyDiversityAdjustment } from "@/app/lib/algorithm/diversity";
 import { SCORING_MODES } from "@/app/lib/algorithm/scoringModes";
@@ -13,6 +14,8 @@ export const TRENDING_RECOMPUTE_INTERVAL_MS = 10 * 60 * 1000;
 // Below this score, a candidate isn't worth keeping in the results table —
 // this is the pipeline's "decay filter" stage.
 const MIN_TRENDING_SCORE = 0.5;
+// Anti-abuse (plan 7.7, flag ranking_v2_home): a post needs this many distinct qualifying engagers in 72 h to trend.
+export const MIN_DISTINCT_ENGAGERS = 3;
 
 export async function isTrendingRecomputeDue(): Promise<boolean> {
   const latest = await prisma.trendingScore.findFirst({
@@ -37,7 +40,8 @@ export async function recomputeTrendingScores(): Promise<{ scored: number; kept:
   const candidateIds = candidates.map((c) => c.id);
 
   // 2. Aggregate events — batched, not per-item.
-  const trendingFeatures = await extractTrendingFeatures(candidateIds, 15);
+  const strict = await isRecFlagEnabled("ranking_v2_home").catch(() => false);
+  const trendingFeatures = await extractTrendingFeatures(candidateIds, 15, strict);
 
   const neutralUserContext: UserContext = {
     followingIds: new Set(),
@@ -60,7 +64,12 @@ export async function recomputeTrendingScores(): Promise<{ scored: number; kept:
   const scored = candidates.map((post) => computeScore(post, context, "trending"));
 
   // 4. Decay filter.
-  const filtered = scored.filter((s) => s.score >= MIN_TRENDING_SCORE);
+  let filtered = scored.filter((s) => s.score >= MIN_TRENDING_SCORE);
+  if (strict) {
+    // Eligibility gate: enough distinct, non-author, non-brand-new engagers. Read-time hidden/blocked filters still apply in the routes.
+    const distinct = await qualifyingEngagerCounts(filtered.map((s) => s.post.id), 72);
+    filtered = filtered.filter((s) => (distinct.get(s.post.id) ?? 0) >= MIN_DISTINCT_ENGAGERS);
+  }
 
   // 5. Rank.
   filtered.sort((a, b) => b.score - a.score);

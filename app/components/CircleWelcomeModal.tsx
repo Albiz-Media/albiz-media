@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useContext } from "react";
 import { X, Sparkles, ShieldCheck, Crown, Users } from "lucide-react";
+import { useSession } from "next-auth/react";
 import { AuthContext } from "@/app/lib/contexts";
 import { AlbizLogo } from "@/app/lib/shared-components";
 
@@ -13,6 +14,7 @@ interface CircleWelcomeModalProps {
 export default function CircleWelcomeModal({ isOpen, onClose }: CircleWelcomeModalProps) {
   const [closing, setClosing] = useState(false);
   const { updateUserProfile, userProfile } = useContext(AuthContext);
+  const { update } = useSession();
 
   const [mounted, setMounted] = useState(false);
 
@@ -23,7 +25,10 @@ export default function CircleWelcomeModal({ isOpen, onClose }: CircleWelcomeMod
   const handleClose = async () => {
     setClosing(true);
     try {
-      await fetch("/api/user/circle-welcome", { method: "PATCH" });
+      const saved = await fetch("/api/user/circle-welcome", { method: "PATCH" });
+      // The sign-in session keeps its own copy of "seen". Without refreshing it,
+      // every reload would show this again. Passing a value makes it re-read.
+      if (saved.ok) await update({});
       if (userProfile && updateUserProfile) {
         updateUserProfile({ ...userProfile, circleWelcomeSeen: true });
       }

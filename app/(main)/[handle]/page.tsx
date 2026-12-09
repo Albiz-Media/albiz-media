@@ -1,5 +1,7 @@
 "use client";
 
+import { ReportMenuItem } from "@/app/components/ReportPost";
+import { UpgradeUnlessPending, CIRCLE_REQUESTED_EVENT } from "@/app/components/UpgradeUnlessPending";
 import Image from "next/image";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams, usePathname } from "next/navigation";
@@ -69,6 +71,7 @@ import { isNative, copyToClipboard, showToast } from "@/app/lib/capacitor";
 import { getUserTimezone, formatDate } from "@/app/lib/format-date";
 
 import { api } from "@/app/lib/api";
+import { track } from "@/app/lib/tracker";
 import { CircleUpgradeFormData } from "@/types/circle-upgrade";
 import CircleUpgradeForm from "@/components/CircleUpgradeForm";
 import { Country, State, City } from "country-state-city";
@@ -343,6 +346,12 @@ function ProfileHeader({
 }) {
   const coverRef = useRef<HTMLInputElement>(null);
   const [localCover, setLocalCover] = useState<string | null>(null);
+  // Behaviour tracking: a profile visit = open for >= 1 s (no-op unless batch tracking is on).
+  useEffect(() => {
+    if (isOwnProfile || !user?.id || typeof user.id !== "number") return;
+    const t = setTimeout(() => { track({ type: "profile_visit", targetUserId: user.id }); }, 1000);
+    return () => clearTimeout(t);
+  }, [user?.id, isOwnProfile]);
 
   const coverSrc = localCover || displayCover || null;
   const avatarSrc = displayAvatar || user.avatar || null;
@@ -2125,9 +2134,12 @@ function ProfilePostCard({ post, user, isOwnProfile, isAdmin, menuOpen, setMenuO
                 </button>
               )}
               {!isOwnProfile && !isAdmin && (
+                <>
                 <button onClick={(e) => { e.stopPropagation(); setMenuOpen(null); }} className="w-full text-left px-3.5 py-2.5 text-xs text-muted-strong hover:bg-surface-raised flex items-center gap-2.5 transition-colors">
                   <EyeOff className="w-3.5 h-3.5" /> Not interested
                 </button>
+                <ReportMenuItem postId={post.id} onSelect={() => setMenuOpen(null)} className="w-full text-left px-3.5 py-2.5 text-xs text-muted-strong hover:bg-surface-raised flex items-center gap-2.5 transition-colors" />
+                </>
               )}
             </div>
           )}
@@ -3369,6 +3381,7 @@ export default function UserProfilePage() {
 
       setShowCircleUpgrade(false);
       setShowCircleUpgradeSuccess(true);
+      window.dispatchEvent(new Event(CIRCLE_REQUESTED_EVENT));
     } catch (error: any) {
       console.error('Circle upgrade error:', error);
       // Re-throw so the form component can display the field-specific / submission error
@@ -3788,13 +3801,15 @@ export default function UserProfilePage() {
                       <p className="text-xs opacity-90">Get access to premium features</p>
                     </div>
 
-                    <button
-                      onClick={() => setShowCircleUpgrade(true)}
-                      className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-accent-strong rounded-xl text-sm font-medium text-white hover:bg-accent-strong-hover transition-colors"
-                    >
-                      <Crown className="w-4 h-4" />
-                      Upgrade to Circle
-                    </button>
+                    <UpgradeUnlessPending>
+                      <button
+                        onClick={() => setShowCircleUpgrade(true)}
+                        className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-accent-strong rounded-xl text-sm font-medium text-white hover:bg-accent-strong-hover transition-colors"
+                      >
+                        <Crown className="w-4 h-4" />
+                        Upgrade to Circle
+                      </button>
+                    </UpgradeUnlessPending>
                   </div>
                 )}
               </div>

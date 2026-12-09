@@ -1,5 +1,7 @@
 "use client";
 
+import { ReportMenuItem } from "@/app/components/ReportPost";
+import { useCircleRequest } from "@/app/components/UpgradeUnlessPending";
 import Image from "next/image";
 import Link from "next/link";
 import { useState, useContext, useEffect, useRef, useCallback } from "react";
@@ -172,6 +174,7 @@ function CirclePostCard({ item, onRemove, showRank }: { item: any; onRemove: (id
                   <button onClick={() => { setMenuOpen(false); onRemove(item.id); }} className="w-full text-left px-3.5 py-2.5 text-xs text-muted-strong hover:bg-surface-raised flex items-center gap-2.5">
                     <EyeOff className="w-3.5 h-3.5" /> Not interested
                   </button>
+                  <ReportMenuItem postId={item.id} authorId={member.id} onSelect={() => setMenuOpen(false)} className="w-full text-left px-3.5 py-2.5 text-xs text-muted-strong hover:bg-surface-raised flex items-center gap-2.5 transition-colors" />
                 </div>
               )}
             </div>
@@ -274,8 +277,17 @@ function CircleProfileRow({ member, showRank, pathname }: { member: any; showRan
 
 
 function NormalUserBanner() {
+  const request = useCircleRequest();
+  if (request === "pending") {
+    return (
+      <div role="status" className="mb-4 rounded-xl border border-border px-4 py-3 bg-surface-raised">
+        <p className="text-xs font-semibold text-foreground">Circle request under review</p>
+        <p className="text-[11px] text-muted">We&apos;ll notify you once it has been reviewed</p>
+      </div>
+    );
+  }
   return (
-    <div className="mb-4 rounded-xl border border-border px-4 py-3 flex items-center justify-between gap-3 bg-surface-raised">
+    <div className={`mb-4 rounded-xl border border-border px-4 py-3 flex items-center justify-between gap-3 bg-surface-raised ${request === "checking" ? "invisible" : ""}`}>
       <div className="min-w-0">
         <p className="text-xs font-semibold text-foreground">Apply for Circle</p>
         <p className="text-[11px] text-muted truncate">Get verified and join the top business network</p>

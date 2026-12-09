@@ -2,9 +2,12 @@ import { runAfterResponse, sendInBatches, PUSH_BATCH_SIZE, EMAIL_BATCH_SIZE } fr
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAuthUser, unauthorized } from "@/app/lib/auth";
+import { getHiddenAuthorIds } from "@/lib/eligibility";
 import { blobStorageService } from "@/lib/blob-storage";
 import { sendNewStoryEmail, sendStoryLikeEmail } from "@/lib/circle-email-service";
 import { rateLimit } from "@/lib/rate-limit";
+import { isRecFlagEnabled } from "@/lib/rec-flags";
+import { orderStoryGroups, loadStoryOrderCtx } from "@/lib/story-order";
 import { normalizeStoryStickers, validateStickerElement } from "@/app/lib/storySticker";
 
 // GET /api/stories?userId=1&status=published|draft|archived|past
@@ -38,6 +41,23 @@ export async function GET(req: NextRequest) {
     if (userId) {
       where.userId = Number(userId);
     }
+    // Hide stories from blocked / blocking / muted authors (never the owner's
+    // own). Fails closed: a lookup error returns nothing, not unfiltered stories.
+    if (authUser?.id && !isOwnerRequest) {
+      let hidden: Set<number>;
+      try {
+        hidden = await getHiddenAuthorIds(authUser.id);
+      } catch {
+        return NextResponse.json({ storyUsers: [] });
+      }
+      if (hidden.size > 0) {
+        if (userId) {
+          if (hidden.has(Number(userId))) return NextResponse.json({ storyUsers: [] });
+        } else {
+          where.userId = { notIn: Array.from(hidden) };
+        }
+      }
+    }
     // "circle"-visibility stories were previously returned to any caller —
     // the restriction only ever existed client-side. Enforce it here too,
     // preserving the existing coarse rule (any Circle/Admin sees any
@@ -46,16 +66,20 @@ export async function GET(req: NextRequest) {
       where.visibility = canSeeCircle ? { in: ["public", "circle"] } : "public";
     }
 
-    const stories = await prisma.story.findMany({
+    // Always take the NEWEST 500 (the old "oldest 500" silently dropped the
+    // newest stories once more than 500 were active), then restore the
+    // oldest-first order the client expects for non-"past" lists.
+    const newestFirst = await prisma.story.findMany({
       where,
       include: {
         user: {
           select: { id: true, name: true, handle: true, avatar: true, verified: true, role: true },
         },
       },
-      orderBy: { createdAt: isPast ? "desc" : "asc" }, // oldest first — new stories come after old
+      orderBy: { createdAt: "desc" },
       take: 500,
     });
+    const stories = isPast ? newestFirst : [...newestFirst].reverse();
 
     // Group by user
     const grouped: Record<number, { user: any; stories: any[] }> = {};
@@ -102,8 +126,21 @@ export async function GET(req: NextRequest) {
       });
     }
 
+    // Server-side ordering for the home stories row (plan 7.4): flag-gated, order only, falls back to the old order.
+    const groups = Object.values(grouped);
+    if (authUser?.id && !userId && status === "published" && groups.length > 1) {
+      try {
+        if (await isRecFlagEnabled("ranking_v2_home")) {
+          const sctx = await loadStoryOrderCtx(authUser.id, stories.map(s => s.id), groups.map(g => g.user.id));
+          return NextResponse.json({ storyUsers: orderStoryGroups(groups as any, sctx), ordered: true });
+        }
+      } catch (err: any) {
+        console.error("[stories ordering] using default order:", err?.message);
+      }
+    }
+
     return NextResponse.json({
-      storyUsers: Object.values(grouped),
+      storyUsers: groups,
     });
   } catch (e: any) {
     console.error("GET /api/stories error:", e);

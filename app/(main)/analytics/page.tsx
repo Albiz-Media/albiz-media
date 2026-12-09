@@ -1,5 +1,6 @@
 "use client";
 
+import { UpgradeUnlessPending } from "@/app/components/UpgradeUnlessPending";
 import Image from "next/image";
 import { useState, useContext, useEffect } from "react";
 import AudienceGlobe from "./AudienceGlobe";
@@ -1468,9 +1469,11 @@ export default function AnalyticsPage() {
           </div>
           <p className="text-base font-semibold text-foreground mb-1.5">Analytics for Circle members</p>
           <p className="text-sm text-muted mb-4">Track your reach, engagement, and audience growth with detailed analytics.</p>
-          <button className="px-5 py-2 rounded-full bg-accent-strong text-white text-sm font-medium hover:bg-accent-strong-hover transition-colors">
-            Upgrade to Circle
-          </button>
+          <UpgradeUnlessPending>
+            <button onClick={() => window.dispatchEvent(new Event("albiz-circle-upgrade"))} className="px-5 py-2 rounded-full bg-accent-strong text-white text-sm font-medium hover:bg-accent-strong-hover transition-colors">
+              Upgrade to Circle
+            </button>
+          </UpgradeUnlessPending>
         </div>
       </main>
     );

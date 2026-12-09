@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAuthUser } from "@/app/lib/auth";
+import { getHiddenAuthorIds } from "@/lib/eligibility";
+import { isRecFlagEnabled } from "@/lib/rec-flags";
+import { rerankExplore, loadExploreCtx } from "@/lib/explore-rank";
 import { blobStorageService } from "@/lib/blob-storage";
 
 function resolveImage(image: string | null): string | null {
@@ -18,9 +21,21 @@ export async function GET(req: NextRequest) {
   const limit = Math.min(parseInt(searchParams.get("limit") ?? "6"), 20);
   const scope = searchParams.get("scope") ?? "local";
 
+  const authUser = await getAuthUser(req);
+
+  // Authors this viewer has blocked / been blocked by / muted. Fails closed:
+  // if the lookup fails we return nothing rather than unfiltered content.
+  let hiddenIds: number[] = [];
+  if (authUser?.id) {
+    try {
+      hiddenIds = Array.from(await getHiddenAuthorIds(authUser.id));
+    } catch {
+      return NextResponse.json({ posts: [] });
+    }
+  }
+
   let userCountryCode: string | null = null;
   if (scope === "local") {
-    const authUser = await getAuthUser(req);
     if (authUser?.id) {
       const rows = await prisma.$queryRaw<{ countryCode: string | null }[]>`
         SELECT "countryCode" FROM "User" WHERE id = ${authUser.id}
@@ -31,6 +46,11 @@ export async function GET(req: NextRequest) {
       userCountryCode = req.headers.get("x-vercel-ip-country") ?? null;
     }
   }
+
+  // Personalization (plan 7.5): signed-in viewers, flag on. Fetch a bigger pool, re-rank, trim to `limit`.
+  const personalize = !!authUser?.id && await isRecFlagEnabled("ranking_v2_home").catch(() => false);
+  const want = limit;
+  const poolSize = personalize ? Math.min(Math.max(limit * 5, 30), 60) : limit;
 
   try {
     let rows: any[] = [];
@@ -46,16 +66,17 @@ export async function GET(req: NextRequest) {
         JOIN "User" ua ON ua.id = p."userId" AND ua.banned = false AND ua."deactivatedAt" IS NULL
         WHERE (p.status = 'published' OR p.status IS NULL)
           AND p.flagged = false
+          AND NOT (p."userId" = ANY(${hiddenIds}::int[]))
           AND UPPER(p."countryCode") = UPPER(${userCountryCode})
         ORDER BY ts.score DESC
-        LIMIT ${limit}
+        LIMIT ${poolSize}
       `.catch(() => []);
     }
 
     // Fill remaining slots from global trending if local is thin (or scope=global).
-    if (rows.length < limit) {
+    if (rows.length < poolSize) {
       const existingIds = rows.map((r: any) => r.id);
-      const fillLimit = limit - rows.length;
+      const fillLimit = poolSize - rows.length;
       const globalRows = await prisma.$queryRaw<any[]>`
         SELECT
           p.id, p."userId", p.type, p.title, p.content, p.image, p.tags,
@@ -66,6 +87,7 @@ export async function GET(req: NextRequest) {
         JOIN "User" ua ON ua.id = p."userId" AND ua.banned = false AND ua."deactivatedAt" IS NULL
         WHERE (p.status = 'published' OR p.status IS NULL)
           AND p.flagged = false
+          AND NOT (p."userId" = ANY(${hiddenIds}::int[]))
           AND NOT (p.id = ANY(${existingIds}::int[]))
         ORDER BY ts.score DESC
         LIMIT ${fillLimit}
@@ -76,9 +98,9 @@ export async function GET(req: NextRequest) {
     // Last-resort fallback: TrendingScore hasn't been populated yet (e.g. right
     // after deploy, before the first recompute-trending run) — fall back to
     // recent posts rather than showing an empty widget.
-    if (rows.length < limit) {
+    if (rows.length < poolSize) {
       const existingIds = rows.map((r: any) => r.id);
-      const fillLimit = limit - rows.length;
+      const fillLimit = poolSize - rows.length;
       const fbRows = await prisma.$queryRaw<any[]>`
         SELECT
           p.id, p."userId", p.type, p.title, p.content, p.image, p.tags,
@@ -88,11 +110,25 @@ export async function GET(req: NextRequest) {
         JOIN "User" ua ON ua.id = p."userId" AND ua.banned = false AND ua."deactivatedAt" IS NULL
         WHERE (p.status = 'published' OR p.status IS NULL)
           AND p.flagged = false
+          AND NOT (p."userId" = ANY(${hiddenIds}::int[]))
           AND NOT (p.id = ANY(${existingIds}::int[]))
         ORDER BY p."createdAt" DESC
         LIMIT ${fillLimit}
       `.catch(() => []);
       rows = [...rows, ...fbRows];
+    }
+
+    if (personalize && rows.length > want) {
+      try {
+        const ectx = await loadExploreCtx(authUser!.id, rows.map((r: any) => r.id));
+        const order = new Map(rerankExplore(rows, ectx, want).map((r: any, i: number) => [r.id, i]));
+        rows = rows.filter((r: any) => order.has(r.id)).sort((a: any, b: any) => order.get(a.id)! - order.get(b.id)!);
+      } catch (err: any) {
+        console.error("[explore ranking] using trending order:", err?.message);
+        rows = rows.slice(0, want);
+      }
+    } else if (rows.length > want) {
+      rows = rows.slice(0, want);
     }
 
     if (rows.length === 0) {

@@ -28,7 +28,8 @@ export async function GET(request: Request) {
     }
     if (status && status !== "all") where.status = status;
     if (featured) where.featured = true;
-    if (flagged) where.flagged = true;
+    // Reported posts stay visible to members, but still count as flagged here
+    if (flagged) where.AND = [{ OR: [{ flagged: true }, { contentReports: { some: { status: "PENDING" } } }] }];
     if (search) {
       where.OR = [
         { title: { contains: search, mode: 'insensitive' } },
@@ -56,6 +57,12 @@ export async function GET(request: Request) {
           },
           articleContent: {
             select: { paragraphs: true }
+          },
+          contentReports: {
+            where: { status: "PENDING" },
+            select: { reason: true },
+            orderBy: { createdAt: "desc" },
+            take: 1,
           },
         },
         orderBy: { id: 'desc' },
@@ -89,8 +96,8 @@ export async function GET(request: Request) {
         status: post.status,
         featured: post.featured,
         pinned: post.pinned,
-        flagged: post.flagged,
-        flagReason: post.flagReason,
+        flagged: post.flagged || !!post.contentReports?.length,
+        flagReason: post.flagReason ?? post.contentReports?.[0]?.reason ?? null,
         sectionId: post.sectionId,
         section: post.section ?? null,
         assignedEditorId: post.assignedEditorId,

@@ -1,0 +1,15 @@
+# Disposable Postgres for DB-backed integration tests (plan task 0.6).
+# Not used by the app or CI. Start/stop manually:
+#   docker compose -f docker-compose.test.yml up -d
+#   docker compose -f docker-compose.test.yml down -v
+services:
+  rec-test-db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: test
+      POSTGRES_PASSWORD: test
+      POSTGRES_DB: albiz_test
+    ports:
+      - "5544:5432"   # 5435 is the dev database; 5544 avoids clashing
+    tmpfs:
+      - /var/lib/postgresql/data

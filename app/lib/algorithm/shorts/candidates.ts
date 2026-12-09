@@ -28,7 +28,7 @@ export interface CandidateShort {
   creatorIsNew: boolean;
 }
 
-function mapRow(r: any, source: CandidateShort["source"]): CandidateShort {
+export function mapRow(r: any, source: CandidateShort["source"]): CandidateShort {
   return {
     id:           r.id,
     userId:       Number(r.userId),

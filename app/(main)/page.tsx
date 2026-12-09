@@ -1,5 +1,6 @@
 "use client";
 
+import { ReportMenuItem } from "@/app/components/ReportPost";
 import React from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -9,6 +10,7 @@ import { Eye, EyeOff, ThumbsUp, MessageCircle, Share2, MoreVertical, Search, Sli
 import { FollowingContext, AuthContext, type InteractionContext } from "@/app/lib/contexts";
 import { users as fallbackUsers, posts as fallbackPosts, filterTabs, newsAuthors, newsArticles, generateNewsArticleContent, sponsoredPosts, generateSponsoredArticleContent } from "@/app/lib/data";
 import { api } from "@/app/lib/api";
+import { track, trackerEnabled } from "@/app/lib/tracker";
 import { VerifiedBadge, SaveBookmarkButton, ReadButton, RecentStories, RightSidebar, CommentThread, ShareSheet, SuggestedProfiles, TranslateControl } from "@/app/lib/shared-components";
 import { useComments, type CommentsAdapter } from "@/app/lib/useComments";
 import { Avatar } from "@/app/components/Avatar";
@@ -338,13 +340,10 @@ function PostCard({ post, users, initialLiked = false, initialSaved = false, sav
 
   useEffect(() => {
     if (!cardRef.current) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          enterTime.current = Date.now();
-          thisVisitNew.current = false;
-
-          if (!impressionSent.current && isSignedIn && currentUserId) {
+    const isV2 = !!(post as any)._v2; // paged feed: a view = 50% visible for 1s
+    let viewTimer: ReturnType<typeof setTimeout> | null = null;
+    const sendView = () => {
+      if (!impressionSent.current && isSignedIn && currentUserId) {
             impressionSent.current = true;
             thisVisitNew.current = true;
             const position = (post as any).position ?? undefined;
@@ -354,8 +353,21 @@ function PostCard({ post, users, initialLiked = false, initialSaved = false, sav
             dwellTimer.current = setTimeout(() => {
               dwellFired.current = true;
             }, 5000);
+      }
+    };
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          enterTime.current = Date.now();
+          thisVisitNew.current = false;
+
+          if (isV2) {
+            if (!impressionSent.current) viewTimer = setTimeout(sendView, 1000);
+          } else {
+            sendView();
           }
         } else {
+          if (viewTimer) { clearTimeout(viewTimer); viewTimer = null; }
           if (dwellTimer.current) { clearTimeout(dwellTimer.current); dwellTimer.current = null; }
 
           // Dwell: fires on exit if user read for 5+ seconds — captures actual time spent
@@ -388,11 +400,12 @@ function PostCard({ post, users, initialLiked = false, initialSaved = false, sav
           thisVisitNew.current = false;
         }
       },
-      { threshold: 0.1 }
+      { threshold: isV2 ? 0.5 : 0.1 }
     );
     observer.observe(cardRef.current);
     return () => {
       observer.disconnect();
+      if (viewTimer) clearTimeout(viewTimer);
       if (dwellTimer.current) clearTimeout(dwellTimer.current);
     };
   }, [isSignedIn, currentUserId, post.id]);
@@ -622,6 +635,12 @@ function PostCard({ post, users, initialLiked = false, initialSaved = false, sav
                     <button onClick={(e) => { e.stopPropagation(); handleNotInterested(); }} className="w-full text-left px-3 py-2 text-xs text-muted hover:bg-surface-raised flex items-center gap-2">
                       <EyeOff className="w-3 h-3" /> Not interested
                     </button>
+                    {trackerEnabled() && (
+                      <button onClick={(e) => { e.stopPropagation(); setMenuOpen(false); api.showFewerFromAuthor(postUser.id).then(ok => { if (ok) showToast(`You'll see fewer posts from ${postUser.name}`); }); }} className="w-full text-left px-3 py-2 text-xs text-muted hover:bg-surface-raised flex items-center gap-2">
+                        <EyeOff className="w-3 h-3" /> Show fewer from {postUser.name}
+                      </button>
+                    )}
+                    <ReportMenuItem postId={post.id} authorId={postUser.id} onSelect={() => setMenuOpen(false)} className="w-full text-left px-3 py-2 text-xs text-muted hover:bg-surface-raised flex items-center gap-2" />
                     <button onClick={(e) => { e.stopPropagation(); handleMuteAuthor(); }} className="w-full text-left px-3 py-2 text-xs text-muted hover:bg-surface-raised flex items-center gap-2">
                       <BellOff className="w-3 h-3" /> Mute {postUser.name}
                     </button>
@@ -808,12 +827,10 @@ function ArticleCard({ post, users, onReadArticle, onSaveChange, initialSaved = 
   // Impression + dwell + scroll-past — only for real DB articles (not news/sponsored)
   useEffect(() => {
     if (isNewsArticle || !cardRef.current) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          enterTime.current = Date.now();
-          thisVisitNew.current = false;
-          if (!impressionSent.current && isSignedIn && currentUserId) {
+    const isV2 = !!(post as any)._v2; // paged feed: a view = 50% visible for 1s
+    let viewTimer: ReturnType<typeof setTimeout> | null = null;
+    const sendView = () => {
+      if (!impressionSent.current && isSignedIn && currentUserId) {
             impressionSent.current = true;
             thisVisitNew.current = true;
             const position = (post as any).position ?? undefined;
@@ -822,8 +839,20 @@ function ArticleCard({ post, users, onReadArticle, onSaveChange, initialSaved = 
             dwellTimer.current = setTimeout(() => {
               dwellFired.current = true;
             }, 5000);
+      }
+    };
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          enterTime.current = Date.now();
+          thisVisitNew.current = false;
+          if (isV2) {
+            if (!impressionSent.current) viewTimer = setTimeout(sendView, 1000);
+          } else {
+            sendView();
           }
         } else {
+          if (viewTimer) { clearTimeout(viewTimer); viewTimer = null; }
           if (dwellTimer.current) { clearTimeout(dwellTimer.current); dwellTimer.current = null; }
           // Dwell: fires on exit if user read 5+ seconds — captures real time spent
           if (enterTime.current && thisVisitNew.current && dwellFired.current && isSignedIn && currentUserId) {
@@ -841,11 +870,12 @@ function ArticleCard({ post, users, onReadArticle, onSaveChange, initialSaved = 
           thisVisitNew.current = false;
         }
       },
-      { threshold: 0.1 }
+      { threshold: isV2 ? 0.5 : 0.1 }
     );
     observer.observe(cardRef.current);
     return () => {
       observer.disconnect();
+      if (viewTimer) clearTimeout(viewTimer);
       if (dwellTimer.current) clearTimeout(dwellTimer.current);
     };
   }, [isSignedIn, currentUserId, post.id, isNewsArticle]);
@@ -935,6 +965,7 @@ function ArticleCard({ post, users, onReadArticle, onSaveChange, initialSaved = 
                   <button onClick={(e) => { e.stopPropagation(); setMenuOpen(false); api.notInterested(post.id).catch(() => { }); onRemove?.(post.id); }} className="w-full text-left px-3.5 py-2.5 text-xs text-muted-strong hover:bg-surface-raised flex items-center gap-2.5 transition-colors">
                     <EyeOff className="w-3.5 h-3.5" /> Not interested
                   </button>
+                  <ReportMenuItem postId={post.id} authorId={postUser?.id} onSelect={() => setMenuOpen(false)} className="w-full text-left px-3.5 py-2.5 text-xs text-muted-strong hover:bg-surface-raised flex items-center gap-2.5 transition-colors" />
                   {postUser && (
                     <button onClick={(e) => { e.stopPropagation(); setMenuOpen(false); api.muteUser(postUser.id).catch(() => { }); onRemove?.(post.id); }} className="w-full text-left px-3.5 py-2.5 text-xs text-muted-strong hover:bg-surface-raised flex items-center gap-2.5 transition-colors">
                       <BellOff className="w-3.5 h-3.5" /> Mute {postUser.name}
@@ -1614,6 +1645,8 @@ export default function ActivitiesPage() {
   // Session-level author cap: track how many times each author appeared this session
   const sessionAuthorCounts = useRef<Map<number, number>>(new Map());
   const SESSION_AUTHOR_MAX = 3; // max posts per author per session
+  // One key per user-initiated feed load, so a doubled/retried request reuses one server session.
+  const newRequestKey = () => (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function" ? crypto.randomUUID() : undefined);
   const [topics, setTopics] = useState(defaultTopics);
   const selfInterestsUpdateRef = useRef(false);
   const [selectedArticle, setSelectedArticle] = useState<number | null>(null);
@@ -1766,20 +1799,25 @@ export default function ActivitiesPage() {
 
     setXFeedLoading(true);
     setXFeedError(false);
-    api.getFeed(mode as any, cursor, 20)
+    api.getFeed(mode as any, cursor, 20, isFirstPage ? newRequestKey() : undefined)
       .then(data => {
         const raw = data.posts ?? [];
+        // Paged feed (server-side snapshot): the server already limits posts per author
+        // and supplies positions, so the client cap and local positions are skipped.
+        const v2 = !!(data as any).feedV2;
         // Session author cap: skip posts from authors already seen SESSION_AUTHOR_MAX times
-        const capFiltered = raw.filter((p: any) => {
+        const capFiltered = v2 ? raw : raw.filter((p: any) => {
           const count = sessionAuthorCounts.current.get(p.userId) ?? 0;
           return count < SESSION_AUTHOR_MAX;
         });
         // Update session counts
-        capFiltered.forEach((p: any) => {
+        if (!v2) capFiltered.forEach((p: any) => {
           sessionAuthorCounts.current.set(p.userId, (sessionAuthorCounts.current.get(p.userId) ?? 0) + 1);
         });
         // Tag each post with its feed position for impression tracking
-        const withPositions = capFiltered.map((p: any, i: number) => ({ ...p, position: offsetNum + i + 1 }));
+        const withPositions = v2
+          ? capFiltered.map((p: any) => ({ ...p, _v2: true }))
+          : capFiltered.map((p: any, i: number) => ({ ...p, position: offsetNum + i + 1 }));
 
         if (isFirstPage) {
           setXFeedPosts(prev => ({ ...prev, [mode]: withPositions }));
@@ -1831,17 +1869,20 @@ export default function ActivitiesPage() {
       xFeedInFlight.current = null; // clear guard so loadXFeed can fire
       setXFeedLoading(true);
       setXFeedError(false);
-      api.getFeed(mode as any, 0, 20)
+      api.getFeed(mode as any, 0, 20, newRequestKey())
         .then(data => {
           const raw = data.posts ?? [];
-          const capFiltered = raw.filter((p: any) => {
+          const v2 = !!(data as any).feedV2; // paged feed: server limits per author and gives positions
+          const capFiltered = v2 ? raw : raw.filter((p: any) => {
             const count = sessionAuthorCounts.current.get(p.userId) ?? 0;
             return count < SESSION_AUTHOR_MAX;
           });
-          capFiltered.forEach((p: any) => {
+          if (!v2) capFiltered.forEach((p: any) => {
             sessionAuthorCounts.current.set(p.userId, (sessionAuthorCounts.current.get(p.userId) ?? 0) + 1);
           });
-          const withPositions = capFiltered.map((p: any, i: number) => ({ ...p, position: i + 1 }));
+          const withPositions = v2
+            ? capFiltered.map((p: any) => ({ ...p, _v2: true }))
+            : capFiltered.map((p: any, i: number) => ({ ...p, position: i + 1 }));
           setXFeedPosts(prev => ({ ...prev, [mode]: withPositions }));
           setXFeedCursor(data.nextCursor ?? 20);
           setXFeedHasMore(data.hasMore ?? false);
@@ -1895,6 +1936,14 @@ export default function ActivitiesPage() {
         .finally(() => setServerSearchLoading(false));
     }, 350);
     return () => { if (searchDebounceRef.current) clearTimeout(searchDebounceRef.current); };
+  }, [searchQuery]);
+
+  // Behaviour tracking: a search is a query that stays put for 1.5 s (not each keystroke).
+  useEffect(() => {
+    const q = searchQuery.trim();
+    if (q.length < 2) return;
+    const t = setTimeout(() => { track({ type: "search", query: q }); }, 1500);
+    return () => clearTimeout(t);
   }, [searchQuery]);
 
   const handleRemovePost = useCallback((postId: number) => {
@@ -2209,6 +2258,11 @@ export default function ActivitiesPage() {
               <React.Fragment key={item.type === "sponsored" ? `sponsored-${item.data.id}-${idx}` : `${item.data.type === "article" ? "article" : "post"}-${item.data.id}-${idx}`}>
                 {idx === 0 && showProfileSetup && (
                   <ProfileSetupCard onDismiss={handleDismissProfileSetup} />
+                )}
+                {item.data?.caughtUpBefore && (
+                  <div className="flex items-center gap-3 py-3 text-xs text-muted" role="separator" aria-label="You're all caught up">
+                    <div className="h-px flex-1 bg-border" /><span>You&apos;re all caught up — earlier posts below</span><div className="h-px flex-1 bg-border" />
+                  </div>
                 )}
                 {item.type === "sponsored" ? (
                   <SponsoredArticleCard post={item.data} onReadArticle={setSelectedArticle} onSaveChange={handleSaveChange} initialSaved={savedPostIds.has(item.data.id)} savedPostIds={savedPostIds} />

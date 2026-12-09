@@ -184,9 +184,13 @@ export async function DELETE(request: NextRequest) {
     const userId = authUser.id;
 
     if (shortId) {
-      await prisma.$executeRaw`
+      const removedShort = await prisma.$executeRaw`
         DELETE FROM "SavedShort" WHERE "userId" = ${userId} AND "shortId" = ${shortId}
       `;
+      // Behaviour log (best effort): a removal is a signal too (plan 5.2).
+      if (removedShort > 0) {
+        await prisma.$executeRaw`INSERT INTO "ShortWatchEvent" ("shortId","userId",action,"createdAt") VALUES (${Number(shortId)}, ${userId}, 'unsave', NOW())`.catch(() => {});
+      }
       return NextResponse.json({ success: true, message: "Short unsaved successfully" });
     }
 
@@ -194,9 +198,12 @@ export async function DELETE(request: NextRequest) {
       return NextResponse.json({ success: false, error: "Missing postId" }, { status: 400 });
     }
 
-    await prisma.$executeRaw`
+    const removedPost = await prisma.$executeRaw`
       DELETE FROM "SavedPost" WHERE "userId" = ${userId} AND "postId" = ${postId}
     `;
+    if (removedPost > 0) {
+      await prisma.$executeRaw`INSERT INTO "PostEngagement" ("userId","postId",action,"createdAt") VALUES (${userId}, ${Number(postId)}, 'unsave', NOW())`.catch(() => {});
+    }
 
     return NextResponse.json({ success: true, message: "Post unsaved successfully" });
   } catch (error) {

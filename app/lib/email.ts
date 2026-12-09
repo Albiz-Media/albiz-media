@@ -1,3 +1,4 @@
+import { sealEmailHtml } from "@/lib/secret-email";
 import { createTransport, type Transporter } from "nodemailer";
 import type SMTPTransport from "nodemailer/lib/smtp-transport";
 import type SMTPPool from "nodemailer/lib/smtp-pool";
@@ -194,7 +195,7 @@ export async function sendEmail({ to, subject, html, templateKey, replyTo }: Sen
   } catch (error) {
     console.error(`[EMAIL ERROR] Immediate send failed for "${templateKey}", queuing retry:`, error);
     if (log) {
-      await enqueue("send-email", { to, subject, html, templateKey, logId: log.id }).catch(() => {});
+      await enqueue("send-email", { to, subject, html: sealEmailHtml(html, templateKey), templateKey, logId: log.id }).catch(() => {});
     } else {
       throw error;
     }

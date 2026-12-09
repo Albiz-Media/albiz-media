@@ -8,7 +8,7 @@ export async function DELETE(
 ) {
   const user = await getAuthUser(req);
   if (!user) return unauthorized();
-  if (user.role !== "EDITOR") {
+  if (user.role !== "EDITOR" && user.role !== "ADMIN") {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 

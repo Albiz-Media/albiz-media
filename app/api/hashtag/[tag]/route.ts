@@ -3,6 +3,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getAuthUser } from "@/app/lib/auth";
 import { blobStorageService } from "@/lib/blob-storage";
+import { getHiddenAuthorIds } from "@/lib/eligibility";
 
 // GET /api/hashtag/[tag] — posts + stories tagged with #tag.
 // Applies the same server-side visibility rule as /api/stories: only
@@ -18,11 +19,22 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ tag:
     ? Prisma.sql`(s.visibility = 'public' OR s.visibility = 'circle')`
     : Prisma.sql`s.visibility = 'public'`;
 
+  // Hide blocked / blocking / muted authors. Fails closed.
+  let hiddenIds: number[] = [];
+  if (authUser?.id) {
+    try {
+      hiddenIds = Array.from(await getHiddenAuthorIds(authUser.id));
+    } catch {
+      return NextResponse.json({ tag: clean, posts: [], stories: [] });
+    }
+  }
+
   const [posts, stories] = await Promise.all([
     prisma.$queryRaw<{ id: number; userId: number; content: string | null; image: string | null; createdAt: Date }[]>`
       SELECT p.id, p."userId", p.content, p.image, p."createdAt"
       FROM "Post" p
       WHERE p.status = 'published'
+        AND NOT (p."userId" = ANY(${hiddenIds}::int[]))
         AND EXISTS (SELECT 1 FROM unnest(p.tags) t WHERE lower(t) = ${clean})
       ORDER BY p."createdAt" DESC
       LIMIT 50
@@ -31,6 +43,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ tag:
       SELECT s.id, s."userId", s."imageUrl", s."createdAt"
       FROM "Story" s
       WHERE s.status = 'published'
+        AND NOT (s."userId" = ANY(${hiddenIds}::int[]))
         AND s."expiresAt" > NOW()
         AND ${visibilityClause}
         AND jsonb_typeof(s.stickers) = 'array'

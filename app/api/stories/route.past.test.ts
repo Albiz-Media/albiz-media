@@ -36,6 +36,19 @@ describe("GET /api/stories?status=past", () => {
     await list("userId=1");
     const { where, orderBy } = h.findMany.mock.calls[0][0];
     expect(where).toEqual({ status: "published", expiresAt: { gt: expect.any(Date) }, userId: 1 });
-    expect(orderBy).toEqual({ createdAt: "asc" });
+    // Selects the NEWEST 500 (so newer stories are never cut off); the route
+    // reverses them so the response is still oldest-first.
+    expect(orderBy).toEqual({ createdAt: "desc" });
+  });
+
+  it("still returns the live list oldest-first", async () => {
+    h.getAuthUser.mockResolvedValue({ id: 1, role: "NORMAL" });
+    const mk = (id: number, t: string) => ({
+      id, userId: 1, imageUrl: "x", textOverlay: null, createdAt: new Date(t), expiresAt: new Date("2099-01-01"),
+      user: { id: 1, name: "a", handle: "a", avatar: null, verified: false, role: "NORMAL" },
+    });
+    h.findMany.mockResolvedValue([mk(2, "2026-01-02"), mk(1, "2026-01-01")]); // as returned: newest first
+    const body = await (await list("userId=1")).json();
+    expect(body.storyUsers[0].stories.map((x: any) => x.id)).toEqual([1, 2]);
   });
 });

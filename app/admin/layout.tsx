@@ -17,6 +17,7 @@ const navSections: { label: string; items: NavItem[] }[] = [
     label: "Overview",
     items: [
       { icon: BarChart3, label: "Analytics", href: "/admin/analytics" },
+      { icon: BarChart3, label: "Recommendation metrics", href: "/admin/rec-metrics" },
     ],
   },
   {

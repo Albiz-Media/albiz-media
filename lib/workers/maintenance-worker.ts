@@ -36,8 +36,25 @@ export async function cleanupExpiredStories(): Promise<number> {
   // viewers mid-playback are not disrupted by a precise cutoff.
   const cutoff = new Date(now.getTime() - 60 * 60_000);
 
-  const { count } = await prisma.story.deleteMany({
-    where: { expiresAt: { lt: cutoff } },
+  // Keep the daily viewer->author signals before the stories (and their view/like rows) go.
+  // Aggregate + delete run in one transaction so a retry can never double count.
+  const count = await prisma.$transaction(async tx => {
+    await tx.$executeRaw`
+      INSERT INTO "StoryViewerDaily" ("viewerId", "authorId", day, views, likes)
+      SELECT v."userId", s."userId", (v."viewedAt" AT TIME ZONE 'UTC')::date, count(*)::int, 0
+      FROM "StoryView" v JOIN "Story" s ON s.id = v."storyId"
+      WHERE s."expiresAt" < ${cutoff} AND v."userId" <> s."userId"
+      GROUP BY 1, 2, 3
+      ON CONFLICT ("viewerId", "authorId", day) DO UPDATE SET views = "StoryViewerDaily".views + EXCLUDED.views`;
+    await tx.$executeRaw`
+      INSERT INTO "StoryViewerDaily" ("viewerId", "authorId", day, views, likes)
+      SELECT l."userId", s."userId", (l."likedAt" AT TIME ZONE 'UTC')::date, 0, count(*)::int
+      FROM "StoryLike" l JOIN "Story" s ON s.id = l."storyId"
+      WHERE s."expiresAt" < ${cutoff} AND l."userId" <> s."userId"
+      GROUP BY 1, 2, 3
+      ON CONFLICT ("viewerId", "authorId", day) DO UPDATE SET likes = "StoryViewerDaily".likes + EXCLUDED.likes`;
+    const r = await tx.story.deleteMany({ where: { expiresAt: { lt: cutoff } } });
+    return r.count;
   });
 
   // Clear hasStory for any user whose last active published story just expired.

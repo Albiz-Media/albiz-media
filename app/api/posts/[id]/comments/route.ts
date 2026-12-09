@@ -258,13 +258,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       console.error("Error creating comment notification:", notifErr);
     }
 
-    // Increment post comment count
-    const rows = await prisma.$queryRaw<any[]>`SELECT comments FROM "Post" WHERE id = ${postId} LIMIT 1`;
-    if (rows.length) {
-      const current = parseCount(rows[0].comments);
-      const formatted = formatCount(current + 1);
-      await prisma.$executeRaw`UPDATE "Post" SET comments = ${formatted} WHERE id = ${postId}`;
-    }
+    // Update the post's comment count from the real number of comments
+    // (authoritative; replies count, as before) — both the display string and the integer.
+    await bumpCommentCount(postId, 1);
 
     // Fetch the newly created comment with user info
     const newComment = await prisma.$queryRaw<any[]>`
@@ -311,13 +307,8 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
 
     await prisma.$executeRaw`DELETE FROM "PostComment" WHERE id = ${commentId} AND "userId" = ${authUser.id}`;
 
-    // Decrement post comment count
-    const rows = await prisma.$queryRaw<any[]>`SELECT comments FROM "Post" WHERE id = ${postId} LIMIT 1`;
-    if (rows.length) {
-      const current = parseCount(rows[0].comments);
-      const formatted = formatCount(Math.max(0, current - removedCount));
-      await prisma.$executeRaw`UPDATE "Post" SET comments = ${formatted} WHERE id = ${postId}`;
-    }
+    // Update the post's comment count from the real number of comments left
+    await bumpCommentCount(postId, -removedCount);
 
     return NextResponse.json({ success: true, removedCount });
   } catch (err: any) {
@@ -337,4 +328,16 @@ function formatCount(n: number): string {
   if (n >= 1_000_000) return (n / 1_000_000).toFixed(1).replace(/\.0$/, "") + "M";
   if (n >= 1_000) return (n / 1_000).toFixed(1).replace(/\.0$/, "") + "k";
   return String(Math.max(0, n));
+}
+
+/** Atomic comment-counter change (no COUNT(*) scan); nightly reconcile repairs drift. */
+async function bumpCommentCount(postId: number, delta: number) {
+  try {
+    const rows = await prisma.$queryRaw<{ n: number }[]>`
+      UPDATE "Post" SET "commentsCount" = GREATEST(0, "commentsCount" + ${delta}) WHERE id = ${postId} RETURNING "commentsCount" AS n`;
+    const n = rows[0]?.n ?? 0;
+    await prisma.$executeRaw`UPDATE "Post" SET comments = ${formatCount(n)} WHERE id = ${postId}`;
+  } catch (err) {
+    console.error("[comments] count update failed:", err);
+  }
 }

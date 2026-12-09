@@ -1,3 +1,4 @@
+import { hashResetToken } from "@/lib/reset-token";
 import { validateNewPassword } from "@/lib/password-breach";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
@@ -63,7 +64,7 @@ export async function POST(request: NextRequest) {
         password: hashed,
         title: "",
         avatar: "",
-        verificationToken: token,
+        verificationToken: hashResetToken(token), // only the email holds the code
         verificationTokenExpiry: expiry,
       },
       select: { id: true },

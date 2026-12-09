@@ -30,6 +30,8 @@ export async function POST(req: NextRequest) {
       where: { id: authUser.id },
       data,
     });
+    // One row per user per day (retention history). Best effort; never affects presence.
+    await prisma.$executeRaw`INSERT INTO "UserActiveDay" ("userId", day) VALUES (${authUser.id}, (NOW() AT TIME ZONE 'UTC')::date) ON CONFLICT DO NOTHING`.catch(() => {});
     return NextResponse.json({ ok: true });
   } catch (e: any) {
     console.error("Presence error:", e.message);

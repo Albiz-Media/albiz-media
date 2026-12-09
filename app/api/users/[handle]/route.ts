@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { recountFollowCountsSafe } from "@/lib/follow-counts";
 import { prisma } from "@/lib/prisma";
 import { getAuthUser, unauthorized } from "@/app/lib/auth";
 import { comparePassword } from "@/app/lib/auth-crypto";
@@ -371,56 +372,74 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
       return NextResponse.json({ error: "Incorrect password" }, { status: 401 });
     }
 
-    // Delete related records in the correct order to avoid foreign key constraints
-    // Delete post comments and likes first
-    await prisma.postComment.deleteMany({ where: { post: { userId: user.id } } });
-    await prisma.postLike.deleteMany({ where: { post: { userId: user.id } } });
+    // All-or-nothing: previously these ran as separate statements, so a failure
+    // part-way (e.g. a foreign-key error) left a half-deleted account.
+    // People whose follower/following numbers change when this account goes away.
+    const followEdges = await prisma.userFollow.findMany({
+      where: { OR: [{ followerId: user.id }, { followingId: user.id }] },
+      select: { followerId: true, followingId: true },
+    });
+    const affectedUserIds = [...new Set(followEdges.flatMap(e => [e.followerId, e.followingId]))].filter(id => id !== user.id);
 
-    // Delete posts
-    await prisma.post.deleteMany({ where: { userId: user.id } });
+    await prisma.$transaction(async (tx) => {
+      // Reports this user filed reference them through a required relation and
+      // would block deletion; they are removed with the account.
+      await tx.contentReport.deleteMany({ where: { reporterId: user.id } });
 
-    // Delete notifications
-    await prisma.notification.deleteMany({ where: { userId: user.id } });
+      // Delete related records in the correct order to avoid foreign key constraints
+      // Delete post comments and likes first
+      await tx.postComment.deleteMany({ where: { post: { userId: user.id } } });
+      await tx.postLike.deleteMany({ where: { post: { userId: user.id } } });
 
-    // Delete conversations and messages
-    await prisma.message.deleteMany({ where: { conversation: { userId: user.id } } });
-    await prisma.conversation.deleteMany({ where: { userId: user.id } });
+      // Delete posts
+      await tx.post.deleteMany({ where: { userId: user.id } });
 
-    // Delete follow relationships
-    await prisma.userFollow.deleteMany({ where: { followerId: user.id } });
-    await prisma.userFollow.deleteMany({ where: { followingId: user.id } });
+      // Delete notifications
+      await tx.notification.deleteMany({ where: { userId: user.id } });
 
-    // Delete blocked users
-    await prisma.blockedUser.deleteMany({ where: { blockerId: user.id } });
-    await prisma.blockedUser.deleteMany({ where: { blockedId: user.id } });
+      // Delete conversations and messages
+      await tx.message.deleteMany({ where: { conversation: { userId: user.id } } });
+      await tx.conversation.deleteMany({ where: { userId: user.id } });
 
-    // Delete stories
-    await prisma.story.deleteMany({ where: { userId: user.id } });
+      // Delete follow relationships
+      await tx.userFollow.deleteMany({ where: { followerId: user.id } });
+      await tx.userFollow.deleteMany({ where: { followingId: user.id } });
 
-    // Delete profile data
-    await prisma.userExperience.deleteMany({ where: { userId: user.id } });
-    await prisma.userEducation.deleteMany({ where: { userId: user.id } });
-    await prisma.userSkill.deleteMany({ where: { userId: user.id } });
-    await prisma.userInterest.deleteMany({ where: { userId: user.id } });
-    await prisma.userCustomTab.deleteMany({ where: { userId: user.id } });
-    await prisma.userHighlight.deleteMany({ where: { userId: user.id } });
+      // Delete blocked users
+      await tx.blockedUser.deleteMany({ where: { blockerId: user.id } });
+      await tx.blockedUser.deleteMany({ where: { blockedId: user.id } });
 
-    // Delete saved posts
-    await prisma.savedPost.deleteMany({ where: { userId: user.id } });
+      // Delete stories
+      await tx.story.deleteMany({ where: { userId: user.id } });
 
-    // Delete social connections and messages
-    await prisma.socialMessage.deleteMany({ where: { connection: { userId: user.id } } });
-    await prisma.socialConnection.deleteMany({ where: { userId: user.id } });
+      // Delete profile data
+      await tx.userExperience.deleteMany({ where: { userId: user.id } });
+      await tx.userEducation.deleteMany({ where: { userId: user.id } });
+      await tx.userSkill.deleteMany({ where: { userId: user.id } });
+      await tx.userInterest.deleteMany({ where: { userId: user.id } });
+      await tx.userCustomTab.deleteMany({ where: { userId: user.id } });
+      await tx.userHighlight.deleteMany({ where: { userId: user.id } });
 
-    // Delete circle upgrade requests
-    await prisma.circleUpgradeRequest.deleteMany({ where: { userId: user.id } });
+      // Delete saved posts
+      await tx.savedPost.deleteMany({ where: { userId: user.id } });
 
-    // Delete auth accounts and sessions
-    await prisma.account.deleteMany({ where: { userId: user.id } });
-    await prisma.session.deleteMany({ where: { userId: user.id } });
+      // Delete social connections and messages
+      await tx.socialMessage.deleteMany({ where: { connection: { userId: user.id } } });
+      await tx.socialConnection.deleteMany({ where: { userId: user.id } });
 
-    // Finally delete the user
-    await prisma.user.delete({ where: { id: user.id } });
+      // Delete circle upgrade requests
+      await tx.circleUpgradeRequest.deleteMany({ where: { userId: user.id } });
+
+      // Delete auth accounts and sessions
+      await tx.account.deleteMany({ where: { userId: user.id } });
+      await tx.session.deleteMany({ where: { userId: user.id } });
+
+      // Finally delete the user
+      await tx.user.delete({ where: { id: user.id } });
+    }, { timeout: 30000, maxWait: 10000 });
+
+    // Recount for everyone who followed or was followed by the deleted account.
+    await recountFollowCountsSafe(affectedUserIds);
 
     return NextResponse.json({ success: true });
   } catch (err: any) {

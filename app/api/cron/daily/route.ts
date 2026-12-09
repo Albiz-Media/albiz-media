@@ -71,13 +71,19 @@ export async function GET(request: NextRequest) {
   const todayStart = new Date();
   todayStart.setUTCHours(0, 0, 0, 0);
 
-  type MaintenanceTask = "prune-activity-log" | "cleanup-expired-stories" | "cleanup-notifications" | "prune-email-logs" | "domain-reconcile";
+  type MaintenanceTask = "prune-activity-log" | "cleanup-expired-stories" | "cleanup-notifications" | "prune-email-logs" | "prune-feed-sessions" | "reconcile-counters" | "prune-behaviour-events" | "rollup-rec-metrics" | "recompute-affinity" | "recompute-content-stats" | "domain-reconcile";
 
   const TASKS: Array<{ type: MaintenanceTask; payload: Record<string, unknown> }> = [
     { type: "prune-activity-log",      payload: { archiveDays: 90, deleteDays: 180 } },
     { type: "cleanup-expired-stories", payload: {} },
     { type: "cleanup-notifications",   payload: { keepPerRecipient: 100 } },
     { type: "prune-email-logs",        payload: { retentionDays: 30 } },
+    { type: "prune-feed-sessions",     payload: { retentionDays: 30 } },
+    { type: "reconcile-counters",      payload: {} },
+    { type: "prune-behaviour-events",  payload: {} },
+    { type: "rollup-rec-metrics",      payload: {} },
+    { type: "recompute-affinity",      payload: {} },
+    { type: "recompute-content-stats", payload: {} },
     { type: "domain-reconcile",        payload: {} },
   ];
 

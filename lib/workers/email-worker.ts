@@ -1,3 +1,4 @@
+import { openEmailHtml } from "@/lib/secret-email";
 import { prisma } from "@/lib/prisma";
 import { sendViaSMTP } from "@/app/lib/email";
 import type { JobPayloads } from "@/lib/job-queue";
@@ -21,7 +22,7 @@ export async function processEmailJob(
 ): Promise<void> {
   // The job payload already carries templateKey — forwarding it is what lets
   // queued mail (circle notifications, editorial, alerts) pick its sender.
-  await sendRawEmail(payload.to, payload.subject, payload.html, "outbound", undefined, payload.templateKey);
+  await sendRawEmail(payload.to, payload.subject, openEmailHtml(payload.html), "outbound", undefined, payload.templateKey);
 
   if (payload.logId) {
     await prisma.emailLog

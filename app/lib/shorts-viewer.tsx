@@ -7,6 +7,7 @@ import { AuthContext, type InteractionContext } from "@/app/lib/contexts";
 import { VerifiedBadge, CommentThread } from "@/app/lib/shared-components";
 import { useComments, type CommentsAdapter } from "@/app/lib/useComments";
 import { api } from "@/app/lib/api";
+import { track, newId } from "@/app/lib/tracker";
 import { isNative, copyToClipboard, showToast } from "@/app/lib/capacitor";
 import { Share as CapacitorShare } from "@capacitor/share";
 import { getUserTimezone } from "@/app/lib/format-date";
@@ -165,6 +166,29 @@ export function ShortViewer({
         .then((res) => { if (res?.counted) onViewed?.(short.id); })
         .catch(() => {});
     }
+  }, [short.id]);
+
+  // Behaviour tracking (no-op unless batch tracking is on): one summary per playback with
+  // accumulated PLAYING time. Sent on a heartbeat-free basis: when the user moves on or leaves.
+  const pausedRef = useRef(false);
+  pausedRef.current = paused;
+  useEffect(() => {
+    const playbackId = newId();
+    let playingMs = 0, last = Date.now();
+    const tick = setInterval(() => {
+      const now = Date.now();
+      if (!pausedRef.current && document.visibilityState === "visible") playingMs += now - last;
+      last = now;
+    }, 500);
+    return () => {
+      clearInterval(tick);
+      const dur = Math.round((videoRef.current?.duration || 0) * 1000);
+      const ms = Math.round(playingMs);
+      if (ms < 300) return;
+      const pct = dur > 0 ? ms / dur : 0;
+      const action = pct >= 0.9 ? "complete" : ms < 2000 && pct < 0.25 ? "skip" : "watch";
+      track({ type: "video_playback", shortId: short.id, playbackId, action, watchedMs: ms, durationMs: dur, completed: pct >= 0.9 });
+    };
   }, [short.id]);
 
   // Keep the <video> element in sync with play/pause state

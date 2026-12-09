@@ -1,5 +1,6 @@
 "use client";
 
+import { UpgradeUnlessPending } from "@/app/components/UpgradeUnlessPending";
 import Image from "next/image";
 import Link from "next/link";
 import { useState, useEffect, useMemo, useRef, useCallback, memo, type ReactNode } from "react";
@@ -516,9 +517,11 @@ export function CircleGate() {
         </div>
         <p className="text-[15px] font-semibold text-foreground mb-1.5">Circle members only</p>
         <p className="text-[13px] text-muted mb-5 leading-relaxed">Direct messaging is available exclusively for Circle members.</p>
-        <Link href="/settings" className="inline-flex px-5 py-2.5 rounded-xl bg-accent-strong text-white text-[13px] font-semibold hover:bg-accent-strong-hover transition-colors">
-          Upgrade to Circle
-        </Link>
+        <UpgradeUnlessPending>
+          <button type="button" onClick={() => window.dispatchEvent(new Event("albiz-circle-upgrade"))} className="inline-flex px-5 py-2.5 rounded-xl bg-accent-strong text-white text-[13px] font-semibold hover:bg-accent-strong-hover transition-colors">
+            Upgrade to Circle
+          </button>
+        </UpgradeUnlessPending>
       </div>
     </div>
   );

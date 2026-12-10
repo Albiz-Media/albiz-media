@@ -1,0 +1,157 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Albiz Mobile API",
+    "version": "1.0.0"
+  },
+  "components": {
+    "schemas": {
+      "AppConfig": {
+        "type": "object",
+        "properties": {
+          "ios": {
+            "$ref": "#/components/schemas/PlatformRelease"
+          },
+          "android": {
+            "$ref": "#/components/schemas/PlatformRelease"
+          }
+        },
+        "required": [
+          "ios",
+          "android"
+        ]
+      },
+      "PlatformRelease": {
+        "type": "object",
+        "properties": {
+          "minSupportedBuild": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Older builds must update."
+          },
+          "latestBuild": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Older builds may update."
+          },
+          "storeUrl": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uri"
+          }
+        },
+        "required": [
+          "minSupportedBuild",
+          "latestBuild",
+          "storeUrl"
+        ]
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "VALIDATION_FAILED",
+                  "CODE_INVALID",
+                  "UNAUTHORIZED",
+                  "INVALID_CREDENTIALS",
+                  "SESSION_EXPIRED",
+                  "FORBIDDEN",
+                  "EMAIL_NOT_VERIFIED",
+                  "ACCOUNT_BANNED",
+                  "NOT_FOUND",
+                  "EMAIL_TAKEN",
+                  "UPGRADE_REQUIRED",
+                  "RATE_LIMITED",
+                  "INTERNAL_ERROR"
+                ]
+              },
+              "message": {
+                "type": "string"
+              },
+              "fields": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                }
+              },
+              "requestId": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "code",
+              "message",
+              "requestId"
+            ]
+          }
+        },
+        "required": [
+          "error"
+        ]
+      }
+    },
+    "parameters": {}
+  },
+  "paths": {
+    "/api/mobile/v1/config": {
+      "get": {
+        "operationId": "getAppConfig",
+        "tags": [
+          "App"
+        ],
+        "summary": "Minimum and latest app builds per platform",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "Sent by the app on every request.",
+              "example": "app=Albiz; v=1.0.0; build=5; platform=ios; os=18.7; model=iPhone 15 Pro"
+            },
+            "required": false,
+            "description": "Sent by the app on every request.",
+            "name": "X-Client-Info",
+            "in": "header"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Release rules",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/AppConfig"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "webhooks": {}
+}

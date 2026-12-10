@@ -6,6 +6,7 @@ import { sendEmail } from "@/app/lib/email";
 import { resetPasswordTemplate } from "@/app/lib/email-templates";
 import { rateLimit } from "@/lib/rate-limit";
 import { extractIp } from "@/lib/audit";
+import { findUserByEmail } from "@/server/services/accounts";
 
 export async function POST(request: NextRequest) {
   const ip = extractIp(request) ?? "unknown";
@@ -19,11 +20,11 @@ export async function POST(request: NextRequest) {
 
   const { email } = await request.json();
 
-  if (!email) {
+  if (typeof email !== "string" || !email.trim()) {
     return NextResponse.json({ error: "Email is required" }, { status: 400 });
   }
 
-  const user = await prisma.user.findUnique({ where: { email } });
+  const user = await findUserByEmail(email);
 
   // Always return success to avoid user enumeration
   if (!user) {
@@ -39,7 +40,7 @@ export async function POST(request: NextRequest) {
   });
 
   const { subject, html } = resetPasswordTemplate({ name: user.name, token });
-  await sendEmail({ to: email, subject, html, templateKey: "reset-password" });
+  await sendEmail({ to: user.email, subject, html, templateKey: "reset-password" });
 
   return NextResponse.json({ success: true });
 }

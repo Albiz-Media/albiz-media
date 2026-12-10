@@ -29,6 +29,7 @@ Anyone can read these in the browser. Changing one needs a new version.
 | `POSTGRES_PASSWORD` | bundled database | New: `openssl rand -hex 32` (letters and digits only) |
 | `STACK_DATABASE_URL`, `STACK_DIRECT_URL` | outside database | Connection strings |
 | `AUTH_SECRET`, `NEXTAUTH_SECRET` | yes | **Same as Vercel**, or everyone is signed out. If Vercel has only one, delete the other line |
+| `AUTH_CODE_SECRET` | yes | `openssl rand -hex 32`, one per environment. Hashes emailed sign-in codes |
 | `CRON_SECRET` | yes | `openssl rand -hex 32` |
 | `SOCKET_AUTH_SECRET`, `REALTIME_INTERNAL_SECRET` | realtime | `openssl rand -hex 32` each |
 | `AZURE_STORAGE_CONNECTION_STRING` | yes | Uploads and media |

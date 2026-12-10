@@ -70,6 +70,7 @@ model User {
   accounts                   Account[]
   feedSessions               FeedSession[]
   recPrefs                   UserRecPrefs?
+  authCodes                  AuthCode[]
   activityEvents             UserActivityEvent[]
   prefOverrides              UserPreferenceOverride[]
   eventCounts                UserEventDailyCount[]
@@ -2001,4 +2002,19 @@ model StoryViewerDaily {
 
   @@id([viewerId, authorId, day])
   @@index([authorId, day])
+}
+
+// Emailed one-time codes (two-factor, later sign-up and account deletion).
+model AuthCode {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  purpose   String
+  codeHash  String
+  expiresAt DateTime
+  attempts  Int      @default(0)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, purpose])
 }

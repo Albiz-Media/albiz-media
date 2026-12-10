@@ -2064,19 +2064,14 @@ function SecurityTab({ userId }: { userId: number }) {
     setDisableError("");
     setDisabling(true);
     try {
-      const verifyRes = await fetch("/api/auth/verify-password", {
+      const res = await fetch("/api/auth/2fa/disable", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ userId, password: disablePassword }),
+        body: JSON.stringify({ password: disablePassword }),
       });
-      if (!verifyRes.ok) {
-        const d = await verifyRes.json();
-        setDisableError(d.error || "Incorrect password. Please try again.");
-        return;
-      }
-      const res = await fetch("/api/auth/2fa/disable", { method: "POST" });
       if (!res.ok) {
-        setDisableError("Failed to turn off two-factor authentication. Please try again.");
+        const d = await res.json().catch(() => ({}));
+        setDisableError(d.error || "Failed to turn off two-factor authentication. Please try again.");
         return;
       }
       setEnabled(false);

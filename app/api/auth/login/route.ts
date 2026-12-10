@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from "next/server";
-import { randomInt } from "crypto";
 import { prisma } from "@/lib/prisma";
 import { comparePassword, hashPassword } from "@/app/lib/auth-crypto";
 import { logActivity } from "@/lib/activity-logger";
@@ -7,8 +6,7 @@ import { checkLoginAbuse } from "@/lib/abuse-detection";
 import { extractIp } from "@/lib/audit";
 import { rateLimit } from "@/lib/rate-limit";
 import { blobStorageService } from "@/lib/blob-storage";
-import { sendEmail } from "@/app/lib/email";
-import { twoFactorCodeTemplate } from "@/app/lib/email-templates";
+import { checkSignInCode, sendSignInCode } from "@/server/auth/two-factor";
 
 export async function POST(request: NextRequest) {
   const ip = extractIp(request) ?? "unknown";
@@ -86,26 +84,13 @@ export async function POST(request: NextRequest) {
     // Two-factor authentication gate
     if (user.twoFactorEnabled) {
       if (!twoFactorCode) {
-        const sendLimit = await rateLimit(`2fa-send:${user.id}`, 3, 10 * 60_000);
-        if (!sendLimit.allowed) {
+        const result = await sendSignInCode(user);
+        if (!result.sent) {
           return NextResponse.json({ error: "Too many code requests. Try again later." }, {
             status: 429,
-            headers: { 'Retry-After': String(Math.ceil((sendLimit.resetAt - Date.now()) / 1000)) },
+            headers: { 'Retry-After': String(Math.ceil((result.resetAt - Date.now()) / 1000)) },
           });
         }
-
-        const code = String(randomInt(100000, 1000000));
-        await prisma.user.update({
-          where: { id: user.id },
-          data: {
-            twoFactorEmailCode: code,
-            twoFactorEmailCodeExpiry: new Date(Date.now() + 10 * 60_000),
-          },
-        });
-
-        const { subject, html } = twoFactorCodeTemplate({ name: user.name, code });
-        await sendEmail({ to: user.email, subject, html, templateKey: "2fa-code" });
-
         return NextResponse.json({ requires2FA: true, email: user.email });
       }
 
@@ -117,18 +102,10 @@ export async function POST(request: NextRequest) {
         });
       }
 
-      if (
-        !user.twoFactorEmailCode ||
-        !user.twoFactorEmailCodeExpiry ||
-        user.twoFactorEmailCodeExpiry < new Date() ||
-        user.twoFactorEmailCode !== String(twoFactorCode)
-      ) {
+      // Checked but not used up: auth.ts uses it up when the client signs in next.
+      if (!(await checkSignInCode(user.id, twoFactorCode, { consume: false }))) {
         return NextResponse.json({ error: "Invalid or expired code" }, { status: 401 });
       }
-
-      // Do NOT clear the code here — the NextAuth authorize callback in auth.ts
-      // will validate and clear it when completeSignIn calls nextAuthSignIn().
-      // Clearing here caused auth.ts to see null codes and throw 2FA_INVALID.
     }
 
     // Log sign-in

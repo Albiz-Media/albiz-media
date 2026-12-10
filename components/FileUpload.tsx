@@ -129,20 +129,20 @@ export default function FileUpload({
           className={`
             relative border-2 border-dashed rounded-xl p-6 text-center cursor-pointer transition-all
             ${dragOver 
-              ? 'border-[#F44444] bg-[#F44444]/5' 
-              : 'border-[#e5e5e5] hover:border-[#a3a3a3] hover:bg-[#fafafa]'
+              ? 'border-accent bg-accent/5' 
+              : 'border-border hover:border-[#a3a3a3] hover:bg-surface-raised'
             }
             ${disabled ? 'cursor-not-allowed opacity-50' : ''}
-            ${displayError ? 'border-[#F44444] bg-[#F44444]/5' : ''}
+            ${displayError ? 'border-accent bg-accent/5' : ''}
           `}
         >
           <div className="flex flex-col items-center gap-3">
-            <Upload className={`w-8 h-8 ${displayError ? 'text-[#F44444]' : dragOver ? 'text-[#F44444]' : 'text-[#a3a3a3]'}`} />
+            <Upload className={`w-8 h-8 ${displayError ? 'text-accent' : dragOver ? 'text-accent' : 'text-muted'}`} />
             <div>
-              <p className={`text-sm font-medium ${displayError ? 'text-[#F44444]' : 'text-[#0a0a0a]'}`}>
+              <p className={`text-sm font-medium ${displayError ? 'text-accent' : 'text-foreground'}`}>
                 {dragOver ? 'Drop files here' : `Click to upload or drag and drop (${config.maxFiles || 1} files max)`}
               </p>
-              <p className="text-xs text-[#737373] mt-1">
+              <p className="text-xs text-muted mt-1">
                 {config.allowedTypes.map(type => type.split('/')[1].toUpperCase()).join(', ')} 
                 {' '} (Max {config.maxSize / (1024 * 1024)}MB per file)
               </p>
@@ -152,23 +152,23 @@ export default function FileUpload({
       ) : (
         <div className="space-y-2">
           {files.map((file, index) => (
-            <div key={index} className="relative border border-[#e5e5e5] rounded-xl p-4 bg-[#fafafa]">
+            <div key={index} className="relative border border-border rounded-xl p-4 bg-surface-raised">
               <div className="flex items-center gap-3">
-                <div className="flex-shrink-0 w-10 h-10 bg-[#F44444]/10 rounded-lg flex items-center justify-center">
-                  <File className="w-5 h-5 text-[#F44444]" />
+                <div className="flex-shrink-0 w-10 h-10 bg-accent/10 rounded-lg flex items-center justify-center">
+                  <File className="w-5 h-5 text-accent" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-[#0a0a0a] truncate">{file.name}</p>
-                  <p className="text-xs text-[#737373]">
+                  <p className="text-sm font-medium text-foreground truncate">{file.name}</p>
+                  <p className="text-xs text-muted">
                     {getFileIcon(file.type)} {' '} {formatFileSize(file.size)}
                   </p>
                 </div>
                 {!disabled && (
                   <button
                     onClick={() => removeFile(index)}
-                    className="flex-shrink-0 p-1.5 hover:bg-[#e5e5e5] rounded-lg transition-colors"
+                    className="flex-shrink-0 p-1.5 hover:bg-border rounded-lg transition-colors"
                   >
-                    <X className="w-4 h-4 text-[#737373]" />
+                    <X className="w-4 h-4 text-muted" />
                   </button>
                 )}
               </div>
@@ -181,17 +181,17 @@ export default function FileUpload({
               type="button"
               onClick={() => !disabled && fileInputRef.current?.click()}
               disabled={disabled}
-              className="w-full border-2 border-dashed border-[#e5e5e5] rounded-xl p-3 text-center hover:border-[#a3a3a3] hover:bg-[#fafafa] transition-all flex items-center justify-center gap-2"
+              className="w-full border-2 border-dashed border-border rounded-xl p-3 text-center hover:border-[#a3a3a3] hover:bg-surface-raised transition-all flex items-center justify-center gap-2"
             >
-              <Plus className="w-4 h-4 text-[#a3a3a3]" />
-              <span className="text-sm text-[#737373]">Add more files</span>
+              <Plus className="w-4 h-4 text-muted" />
+              <span className="text-sm text-muted">Add more files</span>
             </button>
           )}
         </div>
       )}
 
       {displayError && (
-        <div className="flex items-center gap-2 mt-2 text-xs text-[#F44444]">
+        <div className="flex items-center gap-2 mt-2 text-xs text-accent">
           <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
           <span>{displayError}</span>
         </div>

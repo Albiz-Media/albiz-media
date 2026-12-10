@@ -1,3 +1,4 @@
+import { refreshArticleMedia } from "@/lib/article-media";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAuthUser, unauthorized } from "@/app/lib/auth";
@@ -50,6 +51,6 @@ export async function GET(
     slug: post.slug,
     seoDescription: post.seoDescription,
     language: post.language ?? "en",
-    articleParagraphs: post.articleContent?.paragraphs ?? [],
+    articleParagraphs: refreshArticleMedia(post.articleContent?.paragraphs ?? []),
   });
 }

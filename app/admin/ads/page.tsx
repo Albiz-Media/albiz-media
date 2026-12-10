@@ -31,19 +31,19 @@ function FieldLabel({ children, help }: { children: string; help?: string }) {
   return (
     <div className="mb-1.5">
       <div className="flex items-center gap-1.5">
-        <span className="text-xs font-medium text-[#525252]">{children}</span>
+        <span className="text-xs font-medium text-muted-strong">{children}</span>
         {help && (
           <button
             type="button"
             onClick={() => setOpen(p => !p)}
-            className={`w-4 h-4 rounded-full border transition-colors flex items-center justify-center text-[9px] font-bold leading-none cursor-pointer flex-shrink-0 ${open ? "border-[#0a0a0a] text-[#0a0a0a]" : "border-[#d5d5d5] text-[#a3a3a3] hover:border-[#a3a3a3] hover:text-[#525252]"}`}
+            className={`w-4 h-4 rounded-full border transition-colors flex items-center justify-center text-[11px] font-bold leading-none cursor-pointer flex-shrink-0 ${open ? "border-foreground text-foreground" : "border-border-strong text-muted hover:border-[#a3a3a3] hover:text-muted-strong"}`}
           >
             ?
           </button>
         )}
       </div>
       {open && help && (
-        <div className="mt-1.5 px-2.5 py-2 bg-white border border-[#e5e5e5] rounded-lg text-[11px] text-[#525252] leading-relaxed shadow-sm">
+        <div className="mt-1.5 px-2.5 py-2 bg-background border border-border rounded-lg text-[11px] text-muted-strong leading-relaxed shadow-sm">
           {help}
         </div>
       )}
@@ -173,23 +173,23 @@ function LiveAdsTab() {
     return (
       <div className="space-y-6">
         {Array.from({ length: 3 }).map((_, i) => (
-          <div key={i} className="rounded-xl border border-[#e5e5e5] bg-white overflow-hidden animate-pulse">
-            <div className="flex items-center justify-between px-5 py-3 border-b border-[#e5e5e5]">
+          <div key={i} className="rounded-2xl border border-border bg-background overflow-hidden animate-pulse">
+            <div className="flex items-center justify-between px-5 py-3 border-b border-border">
               <div className="flex items-center gap-3">
-                <div className="h-3.5 bg-[#ebebeb] rounded w-28" />
-                <div className="h-4 w-14 bg-[#ebebeb] rounded-full" />
+                <div className="h-3.5 bg-card-hover rounded w-28" />
+                <div className="h-4 w-14 bg-card-hover rounded-full" />
               </div>
-              <div className="w-7 h-7 bg-[#ebebeb] rounded-lg" />
+              <div className="w-7 h-7 bg-card-hover rounded-lg" />
             </div>
             <div className="grid grid-cols-3 gap-4 px-5 py-4">
               {Array.from({ length: 3 }).map((_, j) => (
                 <div key={j} className="space-y-1.5">
-                  <div className="h-3 bg-[#ebebeb] rounded w-16" />
-                  <div className="h-5 bg-[#ebebeb] rounded w-12" />
+                  <div className="h-3 bg-card-hover rounded w-16" />
+                  <div className="h-5 bg-card-hover rounded w-12" />
                 </div>
               ))}
             </div>
-            <div className="px-5 pb-4 h-16 bg-[#f5f5f5] rounded-lg mx-5 mb-4" />
+            <div className="px-5 pb-4 h-16 bg-card rounded-lg mx-5 mb-4" />
           </div>
         ))}
       </div>
@@ -197,45 +197,45 @@ function LiveAdsTab() {
   }
 
   if (ads.length === 0) {
-    return <p className="text-sm text-[#737373] py-8 text-center">No active ads. Create and activate a campaign to see live ads here.</p>;
+    return <p className="text-sm text-muted py-8 text-center">No active ads. Create and activate a campaign to see live ads here.</p>;
   }
 
   return (
     <div className="space-y-6">
-      <p className="text-sm text-[#737373]">Preview and edit ads as they appear to users on the platform.</p>
+      <p className="text-sm text-muted">Preview and edit ads as they appear to users on the platform.</p>
 
       {ads.map(ad => {
         const daysLeft = getDaysRemaining(ad.endDateRaw);
         const pacing = getPacing(ad.budgetRaw, ad.spentRaw, ad.startDateRaw, ad.endDateRaw);
         return (
-          <div key={ad.id} className="rounded-xl border border-[#e5e5e5] bg-white overflow-hidden">
-            <div className="flex items-center justify-between px-5 py-3 border-b border-[#e5e5e5]">
+          <div key={ad.id} className="rounded-2xl border border-border bg-background overflow-hidden">
+            <div className="flex items-center justify-between px-5 py-3 border-b border-border">
               <div className="flex items-center gap-3">
-                <span className="text-sm font-medium text-[#0a0a0a]">{ad.name}</span>
+                <span className="text-sm font-medium text-foreground">{ad.name}</span>
                 <StatusBadge status={ad.status} />
-                <span className="text-xs text-[#a3a3a3]">{ad.placement}</span>
+                <span className="text-xs text-muted">{ad.placement}</span>
                 {daysLeft !== null && daysLeft >= 0 && (
-                  <span className={`text-[10px] font-medium px-2 py-0.5 rounded-full ${daysLeft <= 2 ? "bg-[#FFF3CD] text-[#92400E]" : "bg-[#f5f5f5] text-[#737373]"}`}>
+                  <span className={`text-[10px] font-medium px-2 py-0.5 rounded-full ${daysLeft <= 2 ? "bg-[#FFF3CD] text-[#92400E]" : "bg-card text-muted"}`}>
                     {daysLeft === 0 ? "Ends today" : `${daysLeft}d left`}
                   </span>
                 )}
               </div>
-              <div className="flex items-center gap-4 text-xs text-[#737373]">
+              <div className="flex items-center gap-4 text-xs text-muted">
                 <span className="flex items-center gap-1"><Eye className="w-3 h-3" /> {ad.impressions}</span>
                 <span className="flex items-center gap-1"><MousePointer className="w-3 h-3" /> {ad.clicks}</span>
-                <span className="font-medium text-[#F44444]">{ad.ctr} CTR</span>
+                <span className="font-medium text-accent">{ad.ctr} CTR</span>
                 <span className="font-medium text-[#22c55e]">{ad.spent}</span>
                 <button
                   onClick={() => togglePause(ad.id, ad.status)}
-                  className="p-1.5 hover:bg-[#f5f5f5] rounded-lg transition-colors"
+                  className="p-1.5 hover:bg-card rounded-lg transition-colors"
                   title={ad.status === "active" ? "Pause" : "Resume"}
                 >
                   {ad.status === "active"
-                    ? <Pause className="w-4 h-4 text-[#737373]" />
+                    ? <Pause className="w-4 h-4 text-muted" />
                     : <Play className="w-4 h-4 text-[#22c55e]" />}
                 </button>
-                <button onClick={() => startEdit(ad)} className="p-1.5 hover:bg-[#f5f5f5] rounded-lg transition-colors">
-                  <Pencil className="w-4 h-4 text-[#525252]" />
+                <button onClick={() => startEdit(ad)} className="p-1.5 hover:bg-card rounded-lg transition-colors">
+                  <Pencil className="w-4 h-4 text-muted-strong" />
                 </button>
               </div>
             </div>
@@ -243,7 +243,7 @@ function LiveAdsTab() {
             <div className="flex gap-6 p-5">
               {/* Live Preview */}
               <div className="w-64 flex-shrink-0">
-                <span className="text-[10px] font-semibold tracking-widest text-[#a3a3a3] uppercase block mb-2">Preview</span>
+                <span className="text-[10px] font-semibold tracking-widest text-muted uppercase block mb-2">Preview</span>
                 <div className="rounded-2xl overflow-hidden relative bg-[#1a1a1a]" style={{ height: 380 }}>
                   <div className="absolute top-3 right-3 px-2 py-0.5 bg-black/50 rounded text-xs text-white z-10">Ad</div>
                   {ad.image ? (
@@ -264,77 +264,77 @@ function LiveAdsTab() {
               {editingId === ad.id ? (
                 <div className="flex-1 space-y-4">
                   <div>
-                    <label className="text-xs font-medium text-[#525252] block mb-1.5">Brand name</label>
-                    <input type="text" value={editForm.brand} onChange={e => setEditForm(p => ({ ...p, brand: e.target.value }))} className="w-full px-4 py-2.5 rounded-xl bg-[#f5f5f5] border border-[#e5e5e5] text-sm outline-none focus:ring-2 focus:ring-[#F44444]/20" />
+                    <label className="text-xs font-medium text-muted-strong block mb-1.5">Brand name</label>
+                    <input type="text" value={editForm.brand} onChange={e => setEditForm(p => ({ ...p, brand: e.target.value }))} className="w-full px-4 py-2.5 rounded-xl bg-card border border-border text-sm outline-none focus:ring-2 focus:ring-accent/20" />
                   </div>
                   <div>
-                    <label className="text-xs font-medium text-[#525252] block mb-1.5">Headline</label>
-                    <textarea value={editForm.headline} onChange={e => setEditForm(p => ({ ...p, headline: e.target.value }))} rows={3} className="w-full px-4 py-2.5 rounded-xl bg-[#f5f5f5] border border-[#e5e5e5] text-sm outline-none resize-none focus:ring-2 focus:ring-[#F44444]/20" />
+                    <label className="text-xs font-medium text-muted-strong block mb-1.5">Headline</label>
+                    <textarea value={editForm.headline} onChange={e => setEditForm(p => ({ ...p, headline: e.target.value }))} rows={3} className="w-full px-4 py-2.5 rounded-xl bg-card border border-border text-sm outline-none resize-none focus:ring-2 focus:ring-accent/20" />
                   </div>
                   <div>
-                    <label className="text-xs font-medium text-[#525252] block mb-1.5">Image URL</label>
+                    <label className="text-xs font-medium text-muted-strong block mb-1.5">Image URL</label>
                     <div className="flex gap-2">
-                      <input type="text" value={editForm.image} onChange={e => setEditForm(p => ({ ...p, image: e.target.value }))} className="flex-1 px-4 py-2.5 rounded-xl bg-[#f5f5f5] border border-[#e5e5e5] text-sm outline-none focus:ring-2 focus:ring-[#F44444]/20" />
-                      <button className="px-3 py-2.5 rounded-xl border border-[#e5e5e5] hover:bg-[#fafafa] transition-colors">
-                        <ImagePlus className="w-4 h-4 text-[#525252]" />
+                      <input type="text" value={editForm.image} onChange={e => setEditForm(p => ({ ...p, image: e.target.value }))} className="flex-1 px-4 py-2.5 rounded-xl bg-card border border-border text-sm outline-none focus:ring-2 focus:ring-accent/20" />
+                      <button className="px-3 py-2.5 rounded-xl border border-border hover:bg-surface-raised transition-colors">
+                        <ImagePlus className="w-4 h-4 text-muted-strong" />
                       </button>
                     </div>
                   </div>
                   <div className="flex gap-2 pt-2">
-                    <button onClick={saveEdit} className="px-5 py-2 rounded-full bg-[#F44444] text-white text-sm font-medium hover:bg-[#d64d3c] transition-colors cursor-pointer">Save</button>
-                    <button onClick={() => setEditingId(null)} className="px-5 py-2 rounded-full border border-[#e5e5e5] text-[#525252] text-sm font-medium hover:bg-[#fafafa] transition-colors cursor-pointer">Cancel</button>
+                    <button onClick={saveEdit} className="px-5 py-2 rounded-full bg-accent-strong text-white text-sm font-medium hover:bg-accent-strong-hover transition-colors cursor-pointer">Save</button>
+                    <button onClick={() => setEditingId(null)} className="px-5 py-2 rounded-full border border-border text-muted-strong text-sm font-medium hover:bg-surface-raised transition-colors cursor-pointer">Cancel</button>
                   </div>
                 </div>
               ) : (
                 <div className="flex-1">
                   <div className="grid grid-cols-2 gap-4">
-                    <div className="rounded-xl border border-[#e5e5e5] p-4">
-                      <span className="text-xs text-[#a3a3a3]">Brand</span>
-                      <p className="text-sm font-medium text-[#0a0a0a] mt-1">{ad.brand}</p>
+                    <div className="rounded-xl border border-border p-4">
+                      <span className="text-xs text-muted">Brand</span>
+                      <p className="text-sm font-medium text-foreground mt-1">{ad.brand}</p>
                     </div>
-                    <div className="rounded-xl border border-[#e5e5e5] p-4">
-                      <span className="text-xs text-[#a3a3a3]">Placement</span>
-                      <p className="text-sm font-medium text-[#0a0a0a] mt-1">{ad.placement}</p>
+                    <div className="rounded-xl border border-border p-4">
+                      <span className="text-xs text-muted">Placement</span>
+                      <p className="text-sm font-medium text-foreground mt-1">{ad.placement}</p>
                     </div>
-                    <div className="rounded-xl border border-[#e5e5e5] p-4 col-span-2">
-                      <span className="text-xs text-[#a3a3a3]">Headline</span>
-                      <p className="text-sm text-[#0a0a0a] mt-1">{ad.headline}</p>
+                    <div className="rounded-xl border border-border p-4 col-span-2">
+                      <span className="text-xs text-muted">Headline</span>
+                      <p className="text-sm text-foreground mt-1">{ad.headline}</p>
                     </div>
                   </div>
                   <div className="grid grid-cols-4 gap-3 mt-4">
-                    <div className="rounded-xl border border-[#e5e5e5] p-3 text-center">
-                      <span className="text-lg font-bold text-[#0a0a0a]">{ad.impressions}</span>
-                      <p className="text-[10px] text-[#737373] mt-0.5">Impressions</p>
+                    <div className="rounded-xl border border-border p-3 text-center">
+                      <span className="text-lg font-bold text-foreground">{ad.impressions}</span>
+                      <p className="text-[10px] text-muted mt-0.5">Impressions</p>
                     </div>
-                    <div className="rounded-xl border border-[#e5e5e5] p-3 text-center">
-                      <span className="text-lg font-bold text-[#0a0a0a]">{ad.clicks}</span>
-                      <p className="text-[10px] text-[#737373] mt-0.5">Clicks</p>
+                    <div className="rounded-xl border border-border p-3 text-center">
+                      <span className="text-lg font-bold text-foreground">{ad.clicks}</span>
+                      <p className="text-[10px] text-muted mt-0.5">Clicks</p>
                     </div>
-                    <div className="rounded-xl border border-[#e5e5e5] p-3 text-center">
-                      <span className="text-lg font-bold text-[#F44444]">{ad.ctr}</span>
-                      <p className="text-[10px] text-[#737373] mt-0.5">CTR</p>
+                    <div className="rounded-xl border border-border p-3 text-center">
+                      <span className="text-lg font-bold text-accent">{ad.ctr}</span>
+                      <p className="text-[10px] text-muted mt-0.5">CTR</p>
                     </div>
-                    <div className="rounded-xl border border-[#e5e5e5] p-3 text-center">
+                    <div className="rounded-xl border border-border p-3 text-center">
                       <span className="text-lg font-bold text-[#22c55e]">{ad.spent}</span>
-                      <p className="text-[10px] text-[#737373] mt-0.5">Revenue</p>
+                      <p className="text-[10px] text-muted mt-0.5">Revenue</p>
                     </div>
                   </div>
 
                   {pacing && (
-                    <div className="mt-3 rounded-xl border border-[#e5e5e5] p-4">
+                    <div className="mt-3 rounded-xl border border-border p-4">
                       <div className="flex items-center justify-between mb-2">
-                        <span className="text-xs text-[#a3a3a3]">Budget pacing</span>
+                        <span className="text-xs text-muted">Budget pacing</span>
                         <span className="text-xs font-semibold" style={{ color: pacing.color }}>{pacing.label}</span>
                       </div>
-                      <div className="h-1.5 bg-[#f5f5f5] rounded-full overflow-hidden">
+                      <div className="h-1.5 bg-card rounded-full overflow-hidden">
                         <div
                           className="h-full rounded-full transition-all"
                           style={{ width: `${Math.min(100, pacing.actualPct * 100)}%`, backgroundColor: pacing.color }}
                         />
                       </div>
                       <div className="flex justify-between mt-1.5">
-                        <span className="text-[10px] text-[#a3a3a3]">{ad.spent} spent</span>
-                        <span className="text-[10px] text-[#a3a3a3]">{ad.budget} budget</span>
+                        <span className="text-[10px] text-muted">{ad.spent} spent</span>
+                        <span className="text-[10px] text-muted">{ad.budget} budget</span>
                       </div>
                     </div>
                   )}
@@ -342,18 +342,18 @@ function LiveAdsTab() {
                   {ad.creatives.length > 1 && (() => {
                     const best = ad.creatives.reduce((a, b) => (parseFloat(b.ctr) > parseFloat(a.ctr) ? b : a));
                     return (
-                      <div className="mt-3 rounded-xl border border-[#e5e5e5] p-4">
-                        <span className="text-xs text-[#a3a3a3] block mb-2.5">A/B variants · {ad.creatives.length}</span>
+                      <div className="mt-3 rounded-xl border border-border p-4">
+                        <span className="text-xs text-muted block mb-2.5">A/B variants · {ad.creatives.length}</span>
                         <div className="space-y-2">
                           {ad.creatives.map((cr, i) => {
                             const isBest = cr.id === best.id && cr.impressions > 0;
                             return (
                               <div key={cr.id} className="flex items-center gap-3">
-                                <span className="text-[10px] font-semibold text-[#a3a3a3] w-4">{String.fromCharCode(65 + i)}</span>
-                                <p className="flex-1 min-w-0 text-xs text-[#0a0a0a] truncate">{cr.headline || "Untitled"}</p>
-                                <span className="text-[10px] text-[#737373] tabular-nums">{cr.impressions} impr</span>
-                                <span className={`text-xs font-medium tabular-nums w-12 text-right ${isBest ? "text-[#22c55e]" : "text-[#737373]"}`}>{cr.ctr}</span>
-                                {isBest && <span className="text-[9px] font-semibold text-[#22c55e] uppercase tracking-wide">Lead</span>}
+                                <span className="text-[10px] font-semibold text-muted w-4">{String.fromCharCode(65 + i)}</span>
+                                <p className="flex-1 min-w-0 text-xs text-foreground truncate">{cr.headline || "Untitled"}</p>
+                                <span className="text-[10px] text-muted tabular-nums">{cr.impressions} impr</span>
+                                <span className={`text-xs font-medium tabular-nums w-12 text-right ${isBest ? "text-[#22c55e]" : "text-muted"}`}>{cr.ctr}</span>
+                                {isBest && <span className="text-[11px] font-semibold text-[#22c55e] uppercase tracking-wide">Lead</span>}
                               </div>
                             );
                           })}
@@ -421,46 +421,46 @@ function ArticlePicker({ value, onChange }: { value: string; onChange: (v: strin
 
   return (
     <div ref={ref} className="relative">
-      <div className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-[#f5f5f5] border border-[#e5e5e5] focus-within:border-[#F44444] focus-within:ring-1 focus-within:ring-[#F44444]/20 transition-all">
-        <Search className="w-3.5 h-3.5 text-[#a3a3a3] flex-shrink-0" />
+      <div className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-card border border-border focus-within:border-accent focus-within:ring-1 focus-within:ring-accent/20 transition-all">
+        <Search className="w-3.5 h-3.5 text-muted flex-shrink-0" />
         <input
           value={query}
           onChange={e => { setQuery(e.target.value); setOpen(true); }}
           onFocus={() => setOpen(true)}
           placeholder="Search articles…"
-          className="flex-1 text-sm bg-transparent outline-none text-[#0a0a0a] placeholder:text-[#a3a3a3]"
+          className="flex-1 text-sm bg-transparent outline-none text-foreground placeholder:text-muted"
         />
         {query && (
-          <button type="button" onClick={() => { setQuery(""); onChange(""); }} className="text-[#a3a3a3] hover:text-[#525252]">
+          <button type="button" onClick={() => { setQuery(""); onChange(""); }} className="text-muted hover:text-muted-strong">
             <X className="w-3.5 h-3.5" />
           </button>
         )}
       </div>
       {open && filtered.length > 0 && (
-        <div className="absolute z-30 top-full mt-1 left-0 right-0 bg-white border border-[#e5e5e5] rounded-xl shadow-[0_4px_20px_rgba(0,0,0,0.08)] overflow-hidden max-h-52 overflow-y-auto">
+        <div className="absolute z-30 top-full mt-1 left-0 right-0 bg-background border border-border rounded-xl shadow-[0_4px_20px_rgba(0,0,0,0.08)] overflow-hidden max-h-52 overflow-y-auto">
           {filtered.slice(0, 8).map(a => (
             <button
               key={a.id}
               type="button"
               onMouseDown={() => select(a)}
-              className="w-full flex items-center gap-3 px-3 py-2.5 hover:bg-[#fafafa] transition-colors text-left"
+              className="w-full flex items-center gap-3 px-3 py-2.5 hover:bg-surface-raised transition-colors text-left"
             >
               {a.image && (
-                <div className="w-10 h-7 rounded overflow-hidden flex-shrink-0 bg-[#f5f5f5]">
+                <div className="w-10 h-7 rounded overflow-hidden flex-shrink-0 bg-card">
                   <Image src={a.image} alt="" width={40} height={28} className="object-cover w-full h-full" />
                 </div>
               )}
               <div className="flex-1 min-w-0">
-                <p className="text-xs font-medium text-[#0a0a0a] truncate">{a.title}</p>
-                <p className="text-[10px] text-[#a3a3a3]">{a.date}</p>
+                <p className="text-xs font-medium text-foreground truncate">{a.title}</p>
+                <p className="text-[10px] text-muted">{a.date}</p>
               </div>
             </button>
           ))}
         </div>
       )}
       {open && filtered.length === 0 && query && (
-        <div className="absolute z-30 top-full mt-1 left-0 right-0 bg-white border border-[#e5e5e5] rounded-xl shadow-[0_4px_20px_rgba(0,0,0,0.08)] px-4 py-3">
-          <p className="text-xs text-[#a3a3a3]">No articles found</p>
+        <div className="absolute z-30 top-full mt-1 left-0 right-0 bg-background border border-border rounded-xl shadow-[0_4px_20px_rgba(0,0,0,0.08)] px-4 py-3">
+          <p className="text-xs text-muted">No articles found</p>
         </div>
       )}
     </div>
@@ -711,15 +711,15 @@ function CampaignsTab() {
       {/* Search + sort + New */}
       <div className="flex items-center gap-3">
         <div className="relative flex-1 max-w-xs">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#a3a3a3] pointer-events-none" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted pointer-events-none" />
           <input
             value={search}
             onChange={e => setSearch(e.target.value)}
             placeholder="Search campaigns…"
-            className="w-full pl-9 pr-3 py-2 rounded-xl bg-[#f5f5f5] border border-[#e5e5e5] text-sm outline-none focus:ring-2 focus:ring-[#F44444]/20 transition-all"
+            className="w-full pl-9 pr-3 py-2 rounded-xl bg-card border border-border text-sm outline-none focus:ring-2 focus:ring-accent/20 transition-all"
           />
           {search && (
-            <button onClick={() => setSearch("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-[#a3a3a3] hover:text-[#525252]">
+            <button onClick={() => setSearch("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted hover:text-muted-strong">
               <X className="w-3.5 h-3.5" />
             </button>
           )}
@@ -739,7 +739,7 @@ function CampaignsTab() {
         <div className="flex-1" />
         <button
           onClick={() => setShowCreate(true)}
-          className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#F44444] text-white text-sm font-medium hover:bg-[#d64d3c] transition-colors cursor-pointer"
+          className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-accent-strong text-white text-sm font-medium hover:bg-accent-strong-hover transition-colors cursor-pointer"
         >
           <Plus className="w-4 h-4" /> New Campaign
         </button>
@@ -759,8 +759,8 @@ function CampaignsTab() {
             {drafts.map(c => (
               <div key={c.id} className="flex items-center gap-4 px-5 py-3.5 bg-[#FFFBEB]/50 hover:bg-[#FFFBEB] transition-colors">
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-[#0a0a0a] truncate">{c.name}</p>
-                  <p className="text-xs text-[#737373]">{c.advertiser} · {c.budget} · {c.startDate} – {c.endDate}</p>
+                  <p className="text-sm font-medium text-foreground truncate">{c.name}</p>
+                  <p className="text-xs text-muted">{c.advertiser} · {c.budget} · {c.startDate} – {c.endDate}</p>
                 </div>
                 <div className="flex items-center gap-2 flex-shrink-0">
                   <button
@@ -771,7 +771,7 @@ function CampaignsTab() {
                   </button>
                   <button
                     onClick={() => { if (confirm(`Reject and delete "${c.name}"?`)) deleteCampaign(c.id); }}
-                    className="px-3 py-1.5 rounded-full border border-[#e5e5e5] text-[#737373] text-xs font-medium hover:bg-[#f5f5f5] transition-colors"
+                    className="px-3 py-1.5 rounded-full border border-border text-muted text-xs font-medium hover:bg-card transition-colors"
                   >
                     Reject
                   </button>
@@ -784,15 +784,15 @@ function CampaignsTab() {
 
       <div className="space-y-2">
         {loading && (
-          <div className="flex items-center justify-center py-16 text-[#a3a3a3]"><Loader2 className="w-5 h-5 animate-spin" /></div>
+          <div className="flex items-center justify-center py-16 text-muted"><Loader2 className="w-5 h-5 animate-spin" /></div>
         )}
         {!loading && filtered.length === 0 && (
-          <p className="text-sm text-[#737373] py-12 text-center">
+          <p className="text-sm text-muted py-12 text-center">
             {search ? `No campaigns match "${search}"` : "No campaigns yet. Click \"New Campaign\" to create one."}
           </p>
         )}
         {filtered.map(campaign => (
-          <div key={campaign.id} className="rounded-xl border border-[#e5e5e5] bg-white overflow-hidden hover:border-[#d5d5d5] transition-colors">
+          <div key={campaign.id} className="rounded-2xl border border-border bg-background overflow-hidden hover:border-border-strong transition-colors">
             <div className="flex items-start gap-4 p-5">
               {campaign.image && (
                 <div className="w-24 h-16 rounded-lg overflow-hidden flex-shrink-0 hidden sm:block">
@@ -801,28 +801,28 @@ function CampaignsTab() {
               )}
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 mb-1">
-                  <h3 className="font-medium text-sm text-[#0a0a0a] truncate">{campaign.name}</h3>
+                  <h3 className="font-medium text-sm text-foreground truncate">{campaign.name}</h3>
                   <StatusBadge status={campaign.status} />
                 </div>
-                <p className="text-xs text-[#737373] mb-1">{campaign.advertiser} &middot; {campaign.placement}</p>
+                <p className="text-xs text-muted mb-1">{campaign.advertiser} &middot; {campaign.placement}</p>
                 {extendingId === campaign.id ? (
                   <div className="flex items-center gap-2 mb-3">
                     <input
                       type="date"
                       value={extendDate}
                       onChange={e => setExtendDate(e.target.value)}
-                      className="px-2 py-1 rounded-lg bg-[#f5f5f5] border border-[#e5e5e5] text-xs outline-none focus:ring-2 focus:ring-[#F44444]/20"
+                      className="px-2 py-1 rounded-lg bg-card border border-border text-xs outline-none focus:ring-2 focus:ring-accent/20"
                     />
-                    <button onClick={saveExtend} className="text-xs font-medium text-white bg-[#F44444] px-3 py-1 rounded-full hover:bg-[#d64d3c] transition-colors">Save</button>
-                    <button onClick={() => setExtendingId(null)} className="text-xs text-[#737373] hover:text-[#0a0a0a] transition-colors">Cancel</button>
+                    <button onClick={saveExtend} className="text-xs font-medium text-white bg-accent-strong px-3 py-1 rounded-full hover:bg-accent-strong-hover transition-colors">Save</button>
+                    <button onClick={() => setExtendingId(null)} className="text-xs text-muted hover:text-foreground transition-colors">Cancel</button>
                   </div>
                 ) : (
                   <div className="flex items-center gap-2 mb-3">
-                    <span className="text-xs text-[#737373]">{campaign.startDate} – {campaign.endDate}</span>
+                    <span className="text-xs text-muted">{campaign.startDate} – {campaign.endDate}</span>
                     {(campaign.status === "active" || campaign.status === "paused") && (
                       <button
                         onClick={() => { setExtendingId(campaign.id); setExtendDate(campaign.endDateRaw ?? ""); }}
-                        className="text-[10px] font-medium text-[#a3a3a3] hover:text-[#F44444] transition-colors"
+                        className="text-[10px] font-medium text-muted hover:text-accent transition-colors"
                       >
                         Extend
                       </button>
@@ -832,24 +832,24 @@ function CampaignsTab() {
 
                 <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
                   <div>
-                    <span className="text-xs text-[#a3a3a3]">Budget</span>
-                    <p className="text-sm font-medium text-[#0a0a0a]">{campaign.budget}</p>
+                    <span className="text-xs text-muted">Budget</span>
+                    <p className="text-sm font-medium text-foreground">{campaign.budget}</p>
                   </div>
                   <div>
-                    <span className="text-xs text-[#a3a3a3]">Spent</span>
-                    <p className="text-sm font-medium text-[#0a0a0a]">{campaign.spent}</p>
+                    <span className="text-xs text-muted">Spent</span>
+                    <p className="text-sm font-medium text-foreground">{campaign.spent}</p>
                   </div>
                   <div>
-                    <span className="text-xs text-[#a3a3a3]">Impressions</span>
-                    <p className="text-sm font-medium text-[#0a0a0a]">{campaign.impressions}</p>
+                    <span className="text-xs text-muted">Impressions</span>
+                    <p className="text-sm font-medium text-foreground">{campaign.impressions}</p>
                   </div>
                   <div>
-                    <span className="text-xs text-[#a3a3a3]">Clicks</span>
-                    <p className="text-sm font-medium text-[#0a0a0a]">{campaign.clicks}</p>
+                    <span className="text-xs text-muted">Clicks</span>
+                    <p className="text-sm font-medium text-foreground">{campaign.clicks}</p>
                   </div>
                   <div>
-                    <span className="text-xs text-[#a3a3a3]">CTR</span>
-                    <p className="text-sm font-medium text-[#F44444]">{campaign.ctr}</p>
+                    <span className="text-xs text-muted">CTR</span>
+                    <p className="text-sm font-medium text-accent">{campaign.ctr}</p>
                   </div>
                 </div>
               </div>
@@ -867,10 +867,10 @@ function CampaignsTab() {
                 {(campaign.status === "active" || campaign.status === "paused") && (
                   <button
                     onClick={() => togglePause(campaign.id)}
-                    className="p-2 hover:bg-[#f5f5f5] rounded-lg transition-colors"
+                    className="p-2 hover:bg-card rounded-lg transition-colors"
                     title={campaign.status === "active" ? "Pause" : "Resume"}
                   >
-                    {campaign.status === "active" ? <Pause className="w-4 h-4 text-[#737373]" /> : <Play className="w-4 h-4 text-[#22c55e]" />}
+                    {campaign.status === "active" ? <Pause className="w-4 h-4 text-muted" /> : <Play className="w-4 h-4 text-[#22c55e]" />}
                   </button>
                 )}
                 <div className="relative">
@@ -879,20 +879,20 @@ function CampaignsTab() {
                   )}
                   <button
                     onClick={() => setOpenMenuId(openMenuId === campaign.id ? null : campaign.id)}
-                    className="p-2 hover:bg-[#f5f5f5] rounded-lg transition-colors cursor-pointer"
+                    className="p-2 hover:bg-card rounded-lg transition-colors cursor-pointer"
                   >
-                    <MoreVertical className="w-4 h-4 text-[#737373]" />
+                    <MoreVertical className="w-4 h-4 text-muted" />
                   </button>
                   {openMenuId === campaign.id && (
-                    <div className="absolute right-0 top-9 z-20 bg-white border border-[#e5e5e5] rounded-xl shadow-[0_4px_20px_rgba(0,0,0,0.08)] overflow-hidden min-w-[140px]">
+                    <div className="absolute right-0 top-9 z-20 bg-background border border-border rounded-xl shadow-[0_4px_20px_rgba(0,0,0,0.08)] overflow-hidden min-w-[140px]">
                       <button
-                        className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-[#0a0a0a] hover:bg-[#fafafa] transition-colors text-left cursor-pointer"
+                        className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-foreground hover:bg-surface-raised transition-colors text-left cursor-pointer"
                         onClick={() => duplicateCampaign(campaign)}
                       >
-                        <Copy className="w-3.5 h-3.5 text-[#737373]" /> Duplicate
+                        <Copy className="w-3.5 h-3.5 text-muted" /> Duplicate
                       </button>
                       <button
-                        className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-[#F44444] hover:bg-[#fafafa] transition-colors text-left cursor-pointer"
+                        className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-accent hover:bg-surface-raised transition-colors text-left cursor-pointer"
                         onClick={() => { setOpenMenuId(null); deleteCampaign(campaign.id); }}
                       >
                         <Trash2 className="w-3.5 h-3.5" /> Delete
@@ -905,7 +905,7 @@ function CampaignsTab() {
 
             {campaign.status !== "scheduled" && campaign.budget !== "$0" && (
               <div className="px-5 pb-4">
-                <div className="h-1.5 bg-[#f5f5f5] rounded-full overflow-hidden">
+                <div className="h-1.5 bg-card rounded-full overflow-hidden">
                   <div
                     className="h-full rounded-full transition-all"
                     style={{
@@ -915,8 +915,8 @@ function CampaignsTab() {
                   />
                 </div>
                 <div className="flex justify-between mt-1">
-                  <span className="text-[10px] text-[#a3a3a3]">{campaign.spent} spent</span>
-                  <span className="text-[10px] text-[#a3a3a3]">{campaign.budget} budget</span>
+                  <span className="text-[10px] text-muted">{campaign.spent} spent</span>
+                  <span className="text-[10px] text-muted">{campaign.budget} budget</span>
                 </div>
               </div>
             )}
@@ -937,13 +937,13 @@ function CampaignsTab() {
             <motion.div
               initial={{ x: "100%" }} animate={{ x: 0 }} exit={{ x: "100%" }}
               transition={{ type: "spring", stiffness: 320, damping: 32 }}
-              className="fixed right-0 top-0 bottom-0 z-[151] w-full max-w-4xl bg-white shadow-2xl flex flex-col"
+              className="fixed right-0 top-0 bottom-0 z-[151] w-full max-w-4xl bg-background shadow-2xl flex flex-col"
             >
               {/* Header */}
-              <div className="flex items-center justify-between px-6 py-4 border-b border-[#e5e5e5] flex-shrink-0">
-                <span className="text-sm font-semibold text-[#0a0a0a]">New Campaign</span>
-                <button onClick={() => setShowCreate(false)} className="p-1.5 hover:bg-[#f5f5f5] rounded-lg transition-colors cursor-pointer">
-                  <X className="w-4 h-4 text-[#737373]" />
+              <div className="flex items-center justify-between px-6 py-4 border-b border-border flex-shrink-0">
+                <span className="text-sm font-semibold text-foreground">New Campaign</span>
+                <button onClick={() => setShowCreate(false)} className="p-1.5 hover:bg-card rounded-lg transition-colors cursor-pointer">
+                  <X className="w-4 h-4 text-muted" />
                 </button>
               </div>
 
@@ -951,40 +951,40 @@ function CampaignsTab() {
               <div className="flex flex-1 min-h-0 overflow-hidden">
 
                 {/* LEFT: Form */}
-                <div className="w-80 flex-shrink-0 border-r border-[#e5e5e5] overflow-y-auto p-5 space-y-4">
+                <div className="w-80 flex-shrink-0 border-r border-border overflow-y-auto p-5 space-y-4">
                   <div>
-                    <label className="text-xs font-medium text-[#525252] block mb-1.5">Campaign name</label>
-                    <input autoFocus type="text" value={newCampaign.name} onChange={e => setNewCampaign(p => ({ ...p, name: e.target.value }))} placeholder="e.g., Spring Launch" className="w-full px-3 py-2.5 rounded-xl bg-[#f5f5f5] border border-[#e5e5e5] text-sm outline-none focus:ring-2 focus:ring-[#F44444]/20 transition-all" />
+                    <label className="text-xs font-medium text-muted-strong block mb-1.5">Campaign name</label>
+                    <input autoFocus type="text" value={newCampaign.name} onChange={e => setNewCampaign(p => ({ ...p, name: e.target.value }))} placeholder="e.g., Spring Launch" className="w-full px-3 py-2.5 rounded-xl bg-card border border-border text-sm outline-none focus:ring-2 focus:ring-accent/20 transition-all" />
                   </div>
                   <div>
-                    <label className="text-xs font-medium text-[#525252] block mb-1.5">Advertiser</label>
-                    <input type="text" value={newCampaign.advertiser} onChange={e => setNewCampaign(p => ({ ...p, advertiser: e.target.value }))} placeholder="Company or brand name" className="w-full px-3 py-2.5 rounded-xl bg-[#f5f5f5] border border-[#e5e5e5] text-sm outline-none focus:ring-2 focus:ring-[#F44444]/20 transition-all" />
+                    <label className="text-xs font-medium text-muted-strong block mb-1.5">Advertiser</label>
+                    <input type="text" value={newCampaign.advertiser} onChange={e => setNewCampaign(p => ({ ...p, advertiser: e.target.value }))} placeholder="Company or brand name" className="w-full px-3 py-2.5 rounded-xl bg-card border border-border text-sm outline-none focus:ring-2 focus:ring-accent/20 transition-all" />
                   </div>
 
                   <div>
-                    <label className="text-xs font-medium text-[#525252] block mb-1.5">Promote</label>
+                    <label className="text-xs font-medium text-muted-strong block mb-1.5">Promote</label>
                     <Dropdown value={newCampaign.promoteType} onChange={v => setNewCampaign(p => ({ ...p, promoteType: v, promoteTarget: "" }))} options={PROMOTE_TYPES} />
                   </div>
 
                   {newCampaign.promoteType !== "custom" && (
                     <div>
-                      <label className="text-xs font-medium text-[#525252] block mb-1.5">
+                      <label className="text-xs font-medium text-muted-strong block mb-1.5">
                         {newCampaign.promoteType === "article" ? "Select article" : newCampaign.promoteType === "post" ? "Post ID" : "Profile handle"}
                       </label>
                       {newCampaign.promoteType === "article" ? (
                         <ArticlePicker value={newCampaign.promoteTarget} onChange={v => setNewCampaign(p => ({ ...p, promoteTarget: v }))} />
                       ) : (
-                        <input type="text" value={newCampaign.promoteTarget} onChange={e => setNewCampaign(p => ({ ...p, promoteTarget: e.target.value }))} placeholder={newCampaign.promoteType === "post" ? "Post ID…" : "@handle…"} className="w-full px-3 py-2.5 rounded-xl bg-[#f5f5f5] border border-[#e5e5e5] text-sm outline-none focus:ring-2 focus:ring-[#F44444]/20 transition-all" />
+                        <input type="text" value={newCampaign.promoteTarget} onChange={e => setNewCampaign(p => ({ ...p, promoteTarget: e.target.value }))} placeholder={newCampaign.promoteType === "post" ? "Post ID…" : "@handle…"} className="w-full px-3 py-2.5 rounded-xl bg-card border border-border text-sm outline-none focus:ring-2 focus:ring-accent/20 transition-all" />
                       )}
                     </div>
                   )}
 
                   {/* Custom creative fields */}
                   {newCampaign.promoteType === "custom" && (
-                    <div className="space-y-3 rounded-xl border border-[#e5e5e5] p-3">
-                      <p className="text-[10px] font-semibold text-[#a3a3a3] uppercase tracking-wider">Ad creative</p>
+                    <div className="space-y-3 rounded-xl border border-border p-3">
+                      <p className="text-[10px] font-semibold text-muted uppercase tracking-wider">Ad creative</p>
                       <div>
-                        <label className="text-xs font-medium text-[#525252] block mb-1.5">Image</label>
+                        <label className="text-xs font-medium text-muted-strong block mb-1.5">Image</label>
                         <input ref={imgInputRef} type="file" accept="image/*" onChange={handleImageUpload} className="hidden" />
                         <input ref={variantImgRef} type="file" accept="image/*" onChange={handleVariantImageUpload} className="hidden" />
                         {newCampaign.adImage ? (
@@ -995,44 +995,44 @@ function CampaignsTab() {
                             </button>
                           </div>
                         ) : (
-                          <button onClick={() => imgInputRef.current?.click()} disabled={uploadingImg} className="w-full h-20 rounded-xl border-2 border-dashed border-[#e5e5e5] hover:border-[#d5d5d5] flex items-center justify-center gap-2 text-[#a3a3a3] transition-colors cursor-pointer disabled:opacity-50">
+                          <button onClick={() => imgInputRef.current?.click()} disabled={uploadingImg} className="w-full h-20 rounded-xl border-2 border-dashed border-border hover:border-border-strong flex items-center justify-center gap-2 text-muted transition-colors cursor-pointer disabled:opacity-50">
                             {uploadingImg ? <Loader2 className="w-4 h-4 animate-spin" /> : <ImagePlus className="w-4 h-4" />}
                             <span className="text-xs">{uploadingImg ? "Uploading…" : "Upload image"}</span>
                           </button>
                         )}
                       </div>
                       <div>
-                        <label className="text-xs font-medium text-[#525252] block mb-1.5">Headline</label>
-                        <textarea value={newCampaign.adHeadline} onChange={e => setNewCampaign(p => ({ ...p, adHeadline: e.target.value }))} placeholder="Compelling ad copy…" rows={2} className="w-full px-3 py-2 rounded-xl bg-[#f5f5f5] border border-[#e5e5e5] text-sm outline-none resize-none focus:ring-2 focus:ring-[#F44444]/20 transition-all" />
+                        <label className="text-xs font-medium text-muted-strong block mb-1.5">Headline</label>
+                        <textarea value={newCampaign.adHeadline} onChange={e => setNewCampaign(p => ({ ...p, adHeadline: e.target.value }))} placeholder="Compelling ad copy…" rows={2} className="w-full px-3 py-2 rounded-xl bg-card border border-border text-sm outline-none resize-none focus:ring-2 focus:ring-accent/20 transition-all" />
                       </div>
                       <div className="grid grid-cols-2 gap-2">
                         <div>
-                          <label className="text-xs font-medium text-[#525252] block mb-1.5">CTA label</label>
-                          <input type="text" value={newCampaign.adCta} onChange={e => setNewCampaign(p => ({ ...p, adCta: e.target.value }))} placeholder="Learn More" className="w-full px-3 py-2 rounded-xl bg-[#f5f5f5] border border-[#e5e5e5] text-xs outline-none focus:ring-2 focus:ring-[#F44444]/20 transition-all" />
+                          <label className="text-xs font-medium text-muted-strong block mb-1.5">CTA label</label>
+                          <input type="text" value={newCampaign.adCta} onChange={e => setNewCampaign(p => ({ ...p, adCta: e.target.value }))} placeholder="Learn More" className="w-full px-3 py-2 rounded-xl bg-card border border-border text-xs outline-none focus:ring-2 focus:ring-accent/20 transition-all" />
                         </div>
                         <div>
-                          <label className="text-xs font-medium text-[#525252] block mb-1.5">Link URL</label>
-                          <input type="url" value={newCampaign.adCtaUrl} onChange={e => setNewCampaign(p => ({ ...p, adCtaUrl: e.target.value }))} placeholder="https://…" className="w-full px-3 py-2 rounded-xl bg-[#f5f5f5] border border-[#e5e5e5] text-xs outline-none focus:ring-2 focus:ring-[#F44444]/20 transition-all" />
+                          <label className="text-xs font-medium text-muted-strong block mb-1.5">Link URL</label>
+                          <input type="url" value={newCampaign.adCtaUrl} onChange={e => setNewCampaign(p => ({ ...p, adCtaUrl: e.target.value }))} placeholder="https://…" className="w-full px-3 py-2 rounded-xl bg-card border border-border text-xs outline-none focus:ring-2 focus:ring-accent/20 transition-all" />
                         </div>
                       </div>
 
                       {/* A/B variant headlines */}
                       {variants.map((v, i) => (
-                        <div key={i} className="rounded-xl border border-[#e5e5e5] p-3 space-y-2">
+                        <div key={i} className="rounded-xl border border-border p-3 space-y-2">
                           <div className="flex items-center justify-between">
-                            <span className="text-[10px] font-semibold text-[#a3a3a3] uppercase tracking-wider">
+                            <span className="text-[10px] font-semibold text-muted uppercase tracking-wider">
                               Variant {String.fromCharCode(66 + i)}
                             </span>
                             <button
                               type="button"
                               onClick={() => setVariants(p => p.filter((_, j) => j !== i))}
-                              className="text-[#a3a3a3] hover:text-[#525252] transition-colors cursor-pointer"
+                              className="text-muted hover:text-muted-strong transition-colors cursor-pointer"
                             >
                               <X className="w-3.5 h-3.5" />
                             </button>
                           </div>
                           <div>
-                            <label className="text-xs font-medium text-[#525252] block mb-1.5">Image</label>
+                            <label className="text-xs font-medium text-muted-strong block mb-1.5">Image</label>
                             {v.image ? (
                               <div className="relative rounded-lg overflow-hidden h-24">
                                 <Image src={v.image} alt="" fill sizes="100vw" className="object-cover" />
@@ -1064,7 +1064,7 @@ function CampaignsTab() {
                                 type="button"
                                 onClick={() => { setVariantUploadIdx(i); variantImgRef.current?.click(); }}
                                 disabled={uploadingVariantImg && variantUploadIdx === i}
-                                className="w-full h-20 rounded-xl border-2 border-dashed border-[#e5e5e5] hover:border-[#d5d5d5] flex items-center justify-center gap-2 text-[#a3a3a3] transition-colors cursor-pointer disabled:opacity-50"
+                                className="w-full h-20 rounded-xl border-2 border-dashed border-border hover:border-border-strong flex items-center justify-center gap-2 text-muted transition-colors cursor-pointer disabled:opacity-50"
                               >
                                 {uploadingVariantImg && variantUploadIdx === i
                                   ? <Loader2 className="w-4 h-4 animate-spin" />
@@ -1074,23 +1074,23 @@ function CampaignsTab() {
                             )}
                           </div>
                           <div>
-                            <label className="text-xs font-medium text-[#525252] block mb-1.5">Headline</label>
+                            <label className="text-xs font-medium text-muted-strong block mb-1.5">Headline</label>
                             <textarea
                               value={v.headline}
                               onChange={e => setVariants(p => p.map((x, j) => j === i ? { ...x, headline: e.target.value } : x))}
                               placeholder="Alternative ad copy to test…"
                               rows={2}
-                              className="w-full px-3 py-2 rounded-xl bg-[#f5f5f5] border border-[#e5e5e5] text-xs outline-none resize-none focus:ring-2 focus:ring-[#F44444]/20 transition-all"
+                              className="w-full px-3 py-2 rounded-xl bg-card border border-border text-xs outline-none resize-none focus:ring-2 focus:ring-accent/20 transition-all"
                             />
                           </div>
                           <div>
-                            <label className="text-xs font-medium text-[#525252] block mb-1.5">Link URL</label>
+                            <label className="text-xs font-medium text-muted-strong block mb-1.5">Link URL</label>
                             <input
                               type="url"
                               value={v.url}
                               onChange={e => setVariants(p => p.map((x, j) => j === i ? { ...x, url: e.target.value } : x))}
                               placeholder="https://…"
-                              className="w-full px-3 py-2 rounded-xl bg-[#f5f5f5] border border-[#e5e5e5] text-xs outline-none focus:ring-2 focus:ring-[#F44444]/20 transition-all"
+                              className="w-full px-3 py-2 rounded-xl bg-card border border-border text-xs outline-none focus:ring-2 focus:ring-accent/20 transition-all"
                             />
                           </div>
                         </div>
@@ -1099,7 +1099,7 @@ function CampaignsTab() {
                       <button
                         type="button"
                         onClick={() => setVariants(p => [...p, { headline: "", image: "", cta: "", url: "" }])}
-                        className="w-full py-2 rounded-xl border border-dashed border-[#e5e5e5] text-xs text-[#a3a3a3] hover:border-[#d5d5d5] hover:text-[#525252] transition-colors cursor-pointer"
+                        className="w-full py-2 rounded-xl border border-dashed border-border text-xs text-muted hover:border-border-strong hover:text-muted-strong transition-colors cursor-pointer"
                       >
                         + Add variant
                       </button>
@@ -1108,13 +1108,13 @@ function CampaignsTab() {
 
                   {/* Placements */}
                   <div className="space-y-2">
-                    <label className="text-xs font-medium text-[#525252] block">Placements</label>
+                    <label className="text-xs font-medium text-muted-strong block">Placements</label>
                     <div className="flex flex-wrap gap-1.5">
                       {PLACEMENTS.map(pl => {
                         const active = newCampaign.placements.includes(pl.key);
                         return (
                           <button key={pl.key} type="button" onClick={() => togglePlacement(pl.key)}
-                            className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors cursor-pointer ${active ? "bg-[#F44444] text-white border-[#F44444]" : "bg-[#f5f5f5] text-[#525252] border-[#e5e5e5] hover:border-[#d5d5d5]"}`}>
+                            className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors cursor-pointer ${active ? "bg-accent-strong text-white border-accent" : "bg-card text-muted-strong border-border hover:border-border-strong"}`}>
                             {pl.label}
                           </button>
                         );
@@ -1122,7 +1122,7 @@ function CampaignsTab() {
                     </div>
                     {customZones.length > 0 && (
                       <div className="space-y-1 pt-1">
-                        <p className="text-[10px] font-medium text-[#a3a3a3] uppercase tracking-wider">Custom zones</p>
+                        <p className="text-[10px] font-medium text-muted uppercase tracking-wider">Custom zones</p>
                         {customZones.filter(z => z.isActive).map(zone => {
                           const active = customZoneIds.includes(zone.id);
                           return (
@@ -1130,42 +1130,42 @@ function CampaignsTab() {
                               key={zone.id}
                               type="button"
                               onClick={() => toggleCustomZone(zone.id)}
-                              className={`w-full flex items-center justify-between px-3 py-2 rounded-xl border text-xs transition-colors cursor-pointer ${active ? "border-[#F44444] bg-[#FFF5F5] text-[#0a0a0a]" : "border-[#e5e5e5] bg-[#fafafa] text-[#525252] hover:border-[#d5d5d5]"}`}
+                              className={`w-full flex items-center justify-between px-3 py-2 rounded-xl border text-xs transition-colors cursor-pointer ${active ? "border-accent bg-[#FFF5F5] text-foreground" : "border-border bg-surface-raised text-muted-strong hover:border-border-strong"}`}
                             >
                               <div className="flex items-center gap-2">
-                                <div className={`w-2 h-2 rounded-full flex-shrink-0 transition-colors ${active ? "bg-[#F44444]" : "bg-[#d5d5d5]"}`} />
+                                <div className={`w-2 h-2 rounded-full flex-shrink-0 transition-colors ${active ? "bg-accent" : "bg-border-strong"}`} />
                                 <span className="font-medium truncate">{zone.name}</span>
                               </div>
-                              <span className="text-[10px] text-[#a3a3a3] flex-shrink-0 ml-2">{zone.zone}</span>
+                              <span className="text-[10px] text-muted flex-shrink-0 ml-2">{zone.zone}</span>
                             </button>
                           );
                         })}
                       </div>
                     )}
                     {newCampaign.placements.length === 0 && customZoneIds.length === 0 && (
-                      <p className="text-[10px] text-[#F44444]">Select at least one</p>
+                      <p className="text-[10px] text-accent">Select at least one</p>
                     )}
                   </div>
 
                   {/* Budget + Dates */}
                   <div>
-                    <label className="text-xs font-medium text-[#525252] block mb-1.5">Budget</label>
-                    <input type="text" value={newCampaign.budget} onChange={e => setNewCampaign(p => ({ ...p, budget: e.target.value }))} placeholder="$5,000" className="w-full px-3 py-2.5 rounded-xl bg-[#f5f5f5] border border-[#e5e5e5] text-sm outline-none focus:ring-2 focus:ring-[#F44444]/20 transition-all" />
+                    <label className="text-xs font-medium text-muted-strong block mb-1.5">Budget</label>
+                    <input type="text" value={newCampaign.budget} onChange={e => setNewCampaign(p => ({ ...p, budget: e.target.value }))} placeholder="$5,000" className="w-full px-3 py-2.5 rounded-xl bg-card border border-border text-sm outline-none focus:ring-2 focus:ring-accent/20 transition-all" />
                   </div>
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <label className="text-xs font-medium text-[#525252] block mb-1.5">Start</label>
-                      <input type="date" value={newCampaign.startDate} onChange={e => setNewCampaign(p => ({ ...p, startDate: e.target.value }))} className="w-full px-3 py-2 rounded-xl bg-[#fafafa] border border-[#e5e5e5] text-xs outline-none" />
+                      <label className="text-xs font-medium text-muted-strong block mb-1.5">Start</label>
+                      <input type="date" value={newCampaign.startDate} onChange={e => setNewCampaign(p => ({ ...p, startDate: e.target.value }))} className="w-full px-3 py-2 rounded-xl bg-surface-raised border border-border text-xs outline-none" />
                     </div>
                     <div>
-                      <label className="text-xs font-medium text-[#525252] block mb-1.5">End</label>
-                      <input type="date" value={newCampaign.endDate} onChange={e => setNewCampaign(p => ({ ...p, endDate: e.target.value }))} className="w-full px-3 py-2 rounded-xl bg-[#fafafa] border border-[#e5e5e5] text-xs outline-none" />
+                      <label className="text-xs font-medium text-muted-strong block mb-1.5">End</label>
+                      <input type="date" value={newCampaign.endDate} onChange={e => setNewCampaign(p => ({ ...p, endDate: e.target.value }))} className="w-full px-3 py-2 rounded-xl bg-surface-raised border border-border text-xs outline-none" />
                     </div>
                   </div>
 
                   {/* Targeting + pacing — feeds the ranking algorithm */}
-                  <div className="space-y-3 rounded-xl border border-[#e5e5e5] p-3">
-                    <p className="text-[10px] font-semibold text-[#a3a3a3] uppercase tracking-wider">Targeting</p>
+                  <div className="space-y-3 rounded-xl border border-border p-3">
+                    <p className="text-[10px] font-semibold text-muted uppercase tracking-wider">Targeting</p>
                     <div>
                       <FieldLabel help="Who can see this ad. Everyone = all visitors. Members only = logged-in users. Guests only = logged-out visitors. Followers = only users who follow the promoted profile.">Audience</FieldLabel>
                       <Dropdown
@@ -1186,7 +1186,7 @@ function CampaignsTab() {
                         value={newCampaign.targetCountries.join(", ")}
                         onChange={e => setNewCampaign(p => ({ ...p, targetCountries: e.target.value.split(",").map(s => s.trim().toUpperCase()).filter(Boolean) }))}
                         placeholder="US, IN, GB — blank = all"
-                        className="w-full px-3 py-2 rounded-xl bg-[#f5f5f5] border border-[#e5e5e5] text-xs outline-none focus:ring-2 focus:ring-[#F44444]/20 transition-all"
+                        className="w-full px-3 py-2 rounded-xl bg-card border border-border text-xs outline-none focus:ring-2 focus:ring-accent/20 transition-all"
                       />
                     </div>
                     <div>
@@ -1196,17 +1196,17 @@ function CampaignsTab() {
                         value={newCampaign.targetTags.join(", ")}
                         onChange={e => setNewCampaign(p => ({ ...p, targetTags: e.target.value.split(",").map(s => s.trim()).filter(Boolean) }))}
                         placeholder="tech, finance — blank = all"
-                        className="w-full px-3 py-2 rounded-xl bg-[#f5f5f5] border border-[#e5e5e5] text-xs outline-none focus:ring-2 focus:ring-[#F44444]/20 transition-all"
+                        className="w-full px-3 py-2 rounded-xl bg-card border border-border text-xs outline-none focus:ring-2 focus:ring-accent/20 transition-all"
                       />
                     </div>
                     <div className="grid grid-cols-2 gap-2 items-start">
                       <div>
                         <FieldLabel help="Max times one user sees this per day. 0 = no limit.">Frequency cap</FieldLabel>
-                        <input type="number" min="0" value={newCampaign.frequencyCap} onChange={e => setNewCampaign(p => ({ ...p, frequencyCap: e.target.value }))} placeholder="0 = ∞" className="w-full px-3 py-2 rounded-xl bg-[#f5f5f5] border border-[#e5e5e5] text-xs outline-none focus:ring-2 focus:ring-[#F44444]/20 transition-all" />
+                        <input type="number" min="0" value={newCampaign.frequencyCap} onChange={e => setNewCampaign(p => ({ ...p, frequencyCap: e.target.value }))} placeholder="0 = ∞" className="w-full px-3 py-2 rounded-xl bg-card border border-border text-xs outline-none focus:ring-2 focus:ring-accent/20 transition-all" />
                       </div>
                       <div>
                         <FieldLabel help="0 = normal ranking. 5 ≈ 1.5× score boost. Use for guaranteed placements.">Priority boost</FieldLabel>
-                        <input type="number" min="0" value={newCampaign.priority} onChange={e => setNewCampaign(p => ({ ...p, priority: e.target.value }))} className="w-full px-3 py-2 rounded-xl bg-[#f5f5f5] border border-[#e5e5e5] text-xs outline-none focus:ring-2 focus:ring-[#F44444]/20 transition-all" />
+                        <input type="number" min="0" value={newCampaign.priority} onChange={e => setNewCampaign(p => ({ ...p, priority: e.target.value }))} className="w-full px-3 py-2 rounded-xl bg-card border border-border text-xs outline-none focus:ring-2 focus:ring-accent/20 transition-all" />
                       </div>
                     </div>
                     <div className="grid grid-cols-2 gap-2 items-start">
@@ -1223,27 +1223,27 @@ function CampaignsTab() {
                       </div>
                       <div>
                         <FieldLabel help="Max spend per day. Only applies with Even pacing.">Daily budget</FieldLabel>
-                        <input type="text" value={newCampaign.dailyBudget} onChange={e => setNewCampaign(p => ({ ...p, dailyBudget: e.target.value }))} placeholder="Optional" disabled={newCampaign.pacing !== "even"} className="w-full px-3 py-2 rounded-xl bg-[#f5f5f5] border border-[#e5e5e5] text-xs outline-none focus:ring-2 focus:ring-[#F44444]/20 transition-all disabled:opacity-40" />
+                        <input type="text" value={newCampaign.dailyBudget} onChange={e => setNewCampaign(p => ({ ...p, dailyBudget: e.target.value }))} placeholder="Optional" disabled={newCampaign.pacing !== "even"} className="w-full px-3 py-2 rounded-xl bg-card border border-border text-xs outline-none focus:ring-2 focus:ring-accent/20 transition-all disabled:opacity-40" />
                       </div>
                     </div>
                   </div>
 
                   {/* Actions */}
-                  {createError && <p className="text-xs text-[#F44444]">{createError}</p>}
+                  {createError && <p className="text-xs text-accent">{createError}</p>}
                   <div className="flex gap-2 pt-1">
-                    <button onClick={handleCreate} disabled={creating || (newCampaign.placements.length === 0 && customZoneIds.length === 0) || !newCampaign.name.trim()} className="flex-1 py-2.5 rounded-xl bg-[#F44444] text-white text-sm font-medium hover:bg-[#d64d3c] transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2">
+                    <button onClick={handleCreate} disabled={creating || (newCampaign.placements.length === 0 && customZoneIds.length === 0) || !newCampaign.name.trim()} className="flex-1 py-2.5 rounded-xl bg-accent-strong text-white text-sm font-medium hover:bg-accent-strong-hover transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2">
                       {creating && <Loader2 className="w-4 h-4 animate-spin" />}
                       {creating ? "Creating…" : "Create Campaign"}
                     </button>
-                    <button onClick={() => setShowCreate(false)} className="px-4 py-2.5 rounded-xl border border-[#e5e5e5] text-[#525252] text-sm hover:bg-[#fafafa] transition-colors cursor-pointer">
+                    <button onClick={() => setShowCreate(false)} className="px-4 py-2.5 rounded-xl border border-border text-muted-strong text-sm hover:bg-surface-raised transition-colors cursor-pointer">
                       Cancel
                     </button>
                   </div>
                 </div>
 
                 {/* RIGHT: Placement previews */}
-                <div className="flex-1 overflow-y-auto bg-[#f5f5f5] p-6 space-y-6">
-                  <p className="text-[10px] font-semibold text-[#a3a3a3] uppercase tracking-wider">
+                <div className="flex-1 overflow-y-auto bg-card p-6 space-y-6">
+                  <p className="text-[10px] font-semibold text-muted uppercase tracking-wider">
                     {newCampaign.placements.length === 0 && customZoneIds.length === 0
                       ? "Select placements to see previews"
                       : "Placement previews"}
@@ -1252,27 +1252,27 @@ function CampaignsTab() {
                   {/* Feed */}
                   {newCampaign.placements.includes("Feed") && (
                     <div>
-                      <p className="text-xs font-medium text-[#525252] mb-2">Feed</p>
-                      <div className="rounded-xl border border-[#e5e5e5] overflow-hidden bg-white max-w-sm shadow-sm">
+                      <p className="text-xs font-medium text-muted-strong mb-2">Feed</p>
+                      <div className="rounded-xl border border-border overflow-hidden bg-background max-w-sm shadow-sm">
                         <div className="flex items-stretch gap-4 p-4">
-                          <div className="w-32 h-32 flex-shrink-0 rounded-lg overflow-hidden bg-[#f5f5f5] relative">
+                          <div className="w-32 h-32 flex-shrink-0 rounded-lg overflow-hidden bg-card relative">
                             {newCampaign.adImage ? (
                               <Image src={newCampaign.adImage} alt="" fill sizes="100vw" className="object-cover" />
                             ) : (
                               <div className="w-full h-full flex items-center justify-center">
-                                <p className="text-[10px] text-[#c5c5c5]">Image</p>
+                                <p className="text-[10px] text-muted">Image</p>
                               </div>
                             )}
                           </div>
                           <div className="flex-1 min-w-0">
                             <div className="flex items-start justify-between mb-1.5">
-                              <span className="text-[10px] text-[#F44444] font-medium">{newCampaign.advertiser || "Brand"}</span>
-                              <span className="text-[10px] font-medium text-[#737373] tracking-wide uppercase px-1.5 py-0.5 rounded bg-[#f0f0f0] flex-shrink-0 ml-2">Ad</span>
+                              <span className="text-[10px] text-accent font-medium">{newCampaign.advertiser || "Brand"}</span>
+                              <span className="text-[10px] font-medium text-muted tracking-wide uppercase px-1.5 py-0.5 rounded bg-subtle flex-shrink-0 ml-2">Ad</span>
                             </div>
-                            <h3 className="text-sm font-semibold leading-tight text-[#0a0a0a] mb-1.5 line-clamp-2">
+                            <h3 className="text-sm font-semibold leading-tight text-foreground mb-1.5 line-clamp-2">
                               {newCampaign.adHeadline || "Your ad headline will appear here"}
                             </h3>
-                            <button className="px-3 py-1 bg-[#F44444] text-white text-[11px] font-medium rounded-full">
+                            <button className="px-3 py-1 bg-accent-strong text-white text-[11px] font-medium rounded-full">
                               {newCampaign.adCta || "Read"}
                             </button>
                           </div>
@@ -1284,14 +1284,14 @@ function CampaignsTab() {
                   {/* Sidebar */}
                   {newCampaign.placements.includes("Sidebar") && (
                     <div>
-                      <p className="text-xs font-medium text-[#525252] mb-2">Sidebar</p>
+                      <p className="text-xs font-medium text-muted-strong mb-2">Sidebar</p>
                       <div className="rounded-2xl overflow-hidden relative max-w-[180px] shadow-sm" style={{ height: 280 }}>
                         <div className="absolute top-3 right-3 px-2 py-0.5 bg-black/50 rounded text-[10px] text-white z-10">Ad</div>
                         {newCampaign.adImage ? (
                           <Image src={newCampaign.adImage} alt="" fill sizes="100vw" className="object-cover" />
                         ) : (
-                          <div className="w-full h-full bg-[#e5e5e5] flex items-center justify-center">
-                            <p className="text-[10px] text-[#c5c5c5]">Ad image</p>
+                          <div className="w-full h-full bg-border flex items-center justify-center">
+                            <p className="text-[10px] text-muted">Ad image</p>
                           </div>
                         )}
                         <div className="absolute bottom-0 left-0 right-0 p-3 bg-gradient-to-t from-black/80 via-black/40 to-transparent pt-10">
@@ -1305,32 +1305,32 @@ function CampaignsTab() {
                   {/* Stories */}
                   {newCampaign.placements.includes("Stories") && (
                     <div>
-                      <p className="text-xs font-medium text-[#525252] mb-2">Stories</p>
+                      <p className="text-xs font-medium text-muted-strong mb-2">Stories</p>
                       <div className="inline-block">
-                        <div className="p-[2.5px] rounded-2xl bg-gradient-to-br from-[#F44444] to-[#F44444]/40">
-                          <div className="rounded-[14px] overflow-hidden relative bg-[#0a0a0a]" style={{ width: 108, height: 192 }}>
+                        <div className="p-[2.5px] rounded-2xl bg-gradient-to-br from-accent to-accent/40">
+                          <div className="rounded-[14px] overflow-hidden relative bg-foreground" style={{ width: 108, height: 192 }}>
                             {newCampaign.adImage ? (
                               <Image src={newCampaign.adImage} alt="" fill sizes="100vw" className="object-cover" />
                             ) : (
                               <div className="w-full h-full flex items-center justify-center">
-                                <p className="text-[9px] text-white/40">Ad image</p>
+                                <p className="text-[11px] text-white/40">Ad image</p>
                               </div>
                             )}
                             <div className="absolute inset-x-2 top-2 space-y-1.5">
                               <div className="h-0.5 bg-white/40 rounded-full overflow-hidden">
-                                <div className="h-full w-1/2 bg-white rounded-full" />
+                                <div className="h-full w-1/2 bg-background rounded-full" />
                               </div>
                               <div className="flex items-center gap-1.5">
-                                <div className="w-4 h-4 rounded-full bg-white/20 flex items-center justify-center text-[7px] text-white font-bold flex-shrink-0">
+                                <div className="w-4 h-4 rounded-full bg-white/20 flex items-center justify-center text-[11px] text-white font-bold flex-shrink-0">
                                   {(newCampaign.advertiser || "A").charAt(0)}
                                 </div>
-                                <span className="text-[8px] text-white font-medium truncate">{newCampaign.advertiser || "Brand"}</span>
-                                <span className="text-[8px] text-white/60 ml-auto flex-shrink-0">Ad</span>
+                                <span className="text-[11px] text-white font-medium truncate">{newCampaign.advertiser || "Brand"}</span>
+                                <span className="text-[11px] text-white/60 ml-auto flex-shrink-0">Ad</span>
                               </div>
                             </div>
                             <div className="absolute inset-x-0 bottom-0 p-2 bg-gradient-to-t from-black/80 to-transparent pt-8">
-                              <p className="text-[9px] font-semibold text-white leading-tight line-clamp-2 mb-1.5">{newCampaign.adHeadline || "Ad headline"}</p>
-                              <button className="w-full py-0.5 rounded-full bg-white text-[8px] font-semibold text-[#0a0a0a]">{newCampaign.adCta || "Learn More"}</button>
+                              <p className="text-[11px] font-semibold text-white leading-tight line-clamp-2 mb-1.5">{newCampaign.adHeadline || "Ad headline"}</p>
+                              <button className="w-full py-0.5 rounded-full bg-background text-[11px] font-semibold text-foreground">{newCampaign.adCta || "Learn More"}</button>
                             </div>
                           </div>
                         </div>
@@ -1341,24 +1341,24 @@ function CampaignsTab() {
                   {/* Custom (top banner) */}
                   {newCampaign.placements.includes("Custom") && (
                     <div>
-                      <p className="text-xs font-medium text-[#525252] mb-2">Custom (top banner)</p>
-                      <div className="rounded-xl border border-[#e5e5e5] overflow-hidden bg-white max-w-sm shadow-sm">
-                        <div className="relative h-28 bg-[#f5f5f5]">
+                      <p className="text-xs font-medium text-muted-strong mb-2">Custom (top banner)</p>
+                      <div className="rounded-xl border border-border overflow-hidden bg-background max-w-sm shadow-sm">
+                        <div className="relative h-28 bg-card">
                           {newCampaign.adImage ? (
                             <Image src={newCampaign.adImage} alt="" fill sizes="100vw" className="object-cover" />
                           ) : (
                             <div className="w-full h-full flex items-center justify-center">
-                              <p className="text-[10px] text-[#c5c5c5]">Banner image</p>
+                              <p className="text-[10px] text-muted">Banner image</p>
                             </div>
                           )}
-                          <span className="absolute top-2 right-2 text-[10px] font-medium text-[#737373] px-1.5 py-0.5 rounded bg-white/80">Ad</span>
+                          <span className="absolute top-2 right-2 text-[10px] font-medium text-muted px-1.5 py-0.5 rounded bg-white/80">Ad</span>
                         </div>
                         <div className="px-3 py-2.5 flex items-center justify-between gap-3">
                           <div className="min-w-0">
-                            <p className="text-xs font-semibold text-[#0a0a0a] truncate">{newCampaign.adHeadline || "Your headline here"}</p>
-                            <p className="text-[10px] text-[#737373]">{newCampaign.advertiser || "Brand"}</p>
+                            <p className="text-xs font-semibold text-foreground truncate">{newCampaign.adHeadline || "Your headline here"}</p>
+                            <p className="text-[10px] text-muted">{newCampaign.advertiser || "Brand"}</p>
                           </div>
-                          <button className="flex-shrink-0 px-3 py-1 bg-[#F44444] text-white text-[11px] font-medium rounded-full">
+                          <button className="flex-shrink-0 px-3 py-1 bg-accent-strong text-white text-[11px] font-medium rounded-full">
                             {newCampaign.adCta || "Learn More"}
                           </button>
                         </div>
@@ -1371,32 +1371,32 @@ function CampaignsTab() {
                     .filter(z => customZoneIds.includes(z.id))
                     .map(zone => (
                       <div key={zone.id}>
-                        <p className="text-xs font-medium text-[#525252] mb-2">{zone.name}</p>
+                        <p className="text-xs font-medium text-muted-strong mb-2">{zone.name}</p>
 
                         {/* Overlay / Popup */}
                         {zone.zone === "overlay" && (
                           <div className="relative rounded-xl overflow-hidden bg-[#1a1a1a]/60 max-w-sm" style={{ height: 220 }}>
                             <div className="absolute inset-0 flex items-center justify-center p-4">
-                              <div className="bg-white rounded-2xl overflow-hidden shadow-2xl w-full">
-                                <div className="relative h-24 bg-[#f5f5f5]">
+                              <div className="bg-background rounded-2xl overflow-hidden shadow-2xl w-full">
+                                <div className="relative h-24 bg-card">
                                   {newCampaign.adImage ? (
                                     <Image src={newCampaign.adImage} alt="" fill sizes="100vw" className="object-cover" />
                                   ) : (
                                     <div className="w-full h-full flex items-center justify-center">
-                                      <p className="text-[10px] text-[#c5c5c5]">Ad image</p>
+                                      <p className="text-[10px] text-muted">Ad image</p>
                                     </div>
                                   )}
                                   <div className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-full bg-black/35 backdrop-blur-sm">
-                                    <span className="text-[8px] text-white/80 font-medium">Sponsored</span>
+                                    <span className="text-[11px] text-white/80 font-medium">Sponsored</span>
                                   </div>
                                   <div className="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-black/40 flex items-center justify-center">
                                     <X className="w-2.5 h-2.5 text-white" />
                                   </div>
                                 </div>
                                 <div className="px-3 py-2.5">
-                                  <p className="text-[10px] font-semibold text-[#0a0a0a] leading-tight truncate mb-1">{newCampaign.adHeadline || "Your ad headline"}</p>
-                                  <p className="text-[9px] text-[#737373] mb-2">{newCampaign.advertiser || "Brand"}</p>
-                                  <button className="w-full py-1 rounded-full bg-[#F44444] text-white text-[9px] font-medium">{newCampaign.adCta || "Learn More"}</button>
+                                  <p className="text-[10px] font-semibold text-foreground leading-tight truncate mb-1">{newCampaign.adHeadline || "Your ad headline"}</p>
+                                  <p className="text-[11px] text-muted mb-2">{newCampaign.advertiser || "Brand"}</p>
+                                  <button className="w-full py-1 rounded-full bg-accent-strong text-white text-[11px] font-medium">{newCampaign.adCta || "Learn More"}</button>
                                 </div>
                               </div>
                             </div>
@@ -1405,67 +1405,67 @@ function CampaignsTab() {
 
                         {/* Header banner */}
                         {zone.zone === "header" && (
-                          <div className="rounded-xl border border-[#e5e5e5] overflow-hidden bg-white max-w-sm shadow-sm">
-                            <div className="flex items-center gap-3 px-3 py-2.5 border-b border-[#f0f0f0]">
-                              <div className="relative w-14 h-10 rounded-lg overflow-hidden bg-[#f5f5f5] flex-shrink-0">
+                          <div className="rounded-xl border border-border overflow-hidden bg-background max-w-sm shadow-sm">
+                            <div className="flex items-center gap-3 px-3 py-2.5 border-b border-subtle">
+                              <div className="relative w-14 h-10 rounded-lg overflow-hidden bg-card flex-shrink-0">
                                 {newCampaign.adImage ? (
                                   <Image src={newCampaign.adImage} alt="" fill sizes="100vw" className="object-cover" />
                                 ) : (
                                   <div className="w-full h-full flex items-center justify-center">
-                                    <p className="text-[8px] text-[#c5c5c5]">Img</p>
+                                    <p className="text-[11px] text-muted">Img</p>
                                   </div>
                                 )}
                               </div>
                               <div className="flex-1 min-w-0">
-                                <p className="text-[10px] font-semibold text-[#0a0a0a] truncate">{newCampaign.adHeadline || "Your headline"}</p>
-                                <p className="text-[9px] text-[#a3a3a3]">{newCampaign.advertiser || "Brand"} · Ad</p>
+                                <p className="text-[10px] font-semibold text-foreground truncate">{newCampaign.adHeadline || "Your headline"}</p>
+                                <p className="text-[11px] text-muted">{newCampaign.advertiser || "Brand"} · Ad</p>
                               </div>
-                              <button className="flex-shrink-0 px-2.5 py-1 bg-[#F44444] text-white text-[9px] font-medium rounded-full">{newCampaign.adCta || "Learn More"}</button>
+                              <button className="flex-shrink-0 px-2.5 py-1 bg-accent-strong text-white text-[11px] font-medium rounded-full">{newCampaign.adCta || "Learn More"}</button>
                             </div>
                           </div>
                         )}
 
                         {/* Footer banner */}
                         {zone.zone === "footer" && (
-                          <div className="rounded-xl border border-[#e5e5e5] overflow-hidden bg-white max-w-sm shadow-sm">
-                            <div className="flex items-center gap-3 px-3 py-2.5 border-t border-[#f0f0f0]">
-                              <div className="relative w-14 h-10 rounded-lg overflow-hidden bg-[#f5f5f5] flex-shrink-0">
+                          <div className="rounded-xl border border-border overflow-hidden bg-background max-w-sm shadow-sm">
+                            <div className="flex items-center gap-3 px-3 py-2.5 border-t border-subtle">
+                              <div className="relative w-14 h-10 rounded-lg overflow-hidden bg-card flex-shrink-0">
                                 {newCampaign.adImage ? (
                                   <Image src={newCampaign.adImage} alt="" fill sizes="100vw" className="object-cover" />
                                 ) : (
                                   <div className="w-full h-full flex items-center justify-center">
-                                    <p className="text-[8px] text-[#c5c5c5]">Img</p>
+                                    <p className="text-[11px] text-muted">Img</p>
                                   </div>
                                 )}
                               </div>
                               <div className="flex-1 min-w-0">
-                                <p className="text-[10px] font-semibold text-[#0a0a0a] truncate">{newCampaign.adHeadline || "Your headline"}</p>
-                                <p className="text-[9px] text-[#a3a3a3]">{newCampaign.advertiser || "Brand"} · Ad</p>
+                                <p className="text-[10px] font-semibold text-foreground truncate">{newCampaign.adHeadline || "Your headline"}</p>
+                                <p className="text-[11px] text-muted">{newCampaign.advertiser || "Brand"} · Ad</p>
                               </div>
-                              <button className="flex-shrink-0 px-2.5 py-1 bg-[#F44444] text-white text-[9px] font-medium rounded-full">{newCampaign.adCta || "Learn More"}</button>
+                              <button className="flex-shrink-0 px-2.5 py-1 bg-accent-strong text-white text-[11px] font-medium rounded-full">{newCampaign.adCta || "Learn More"}</button>
                             </div>
                           </div>
                         )}
 
                         {/* Body inline card */}
                         {zone.zone === "body" && (
-                          <div className="rounded-xl border border-[#e5e5e5] overflow-hidden bg-white max-w-sm shadow-sm">
-                            <div className="relative h-24 bg-[#f5f5f5]">
+                          <div className="rounded-xl border border-border overflow-hidden bg-background max-w-sm shadow-sm">
+                            <div className="relative h-24 bg-card">
                               {newCampaign.adImage ? (
                                 <Image src={newCampaign.adImage} alt="" fill sizes="100vw" className="object-cover" />
                               ) : (
                                 <div className="w-full h-full flex items-center justify-center">
-                                  <p className="text-[10px] text-[#c5c5c5]">Ad image</p>
+                                  <p className="text-[10px] text-muted">Ad image</p>
                                 </div>
                               )}
-                              <span className="absolute top-2 right-2 text-[9px] font-medium text-[#737373] px-1.5 py-0.5 rounded bg-white/80">Ad</span>
+                              <span className="absolute top-2 right-2 text-[11px] font-medium text-muted px-1.5 py-0.5 rounded bg-white/80">Ad</span>
                             </div>
                             <div className="px-3 py-2.5 flex items-center justify-between gap-3">
                               <div className="min-w-0">
-                                <p className="text-[11px] font-semibold text-[#0a0a0a] truncate">{newCampaign.adHeadline || "Your headline"}</p>
-                                <p className="text-[10px] text-[#737373]">{newCampaign.advertiser || "Brand"}</p>
+                                <p className="text-[11px] font-semibold text-foreground truncate">{newCampaign.adHeadline || "Your headline"}</p>
+                                <p className="text-[10px] text-muted">{newCampaign.advertiser || "Brand"}</p>
                               </div>
-                              <button className="flex-shrink-0 px-2.5 py-1 bg-[#F44444] text-white text-[10px] font-medium rounded-full">{newCampaign.adCta || "Learn More"}</button>
+                              <button className="flex-shrink-0 px-2.5 py-1 bg-accent-strong text-white text-[10px] font-medium rounded-full">{newCampaign.adCta || "Learn More"}</button>
                             </div>
                           </div>
                         )}
@@ -1473,12 +1473,12 @@ function CampaignsTab() {
                         {/* Sidebar card */}
                         {zone.zone === "sidebar" && (
                           <div className="rounded-xl overflow-hidden relative max-w-[160px] shadow-sm" style={{ height: 240 }}>
-                            <div className="absolute top-2 right-2 px-1.5 py-0.5 bg-black/50 rounded text-[9px] text-white z-10">Ad</div>
+                            <div className="absolute top-2 right-2 px-1.5 py-0.5 bg-black/50 rounded text-[11px] text-white z-10">Ad</div>
                             {newCampaign.adImage ? (
                               <Image src={newCampaign.adImage} alt="" fill sizes="100vw" className="object-cover" />
                             ) : (
-                              <div className="w-full h-full bg-[#e5e5e5] flex items-center justify-center">
-                                <p className="text-[10px] text-[#c5c5c5]">Ad image</p>
+                              <div className="w-full h-full bg-border flex items-center justify-center">
+                                <p className="text-[10px] text-muted">Ad image</p>
                               </div>
                             )}
                             <div className="absolute bottom-0 left-0 right-0 p-3 bg-gradient-to-t from-black/80 via-black/40 to-transparent pt-8">
@@ -1491,8 +1491,8 @@ function CampaignsTab() {
                     ))}
 
                   {newCampaign.placements.length === 0 && customZoneIds.length === 0 && (
-                    <div className="rounded-xl border-2 border-dashed border-[#e5e5e5] flex items-center justify-center py-16">
-                      <p className="text-sm text-[#c5c5c5]">No placements selected</p>
+                    <div className="rounded-xl border-2 border-dashed border-border flex items-center justify-center py-16">
+                      <p className="text-sm text-muted">No placements selected</p>
                     </div>
                   )}
                 </div>
@@ -1590,10 +1590,10 @@ function PerformanceTab() {
       />
 
       {/* Stat cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {statsLoading
           ? Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="rounded-xl border border-[#e5e5e5] bg-white h-24 animate-pulse" />
+              <div key={i} className="rounded-2xl border border-border bg-background h-24 animate-pulse" />
             ))
           : (stats?.stats ?? []).map(s => <AdminStatCard key={s.label} {...s} />)}
       </div>
@@ -1602,23 +1602,23 @@ function PerformanceTab() {
       {comparable.length > 0 && (
         <div className="grid grid-cols-3 gap-3">
           {topCtr && (
-            <div className="rounded-xl border border-[#e5e5e5] bg-white p-4">
-              <p className="text-[10px] text-[#a3a3a3] mb-1.5">Best CTR</p>
-              <p className="text-sm font-medium text-[#0a0a0a] truncate">{topCtr.name}</p>
-              <p className="text-xl font-bold text-[#F44444] mt-0.5">{topCtr.ctr}</p>
+            <div className="rounded-2xl border border-border bg-background p-4">
+              <p className="text-[10px] text-muted mb-1.5">Best CTR</p>
+              <p className="text-sm font-medium text-foreground truncate">{topCtr.name}</p>
+              <p className="text-xl font-bold text-accent mt-0.5">{topCtr.ctr}</p>
             </div>
           )}
           {topImpr && (
-            <div className="rounded-xl border border-[#e5e5e5] bg-white p-4">
-              <p className="text-[10px] text-[#a3a3a3] mb-1.5">Most impressions</p>
-              <p className="text-sm font-medium text-[#0a0a0a] truncate">{topImpr.name}</p>
-              <p className="text-xl font-bold text-[#0a0a0a] mt-0.5">{topImpr.impressions}</p>
+            <div className="rounded-2xl border border-border bg-background p-4">
+              <p className="text-[10px] text-muted mb-1.5">Most impressions</p>
+              <p className="text-sm font-medium text-foreground truncate">{topImpr.name}</p>
+              <p className="text-xl font-bold text-foreground mt-0.5">{topImpr.impressions}</p>
             </div>
           )}
           {topRev && topRev.spentRaw > 0 && (
-            <div className="rounded-xl border border-[#e5e5e5] bg-white p-4">
-              <p className="text-[10px] text-[#a3a3a3] mb-1.5">Most revenue</p>
-              <p className="text-sm font-medium text-[#0a0a0a] truncate">{topRev.name}</p>
+            <div className="rounded-2xl border border-border bg-background p-4">
+              <p className="text-[10px] text-muted mb-1.5">Most revenue</p>
+              <p className="text-sm font-medium text-foreground truncate">{topRev.name}</p>
               <p className="text-xl font-bold text-[#22c55e] mt-0.5">{topRev.spent}</p>
             </div>
           )}
@@ -1626,35 +1626,35 @@ function PerformanceTab() {
       )}
 
       {/* Placement performance with CTR bars */}
-      <div className="rounded-xl border border-[#e5e5e5] bg-white overflow-hidden">
-        <div className="px-5 py-4 border-b border-[#e5e5e5]">
-          <span className="text-sm font-semibold text-[#0a0a0a]">Placement performance</span>
+      <div className="rounded-2xl border border-border bg-background overflow-hidden">
+        <div className="px-5 py-4 border-b border-border">
+          <span className="text-sm font-semibold text-foreground">Placement performance</span>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full">
             <thead>
-              <tr className="border-b border-[#f0f0f0]">
-                <th className="text-left px-5 py-3 text-xs font-medium text-[#737373]">Placement</th>
-                <th className="text-right px-5 py-3 text-xs font-medium text-[#737373]">Impressions</th>
-                <th className="text-right px-5 py-3 text-xs font-medium text-[#737373]">Clicks</th>
-                <th className="px-5 py-3 text-xs font-medium text-[#737373]">CTR</th>
-                <th className="text-right px-5 py-3 text-xs font-medium text-[#737373]">Revenue</th>
+              <tr className="border-b border-subtle">
+                <th className="text-left px-5 py-3 text-xs font-medium text-muted">Placement</th>
+                <th className="text-right px-5 py-3 text-xs font-medium text-muted">Impressions</th>
+                <th className="text-right px-5 py-3 text-xs font-medium text-muted">Clicks</th>
+                <th className="px-5 py-3 text-xs font-medium text-muted">CTR</th>
+                <th className="text-right px-5 py-3 text-xs font-medium text-muted">Revenue</th>
               </tr>
             </thead>
             <tbody>
               {placementPerformance.map(p => {
                 const barPct = (parseFloat(p.ctr) / maxCtr) * 100;
                 return (
-                  <tr key={p.placement} className="border-b border-[#f0f0f0] last:border-0 hover:bg-[#fafafa] transition-colors">
-                    <td className="px-5 py-3.5 text-sm font-medium text-[#0a0a0a]">{p.placement}</td>
-                    <td className="px-5 py-3.5 text-sm text-[#0a0a0a] text-right">{p.impressions}</td>
-                    <td className="px-5 py-3.5 text-sm text-[#0a0a0a] text-right">{p.clicks}</td>
+                  <tr key={p.placement} className="border-b border-subtle last:border-0 hover:bg-surface-raised transition-colors">
+                    <td className="px-5 py-3.5 text-sm font-medium text-foreground">{p.placement}</td>
+                    <td className="px-5 py-3.5 text-sm text-foreground text-right">{p.impressions}</td>
+                    <td className="px-5 py-3.5 text-sm text-foreground text-right">{p.clicks}</td>
                     <td className="px-5 py-3.5">
                       <div className="flex items-center gap-2 min-w-[120px]">
-                        <div className="flex-1 h-1 bg-[#f5f5f5] rounded-full overflow-hidden">
-                          <div className="h-full bg-[#F44444] rounded-full" style={{ width: `${barPct}%` }} />
+                        <div className="flex-1 h-1 bg-card rounded-full overflow-hidden">
+                          <div className="h-full bg-accent rounded-full" style={{ width: `${barPct}%` }} />
                         </div>
-                        <span className="text-sm font-medium text-[#F44444] w-12 text-right flex-shrink-0">{p.ctr}</span>
+                        <span className="text-sm font-medium text-accent w-12 text-right flex-shrink-0">{p.ctr}</span>
                       </div>
                     </td>
                     <td className="px-5 py-3.5 text-sm font-medium text-[#22c55e] text-right">{p.revenue}</td>
@@ -1667,20 +1667,20 @@ function PerformanceTab() {
       </div>
 
       {/* Sortable campaign comparison */}
-      <div className="rounded-xl border border-[#e5e5e5] bg-white overflow-hidden">
-        <div className="px-5 py-4 border-b border-[#e5e5e5]">
-          <span className="text-sm font-semibold text-[#0a0a0a]">Campaign comparison</span>
+      <div className="rounded-2xl border border-border bg-background overflow-hidden">
+        <div className="px-5 py-4 border-b border-border">
+          <span className="text-sm font-semibold text-foreground">Campaign comparison</span>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full">
             <thead>
-              <tr className="border-b border-[#f0f0f0]">
-                <th className="text-left px-5 py-3 text-xs font-medium text-[#737373]">Campaign</th>
+              <tr className="border-b border-subtle">
+                <th className="text-left px-5 py-3 text-xs font-medium text-muted">Campaign</th>
                 {SORT_COLS.map(col => (
                   <th key={col.key} className="text-right px-5 py-3">
                     <button
                       onClick={() => toggleSort(col.key)}
-                      className={`text-xs font-medium flex items-center gap-1 ml-auto cursor-pointer transition-colors ${perfSort.col === col.key ? "text-[#0a0a0a]" : "text-[#737373] hover:text-[#525252]"}`}
+                      className={`text-xs font-medium flex items-center gap-1 ml-auto cursor-pointer transition-colors ${perfSort.col === col.key ? "text-foreground" : "text-muted hover:text-muted-strong"}`}
                     >
                       {col.label}
                       <span className="text-[10px] w-2.5 text-right">
@@ -1695,15 +1695,15 @@ function PerformanceTab() {
               {sortedCampaigns.map(c => {
                 const ctrNum = parseFloat(c.ctr);
                 return (
-                  <tr key={c.id} className="border-b border-[#f0f0f0] last:border-0 hover:bg-[#fafafa] transition-colors">
+                  <tr key={c.id} className="border-b border-subtle last:border-0 hover:bg-surface-raised transition-colors">
                     <td className="px-5 py-3.5">
-                      <p className="text-sm font-medium text-[#0a0a0a]">{c.name}</p>
-                      <p className="text-xs text-[#737373]">{c.advertiser}</p>
+                      <p className="text-sm font-medium text-foreground">{c.name}</p>
+                      <p className="text-xs text-muted">{c.advertiser}</p>
                     </td>
-                    <td className="px-5 py-3.5 text-sm text-[#0a0a0a] text-right">{c.impressions}</td>
-                    <td className="px-5 py-3.5 text-sm text-[#0a0a0a] text-right">{c.clicks}</td>
-                    <td className={`px-5 py-3.5 text-sm font-medium text-right ${ctrNum > 3.3 ? "text-[#22c55e]" : ctrNum > 2.8 ? "text-[#F59E0B]" : "text-[#F44444]"}`}>{c.ctr}</td>
-                    <td className="px-5 py-3.5 text-sm font-medium text-[#0a0a0a] text-right">{c.spent}</td>
+                    <td className="px-5 py-3.5 text-sm text-foreground text-right">{c.impressions}</td>
+                    <td className="px-5 py-3.5 text-sm text-foreground text-right">{c.clicks}</td>
+                    <td className={`px-5 py-3.5 text-sm font-medium text-right ${ctrNum > 3.3 ? "text-[#22c55e]" : ctrNum > 2.8 ? "text-[#F59E0B]" : "text-accent"}`}>{c.ctr}</td>
+                    <td className="px-5 py-3.5 text-sm font-medium text-foreground text-right">{c.spent}</td>
                   </tr>
                 );
               })}
@@ -1767,29 +1767,29 @@ function RevenueTab() {
         />
         <button
           onClick={exportCSV}
-          className="flex items-center gap-1.5 px-4 py-2 rounded-full border border-[#e5e5e5] text-sm text-[#525252] hover:bg-[#f5f5f5] transition-colors cursor-pointer flex-shrink-0"
+          className="flex items-center gap-1.5 px-4 py-2 rounded-full border border-border text-sm text-muted-strong hover:bg-card transition-colors cursor-pointer flex-shrink-0"
         >
           <TrendingUp className="w-3.5 h-3.5" /> Export CSV
         </button>
       </div>
 
       {/* Stat cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {(stats?.stats ?? []).map(s => <AdminStatCard key={s.label} {...s} />)}
       </div>
 
       {/* Projected revenue */}
       {(totalEarned > 0 || projectedRemaining > 0) && (
         <div className="grid grid-cols-2 gap-3">
-          <div className="rounded-xl border border-[#e5e5e5] bg-white p-5">
-            <p className="text-xs text-[#a3a3a3] mb-1">Earned to date</p>
+          <div className="rounded-2xl border border-border bg-background p-5">
+            <p className="text-xs text-muted mb-1">Earned to date</p>
             <p className="text-2xl font-bold text-[#22c55e]">{fmt(totalEarned)}</p>
-            <p className="text-xs text-[#737373] mt-1">across {campaigns.filter(c => c.spentRaw > 0).length} campaigns</p>
+            <p className="text-xs text-muted mt-1">across {campaigns.filter(c => c.spentRaw > 0).length} campaigns</p>
           </div>
-          <div className="rounded-xl border border-[#e5e5e5] bg-white p-5">
-            <p className="text-xs text-[#a3a3a3] mb-1">Committed remaining</p>
-            <p className="text-2xl font-bold text-[#0a0a0a]">{fmt(projectedRemaining)}</p>
-            <p className="text-xs text-[#737373] mt-1">from {activeCampaigns.length} active {activeCampaigns.length === 1 ? "campaign" : "campaigns"}</p>
+          <div className="rounded-2xl border border-border bg-background p-5">
+            <p className="text-xs text-muted mb-1">Committed remaining</p>
+            <p className="text-2xl font-bold text-foreground">{fmt(projectedRemaining)}</p>
+            <p className="text-xs text-muted mt-1">from {activeCampaigns.length} active {activeCampaigns.length === 1 ? "campaign" : "campaigns"}</p>
           </div>
         </div>
       )}
@@ -1799,10 +1799,10 @@ function RevenueTab() {
 
       {/* By placement + by campaign */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div className="rounded-xl border border-[#e5e5e5] bg-white p-5">
-          <span className="text-sm font-semibold text-[#0a0a0a] block mb-4">By placement</span>
+        <div className="rounded-2xl border border-border bg-background p-5">
+          <span className="text-sm font-semibold text-foreground block mb-4">By placement</span>
           {placementPerformance.length === 0 && (
-            <p className="text-xs text-[#a3a3a3] py-4 text-center">No data for this period</p>
+            <p className="text-xs text-muted py-4 text-center">No data for this period</p>
           )}
           {placementPerformance.map(p => {
             const rev = parseFloat(p.revenue.replace(/[$,]/g, ""));
@@ -1810,37 +1810,37 @@ function RevenueTab() {
             const pct = Math.round((rev / totalRev) * 100);
             return (
               <div key={p.placement} className="flex items-center gap-3 py-2.5">
-                <span className="text-sm text-[#0a0a0a] w-20 flex-shrink-0">{p.placement}</span>
-                <div className="flex-1 h-1.5 bg-[#f5f5f5] rounded-full overflow-hidden">
+                <span className="text-sm text-foreground w-20 flex-shrink-0">{p.placement}</span>
+                <div className="flex-1 h-1.5 bg-card rounded-full overflow-hidden">
                   <div className="h-full bg-[#22c55e] rounded-full" style={{ width: `${pct}%` }} />
                 </div>
                 <span className="text-sm font-medium text-[#22c55e] w-20 text-right flex-shrink-0">{p.revenue}</span>
-                <span className="text-xs text-[#737373] w-8 text-right flex-shrink-0">{pct}%</span>
+                <span className="text-xs text-muted w-8 text-right flex-shrink-0">{pct}%</span>
               </div>
             );
           })}
         </div>
 
-        <div className="rounded-xl border border-[#e5e5e5] bg-white p-5">
-          <span className="text-sm font-semibold text-[#0a0a0a] block mb-4">By campaign</span>
+        <div className="rounded-2xl border border-border bg-background p-5">
+          <span className="text-sm font-semibold text-foreground block mb-4">By campaign</span>
           {campaigns.filter(c => c.spentRaw > 0).length === 0 && (
-            <p className="text-xs text-[#a3a3a3] py-4 text-center">No spending recorded yet</p>
+            <p className="text-xs text-muted py-4 text-center">No spending recorded yet</p>
           )}
           {campaigns.filter(c => c.spentRaw > 0)
             .sort((a, b) => b.spentRaw - a.spentRaw)
             .map(c => {
               const utilPct = c.budgetRaw > 0 ? Math.min(100, (c.spentRaw / c.budgetRaw) * 100) : 0;
               return (
-                <div key={c.id} className="py-2.5 border-b border-[#f0f0f0] last:border-0">
+                <div key={c.id} className="py-2.5 border-b border-subtle last:border-0">
                   <div className="flex items-center justify-between mb-1.5">
                     <div className="min-w-0">
-                      <p className="text-sm text-[#0a0a0a] truncate">{c.name}</p>
-                      <span className="text-xs text-[#737373]">{c.advertiser}</span>
+                      <p className="text-sm text-foreground truncate">{c.name}</p>
+                      <span className="text-xs text-muted">{c.advertiser}</span>
                     </div>
-                    <span className="text-sm font-medium text-[#0a0a0a] flex-shrink-0 ml-4">{c.spent}</span>
+                    <span className="text-sm font-medium text-foreground flex-shrink-0 ml-4">{c.spent}</span>
                   </div>
                   {c.budgetRaw > 0 && (
-                    <div className="h-1 bg-[#f5f5f5] rounded-full overflow-hidden">
+                    <div className="h-1 bg-card rounded-full overflow-hidden">
                       <div className="h-full bg-[#22c55e] rounded-full" style={{ width: `${utilPct}%` }} />
                     </div>
                   )}
@@ -1852,43 +1852,43 @@ function RevenueTab() {
 
       {/* Advertiser breakdown */}
       {byAdvertiser.length > 0 && (
-        <div className="rounded-xl border border-[#e5e5e5] bg-white overflow-hidden">
-          <div className="px-5 py-4 border-b border-[#e5e5e5]">
-            <span className="text-sm font-semibold text-[#0a0a0a]">By advertiser</span>
+        <div className="rounded-2xl border border-border bg-background overflow-hidden">
+          <div className="px-5 py-4 border-b border-border">
+            <span className="text-sm font-semibold text-foreground">By advertiser</span>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead>
-                <tr className="border-b border-[#f0f0f0]">
-                  <th className="text-left px-5 py-3 text-xs font-medium text-[#737373]">Advertiser</th>
-                  <th className="text-right px-5 py-3 text-xs font-medium text-[#737373]">Campaigns</th>
-                  <th className="px-5 py-3 text-xs font-medium text-[#737373]">Budget utilization</th>
-                  <th className="text-right px-5 py-3 text-xs font-medium text-[#737373]">Total spent</th>
-                  <th className="text-right px-5 py-3 text-xs font-medium text-[#737373]">Remaining</th>
+                <tr className="border-b border-subtle">
+                  <th className="text-left px-5 py-3 text-xs font-medium text-muted">Advertiser</th>
+                  <th className="text-right px-5 py-3 text-xs font-medium text-muted">Campaigns</th>
+                  <th className="px-5 py-3 text-xs font-medium text-muted">Budget utilization</th>
+                  <th className="text-right px-5 py-3 text-xs font-medium text-muted">Total spent</th>
+                  <th className="text-right px-5 py-3 text-xs font-medium text-muted">Remaining</th>
                 </tr>
               </thead>
               <tbody>
                 {byAdvertiser.map(row => {
                   const utilPct = row.budget > 0 ? Math.min(100, (row.spent / row.budget) * 100) : 0;
                   return (
-                    <tr key={row.advertiser} className="border-b border-[#f0f0f0] last:border-0 hover:bg-[#fafafa] transition-colors">
+                    <tr key={row.advertiser} className="border-b border-subtle last:border-0 hover:bg-surface-raised transition-colors">
                       <td className="px-5 py-3.5">
-                        <p className="text-sm font-medium text-[#0a0a0a]">{row.advertiser}</p>
+                        <p className="text-sm font-medium text-foreground">{row.advertiser}</p>
                         {row.active > 0 && (
                           <span className="text-[10px] text-[#22c55e] font-medium">{row.active} active</span>
                         )}
                       </td>
-                      <td className="px-5 py-3.5 text-sm text-[#0a0a0a] text-right">{row.campaigns}</td>
+                      <td className="px-5 py-3.5 text-sm text-foreground text-right">{row.campaigns}</td>
                       <td className="px-5 py-3.5">
                         <div className="flex items-center gap-2 min-w-[120px]">
-                          <div className="flex-1 h-1.5 bg-[#f5f5f5] rounded-full overflow-hidden">
+                          <div className="flex-1 h-1.5 bg-card rounded-full overflow-hidden">
                             <div className="h-full bg-[#22c55e] rounded-full" style={{ width: `${utilPct}%` }} />
                           </div>
-                          <span className="text-xs text-[#737373] w-8 text-right flex-shrink-0">{Math.round(utilPct)}%</span>
+                          <span className="text-xs text-muted w-8 text-right flex-shrink-0">{Math.round(utilPct)}%</span>
                         </div>
                       </td>
                       <td className="px-5 py-3.5 text-sm font-medium text-[#22c55e] text-right">{fmt(row.spent)}</td>
-                      <td className="px-5 py-3.5 text-sm text-[#737373] text-right">{fmt(Math.max(0, row.budget - row.spent))}</td>
+                      <td className="px-5 py-3.5 text-sm text-muted text-right">{fmt(Math.max(0, row.budget - row.spent))}</td>
                     </tr>
                   );
                 })}
@@ -1948,96 +1948,96 @@ function ConfigurationTab() {
 
   return (
     <div className="space-y-4">
-      <div className="rounded-xl border border-[#e5e5e5] bg-white overflow-hidden">
-        <div className="px-5 py-4 border-b border-[#e5e5e5]">
-          <span className="text-sm font-semibold text-[#0a0a0a]">Ad display settings</span>
+      <div className="rounded-2xl border border-border bg-background overflow-hidden">
+        <div className="px-5 py-4 border-b border-border">
+          <span className="text-sm font-semibold text-foreground">Ad display settings</span>
         </div>
-        <div className="divide-y divide-[#f0f0f0]">
+        <div className="divide-y divide-subtle">
           <div className="flex items-center justify-between px-5 py-4">
             <div>
-              <p className="text-sm text-[#0a0a0a]">Max ads per page</p>
-              <span className="text-xs text-[#737373]">Maximum number of ads shown on any single page</span>
+              <p className="text-sm text-foreground">Max ads per page</p>
+              <span className="text-xs text-muted">Maximum number of ads shown on any single page</span>
             </div>
-            <input type="number" value={settings.maxAdsPerPage} onChange={e => setSettings(p => ({ ...p, maxAdsPerPage: e.target.value }))} className="w-20 px-3 py-2 rounded-lg bg-[#f5f5f5] border border-[#e5e5e5] text-sm text-center outline-none focus:ring-2 focus:ring-[#F44444]/20" />
+            <input type="number" value={settings.maxAdsPerPage} onChange={e => setSettings(p => ({ ...p, maxAdsPerPage: e.target.value }))} className="w-20 px-3 py-2 rounded-lg bg-card border border-border text-sm text-center outline-none focus:ring-2 focus:ring-accent/20" />
           </div>
           <div className="flex items-center justify-between px-5 py-4">
             <div>
-              <p className="text-sm text-[#0a0a0a]">Feed ad frequency</p>
-              <span className="text-xs text-[#737373]">Show one ad every N posts in the feed</span>
+              <p className="text-sm text-foreground">Feed ad frequency</p>
+              <span className="text-xs text-muted">Show one ad every N posts in the feed</span>
             </div>
-            <input type="number" value={settings.feedAdFrequency} onChange={e => setSettings(p => ({ ...p, feedAdFrequency: e.target.value }))} className="w-20 px-3 py-2 rounded-lg bg-[#f5f5f5] border border-[#e5e5e5] text-sm text-center outline-none focus:ring-2 focus:ring-[#F44444]/20" />
+            <input type="number" value={settings.feedAdFrequency} onChange={e => setSettings(p => ({ ...p, feedAdFrequency: e.target.value }))} className="w-20 px-3 py-2 rounded-lg bg-card border border-border text-sm text-center outline-none focus:ring-2 focus:ring-accent/20" />
           </div>
           <div className="flex items-center justify-between px-5 py-4">
             <div>
-              <p className="text-sm text-[#0a0a0a]">Sidebar ads</p>
-              <span className="text-xs text-[#737373]">Enable advertisements in the right sidebar</span>
+              <p className="text-sm text-foreground">Sidebar ads</p>
+              <span className="text-xs text-muted">Enable advertisements in the right sidebar</span>
             </div>
-            <button onClick={() => setSettings(p => ({ ...p, sidebarEnabled: !p.sidebarEnabled }))} className={`w-12 h-7 rounded-full transition-colors relative ${settings.sidebarEnabled ? "bg-[#F44444]" : "bg-[#e5e5e5]"}`}>
-              <div className={`w-5 h-5 rounded-full bg-white absolute top-1 transition-all shadow-sm ${settings.sidebarEnabled ? "left-6" : "left-1"}`} />
+            <button onClick={() => setSettings(p => ({ ...p, sidebarEnabled: !p.sidebarEnabled }))} className={`w-12 h-7 rounded-full transition-colors relative ${settings.sidebarEnabled ? "bg-accent" : "bg-border"}`}>
+              <div className={`w-5 h-5 rounded-full bg-background absolute top-1 transition-all shadow-sm ${settings.sidebarEnabled ? "left-6" : "left-1"}`} />
             </button>
           </div>
           <div className="flex items-center justify-between px-5 py-4">
             <div>
-              <p className="text-sm text-[#0a0a0a]">Stories ads</p>
-              <span className="text-xs text-[#737373]">Enable advertisements in stories</span>
+              <p className="text-sm text-foreground">Stories ads</p>
+              <span className="text-xs text-muted">Enable advertisements in stories</span>
             </div>
-            <button onClick={() => setSettings(p => ({ ...p, storiesEnabled: !p.storiesEnabled }))} className={`w-12 h-7 rounded-full transition-colors relative ${settings.storiesEnabled ? "bg-[#F44444]" : "bg-[#e5e5e5]"}`}>
-              <div className={`w-5 h-5 rounded-full bg-white absolute top-1 transition-all shadow-sm ${settings.storiesEnabled ? "left-6" : "left-1"}`} />
+            <button onClick={() => setSettings(p => ({ ...p, storiesEnabled: !p.storiesEnabled }))} className={`w-12 h-7 rounded-full transition-colors relative ${settings.storiesEnabled ? "bg-accent" : "bg-border"}`}>
+              <div className={`w-5 h-5 rounded-full bg-background absolute top-1 transition-all shadow-sm ${settings.storiesEnabled ? "left-6" : "left-1"}`} />
             </button>
           </div>
         </div>
       </div>
 
-      <div className="rounded-xl border border-[#e5e5e5] bg-white overflow-hidden">
-        <div className="px-5 py-4 border-b border-[#e5e5e5]">
-          <span className="text-sm font-semibold text-[#0a0a0a]">Campaign settings</span>
+      <div className="rounded-2xl border border-border bg-background overflow-hidden">
+        <div className="px-5 py-4 border-b border-border">
+          <span className="text-sm font-semibold text-foreground">Campaign settings</span>
         </div>
-        <div className="divide-y divide-[#f0f0f0]">
+        <div className="divide-y divide-subtle">
           <div className="flex items-center justify-between px-5 py-4">
             <div>
-              <p className="text-sm text-[#0a0a0a]">Auto-approve campaigns</p>
-              <span className="text-xs text-[#737373]">Automatically approve new campaigns without review</span>
+              <p className="text-sm text-foreground">Auto-approve campaigns</p>
+              <span className="text-xs text-muted">Automatically approve new campaigns without review</span>
             </div>
-            <button onClick={() => setSettings(p => ({ ...p, autoApprove: !p.autoApprove }))} className={`w-12 h-7 rounded-full transition-colors relative ${settings.autoApprove ? "bg-[#F44444]" : "bg-[#e5e5e5]"}`}>
-              <div className={`w-5 h-5 rounded-full bg-white absolute top-1 transition-all shadow-sm ${settings.autoApprove ? "left-6" : "left-1"}`} />
+            <button onClick={() => setSettings(p => ({ ...p, autoApprove: !p.autoApprove }))} className={`w-12 h-7 rounded-full transition-colors relative ${settings.autoApprove ? "bg-accent" : "bg-border"}`}>
+              <div className={`w-5 h-5 rounded-full bg-background absolute top-1 transition-all shadow-sm ${settings.autoApprove ? "left-6" : "left-1"}`} />
             </button>
           </div>
           <div className="flex items-center justify-between px-5 py-4">
             <div>
-              <p className="text-sm text-[#0a0a0a]">Minimum budget</p>
-              <span className="text-xs text-[#737373]">Minimum campaign budget allowed</span>
+              <p className="text-sm text-foreground">Minimum budget</p>
+              <span className="text-xs text-muted">Minimum campaign budget allowed</span>
             </div>
             <div className="flex items-center gap-1">
-              <span className="text-sm text-[#737373]">$</span>
-              <input type="text" value={settings.minBudget} onChange={e => setSettings(p => ({ ...p, minBudget: e.target.value }))} className="w-20 px-3 py-2 rounded-lg bg-[#f5f5f5] border border-[#e5e5e5] text-sm text-center outline-none focus:ring-2 focus:ring-[#F44444]/20" />
+              <span className="text-sm text-muted">$</span>
+              <input type="text" value={settings.minBudget} onChange={e => setSettings(p => ({ ...p, minBudget: e.target.value }))} className="w-20 px-3 py-2 rounded-lg bg-card border border-border text-sm text-center outline-none focus:ring-2 focus:ring-accent/20" />
             </div>
           </div>
           <div className="flex items-center justify-between px-5 py-4">
             <div>
-              <p className="text-sm text-[#0a0a0a]">Default CPC</p>
-              <span className="text-xs text-[#737373]">Default cost per click for new campaigns</span>
+              <p className="text-sm text-foreground">Default CPC</p>
+              <span className="text-xs text-muted">Default cost per click for new campaigns</span>
             </div>
             <div className="flex items-center gap-1">
-              <span className="text-sm text-[#737373]">$</span>
-              <input type="text" value={settings.defaultCpc} onChange={e => setSettings(p => ({ ...p, defaultCpc: e.target.value }))} className="w-20 px-3 py-2 rounded-lg bg-[#f5f5f5] border border-[#e5e5e5] text-sm text-center outline-none focus:ring-2 focus:ring-[#F44444]/20" />
+              <span className="text-sm text-muted">$</span>
+              <input type="text" value={settings.defaultCpc} onChange={e => setSettings(p => ({ ...p, defaultCpc: e.target.value }))} className="w-20 px-3 py-2 rounded-lg bg-card border border-border text-sm text-center outline-none focus:ring-2 focus:ring-accent/20" />
             </div>
           </div>
           <div className="flex items-center justify-between px-5 py-4">
             <div>
-              <p className="text-sm text-[#0a0a0a]">Maximum CPC bid</p>
-              <span className="text-xs text-[#737373]">Maximum allowed cost per click bid</span>
+              <p className="text-sm text-foreground">Maximum CPC bid</p>
+              <span className="text-xs text-muted">Maximum allowed cost per click bid</span>
             </div>
             <div className="flex items-center gap-1">
-              <span className="text-sm text-[#737373]">$</span>
-              <input type="text" value={settings.maxCpcBid} onChange={e => setSettings(p => ({ ...p, maxCpcBid: e.target.value }))} className="w-20 px-3 py-2 rounded-lg bg-[#f5f5f5] border border-[#e5e5e5] text-sm text-center outline-none focus:ring-2 focus:ring-[#F44444]/20" />
+              <span className="text-sm text-muted">$</span>
+              <input type="text" value={settings.maxCpcBid} onChange={e => setSettings(p => ({ ...p, maxCpcBid: e.target.value }))} className="w-20 px-3 py-2 rounded-lg bg-card border border-border text-sm text-center outline-none focus:ring-2 focus:ring-accent/20" />
             </div>
           </div>
         </div>
       </div>
 
-      <div className="rounded-xl border border-[#e5e5e5] bg-white overflow-hidden">
-        <div className="px-5 py-4 border-b border-[#e5e5e5]">
-          <span className="text-sm font-semibold text-[#0a0a0a]">Ad placements</span>
+      <div className="rounded-2xl border border-border bg-background overflow-hidden">
+        <div className="px-5 py-4 border-b border-border">
+          <span className="text-sm font-semibold text-foreground">Ad placements</span>
         </div>
         <div className="p-5">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -2047,13 +2047,13 @@ function ConfigurationTab() {
               { name: "Stories", desc: "In the stories row", enabled: settings.storiesEnabled },
               { name: "Custom", desc: "Top banner above the feed", enabled: true },
             ].map(p => (
-              <div key={p.name} className={`rounded-xl border p-4 ${p.enabled ? "border-[#F44444]/30 bg-[#FFF8F8]" : "border-[#e5e5e5] bg-[#fafafa]"}`}>
+              <div key={p.name} className={`rounded-xl border p-4 ${p.enabled ? "border-accent/30 bg-[#FFF8F8]" : "border-border bg-surface-raised"}`}>
                 <div className="flex items-center gap-2 mb-1">
-                  <Target className={`w-4 h-4 ${p.enabled ? "text-[#F44444]" : "text-[#a3a3a3]"}`} />
-                  <span className={`text-sm font-medium ${p.enabled ? "text-[#0a0a0a]" : "text-[#737373]"}`}>{p.name}</span>
+                  <Target className={`w-4 h-4 ${p.enabled ? "text-accent" : "text-muted"}`} />
+                  <span className={`text-sm font-medium ${p.enabled ? "text-foreground" : "text-muted"}`}>{p.name}</span>
                 </div>
-                <p className="text-xs text-[#737373]">{p.desc}</p>
-                <span className={`text-[10px] font-semibold mt-2 inline-block px-2 py-0.5 rounded-full ${p.enabled ? "bg-[#22c55e]/10 text-[#22c55e]" : "bg-[#f5f5f5] text-[#a3a3a3]"}`}>
+                <p className="text-xs text-muted">{p.desc}</p>
+                <span className={`text-[10px] font-semibold mt-2 inline-block px-2 py-0.5 rounded-full ${p.enabled ? "bg-[#22c55e]/10 text-[#22c55e]" : "bg-card text-muted"}`}>
                   {p.enabled ? "Active" : "Disabled"}
                 </span>
               </div>
@@ -2062,7 +2062,7 @@ function ConfigurationTab() {
         </div>
       </div>
 
-      <button onClick={saveConfig} disabled={saving} className="px-5 py-2.5 rounded-full bg-[#F44444] text-white text-sm font-medium hover:bg-[#d64d3c] transition-colors cursor-pointer disabled:opacity-50 inline-flex items-center gap-2">
+      <button onClick={saveConfig} disabled={saving} className="px-5 py-2.5 rounded-full bg-accent-strong text-white text-sm font-medium hover:bg-accent-strong-hover transition-colors cursor-pointer disabled:opacity-50 inline-flex items-center gap-2">
         {saving && <Loader2 className="w-4 h-4 animate-spin" />}
         {saved ? "Saved" : saving ? "Saving…" : "Save Configuration"}
       </button>
@@ -2103,9 +2103,9 @@ function InlineHelp({ text }: { text: string }) {
   return (
     <span className="inline-flex flex-col">
       <button type="button" onClick={() => setOpen(p => !p)}
-        className={`w-4 h-4 rounded-full border transition-colors flex items-center justify-center text-[9px] font-bold leading-none cursor-pointer flex-shrink-0 ${open ? "border-[#0a0a0a] text-[#0a0a0a]" : "border-[#d5d5d5] text-[#a3a3a3] hover:border-[#a3a3a3] hover:text-[#525252]"}`}>?</button>
+        className={`w-4 h-4 rounded-full border transition-colors flex items-center justify-center text-[11px] font-bold leading-none cursor-pointer flex-shrink-0 ${open ? "border-foreground text-foreground" : "border-border-strong text-muted hover:border-[#a3a3a3] hover:text-muted-strong"}`}>?</button>
       {open && (
-        <span className="mt-1.5 px-2.5 py-2 bg-white border border-[#e5e5e5] rounded-lg text-[11px] text-[#525252] leading-relaxed shadow-sm block w-56">
+        <span className="mt-1.5 px-2.5 py-2 bg-background border border-border rounded-lg text-[11px] text-muted-strong leading-relaxed shadow-sm block w-56">
           {text}
         </span>
       )}
@@ -2130,24 +2130,24 @@ function AlgorithmSlider({ label, desc, help, value, min, max, step, onChange, f
     <div className="px-5 py-4">
       <div className="flex items-center justify-between mb-1">
         <div className="flex items-center gap-1.5">
-          <p className="text-sm text-[#0a0a0a]">{label}</p>
+          <p className="text-sm text-foreground">{label}</p>
           {help && (
             <button type="button" onClick={() => setOpen(p => !p)}
-              className={`w-4 h-4 rounded-full border transition-colors flex items-center justify-center text-[9px] font-bold leading-none cursor-pointer flex-shrink-0 ${open ? "border-[#0a0a0a] text-[#0a0a0a]" : "border-[#d5d5d5] text-[#a3a3a3] hover:border-[#a3a3a3] hover:text-[#525252]"}`}>?</button>
+              className={`w-4 h-4 rounded-full border transition-colors flex items-center justify-center text-[11px] font-bold leading-none cursor-pointer flex-shrink-0 ${open ? "border-foreground text-foreground" : "border-border-strong text-muted hover:border-[#a3a3a3] hover:text-muted-strong"}`}>?</button>
           )}
         </div>
-        <span className="text-sm font-medium text-[#F44444] tabular-nums">{format ? format(value) : value.toFixed(2)}</span>
+        <span className="text-sm font-medium text-accent tabular-nums">{format ? format(value) : value.toFixed(2)}</span>
       </div>
-      <span className="text-xs text-[#737373]">{desc}</span>
+      <span className="text-xs text-muted">{desc}</span>
       {open && help && (
-        <div className="mt-1.5 px-2.5 py-2 bg-white border border-[#e5e5e5] rounded-lg text-[11px] text-[#525252] leading-relaxed shadow-sm">
+        <div className="mt-1.5 px-2.5 py-2 bg-background border border-border rounded-lg text-[11px] text-muted-strong leading-relaxed shadow-sm">
           {help}
         </div>
       )}
       <input
         type="range" min={min} max={max} step={step} value={value}
         onChange={e => onChange(Number(e.target.value))}
-        className="w-full accent-[#F44444] cursor-pointer mt-2"
+        className="w-full accent-accent cursor-pointer mt-2"
       />
     </div>
   );
@@ -2192,18 +2192,18 @@ function AlgorithmTab() {
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-[#737373]">
+      <p className="text-sm text-muted">
         Tune how the ad server ranks eligible campaigns. Every active ad is scored by a blend of bid, viewer
         relevance, freshness and proven click-through; the highest scores serve first.
       </p>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Weights */}
-        <div className="rounded-xl border border-[#e5e5e5] bg-white overflow-hidden">
-          <div className="px-5 py-4 border-b border-[#e5e5e5]">
-            <span className="text-sm font-semibold text-[#0a0a0a]">Ranking weights</span>
+        <div className="rounded-2xl border border-border bg-background overflow-hidden">
+          <div className="px-5 py-4 border-b border-border">
+            <span className="text-sm font-semibold text-foreground">Ranking weights</span>
           </div>
-          <div className="divide-y divide-[#f0f0f0]">
+          <div className="divide-y divide-subtle">
             <AlgorithmSlider label="Bid" desc="Higher CPC bids rank higher" help="Campaigns that pay more per click score higher. Raise this to maximise revenue. Lower it to let relevance and freshness matter more than who is paying the most." value={algo.bidWeight} min={0} max={1} step={0.05}
               onChange={v => set("bidWeight", v)} format={v => `${Math.round((v / weightSum) * 100)}%`} />
             <AlgorithmSlider label="Relevance" desc="Match to the viewer's country & interests" help="Ads that match the viewer's interests and country score higher. Raise this to show users more personally relevant ads even if those campaigns bid less." value={algo.relevanceWeight} min={0} max={1} step={0.05}
@@ -2216,11 +2216,11 @@ function AlgorithmTab() {
         </div>
 
         {/* Guards */}
-        <div className="rounded-xl border border-[#e5e5e5] bg-white overflow-hidden">
-          <div className="px-5 py-4 border-b border-[#e5e5e5]">
-            <span className="text-sm font-semibold text-[#0a0a0a]">Delivery guards</span>
+        <div className="rounded-2xl border border-border bg-background overflow-hidden">
+          <div className="px-5 py-4 border-b border-border">
+            <span className="text-sm font-semibold text-foreground">Delivery guards</span>
           </div>
-          <div className="divide-y divide-[#f0f0f0]">
+          <div className="divide-y divide-subtle">
             <AlgorithmSlider label="Pacing strictness" desc="0 ignores daily budgets, 1 throttles hard when ahead of pace" help="When a campaign is spending faster than its daily budget allows, this throttles its ranking score to slow it down. At 0 pacing is ignored entirely. At 1 an overspending campaign gets heavily penalised until it falls back on track." value={algo.pacingStrictness} min={0} max={1} step={0.05}
               onChange={v => set("pacingStrictness", v)} />
             <AlgorithmSlider label="Minimum relevance" desc="Drop ads below this relevance to the viewer (0 = off)" help="A hard floor. Any ad whose relevance score falls below this threshold is dropped entirely and will not show — regardless of how much it bids. Set to 0 to disable and allow all ads through." value={algo.minRelevance} min={0} max={1} step={0.05}
@@ -2228,53 +2228,53 @@ function AlgorithmTab() {
             <div className="px-5 py-4">
               <div className="flex items-center justify-between mb-1">
                 <div className="flex items-center gap-1.5">
-                  <p className="text-sm text-[#0a0a0a]">Default frequency cap</p>
+                  <p className="text-sm text-foreground">Default frequency cap</p>
                   <FreqCapHelp />
                 </div>
                 <input type="number" min="0" value={algo.defaultFrequencyCap}
                   onChange={e => set("defaultFrequencyCap", Math.max(0, Math.floor(Number(e.target.value) || 0)))}
-                  className="w-20 px-3 py-2 rounded-lg bg-[#f5f5f5] border border-[#e5e5e5] text-sm text-center outline-none focus:ring-2 focus:ring-[#F44444]/20" />
+                  className="w-20 px-3 py-2 rounded-lg bg-card border border-border text-sm text-center outline-none focus:ring-2 focus:ring-accent/20" />
               </div>
-              <span className="text-xs text-[#737373]">Per-user daily cap when a campaign sets none (0 = unlimited)</span>
+              <span className="text-xs text-muted">Per-user daily cap when a campaign sets none (0 = unlimited)</span>
             </div>
             <div className="px-5 py-4">
               <div className="flex items-center justify-between mb-1">
                 <div className="flex items-center gap-1.5">
-                  <p className="text-sm text-[#0a0a0a]">Advertiser diversity</p>
+                  <p className="text-sm text-foreground">Advertiser diversity</p>
                   <DiversityHelp />
                 </div>
-                <button onClick={() => set("diversity", !algo.diversity)} className={`w-12 h-7 rounded-full transition-colors relative ${algo.diversity ? "bg-[#F44444]" : "bg-[#e5e5e5]"}`}>
-                  <div className={`w-5 h-5 rounded-full bg-white absolute top-1 transition-all shadow-sm ${algo.diversity ? "left-6" : "left-1"}`} />
+                <button onClick={() => set("diversity", !algo.diversity)} className={`w-12 h-7 rounded-full transition-colors relative ${algo.diversity ? "bg-accent" : "bg-border"}`}>
+                  <div className={`w-5 h-5 rounded-full bg-background absolute top-1 transition-all shadow-sm ${algo.diversity ? "left-6" : "left-1"}`} />
                 </button>
               </div>
-              <span className="text-xs text-[#737373]">Avoid showing the same advertiser back-to-back</span>
+              <span className="text-xs text-muted">Avoid showing the same advertiser back-to-back</span>
             </div>
           </div>
         </div>
       </div>
 
       {/* Live ranking preview */}
-      <div className="rounded-xl border border-[#e5e5e5] bg-white overflow-hidden">
-        <div className="px-5 py-4 border-b border-[#e5e5e5] flex items-center justify-between">
-          <span className="text-sm font-semibold text-[#0a0a0a]">Ranking preview</span>
-          <span className="text-xs text-[#737373]">{active.length} eligible · relevance assumed average</span>
+      <div className="rounded-2xl border border-border bg-background overflow-hidden">
+        <div className="px-5 py-4 border-b border-border flex items-center justify-between">
+          <span className="text-sm font-semibold text-foreground">Ranking preview</span>
+          <span className="text-xs text-muted">{active.length} eligible · relevance assumed average</span>
         </div>
         {ranked.length === 0 ? (
-          <p className="text-sm text-[#737373] py-10 text-center">No active campaigns to rank.</p>
+          <p className="text-sm text-muted py-10 text-center">No active campaigns to rank.</p>
         ) : (
-          <div className="divide-y divide-[#f0f0f0]">
+          <div className="divide-y divide-subtle">
             {ranked.map(({ c, score }, i) => (
               <div key={c.id} className="flex items-center gap-4 px-5 py-3">
-                <span className="text-xs font-semibold text-[#a3a3a3] w-5 text-right tabular-nums">{i + 1}</span>
+                <span className="text-xs font-semibold text-muted w-5 text-right tabular-nums">{i + 1}</span>
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-[#0a0a0a] truncate">{c.name}</p>
-                  <p className="text-xs text-[#737373]">{c.advertiser} · {c.cpc} CPC · {c.ctr} CTR{c.priority ? ` · +${c.priority} priority` : ""}</p>
+                  <p className="text-sm font-medium text-foreground truncate">{c.name}</p>
+                  <p className="text-xs text-muted">{c.advertiser} · {c.cpc} CPC · {c.ctr} CTR{c.priority ? ` · +${c.priority} priority` : ""}</p>
                 </div>
                 <div className="w-40 flex items-center gap-2">
-                  <div className="flex-1 h-1.5 bg-[#f5f5f5] rounded-full overflow-hidden">
-                    <div className="h-full bg-[#F44444] rounded-full" style={{ width: `${Math.max(4, (score / topScore) * 100)}%` }} />
+                  <div className="flex-1 h-1.5 bg-card rounded-full overflow-hidden">
+                    <div className="h-full bg-accent rounded-full" style={{ width: `${Math.max(4, (score / topScore) * 100)}%` }} />
                   </div>
-                  <span className="text-xs font-medium text-[#0a0a0a] w-10 text-right tabular-nums">{score.toFixed(2)}</span>
+                  <span className="text-xs font-medium text-foreground w-10 text-right tabular-nums">{score.toFixed(2)}</span>
                 </div>
               </div>
             ))}
@@ -2282,7 +2282,7 @@ function AlgorithmTab() {
         )}
       </div>
 
-      <button onClick={save} disabled={saving} className="px-5 py-2.5 rounded-full bg-[#F44444] text-white text-sm font-medium hover:bg-[#d64d3c] transition-colors cursor-pointer disabled:opacity-50 inline-flex items-center gap-2">
+      <button onClick={save} disabled={saving} className="px-5 py-2.5 rounded-full bg-accent-strong text-white text-sm font-medium hover:bg-accent-strong-hover transition-colors cursor-pointer disabled:opacity-50 inline-flex items-center gap-2">
         {saving && <Loader2 className="w-4 h-4 animate-spin" />}
         {saved ? "Saved" : saving ? "Saving…" : "Save Algorithm"}
       </button>
@@ -2323,13 +2323,13 @@ function SortableZoneRow({
       <button
         {...attributes}
         {...listeners}
-        className="text-[#d5d5d5] hover:text-[#a3a3a3] cursor-grab active:cursor-grabbing flex-shrink-0 touch-none"
+        className="text-muted hover:text-muted cursor-grab active:cursor-grabbing flex-shrink-0 touch-none"
       >
         <GripVertical className="w-4 h-4" />
       </button>
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2">
-          <p className="text-sm font-medium text-[#0a0a0a] truncate">{zone.name}</p>
+          <p className="text-sm font-medium text-foreground truncate">{zone.name}</p>
           <span
             className="text-[10px] px-1.5 py-0.5 rounded font-medium flex-shrink-0"
             style={{ backgroundColor: `${color}18`, color }}
@@ -2337,24 +2337,24 @@ function SortableZoneRow({
             {zone.zone}
           </span>
         </div>
-        <p className="text-xs text-[#a3a3a3] mt-0.5 font-mono truncate">{zone.key}</p>
+        <p className="text-xs text-muted mt-0.5 font-mono truncate">{zone.key}</p>
       </div>
       {zone.description && (
-        <p className="text-xs text-[#737373] hidden lg:block max-w-[180px] truncate flex-shrink-0">
+        <p className="text-xs text-muted hidden lg:block max-w-[180px] truncate flex-shrink-0">
           {zone.description}
         </p>
       )}
       <button
         onClick={() => onToggle(zone)}
-        className={`w-10 h-6 rounded-full transition-colors relative flex-shrink-0 ${zone.isActive ? "bg-[#F44444]" : "bg-[#e5e5e5]"}`}
+        className={`w-10 h-6 rounded-full transition-colors relative flex-shrink-0 ${zone.isActive ? "bg-accent" : "bg-border"}`}
       >
         <div
-          className={`w-4 h-4 rounded-full bg-white absolute top-1 transition-all shadow-sm ${zone.isActive ? "left-5" : "left-1"}`}
+          className={`w-4 h-4 rounded-full bg-background absolute top-1 transition-all shadow-sm ${zone.isActive ? "left-5" : "left-1"}`}
         />
       </button>
       <button
         onClick={() => onDelete(zone.id)}
-        className="text-[#d5d5d5] hover:text-[#F44444] transition-colors flex-shrink-0 cursor-pointer"
+        className="text-muted hover:text-accent transition-colors flex-shrink-0 cursor-pointer"
       >
         <Trash2 className="w-4 h-4" />
       </button>
@@ -2374,7 +2374,7 @@ function PageLayoutPicker({ value, onChange }: { value: string; onChange: (v: st
     <div className="space-y-2">
       {/* Wireframe grid */}
       <div
-        className="rounded-xl border border-[#e5e5e5] overflow-hidden"
+        className="rounded-xl border border-border overflow-hidden"
         style={{ display: "grid", gridTemplateColumns: "1fr 80px", gridTemplateRows: "44px 100px 44px", gap: 1, background: "#e5e5e5" }}
       >
         {/* Header — full width */}
@@ -2382,7 +2382,7 @@ function PageLayoutPicker({ value, onChange }: { value: string; onChange: (v: st
           type="button"
           onClick={() => onChange("header")}
           style={{ gridColumn: "1 / -1" }}
-          className={`text-xs font-medium transition-colors ${value === "header" ? "bg-[#F44444] text-white" : "bg-white text-[#a3a3a3] hover:bg-[#fafafa]"}`}
+          className={`text-xs font-medium transition-colors ${value === "header" ? "bg-accent-strong text-white" : "bg-background text-muted hover:bg-surface-raised"}`}
         >
           Header
         </button>
@@ -2390,7 +2390,7 @@ function PageLayoutPicker({ value, onChange }: { value: string; onChange: (v: st
         <button
           type="button"
           onClick={() => onChange("body")}
-          className={`text-xs font-medium transition-colors ${value === "body" ? "bg-[#F44444] text-white" : "bg-white text-[#a3a3a3] hover:bg-[#fafafa]"}`}
+          className={`text-xs font-medium transition-colors ${value === "body" ? "bg-accent-strong text-white" : "bg-background text-muted hover:bg-surface-raised"}`}
         >
           Body
         </button>
@@ -2398,7 +2398,7 @@ function PageLayoutPicker({ value, onChange }: { value: string; onChange: (v: st
         <button
           type="button"
           onClick={() => onChange("sidebar")}
-          className={`text-xs font-medium transition-colors ${value === "sidebar" ? "bg-[#F44444] text-white" : "bg-white text-[#a3a3a3] hover:bg-[#fafafa]"}`}
+          className={`text-xs font-medium transition-colors ${value === "sidebar" ? "bg-accent-strong text-white" : "bg-background text-muted hover:bg-surface-raised"}`}
         >
           Sidebar
         </button>
@@ -2407,7 +2407,7 @@ function PageLayoutPicker({ value, onChange }: { value: string; onChange: (v: st
           type="button"
           onClick={() => onChange("footer")}
           style={{ gridColumn: "1 / -1" }}
-          className={`text-xs font-medium transition-colors ${value === "footer" ? "bg-[#F44444] text-white" : "bg-white text-[#a3a3a3] hover:bg-[#fafafa]"}`}
+          className={`text-xs font-medium transition-colors ${value === "footer" ? "bg-accent-strong text-white" : "bg-background text-muted hover:bg-surface-raised"}`}
         >
           Footer
         </button>
@@ -2416,7 +2416,7 @@ function PageLayoutPicker({ value, onChange }: { value: string; onChange: (v: st
       <button
         type="button"
         onClick={() => onChange("overlay")}
-        className={`w-full py-2 rounded-xl border text-xs font-medium transition-colors ${value === "overlay" ? "bg-[#F44444] text-white border-[#F44444]" : "border-[#e5e5e5] text-[#a3a3a3] bg-white hover:border-[#d5d5d5]"}`}
+        className={`w-full py-2 rounded-xl border text-xs font-medium transition-colors ${value === "overlay" ? "bg-accent-strong text-white border-accent" : "border-border text-muted bg-background hover:border-border-strong"}`}
       >
         Overlay / Popup
       </button>
@@ -2487,95 +2487,95 @@ function PlacementZoneCreator({
           <motion.div
             initial={{ x: "100%" }} animate={{ x: 0 }} exit={{ x: "100%" }}
             transition={{ type: "spring", stiffness: 320, damping: 32 }}
-            className="fixed right-0 top-0 bottom-0 z-[151] w-full max-w-2xl bg-white shadow-2xl flex flex-col"
+            className="fixed right-0 top-0 bottom-0 z-[151] w-full max-w-2xl bg-background shadow-2xl flex flex-col"
           >
-            <div className="flex items-center justify-between px-6 py-4 border-b border-[#e5e5e5] flex-shrink-0">
-              <span className="text-sm font-semibold text-[#0a0a0a]">New Placement Zone</span>
-              <button onClick={onClose} className="p-1.5 hover:bg-[#f5f5f5] rounded-lg transition-colors cursor-pointer">
-                <X className="w-4 h-4 text-[#737373]" />
+            <div className="flex items-center justify-between px-6 py-4 border-b border-border flex-shrink-0">
+              <span className="text-sm font-semibold text-foreground">New Placement Zone</span>
+              <button onClick={onClose} className="p-1.5 hover:bg-card rounded-lg transition-colors cursor-pointer">
+                <X className="w-4 h-4 text-muted" />
               </button>
             </div>
 
             <div className="flex flex-1 min-h-0 overflow-hidden">
               {/* LEFT: Form */}
-              <div className="w-64 flex-shrink-0 border-r border-[#e5e5e5] overflow-y-auto p-5 space-y-4">
+              <div className="w-64 flex-shrink-0 border-r border-border overflow-y-auto p-5 space-y-4">
                 <div>
-                  <label className="text-xs font-medium text-[#525252] block mb-1.5">Name</label>
+                  <label className="text-xs font-medium text-muted-strong block mb-1.5">Name</label>
                   <input
                     autoFocus
                     type="text"
                     value={form.name}
                     onChange={e => handleNameChange(e.target.value)}
                     placeholder="e.g., Homepage Banner"
-                    className="w-full px-3 py-2.5 rounded-xl bg-[#f5f5f5] border border-[#e5e5e5] text-sm outline-none focus:ring-2 focus:ring-[#F44444]/20 transition-all"
+                    className="w-full px-3 py-2.5 rounded-xl bg-card border border-border text-sm outline-none focus:ring-2 focus:ring-accent/20 transition-all"
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-medium text-[#525252] block mb-1.5">Key</label>
+                  <label className="text-xs font-medium text-muted-strong block mb-1.5">Key</label>
                   <input
                     type="text"
                     value={form.key}
                     onChange={e => { setKeyEdited(true); setForm(p => ({ ...p, key: e.target.value })); }}
                     placeholder="homepage_banner"
-                    className="w-full px-3 py-2.5 rounded-xl bg-[#f5f5f5] border border-[#e5e5e5] text-sm outline-none focus:ring-2 focus:ring-[#F44444]/20 transition-all"
+                    className="w-full px-3 py-2.5 rounded-xl bg-card border border-border text-sm outline-none focus:ring-2 focus:ring-accent/20 transition-all"
                   />
-                  <p className="text-[10px] text-[#a3a3a3] mt-1">Used to serve ads at this position in code</p>
+                  <p className="text-[10px] text-muted mt-1">Used to serve ads at this position in code</p>
                 </div>
                 <div>
-                  <label className="text-xs font-medium text-[#525252] block mb-1.5">Description</label>
+                  <label className="text-xs font-medium text-muted-strong block mb-1.5">Description</label>
                   <textarea
                     value={form.description}
                     onChange={e => setForm(p => ({ ...p, description: e.target.value }))}
                     placeholder="Where does this ad appear?"
                     rows={2}
-                    className="w-full px-3 py-2 rounded-xl bg-[#f5f5f5] border border-[#e5e5e5] text-sm outline-none resize-none focus:ring-2 focus:ring-[#F44444]/20 transition-all"
+                    className="w-full px-3 py-2 rounded-xl bg-card border border-border text-sm outline-none resize-none focus:ring-2 focus:ring-accent/20 transition-all"
                   />
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="text-xs font-medium text-[#525252] block mb-1.5">Width (px)</label>
+                    <label className="text-xs font-medium text-muted-strong block mb-1.5">Width (px)</label>
                     <input
                       type="number"
                       value={form.width}
                       onChange={e => setForm(p => ({ ...p, width: e.target.value }))}
                       placeholder="auto"
-                      className="w-full px-3 py-2 rounded-xl bg-[#f5f5f5] border border-[#e5e5e5] text-sm outline-none focus:ring-2 focus:ring-[#F44444]/20 transition-all"
+                      className="w-full px-3 py-2 rounded-xl bg-card border border-border text-sm outline-none focus:ring-2 focus:ring-accent/20 transition-all"
                     />
                   </div>
                   <div>
-                    <label className="text-xs font-medium text-[#525252] block mb-1.5">Height (px)</label>
+                    <label className="text-xs font-medium text-muted-strong block mb-1.5">Height (px)</label>
                     <input
                       type="number"
                       value={form.height}
                       onChange={e => setForm(p => ({ ...p, height: e.target.value }))}
                       placeholder="auto"
-                      className="w-full px-3 py-2 rounded-xl bg-[#f5f5f5] border border-[#e5e5e5] text-sm outline-none focus:ring-2 focus:ring-[#F44444]/20 transition-all"
+                      className="w-full px-3 py-2 rounded-xl bg-card border border-border text-sm outline-none focus:ring-2 focus:ring-accent/20 transition-all"
                     />
                   </div>
                 </div>
 
-                {error && <p className="text-xs text-[#F44444]">{error}</p>}
+                {error && <p className="text-xs text-accent">{error}</p>}
 
                 <div className="flex gap-2 pt-1">
                   <button
                     onClick={handleSave}
                     disabled={saving || !form.name.trim()}
-                    className="flex-1 py-2.5 rounded-xl bg-[#F44444] text-white text-sm font-medium hover:bg-[#d64d3c] transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                    className="flex-1 py-2.5 rounded-xl bg-accent-strong text-white text-sm font-medium hover:bg-accent-strong-hover transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                   >
                     {saving && <Loader2 className="w-4 h-4 animate-spin" />}
                     {saving ? "Saving…" : "Create Zone"}
                   </button>
-                  <button onClick={onClose} className="px-4 py-2.5 rounded-xl border border-[#e5e5e5] text-[#525252] text-sm hover:bg-[#fafafa] transition-colors cursor-pointer">
+                  <button onClick={onClose} className="px-4 py-2.5 rounded-xl border border-border text-muted-strong text-sm hover:bg-surface-raised transition-colors cursor-pointer">
                     Cancel
                   </button>
                 </div>
               </div>
 
               {/* RIGHT: Visual zone picker */}
-              <div className="flex-1 overflow-y-auto bg-[#f5f5f5] p-6 space-y-4">
-                <p className="text-xs font-medium text-[#525252]">Page position</p>
+              <div className="flex-1 overflow-y-auto bg-card p-6 space-y-4">
+                <p className="text-xs font-medium text-muted-strong">Page position</p>
                 <PageLayoutPicker value={form.zone} onChange={z => setForm(p => ({ ...p, zone: z }))} />
-                <p className="text-[10px] text-[#a3a3a3] leading-relaxed">
+                <p className="text-[10px] text-muted leading-relaxed">
                   Select where this zone appears in the page layout. Reference the key in your component to serve ads at this position.
                 </p>
               </div>
@@ -2640,43 +2640,43 @@ function PlacementsTab() {
   return (
     <div className="space-y-4">
       <div className="flex items-start justify-between gap-4">
-        <p className="text-sm text-[#737373] max-w-lg">
+        <p className="text-sm text-muted max-w-lg">
           Custom placement zones let you serve ads at any position in the app — beyond the standard Feed, Sidebar, and Stories slots. Drag to set priority order.
         </p>
         <button
           onClick={() => setShowCreate(true)}
-          className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#F44444] text-white text-sm font-medium hover:bg-[#d64d3c] transition-colors cursor-pointer flex-shrink-0"
+          className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-accent-strong text-white text-sm font-medium hover:bg-accent-strong-hover transition-colors cursor-pointer flex-shrink-0"
         >
           <Plus className="w-4 h-4" /> New Placement
         </button>
       </div>
 
       {loading ? (
-        <div className="rounded-xl border border-[#e5e5e5] bg-white overflow-hidden animate-pulse">
+        <div className="rounded-2xl border border-border bg-background overflow-hidden animate-pulse">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="flex items-center gap-4 px-5 py-4 border-b border-[#f0f0f0] last:border-0">
-              <div className="w-5 h-5 bg-[#ebebeb] rounded flex-shrink-0" />
+            <div key={i} className="flex items-center gap-4 px-5 py-4 border-b border-subtle last:border-0">
+              <div className="w-5 h-5 bg-card-hover rounded flex-shrink-0" />
               <div className="flex-1 min-w-0 space-y-1.5">
-                <div className="h-3.5 bg-[#ebebeb] rounded" style={{ width: `${30 + (i % 3) * 15}%` }} />
-                <div className="h-3 bg-[#ebebeb] rounded w-52" />
+                <div className="h-3.5 bg-card-hover rounded" style={{ width: `${30 + (i % 3) * 15}%` }} />
+                <div className="h-3 bg-card-hover rounded w-52" />
               </div>
-              <div className="h-5 w-14 bg-[#ebebeb] rounded-full" />
-              <div className="w-7 h-7 bg-[#ebebeb] rounded-lg" />
+              <div className="h-5 w-14 bg-card-hover rounded-full" />
+              <div className="w-7 h-7 bg-card-hover rounded-lg" />
             </div>
           ))}
         </div>
       ) : zones.length === 0 ? (
-        <div className="rounded-xl border-2 border-dashed border-[#e5e5e5] flex flex-col items-center justify-center py-20 gap-3">
-          <p className="text-sm text-[#a3a3a3]">No custom placements yet</p>
-          <button onClick={() => setShowCreate(true)} className="text-xs text-[#F44444] hover:underline cursor-pointer">
+        <div className="rounded-xl border-2 border-dashed border-border flex flex-col items-center justify-center py-20 gap-3">
+          <p className="text-sm text-muted">No custom placements yet</p>
+          <button onClick={() => setShowCreate(true)} className="text-xs text-accent hover:underline cursor-pointer">
             Create your first placement zone
           </button>
         </div>
       ) : (
-        <div className="rounded-xl border border-[#e5e5e5] bg-white overflow-hidden">
+        <div className="rounded-2xl border border-border bg-background overflow-hidden">
           <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
             <SortableContext items={zones.map(z => z.id)} strategy={verticalListSortingStrategy}>
-              <div className="divide-y divide-[#f0f0f0]">
+              <div className="divide-y divide-subtle">
                 {zones.map(zone => (
                   <SortableZoneRow key={zone.id} zone={zone} onToggle={toggleActive} onDelete={deleteZone} />
                 ))}
@@ -2707,17 +2707,17 @@ export default function AdminAds() {
   }, []);
 
   return (
-    <div className="p-6 lg:p-8 max-w-[1400px]">
-      <div className="flex items-center justify-between mb-4">
-        <h1 className="text-xl font-semibold text-[#0a0a0a]">Ads Management</h1>
-        <div className="flex items-center gap-2 text-xs text-[#737373]">
+    <div className="p-6 lg:p-10 max-w-[1400px]">
+      <div className="flex items-center justify-between mb-5">
+        <h1 className="text-[28px] font-bold tracking-tight text-foreground">Ads Management</h1>
+        <div className="flex items-center gap-2 text-xs text-muted">
           <DollarSign className="w-4 h-4 text-[#22c55e]" />
-          <span className="font-medium text-[#0a0a0a]">{totalRevenue ?? "—"}</span>
+          <span className="font-medium text-foreground">{totalRevenue ?? "—"}</span>
           <span>total revenue</span>
         </div>
       </div>
 
-      <div className="mb-6">
+      <div className="mb-8">
         <AdminPillTabs tabs={tabs} activeTab={activeTab} onTabChange={setActiveTab} />
       </div>
 

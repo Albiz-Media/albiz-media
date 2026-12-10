@@ -68,6 +68,13 @@ model User {
   createdAt                  DateTime                  @default(now())
   sessionVersion             Int                       @default(1)
   accounts                   Account[]
+  feedSessions               FeedSession[]
+  recPrefs                   UserRecPrefs?
+  activityEvents             UserActivityEvent[]
+  prefOverrides              UserPreferenceOverride[]
+  eventCounts                UserEventDailyCount[]
+  activeDays                 UserActiveDay[]
+  affinities                 UserAffinity[]
   adCampaigns                AdCampaign[]              @relation("AdCampaignCreator")
   sentSuggestions            AuthorSuggestion[]        @relation("AdminSuggestions")
   receivedSuggestions        AuthorSuggestion[]        @relation("AuthorSuggestions")
@@ -225,6 +232,9 @@ model Post {
   @@index([status])
   @@index([status, flagged])
   @@index([countryCode])
+  @@index([createdAt(sort: Desc), id(sort: Desc)])
+  @@index([sectionId])
+  @@index([assignedEditorId])
 }
 
 model VisitorLog {
@@ -308,6 +318,7 @@ model Notification {
   @@unique([type, userId, recipientId, shortId])
   @@index([recipientId, unread])
   @@index([userId])
+  @@index([postId])
 }
 
 model Conversation {
@@ -321,6 +332,10 @@ model Conversation {
   typingUserId      Int?
   typingAt          DateTime?
   encryptionEnabled Boolean   @default(false)
+  // Per-view mute: only affects this (participantId, userId) row, never the
+  // other participant's mirror conversation — muting is a personal preference,
+  // unlike encryptionEnabled which is shared state for the whole thread.
+  muted             Boolean   @default(false)
   participantId     Int?
   participant       User?     @relation("ParticipantConversations", fields: [participantId], references: [id], onDelete: SetNull)
   user              User      @relation("OtherUserConversations", fields: [userId], references: [id], onDelete: Cascade)
@@ -958,6 +973,7 @@ model SocialMessage {
   @@unique([connectionId, externalId])
   @@index([pendingMediaUrl])
   @@index([deliveryFailed])
+  @@index([threadId])
 }
 
 model CircleUpgradeRequest {
@@ -1127,6 +1143,10 @@ model PostEngagement {
   action    String
   createdAt DateTime @default(now())
   value     Float    @default(1.0)
+  // Phase 4 tracking: client event id (dedupe), feed session it came from, UI surface
+  eventId       String? @unique
+  feedSessionId String?
+  surface       String?
   post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -1134,6 +1154,7 @@ model PostEngagement {
   @@index([postId])
   @@index([userId, postId])
   @@index([createdAt])
+  @@index([userId, createdAt])
 }
 
 model AdCampaign {
@@ -1688,6 +1709,9 @@ model ShortWatchEvent {
   // Action label: "view" | "like" | "share" | "comment" | "skip" | "complete" | "follow_after" | "not_interested"
   action     String   @default("view")
   createdAt  DateTime @default(now())
+  // Phase 4 tracking: one row per playback (idempotent upsert) + originating feed session
+  playbackId    String? @unique
+  feedSessionId String?
   short      Short    @relation(fields: [shortId], references: [id], onDelete: Cascade)
 
   @@index([shortId])
@@ -1803,4 +1827,178 @@ model TrendingTopicScore {
   @@index([scope, score])
   @@index([computedAt])
   @@map("trending_topic_scores")
+}
+
+// Ranked snapshot of one feed load (plan F1). Later pages slice itemIds instead
+// of re-ranking. `expiresAt` = cursor valid until; rows are pruned by createdAt.
+model FeedSession {
+  id            String   @id @default(uuid()) @db.Uuid
+  userId        Int
+  chainId       String   @db.Uuid
+  seq           Int      @db.SmallInt
+  mode          String
+  surface       String
+  algoVersion   String
+  configVersion String
+  variant       String?
+  itemIds       Int[]
+  log           Json     @default("{}")
+  requestKey    String?
+  createdAt     DateTime @default(now())
+  expiresAt     DateTime
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([chainId, seq])
+  // NULL requestKey values never collide in Postgres, so this only dedupes keyed requests.
+  @@unique([userId, mode, surface, requestKey])
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([createdAt])
+}
+
+// One-off safety copy of a user's stored follower/following numbers, taken the
+// first time they are replaced by real counts (plan D4). Never read by the app.
+model UserCountBackup {
+  userId            Int      @id
+  followers         String
+  followersCount    Int
+  followingCount    String
+  followingCountInt Int
+  backedUpAt        DateTime @default(now())
+}
+
+// One-off safety copy of a post's stored counters, taken the first time they are
+// replaced by real counts (plan D3). Never read by the app.
+model PostCountBackup {
+  postId        Int      @id
+  likes         String
+  likesCount    Int
+  comments      String
+  commentsCount Int
+  shares        String
+  sharesCount   Int
+  backedUpAt    DateTime @default(now())
+}
+
+// ── Phase 4: behaviour tracking (additive) ────────────────────────────────────
+
+// Per-user personalization switch + reset marker (R-04).
+model UserRecPrefs {
+  userId                 Int       @id
+  personalizationEnabled Boolean   @default(true)
+  resetAt                DateTime?
+  user                   User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// Profile visits and searches (PostEngagement requires a post; VisitorLog has no user).
+model UserActivityEvent {
+  id           Int      @id @default(autoincrement())
+  userId       Int
+  type         String
+  targetUserId Int?
+  targetType   String?
+  targetId     Int?
+  query        String?  @db.VarChar(100)
+  createdAt    DateTime @default(now())
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+// Explicit "show less" choices; kept apart from the public, replace-all UserInterest.
+model UserPreferenceOverride {
+  userId    Int
+  kind      String
+  key       String
+  direction String
+  createdAt DateTime  @default(now())
+  expiresAt DateTime?
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, kind, key])
+}
+
+// Per-user daily event counters used for abuse caps (works without Redis).
+model UserEventDailyCount {
+  userId Int
+  day    DateTime @db.Date
+  kind   String
+  n      Int      @default(0)
+  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, day, kind])
+}
+
+// ── Phase 5: measurement (additive) ───────────────────────────────────────────
+
+// One number per day / surface / variant / metric (ratio = numerator / denominator).
+model RecDailyMetric {
+  date        DateTime @db.Date
+  surface     String
+  variant     String
+  metric      String
+  numerator   Float
+  denominator Float    @default(0)
+
+  @@id([date, surface, variant, metric])
+  @@index([metric, date])
+}
+
+// One row per user per day they were active (retention history; no backfill possible).
+model UserActiveDay {
+  userId Int
+  day    DateTime @db.Date
+  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, day])
+  @@index([day])
+}
+
+// ── Phase 6: user intelligence (derived and rebuildable; safe to truncate) ─────
+
+// What a user seems to like. Rebuilt from raw behaviour; private to its owner.
+model UserAffinity {
+  userId     Int
+  kind       String   // author | topic | format | video_len
+  key        String
+  shortScore Float    @default(0)
+  longScore  Float    @default(0)
+  negScore   Float    @default(0)
+  evidence   Int      @default(0)
+  updatedAt  DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, kind, key])
+  @@index([userId, kind, shortScore])
+}
+
+// Per-item quality counters for content from the last 30 days (distinct users).
+model ContentStats {
+  contentType  String   // post | short
+  contentId    Int
+  impressions  Int      @default(0)
+  likes        Int      @default(0)
+  comments     Int      @default(0)
+  shares       Int      @default(0)
+  saves        Int      @default(0)
+  completions  Int      @default(0)
+  skips        Int      @default(0)
+  watchPctSum  Float    @default(0)
+  watchCount   Int      @default(0)
+  negatives    Int      @default(0)
+  updatedAt    DateTime @default(now())
+
+  @@id([contentType, contentId])
+}
+
+// Daily per-viewer-per-author story signals, written just before expired stories are deleted
+// (plan D12 / Q3), so the history survives cleanup. Never shown to users.
+model StoryViewerDaily {
+  viewerId Int
+  authorId Int
+  day      DateTime @db.Date
+  views    Int      @default(0)
+  likes    Int      @default(0)
+
+  @@id([viewerId, authorId, day])
+  @@index([authorId, day])
 }

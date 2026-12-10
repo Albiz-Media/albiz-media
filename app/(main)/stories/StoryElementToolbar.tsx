@@ -94,7 +94,7 @@ export function StoryElementToolbar({
           step={5}
           value={Math.round(opacity * 100)}
           onChange={(e) => onOpacityChange(Number(e.target.value) / 100)}
-          className="flex-1 h-1 accent-[#F44444]"
+          className="flex-1 h-1 accent-accent"
         />
         <span className="text-white/70 text-[10px] tabular-nums w-7 text-right">{Math.round(opacity * 100)}%</span>
       </div>
@@ -110,7 +110,7 @@ export function StoryElementToolbar({
             step={1}
             value={blur ?? 0}
             onChange={(e) => onBlurChange(Number(e.target.value))}
-            className="flex-1 h-1 accent-[#F44444]"
+            className="flex-1 h-1 accent-accent"
           />
           <span className="text-white/70 text-[10px] tabular-nums w-7 text-right">{blur ?? 0}px</span>
         </div>

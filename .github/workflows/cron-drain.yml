@@ -1,0 +1,44 @@
+name: Drain job queue (5-minute cron)
+
+# Vercel's Hobby plan only allows daily cron schedules, but /api/cron (job
+# queue drain + the recompute-trending / social-reliability-sweep dedup
+# gates) needs to run far more often than that. app/api/cron/daily/route.ts's
+# own comment already calls for this exact fix: "For production, use an
+# external scheduler (GitHub Actions) to call /api/cron every 5 minutes."
+# Until this ran, those jobs sat queued for up to a day, only drained by
+# cron/daily's once-a-day fallback pass (RT-1 / OPS-1).
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch: {}
+
+jobs:
+  drain:
+    runs-on: ubuntu-latest
+    # Reuses the same GitHub Environment deploy.yml stores production
+    # secrets in, so CRON_SECRET lives alongside VERCEL_TOKEN etc.
+    environment: production
+
+    steps:
+      - name: Call /api/cron
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          APP_URL: ${{ vars.PRODUCTION_URL || 'https://albizmedia.com' }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "::error::CRON_SECRET is not set in the 'production' GitHub Environment."
+            exit 1
+          fi
+
+          STATUS=$(curl -s -o /tmp/response.json -w "%{http_code}" \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            "$APP_URL/api/cron")
+
+          echo "[cron-drain] HTTP $STATUS"
+          cat /tmp/response.json
+
+          if [ "$STATUS" -ge 400 ]; then
+            echo "::error::/api/cron returned HTTP $STATUS"
+            exit 1
+          fi

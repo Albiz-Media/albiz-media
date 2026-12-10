@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState, useRef, useEffect, useCallback } from "react";
 import Image from "next/image";
@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
 import { AdminPillTabs, StatusBadge, UserAvatar, AdminModal, Dropdown } from "../admin-components";
-import { sanitizeHtml } from "@/lib/html-sanitize";
+import { sanitizeArticleHtml } from "@/lib/html-sanitize";
 import { RichEditor } from "./RichEditor";
 import type { PostStatus } from "@/lib/editor-workflow";
 
@@ -76,14 +76,14 @@ function KpiCards({ stats }: { stats: NewsStats | null }) {
     { label: "Rejected",         value: stats?.rejected        ?? "—", accent: "#DC2626" },
   ];
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-6">
+    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 mb-8">
       {cards.map(c => (
-        <div key={c.label} className="rounded-xl border border-[#e5e5e5] bg-white p-4">
-          <p className="text-[10px] text-[#a3a3a3] font-medium mb-1.5">{c.label}</p>
+        <div key={c.label} className="rounded-2xl border border-border bg-background p-4">
+          <p className="text-[10px] text-muted font-medium mb-1.5">{c.label}</p>
           {stats ? (
             <p className="text-2xl font-bold" style={{ color: c.accent }}>{c.value}</p>
           ) : (
-            <div className="h-7 w-12 bg-[#ebebeb] rounded animate-pulse" />
+            <div className="h-7 w-12 bg-card-hover rounded animate-pulse" />
           )}
         </div>
       ))}
@@ -136,11 +136,11 @@ function ArticleCard({
   }, [menuOpen]);
 
   return (
-    <div className="rounded-xl border border-[#e5e5e5] bg-white hover:border-[#d5d5d5] transition-colors">
+    <div className="rounded-2xl border border-border bg-background hover:border-border-strong transition-colors">
       <div className="flex gap-0 p-4">
         {/* Thumbnail */}
         {article.image && (
-          <div className="w-24 h-16 rounded-lg overflow-hidden flex-shrink-0 hidden sm:block mr-4 bg-[#f5f5f5]">
+          <div className="w-24 h-16 rounded-lg overflow-hidden flex-shrink-0 hidden sm:block mr-4 bg-card">
             <Image src={article.image} alt={article.title ?? ""} width={96} height={64} className="object-cover w-full h-full" />
           </div>
         )}
@@ -148,9 +148,9 @@ function ArticleCard({
         {/* Content */}
         <div className="flex-1 min-w-0">
           <div className="flex items-start gap-2 mb-1.5">
-            <h3 className="font-medium text-sm text-[#0a0a0a] flex-1 min-w-0 line-clamp-1">{article.title}</h3>
+            <h3 className="font-medium text-sm text-foreground flex-1 min-w-0 line-clamp-1">{article.title}</h3>
             <div className="flex items-center gap-1.5 flex-shrink-0">
-              {article.featured && <Star className="w-3 h-3 text-[#F44444] fill-current flex-shrink-0" />}
+              {article.featured && <Star className="w-3 h-3 text-accent fill-current flex-shrink-0" />}
               <WorkflowBadge status={article.status} />
               {article.section && (
                 <span className="px-1.5 py-0.5 rounded text-[10px] font-medium flex-shrink-0 hidden sm:inline"
@@ -161,28 +161,28 @@ function ArticleCard({
             </div>
           </div>
 
-          <div className="flex items-center gap-2 text-xs text-[#737373] mb-2 flex-wrap">
+          <div className="flex items-center gap-2 text-xs text-muted mb-2 flex-wrap">
             <UserAvatar src={article.avatar} alt={article.userName} size={16} />
-            <span className="text-[#525252] font-medium">{article.userName}</span>
+            <span className="text-muted-strong font-medium">{article.userName}</span>
             {article.assignedEditor && (
               <>
-                <span className="text-[#d5d5d5]">→ ed:</span>
+                <span className="text-muted">→ ed:</span>
                 <span>{article.assignedEditor.name}</span>
               </>
             )}
-            <span className="text-[#e5e5e5]">·</span>
+            <span className="text-border">·</span>
             <span>{article.date || fmtDate(article.createdAt)}</span>
             {article.wordCount > 0 && (
               <>
-                <span className="text-[#e5e5e5]">·</span>
+                <span className="text-border">·</span>
                 <span className="flex items-center gap-0.5"><BookOpen className="w-3 h-3" /> {article.wordCount.toLocaleString()} words</span>
-                <span className="text-[#e5e5e5]">·</span>
+                <span className="text-border">·</span>
                 <span className="flex items-center gap-0.5"><Clock className="w-3 h-3" /> {readTime} min</span>
               </>
             )}
             {article.publishAt && article.status === "scheduled" && (
               <>
-                <span className="text-[#e5e5e5]">·</span>
+                <span className="text-border">·</span>
                 <span className="flex items-center gap-0.5 text-[#7C3AED]"><Calendar className="w-3 h-3" /> {fmtDate(article.publishAt)}</span>
               </>
             )}
@@ -191,14 +191,14 @@ function ArticleCard({
           {article.tags.length > 0 && (
             <div className="flex items-center gap-1 flex-wrap">
               {article.tags.slice(0, 5).map(tag => (
-                <span key={tag} className="px-1.5 py-0.5 rounded-full text-[10px] bg-[#f5f5f5] text-[#737373]">{tag}</span>
+                <span key={tag} className="px-1.5 py-0.5 rounded-full text-[10px] bg-card text-muted">{tag}</span>
               ))}
             </div>
           )}
 
           {article.flagReason && article.status === "revision_requested" && (
             <div className="px-3 py-2 rounded-lg bg-[#FFF5F5] border border-[#FFD4D4] mt-2">
-              <span className="text-xs text-[#F44444] flex items-center gap-1">
+              <span className="text-xs text-accent flex items-center gap-1">
                 <AlertCircle className="w-3 h-3 flex-shrink-0" /> {article.flagReason}
               </span>
             </div>
@@ -235,51 +235,51 @@ function ArticleCard({
           {article.status === "approved" && (
             <>
               <button onClick={() => onAction(article.id, "publish")}
-                className="px-2.5 py-1.5 text-[11px] font-medium rounded-full bg-[#F44444] text-white hover:bg-[#d64d3c] transition-colors whitespace-nowrap">
+                className="px-2.5 py-1.5 text-[11px] font-medium rounded-full bg-accent-strong text-white hover:bg-accent-strong-hover transition-colors whitespace-nowrap">
                 Publish
               </button>
               <button onClick={() => onSchedule(article.id)}
-                className="px-2.5 py-1.5 text-[11px] font-medium rounded-full border border-[#e5e5e5] text-[#525252] hover:bg-[#fafafa] transition-colors">
+                className="px-2.5 py-1.5 text-[11px] font-medium rounded-full border border-border text-muted-strong hover:bg-surface-raised transition-colors">
                 <Calendar className="w-3 h-3" />
               </button>
             </>
           )}
           {article.status === "scheduled" && (
             <button onClick={() => onAction(article.id, "unschedule")}
-              className="px-2.5 py-1.5 text-[11px] font-medium rounded-full border border-[#e5e5e5] text-[#525252] hover:bg-[#fafafa] transition-colors whitespace-nowrap">
+              className="px-2.5 py-1.5 text-[11px] font-medium rounded-full border border-border text-muted-strong hover:bg-surface-raised transition-colors whitespace-nowrap">
               Unschedule
             </button>
           )}
           {article.status === "published" && (
             <button onClick={() => onAction(article.id, "unpublish")}
-              className="px-2.5 py-1.5 text-[11px] font-medium rounded-full border border-[#e5e5e5] text-[#525252] hover:bg-[#fafafa] transition-colors whitespace-nowrap">
+              className="px-2.5 py-1.5 text-[11px] font-medium rounded-full border border-border text-muted-strong hover:bg-surface-raised transition-colors whitespace-nowrap">
               Unpublish
             </button>
           )}
           {(article.status === "rejected" || article.status === "archived") && (
             <button onClick={() => onAction(article.id, "restore_draft")}
-              className="px-2.5 py-1.5 text-[11px] font-medium rounded-full border border-[#e5e5e5] text-[#525252] hover:bg-[#fafafa] transition-colors flex items-center gap-1">
+              className="px-2.5 py-1.5 text-[11px] font-medium rounded-full border border-border text-muted-strong hover:bg-surface-raised transition-colors flex items-center gap-1">
               <RefreshCw className="w-3 h-3" /> Restore
             </button>
           )}
           {article.status === "revision_requested" && (
-            <span className="text-xs text-[#a3a3a3] py-1.5">Awaiting author…</span>
+            <span className="text-xs text-muted py-1.5">Awaiting author…</span>
           )}
 
           {/* Edit */}
           <button onClick={() => onEdit(article)}
-            className="px-2 py-1.5 text-[11px] font-medium rounded-full text-[#525252] hover:bg-[#f5f5f5] transition-colors">
+            className="px-2 py-1.5 text-[11px] font-medium rounded-full text-muted-strong hover:bg-card transition-colors">
             Edit
           </button>
 
           {/* Three-dot menu */}
           <div className="relative">
             <button onClick={e => { e.stopPropagation(); setMenuOpen(o => !o); }}
-              className="p-1.5 hover:bg-[#f5f5f5] rounded-lg transition-colors">
-              <MoreVertical className="w-3.5 h-3.5 text-[#737373]" />
+              className="p-1.5 hover:bg-card rounded-lg transition-colors">
+              <MoreVertical className="w-3.5 h-3.5 text-muted" />
             </button>
             {menuOpen && (
-              <div className="absolute right-0 top-full mt-1 w-40 bg-white rounded-xl shadow-[0_4px_20px_rgba(0,0,0,0.12)] border border-[#e5e5e5] py-1 z-30">
+              <div className="absolute right-0 top-full mt-1 w-40 bg-background rounded-xl shadow-[0_4px_20px_rgba(0,0,0,0.12)] border border-border py-1 z-30">
                 {/* "Approve directly" (submitted -> approved, skipping under_review)
                     used to work only because the admin PATCH route bypassed
                     the state machine entirely — the exact integrity gap the
@@ -292,19 +292,19 @@ function ArticleCard({
                     under_review. */}
                 {["under_review", "approved", "revision_requested"].includes(article.status) && (
                   <button onClick={() => { onAction(article.id, "reject"); setMenuOpen(false); }}
-                    className="w-full text-left px-3.5 py-2 text-xs text-[#F44444] hover:bg-[#fafafa]">
+                    className="w-full text-left px-3.5 py-2 text-xs text-accent hover:bg-surface-raised">
                     Reject
                   </button>
                 )}
                 {article.status !== "archived" && !["rejected"].includes(article.status) && (
                   <button onClick={() => { onAction(article.id, "archive"); setMenuOpen(false); }}
-                    className="w-full text-left px-3.5 py-2 text-xs text-[#737373] hover:bg-[#fafafa] flex items-center gap-2">
+                    className="w-full text-left px-3.5 py-2 text-xs text-muted hover:bg-surface-raised flex items-center gap-2">
                     <Archive className="w-3 h-3" /> Archive
                   </button>
                 )}
                 {article.status === "approved" && (
                   <button onClick={() => { onSchedule(article.id); setMenuOpen(false); }}
-                    className="w-full text-left px-3.5 py-2 text-xs text-[#7C3AED] hover:bg-[#fafafa] flex items-center gap-2">
+                    className="w-full text-left px-3.5 py-2 text-xs text-[#7C3AED] hover:bg-surface-raised flex items-center gap-2">
                     <Calendar className="w-3 h-3" /> Schedule
                   </button>
                 )}
@@ -411,13 +411,13 @@ function EditorialQueueTab({ onEdit }: { onEdit: (a: any) => void }) {
       {/* Search + filter */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 mb-4">
         <div className="relative w-full sm:w-64">
-          <Search className="w-3.5 h-3.5 text-[#a3a3a3] absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="w-3.5 h-3.5 text-muted absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             placeholder="Search articles..."
             value={searchQuery}
             onChange={e => setSearchQuery(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 rounded-lg bg-white border border-[#e5e5e5] text-xs outline-none focus:border-[#a3a3a3] transition-all"
+            className="w-full pl-9 pr-4 py-2 rounded-lg bg-background border border-border text-xs outline-none focus:border-[#a3a3a3] transition-all"
           />
         </div>
         <div className="flex-1 min-w-0">
@@ -426,7 +426,7 @@ function EditorialQueueTab({ onEdit }: { onEdit: (a: any) => void }) {
       </div>
 
       {/* Workflow steps */}
-      <div className="rounded-xl border border-[#e5e5e5] bg-white p-4 mb-4">
+      <div className="rounded-2xl border border-border bg-background p-4 mb-4">
         <div className="flex items-center justify-between gap-1">
           {workflowSteps.filter(s => s.key !== "revision_requested").map((step, i, arr) => (
             <div key={step.key} className="flex items-center gap-1 flex-1">
@@ -434,9 +434,9 @@ function EditorialQueueTab({ onEdit }: { onEdit: (a: any) => void }) {
                 <div className="w-7 h-7 rounded-full flex items-center justify-center text-white text-[11px] font-bold" style={{ backgroundColor: step.color }}>
                   {i + 1}
                 </div>
-                <span className="text-[10px] text-[#737373] mt-1 text-center leading-tight">{step.label}</span>
+                <span className="text-[10px] text-muted mt-1 text-center leading-tight">{step.label}</span>
               </div>
-              {i < arr.length - 1 && <ChevronRight className="w-3.5 h-3.5 text-[#d5d5d5] flex-shrink-0 mb-3" />}
+              {i < arr.length - 1 && <ChevronRight className="w-3.5 h-3.5 text-muted flex-shrink-0 mb-3" />}
             </div>
           ))}
         </div>
@@ -446,15 +446,15 @@ function EditorialQueueTab({ onEdit }: { onEdit: (a: any) => void }) {
       {loading ? (
         <div className="space-y-2">
           {Array.from({ length: 5 }).map((_, i) => (
-            <div key={i} className="rounded-xl border border-[#e5e5e5] bg-white animate-pulse">
+            <div key={i} className="rounded-2xl border border-border bg-background animate-pulse">
               <div className="flex gap-4 p-4">
-                <div className="w-24 h-16 rounded-lg bg-[#ebebeb] flex-shrink-0 hidden sm:block" />
+                <div className="w-24 h-16 rounded-lg bg-card-hover flex-shrink-0 hidden sm:block" />
                 <div className="flex-1 space-y-2">
-                  <div className="h-4 bg-[#ebebeb] rounded" style={{ width: `${50 + i * 10}%` }} />
-                  <div className="h-3 bg-[#ebebeb] rounded w-48" />
+                  <div className="h-4 bg-card-hover rounded" style={{ width: `${50 + i * 10}%` }} />
+                  <div className="h-3 bg-card-hover rounded w-48" />
                   <div className="flex gap-1">
-                    <div className="h-4 w-12 bg-[#ebebeb] rounded-full" />
-                    <div className="h-4 w-16 bg-[#ebebeb] rounded-full" />
+                    <div className="h-4 w-12 bg-card-hover rounded-full" />
+                    <div className="h-4 w-16 bg-card-hover rounded-full" />
                   </div>
                 </div>
               </div>
@@ -462,9 +462,9 @@ function EditorialQueueTab({ onEdit }: { onEdit: (a: any) => void }) {
           ))}
         </div>
       ) : articles.length === 0 ? (
-        <div className="rounded-xl border border-[#e5e5e5] bg-white px-5 py-14 text-center">
-          <p className="text-sm font-medium text-[#0a0a0a] mb-1">No articles found</p>
-          <p className="text-xs text-[#a3a3a3]">
+        <div className="rounded-2xl border border-border bg-background px-5 py-14 text-center">
+          <p className="text-sm font-medium text-foreground mb-1">No articles found</p>
+          <p className="text-xs text-muted">
             {searchQuery ? "Try a different search term." : "Articles in this stage will appear here."}
           </p>
         </div>
@@ -488,20 +488,20 @@ function EditorialQueueTab({ onEdit }: { onEdit: (a: any) => void }) {
       <AdminModal isOpen={!!revisionModal} onClose={() => setRevisionModal(null)} title="Request Revision">
         {revisionModal && (
           <div className="space-y-4">
-            <p className="text-sm text-[#737373] truncate">{revisionModal.title}</p>
+            <p className="text-sm text-muted truncate">{revisionModal.title}</p>
             <div>
-              <label className="text-xs font-medium text-[#525252] block mb-1.5">Revision notes for the author</label>
+              <label className="text-xs font-medium text-muted-strong block mb-1.5">Revision notes for the author</label>
               <textarea
                 value={revisionNote}
                 onChange={e => setRevisionNote(e.target.value)}
                 placeholder="Describe what needs to be changed..."
-                className="w-full px-4 py-2.5 rounded-xl bg-[#f5f5f5] border border-[#e5e5e5] text-sm outline-none focus:ring-2 focus:ring-[#F44444]/20 transition-all resize-none min-h-[100px]"
+                className="w-full px-4 py-2.5 rounded-xl bg-card border border-border text-sm outline-none focus:ring-2 focus:ring-accent/20 transition-all resize-none min-h-[100px]"
                 autoFocus
               />
             </div>
             <div className="flex gap-3 pt-1">
               <button onClick={() => setRevisionModal(null)}
-                className="flex-1 px-4 py-2 rounded-xl border border-[#e5e5e5] text-sm font-medium hover:bg-[#f5f5f5] transition-colors">
+                className="flex-1 px-4 py-2 rounded-xl border border-border text-sm font-medium hover:bg-card transition-colors">
                 Cancel
               </button>
               <button onClick={confirmRevision} disabled={!revisionNote.trim()}
@@ -517,20 +517,20 @@ function EditorialQueueTab({ onEdit }: { onEdit: (a: any) => void }) {
       <AdminModal isOpen={!!scheduleModal} onClose={() => setScheduleModal(null)} title="Schedule publication">
         {scheduleModal && (
           <div className="space-y-4">
-            <p className="text-xs text-[#737373]">Choose a future date and time to auto-publish this article.</p>
+            <p className="text-xs text-muted">Choose a future date and time to auto-publish this article.</p>
             <div>
-              <label className="text-xs font-medium text-[#525252] block mb-1.5">Publish at</label>
+              <label className="text-xs font-medium text-muted-strong block mb-1.5">Publish at</label>
               <input
                 type="datetime-local"
                 value={scheduleDate}
                 onChange={e => setScheduleDate(e.target.value)}
                 min={new Date(Date.now() + 60000).toISOString().slice(0, 16)}
-                className="w-full px-3 py-2 rounded-lg bg-[#fafafa] border border-[#e5e5e5] text-xs outline-none focus:border-[#F44444] focus:ring-1 focus:ring-[#F44444]/20 transition-all"
+                className="w-full px-3 py-2 rounded-lg bg-surface-raised border border-border text-xs outline-none focus:border-accent focus:ring-1 focus:ring-accent/20 transition-all"
               />
             </div>
             <div className="flex gap-3">
               <button onClick={() => setScheduleModal(null)}
-                className="flex-1 px-4 py-2 rounded-xl border border-[#e5e5e5] text-sm font-medium hover:bg-[#f5f5f5] transition-colors">
+                className="flex-1 px-4 py-2 rounded-xl border border-border text-sm font-medium hover:bg-card transition-colors">
                 Cancel
               </button>
               <button onClick={confirmSchedule} disabled={!scheduleDate || scheduling}
@@ -551,10 +551,10 @@ function EditorialQueueTab({ onEdit }: { onEdit: (a: any) => void }) {
 function AuthorsTab() {
   return (
     <div className="flex flex-col items-center justify-center py-16 text-center">
-      <p className="text-sm font-medium text-[#0a0a0a] mb-1">Authors are managed in a dedicated page</p>
-      <p className="text-xs text-[#a3a3a3] mb-5">View profiles, manage roles, and track article counts for all authors.</p>
+      <p className="text-sm font-medium text-foreground mb-1">Authors are managed in a dedicated page</p>
+      <p className="text-xs text-muted mb-5">View profiles, manage roles, and track article counts for all authors.</p>
       <Link href="/admin/authors"
-        className="px-4 py-2 rounded-xl bg-[#F44444] text-white text-sm font-medium hover:bg-[#d64d3c] transition-colors">
+        className="px-4 py-2 rounded-xl bg-accent-strong text-white text-sm font-medium hover:bg-accent-strong-hover transition-colors">
         Go to Authors
       </Link>
     </div>
@@ -633,58 +633,58 @@ function PublishedTab({ onEdit }: { onEdit: (a: DBArticle) => void }) {
     <div>
       <div className="flex items-center justify-between mb-4">
         <AdminPillTabs tabs={["All", "Published", "Draft"]} activeTab={filter} onTabChange={setFilter} />
-        <span className="text-xs text-[#a3a3a3]">{filtered.length} articles</span>
+        <span className="text-xs text-muted">{filtered.length} articles</span>
       </div>
 
       {loading ? (
         <div className="space-y-2">
           {Array.from({ length: 5 }).map((_, i) => (
-            <div key={i} className="rounded-xl border border-[#e5e5e5] bg-white animate-pulse">
+            <div key={i} className="rounded-2xl border border-border bg-background animate-pulse">
               <div className="flex items-center gap-4 p-3.5">
-                <div className="w-16 h-16 rounded-lg bg-[#ebebeb] flex-shrink-0" />
+                <div className="w-16 h-16 rounded-lg bg-card-hover flex-shrink-0" />
                 <div className="flex-1 min-w-0 space-y-2">
-                  <div className="h-3.5 bg-[#ebebeb] rounded" style={{ width: `${40 + (i % 3) * 20}%` }} />
-                  <div className="h-3 bg-[#ebebeb] rounded w-48" />
+                  <div className="h-3.5 bg-card-hover rounded" style={{ width: `${40 + (i % 3) * 20}%` }} />
+                  <div className="h-3 bg-card-hover rounded w-48" />
                 </div>
                 <div className="flex items-center gap-2 flex-shrink-0">
-                  <div className="h-5 w-16 bg-[#ebebeb] rounded-full" />
-                  <div className="w-7 h-7 bg-[#ebebeb] rounded-lg" />
+                  <div className="h-5 w-16 bg-card-hover rounded-full" />
+                  <div className="w-7 h-7 bg-card-hover rounded-lg" />
                 </div>
               </div>
             </div>
           ))}
         </div>
       ) : filtered.length === 0 ? (
-        <div className="rounded-xl border border-[#e5e5e5] bg-white px-5 py-16 text-center">
-          <p className="text-sm text-[#0a0a0a] font-medium mb-1">No articles yet</p>
-          <p className="text-xs text-[#a3a3a3]">Write and publish your first article using the editor.</p>
+        <div className="rounded-2xl border border-border bg-background px-5 py-16 text-center">
+          <p className="text-sm text-foreground font-medium mb-1">No articles yet</p>
+          <p className="text-xs text-muted">Write and publish your first article using the editor.</p>
         </div>
       ) : (
         <div className="space-y-2">
           {filtered.map((article, idx) => (
-            <div key={article.id} className="rounded-xl border border-[#e5e5e5] bg-white hover:border-[#d5d5d5] transition-colors">
+            <div key={article.id} className="rounded-2xl border border-border bg-background hover:border-border-strong transition-colors">
               <div className="flex items-center gap-4 p-3.5">
                 <button type="button" onClick={() => confirmDelete === null ? onEdit(article) : undefined}
                   className="flex items-center gap-4 flex-1 min-w-0 text-left cursor-pointer hover:opacity-80 transition-opacity">
                   {article.image && (
-                    <div className="w-24 h-16 rounded-lg overflow-hidden flex-shrink-0 hidden sm:block bg-[#f5f5f5]">
+                    <div className="w-24 h-16 rounded-lg overflow-hidden flex-shrink-0 hidden sm:block bg-card">
                       <Image src={article.image} alt={article.title ?? ""} width={96} height={64} sizes="96px" quality={80} priority={idx < 5} className="object-cover w-full h-full" />
                     </div>
                   )}
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-[#0a0a0a] truncate mb-1">{article.title}</p>
+                    <p className="text-sm font-medium text-foreground truncate mb-1">{article.title}</p>
                     <div className="flex items-center gap-2 flex-wrap">
                       {article.tags.slice(0, 3).map(tag => (
-                        <span key={tag} className="text-[10px] px-1.5 py-0.5 rounded bg-[#f5f5f5] text-[#737373]">{tag}</span>
+                        <span key={tag} className="text-[10px] px-1.5 py-0.5 rounded bg-card text-muted">{tag}</span>
                       ))}
                     </div>
                   </div>
                 </button>
 
                 <div className="hidden sm:flex flex-col items-end gap-1 flex-shrink-0">
-                  <span className="text-xs text-[#737373]">{article.date}</span>
+                  <span className="text-xs text-muted">{article.date}</span>
                   {article.status === "published" && article.views !== "0" && (
-                    <span className="text-[10px] text-[#a3a3a3]">{article.views} views</span>
+                    <span className="text-[10px] text-muted">{article.views} views</span>
                   )}
                 </div>
 
@@ -699,39 +699,39 @@ function PublishedTab({ onEdit }: { onEdit: (a: DBArticle) => void }) {
 
                 {confirmDelete === article.id ? (
                   <div className="flex items-center gap-1.5 flex-shrink-0">
-                    <span className="text-xs text-[#737373]">Delete?</span>
+                    <span className="text-xs text-muted">Delete?</span>
                     <button onClick={() => handleDelete(article.id)} disabled={deleting}
-                      className="px-2.5 py-1 rounded-lg bg-[#F44444] text-white text-xs font-medium hover:bg-[#d64d3c] transition-colors disabled:opacity-50">
+                      className="px-2.5 py-1 rounded-lg bg-accent-strong text-white text-xs font-medium hover:bg-accent-strong-hover transition-colors disabled:opacity-50">
                       {deleting ? <Loader2 className="w-3 h-3 animate-spin" /> : "Yes"}
                     </button>
                     <button onClick={() => setConfirmDelete(null)}
-                      className="px-2.5 py-1 rounded-lg border border-[#e5e5e5] text-[#525252] text-xs font-medium hover:bg-[#fafafa] transition-colors">
+                      className="px-2.5 py-1 rounded-lg border border-border text-muted-strong text-xs font-medium hover:bg-surface-raised transition-colors">
                       Cancel
                     </button>
                   </div>
                 ) : (
                   <div className="flex items-center gap-1 flex-shrink-0">
                     <button onClick={() => setPreviewArticle(article)} title="Preview"
-                      className="p-1.5 rounded-lg text-[#a3a3a3] hover:text-[#525252] hover:bg-[#f5f5f5] transition-colors">
+                      className="p-1.5 rounded-lg text-muted hover:text-muted-strong hover:bg-card transition-colors">
                       <Eye className="w-3.5 h-3.5" />
                     </button>
                     <button onClick={() => onEdit(article)}
-                      className="px-2.5 py-1.5 rounded-lg text-xs font-medium text-[#525252] hover:bg-[#f5f5f5] transition-colors">
+                      className="px-2.5 py-1.5 rounded-lg text-xs font-medium text-muted-strong hover:bg-card transition-colors">
                       Edit
                     </button>
                     <div className="relative">
                       <button onClick={() => setMenuOpen(menuOpen === article.id ? null : article.id)}
-                        className="p-1.5 rounded-lg text-[#a3a3a3] hover:text-[#525252] hover:bg-[#f5f5f5] transition-colors">
+                        className="p-1.5 rounded-lg text-muted hover:text-muted-strong hover:bg-card transition-colors">
                         {statusChanging === article.id
                           ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
                           : <MoreVertical className="w-3.5 h-3.5" />}
                       </button>
                       {menuOpen === article.id && (
-                        <div className="absolute right-0 top-full mt-1 w-40 bg-white border border-[#e5e5e5] rounded-xl shadow-[0_4px_20px_rgba(0,0,0,0.08)] overflow-hidden z-20">
+                        <div className="absolute right-0 top-full mt-1 w-40 bg-background border border-border rounded-xl shadow-[0_4px_20px_rgba(0,0,0,0.08)] overflow-hidden z-20">
                           {article.status === "published" ? (
                             <button onClick={() => handleStatusChange(article.id, "draft")}
-                              className="w-full text-left px-3.5 py-2.5 text-xs text-[#525252] hover:bg-[#fafafa] flex items-center gap-2">
-                              <EyeOff className="w-3.5 h-3.5 text-[#a3a3a3]" /> Unpublish
+                              className="w-full text-left px-3.5 py-2.5 text-xs text-muted-strong hover:bg-surface-raised flex items-center gap-2">
+                              <EyeOff className="w-3.5 h-3.5 text-muted" /> Unpublish
                             </button>
                           ) : (
                             <button onClick={() => handleStatusChange(article.id, "published")}
@@ -739,9 +739,9 @@ function PublishedTab({ onEdit }: { onEdit: (a: DBArticle) => void }) {
                               <Check className="w-3.5 h-3.5" /> Publish
                             </button>
                           )}
-                          <div className="border-t border-[#f5f5f5]" />
+                          <div className="border-t border-card" />
                           <button onClick={() => { setMenuOpen(null); setConfirmDelete(article.id); }}
-                            className="w-full text-left px-3.5 py-2.5 text-xs text-[#F44444] hover:bg-[#FFF5F5] flex items-center gap-2">
+                            className="w-full text-left px-3.5 py-2.5 text-xs text-accent hover:bg-[#FFF5F5] flex items-center gap-2">
                             <X className="w-3.5 h-3.5" /> Delete
                           </button>
                         </div>
@@ -763,37 +763,37 @@ function PublishedTab({ onEdit }: { onEdit: (a: DBArticle) => void }) {
               className="fixed inset-0 z-[150] bg-black/30 backdrop-blur-sm" onClick={() => setPreviewArticle(null)} />
             <motion.div initial={{ x: "100%" }} animate={{ x: 0 }} exit={{ x: "100%" }}
               transition={{ type: "spring", stiffness: 320, damping: 32 }}
-              className="fixed right-0 top-0 bottom-0 z-[151] w-full max-w-2xl bg-white shadow-2xl overflow-y-auto">
-              <div className="sticky top-0 bg-white border-b border-[#f0f0f0] px-6 py-3 flex items-center justify-between z-10">
+              className="fixed right-0 top-0 bottom-0 z-[151] w-full max-w-2xl bg-background shadow-2xl overflow-y-auto">
+              <div className="sticky top-0 bg-background border-b border-subtle px-6 py-3 flex items-center justify-between z-10">
                 <div className="flex items-center gap-2">
-                  <Eye className="w-4 h-4 text-[#737373]" />
-                  <span className="text-sm font-medium text-[#0a0a0a]">Preview</span>
-                  <span className="text-xs text-[#a3a3a3]">— how readers see it</span>
+                  <Eye className="w-4 h-4 text-muted" />
+                  <span className="text-sm font-medium text-foreground">Preview</span>
+                  <span className="text-xs text-muted">— how readers see it</span>
                 </div>
-                <button onClick={() => setPreviewArticle(null)} className="p-1.5 hover:bg-[#f5f5f5] rounded-lg">
-                  <X className="w-4 h-4 text-[#737373]" />
+                <button onClick={() => setPreviewArticle(null)} className="p-1.5 hover:bg-card rounded-lg">
+                  <X className="w-4 h-4 text-muted" />
                 </button>
               </div>
               <article className="px-8 py-8 max-w-[640px] mx-auto">
                 {previewArticle.tags.length > 0 && (
                   <div className="flex items-center gap-2 mb-4 flex-wrap">
                     {previewArticle.tags.map(t => (
-                      <span key={t} className="text-[11px] font-medium text-[#F44444] uppercase tracking-wide">{t}</span>
+                      <span key={t} className="text-[11px] font-medium text-accent uppercase tracking-wide">{t}</span>
                     ))}
                   </div>
                 )}
-                <h1 className="text-3xl font-bold text-[#0a0a0a] leading-tight mb-3">{previewArticle.title ?? "Untitled"}</h1>
+                <h1 className="text-3xl font-bold text-foreground leading-tight mb-3">{previewArticle.title ?? "Untitled"}</h1>
                 {previewArticle.description && (
-                  <p className="text-lg text-[#525252] leading-relaxed mb-6">{previewArticle.description}</p>
+                  <p className="text-lg text-muted-strong leading-relaxed mb-6">{previewArticle.description}</p>
                 )}
-                <div className="flex items-center gap-2 mb-6 pb-6 border-b border-[#f0f0f0] text-xs text-[#a3a3a3]">
+                <div className="flex items-center gap-2 mb-6 pb-6 border-b border-subtle text-xs text-muted">
                   <span>{previewArticle.date}</span>
                   {previewArticle.sectionName && (
                     <><span>·</span><span style={{ color: previewArticle.sectionColor ?? "#525252" }}>{previewArticle.sectionName}</span></>
                   )}
                 </div>
                 {previewArticle.image && (
-                  <div className="rounded-2xl overflow-hidden mb-8 aspect-video relative bg-[#f5f5f5]">
+                  <div className="rounded-2xl overflow-hidden mb-8 aspect-video relative bg-card">
                     <Image src={previewArticle.image} alt={previewArticle.title ?? ""} fill className="object-cover" sizes="640px" quality={85} priority />
                   </div>
                 )}
@@ -801,11 +801,11 @@ function PublishedTab({ onEdit }: { onEdit: (a: DBArticle) => void }) {
                   (() => {
                     const p = previewArticle.articleContent!.paragraphs[0];
                     return p.trim().startsWith("<") ? (
-                      <div className="ProseMirror text-[#262626] text-base leading-7" dangerouslySetInnerHTML={{ __html: sanitizeHtml(p) }} />
+                      <div className="ProseMirror text-body text-base leading-7" dangerouslySetInnerHTML={{ __html: sanitizeArticleHtml(p) }} />
                     ) : (
                       <div className="space-y-4">
                         {previewArticle.articleContent!.paragraphs.map((para, i) => (
-                          <p key={i} className="text-[#262626] text-base leading-[1.8]">{para}</p>
+                          <p key={i} className="text-body text-base leading-[1.8]">{para}</p>
                         ))}
                       </div>
                     );
@@ -813,7 +813,7 @@ function PublishedTab({ onEdit }: { onEdit: (a: DBArticle) => void }) {
                 ) : (
                   <div className="space-y-2">
                     {[...Array(5)].map((_, i) => (
-                      <div key={i} className="h-4 bg-[#f5f5f5] rounded" style={{ width: `${85 - i * 7}%` }} />
+                      <div key={i} className="h-4 bg-card rounded" style={{ width: `${85 - i * 7}%` }} />
                     ))}
                   </div>
                 )}
@@ -868,17 +868,17 @@ function AnalyticsTab({ stats }: { stats: NewsStats | null }) {
       {!stats ? (
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="rounded-xl border border-[#e5e5e5] bg-white p-4 animate-pulse">
-              <div className="h-3 bg-[#ebebeb] rounded w-20 mb-2" />
-              <div className="h-7 bg-[#ebebeb] rounded w-12" />
+            <div key={i} className="rounded-2xl border border-border bg-background p-4 animate-pulse">
+              <div className="h-3 bg-card-hover rounded w-20 mb-2" />
+              <div className="h-7 bg-card-hover rounded w-12" />
             </div>
           ))}
         </div>
       ) : (
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
           {statCards.map(c => (
-            <div key={c.label} className="rounded-xl border border-[#e5e5e5] bg-white p-4">
-              <p className="text-[10px] text-[#a3a3a3] font-medium mb-1.5">{c.label}</p>
+            <div key={c.label} className="rounded-2xl border border-border bg-background p-4">
+              <p className="text-[10px] text-muted font-medium mb-1.5">{c.label}</p>
               <p className="text-2xl font-bold" style={{ color: c.color }}>{c.value}</p>
             </div>
           ))}
@@ -886,10 +886,10 @@ function AnalyticsTab({ stats }: { stats: NewsStats | null }) {
       )}
 
       {/* Publishing trend */}
-      <div className="rounded-xl border border-[#e5e5e5] bg-white p-5">
-        <p className="text-xs font-semibold text-[#0a0a0a] mb-4">Articles published — last 30 days</p>
+      <div className="rounded-2xl border border-border bg-background p-5">
+        <p className="text-xs font-semibold text-foreground mb-4">Articles published — last 30 days</p>
         {!stats ? (
-          <div className="h-40 bg-[#fafafa] rounded-lg animate-pulse" />
+          <div className="h-40 bg-surface-raised rounded-lg animate-pulse" />
         ) : (
           <div className="h-40">
             <ResponsiveContainer width="100%" height="100%">
@@ -915,21 +915,21 @@ function AnalyticsTab({ stats }: { stats: NewsStats | null }) {
           </div>
         )}
         {stats && !hasData && (
-          <p className="text-xs text-center text-[#a3a3a3] mt-2">No articles published in the last 30 days.</p>
+          <p className="text-xs text-center text-muted mt-2">No articles published in the last 30 days.</p>
         )}
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Status distribution */}
-        <div className="rounded-xl border border-[#e5e5e5] bg-white p-5">
-          <p className="text-xs font-semibold text-[#0a0a0a] mb-4">Articles by status</p>
+        <div className="rounded-2xl border border-border bg-background p-5">
+          <p className="text-xs font-semibold text-foreground mb-4">Articles by status</p>
           {!stats ? (
             <div className="space-y-2">
               {Array.from({ length: 6 }).map((_, i) => (
                 <div key={i} className="flex items-center gap-3">
-                  <div className="h-3 bg-[#ebebeb] rounded w-20 flex-shrink-0 animate-pulse" />
-                  <div className="flex-1 h-3 bg-[#ebebeb] rounded animate-pulse" style={{ width: `${30 + i * 10}%` }} />
-                  <div className="h-3 w-6 bg-[#ebebeb] rounded animate-pulse" />
+                  <div className="h-3 bg-card-hover rounded w-20 flex-shrink-0 animate-pulse" />
+                  <div className="flex-1 h-3 bg-card-hover rounded animate-pulse" style={{ width: `${30 + i * 10}%` }} />
+                  <div className="h-3 w-6 bg-card-hover rounded animate-pulse" />
                 </div>
               ))}
             </div>
@@ -937,50 +937,50 @@ function AnalyticsTab({ stats }: { stats: NewsStats | null }) {
             <div className="space-y-2.5">
               {statusBars.filter(b => b.value > 0 || stats.total === 0).map(b => (
                 <div key={b.label} className="flex items-center gap-3">
-                  <span className="text-[11px] text-[#737373] w-24 flex-shrink-0 text-right">{b.label}</span>
-                  <div className="flex-1 h-2 rounded-full bg-[#f5f5f5] overflow-hidden">
+                  <span className="text-[11px] text-muted w-24 flex-shrink-0 text-right">{b.label}</span>
+                  <div className="flex-1 h-2 rounded-full bg-card overflow-hidden">
                     <div className="h-full rounded-full transition-all"
                       style={{ width: `${(b.value / maxBar) * 100}%`, backgroundColor: b.color }} />
                   </div>
-                  <span className="text-[11px] font-semibold text-[#0a0a0a] w-6 text-right flex-shrink-0">{b.value}</span>
+                  <span className="text-[11px] font-semibold text-foreground w-6 text-right flex-shrink-0">{b.value}</span>
                 </div>
               ))}
               {stats.total === 0 && (
-                <p className="text-xs text-center text-[#a3a3a3] py-4">No articles yet. Start writing!</p>
+                <p className="text-xs text-center text-muted py-4">No articles yet. Start writing!</p>
               )}
             </div>
           )}
         </div>
 
         {/* Top authors */}
-        <div className="rounded-xl border border-[#e5e5e5] bg-white p-5">
-          <p className="text-xs font-semibold text-[#0a0a0a] mb-4">Top authors by article count</p>
+        <div className="rounded-2xl border border-border bg-background p-5">
+          <p className="text-xs font-semibold text-foreground mb-4">Top authors by article count</p>
           {!stats ? (
             <div className="space-y-3">
               {Array.from({ length: 5 }).map((_, i) => (
                 <div key={i} className="flex items-center gap-3 animate-pulse">
-                  <div className="w-7 h-7 rounded-full bg-[#ebebeb] flex-shrink-0" />
+                  <div className="w-7 h-7 rounded-full bg-card-hover flex-shrink-0" />
                   <div className="flex-1 space-y-1">
-                    <div className="h-3 bg-[#ebebeb] rounded w-28" />
-                    <div className="h-2.5 bg-[#ebebeb] rounded w-16" />
+                    <div className="h-3 bg-card-hover rounded w-28" />
+                    <div className="h-2.5 bg-card-hover rounded w-16" />
                   </div>
-                  <div className="h-4 w-6 bg-[#ebebeb] rounded" />
+                  <div className="h-4 w-6 bg-card-hover rounded" />
                 </div>
               ))}
             </div>
           ) : stats.topAuthors.length === 0 ? (
-            <p className="text-xs text-center text-[#a3a3a3] py-8">No author data yet.</p>
+            <p className="text-xs text-center text-muted py-8">No author data yet.</p>
           ) : (
             <div className="space-y-3">
               {stats.topAuthors.map((author, i) => (
                 <div key={author.id} className="flex items-center gap-3">
-                  <span className="text-[10px] font-bold text-[#a3a3a3] w-4 text-center flex-shrink-0">{i + 1}</span>
+                  <span className="text-[10px] font-bold text-muted w-4 text-center flex-shrink-0">{i + 1}</span>
                   <UserAvatar src={author.avatar} alt={author.name} size={28} />
                   <div className="flex-1 min-w-0">
-                    <p className="text-xs font-medium text-[#0a0a0a] truncate">{author.name}</p>
-                    <p className="text-[10px] text-[#a3a3a3]">@{author.handle}</p>
+                    <p className="text-xs font-medium text-foreground truncate">{author.name}</p>
+                    <p className="text-[10px] text-muted">@{author.handle}</p>
                   </div>
-                  <span className="text-xs font-bold text-[#0a0a0a] flex-shrink-0">{author.count}</span>
+                  <span className="text-xs font-bold text-foreground flex-shrink-0">{author.count}</span>
                 </div>
               ))}
             </div>
@@ -1025,7 +1025,7 @@ function TagInput({ tags, onChange }: { tags: string[]; onChange: (t: string[]) 
       {tags.length > 0 && (
         <div className="flex flex-wrap gap-1.5 mb-2">
           {tags.map(t => (
-            <span key={t} className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-[#F44444] text-white">
+            <span key={t} className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-accent-strong text-white">
               {t}
               <button type="button" onClick={() => onChange(tags.filter(x => x !== t))} className="hover:opacity-70 cursor-pointer">
                 <X className="w-2.5 h-2.5" />
@@ -1035,8 +1035,8 @@ function TagInput({ tags, onChange }: { tags: string[]; onChange: (t: string[]) 
         </div>
       )}
       <div className="relative">
-        <div className="flex items-center gap-1.5 px-2.5 py-2 rounded-lg bg-[#f5f5f5] border border-[#e5e5e5] focus-within:border-[#F44444] focus-within:ring-1 focus-within:ring-[#F44444]/20 transition-all">
-          <Hash className="w-3 h-3 text-[#a3a3a3] flex-shrink-0" />
+        <div className="flex items-center gap-1.5 px-2.5 py-2 rounded-lg bg-card border border-border focus-within:border-accent focus-within:ring-1 focus-within:ring-accent/20 transition-all">
+          <Hash className="w-3 h-3 text-muted flex-shrink-0" />
           <input
             value={input}
             onChange={e => { setInput(e.target.value); setOpen(true); }}
@@ -1047,7 +1047,7 @@ function TagInput({ tags, onChange }: { tags: string[]; onChange: (t: string[]) 
               if (e.key === "Backspace" && !input && tags.length) onChange(tags.slice(0, -1));
             }}
             placeholder="Search or create tag…"
-            className="flex-1 text-xs bg-transparent outline-none text-[#0a0a0a] placeholder:text-[#a3a3a3]"
+            className="flex-1 text-xs bg-transparent outline-none text-foreground placeholder:text-muted"
           />
         </div>
         <AnimatePresence>
@@ -1057,19 +1057,19 @@ function TagInput({ tags, onChange }: { tags: string[]; onChange: (t: string[]) 
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -4, scale: 0.98 }}
               transition={{ type: "spring", duration: 0.15, bounce: 0 }}
-              className="absolute z-30 top-full mt-1 left-0 right-0 bg-white border border-[#e5e5e5] rounded-xl shadow-[0_4px_20px_rgba(0,0,0,0.08)] overflow-hidden"
+              className="absolute z-30 top-full mt-1 left-0 right-0 bg-background border border-border rounded-xl shadow-[0_4px_20px_rgba(0,0,0,0.08)] overflow-hidden"
             >
               {filtered.map(t => (
                 <button key={t} type="button" onMouseDown={() => add(t)}
-                  className="w-full flex items-center gap-2 px-3 py-2.5 text-left hover:bg-[#fafafa] transition-colors cursor-pointer">
-                  <span className="text-xs text-[#737373]">{t}</span>
+                  className="w-full flex items-center gap-2 px-3 py-2.5 text-left hover:bg-surface-raised transition-colors cursor-pointer">
+                  <span className="text-xs text-muted">{t}</span>
                 </button>
               ))}
               {canCreate && (
                 <button type="button" onMouseDown={() => add(input)}
-                  className="w-full flex items-center gap-2 px-3 py-2.5 text-left hover:bg-[#fafafa] transition-colors cursor-pointer border-t border-[#f5f5f5]">
-                  <Plus className="w-3 h-3 text-[#F44444]" />
-                  <span className="text-xs text-[#F44444] font-medium">Create &ldquo;{input.trim()}&rdquo;</span>
+                  className="w-full flex items-center gap-2 px-3 py-2.5 text-left hover:bg-surface-raised transition-colors cursor-pointer border-t border-card">
+                  <Plus className="w-3 h-3 text-accent" />
+                  <span className="text-xs text-accent font-medium">Create &ldquo;{input.trim()}&rdquo;</span>
                 </button>
               )}
             </motion.div>
@@ -1298,30 +1298,30 @@ export default function AdminNews() {
   if (view === "editor") {
     return (
       <>
-        <div className="min-h-screen bg-white">
-          <div className="sticky top-0 z-20 bg-white border-b border-[#e5e5e5] px-6 py-3">
-            <div className="flex items-center justify-between max-w-[1200px]">
-              <div className="flex items-center gap-3">
-                <button onClick={() => { resetEditor(); setView("list"); }} className="p-2 hover:bg-[#f5f5f5] rounded-lg transition-colors">
-                  <ArrowLeft className="w-5 h-5 text-[#525252]" />
+        <div className="min-h-screen bg-background">
+          <div className="sticky top-0 z-20 bg-background border-b border-border px-6 py-3">
+            <div className="flex items-center justify-between max-w-[1200px] gap-2">
+              <div className="flex items-center gap-3 min-w-0">
+                <button onClick={() => { resetEditor(); setView("list"); }} className="p-2 hover:bg-card rounded-lg transition-colors flex-shrink-0">
+                  <ArrowLeft className="w-5 h-5 text-muted-strong" />
                 </button>
-                <span className="text-sm font-medium text-[#0a0a0a]">Write Article</span>
-                {title && <span className="text-xs text-[#a3a3a3] hidden sm:block">— {title.substring(0, 40)}{title.length > 40 ? "..." : ""}</span>}
+                <span className="text-sm font-medium text-foreground flex-shrink-0">Write Article</span>
+                {title && <span className="text-xs text-muted hidden lg:block truncate">— {title.substring(0, 40)}{title.length > 40 ? "..." : ""}</span>}
               </div>
-              <div className="flex items-center gap-2">
-                <button onClick={() => setShowPreview(true)} className="p-2 hover:bg-[#f5f5f5] rounded-lg transition-colors text-[#737373] hover:text-[#0a0a0a]" title="Preview">
+              <div className="flex items-center gap-2 flex-shrink-0">
+                <button onClick={() => setShowPreview(true)} className="p-2 hover:bg-card rounded-lg transition-colors text-muted hover:text-foreground" title="Preview">
                   <Eye className="w-4 h-4" />
                 </button>
-                <button onClick={handleSaveDraft} disabled={savingDraft} className="px-4 py-2 rounded-full border border-[#e5e5e5] text-[#525252] text-sm font-medium hover:bg-[#fafafa] transition-colors disabled:opacity-50 flex items-center gap-2">
-                  {savingDraft && <Loader2 className="w-4 h-4 animate-spin" />}
-                  Save Draft
+                <button onClick={handleSaveDraft} disabled={savingDraft} className="px-3 py-2 rounded-full border border-border text-muted-strong text-xs font-medium hover:bg-surface-raised transition-colors disabled:opacity-50 flex items-center gap-1.5">
+                  {savingDraft && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                  <span className="hidden sm:inline">Save</span> Draft
                 </button>
-                <button onClick={handleSubmitForReview} disabled={submitting} className="px-4 py-2 rounded-full bg-[#3B82F6] text-white text-sm font-medium hover:bg-[#2563EB] transition-colors disabled:opacity-50 flex items-center gap-2">
-                  {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
+                <button onClick={handleSubmitForReview} disabled={submitting} className="hidden sm:flex px-3 py-2 rounded-full bg-[#3B82F6] text-white text-xs font-medium hover:bg-[#2563EB] transition-colors disabled:opacity-50 items-center gap-1.5">
+                  {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                   Submit for Review
                 </button>
-                <button onClick={handlePublish} disabled={publishing} className="px-4 py-2 rounded-full bg-[#F44444] text-white text-sm font-medium hover:bg-[#d64d3c] transition-colors disabled:opacity-50 flex items-center gap-2">
-                  {publishing && <Loader2 className="w-4 h-4 animate-spin" />}
+                <button onClick={handlePublish} disabled={publishing} className="px-3 py-2 rounded-full bg-accent-strong text-white text-xs font-medium hover:bg-accent-strong-hover transition-colors disabled:opacity-50 flex items-center gap-1.5">
+                  {publishing && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                   Publish
                 </button>
               </div>
@@ -1329,17 +1329,17 @@ export default function AdminNews() {
           </div>
 
           <div className="flex max-w-[1200px] mx-auto">
-            <div className="flex-1 min-w-0 px-6 lg:px-12 py-8">
+            <div className="flex-1 min-w-0 px-4 md:px-6 lg:px-10 py-6 lg:py-8">
               <div className="mb-6">
                 {coverImage ? (
                   <div className="relative rounded-xl overflow-hidden h-48 sm:h-64">
                     <Image src={coverImage} alt="Cover" width={800} height={400} sizes="(max-width: 1200px) 100vw, 800px" quality={85} priority className="object-cover w-full h-full" />
-                    <button onClick={() => setCoverImage("")} className="absolute top-3 right-3 px-3 py-1.5 bg-white/90 backdrop-blur-sm text-[#0a0a0a] text-xs font-medium rounded-lg hover:bg-white transition-colors">Remove</button>
+                    <button onClick={() => setCoverImage("")} className="absolute top-3 right-3 px-3 py-1.5 bg-white/90 backdrop-blur-sm text-foreground text-xs font-medium rounded-lg hover:bg-background transition-colors">Remove</button>
                   </div>
                 ) : (
                   <div>
                     <input ref={coverInputRef} type="file" accept="image/*" onChange={handleCoverUpload} className="hidden" />
-                    <button onClick={() => coverInputRef.current?.click()} disabled={coverUploading} className="w-full h-36 rounded-xl border-2 border-dashed border-[#e5e5e5] hover:border-[#d5d5d5] transition-colors flex flex-col items-center justify-center gap-2 text-[#737373] cursor-pointer disabled:opacity-50">
+                    <button onClick={() => coverInputRef.current?.click()} disabled={coverUploading} className="w-full h-36 rounded-xl border-2 border-dashed border-border hover:border-border-strong transition-colors flex flex-col items-center justify-center gap-2 text-muted cursor-pointer disabled:opacity-50">
                       {coverUploading ? <Loader2 className="w-6 h-6 animate-spin" /> : <ImagePlus className="w-6 h-6" />}
                       <span className="text-sm">{coverUploading ? "Uploading..." : "Add cover image"}</span>
                     </button>
@@ -1347,24 +1347,24 @@ export default function AdminNews() {
                 )}
               </div>
 
-              <input type="text" value={title} onChange={e => { setTitle(e.target.value); if (!editingId) setSlug(autoSlug(e.target.value)); }} placeholder="Article title" className="w-full text-3xl font-bold text-[#0a0a0a] placeholder-[#d5d5d5] outline-none mb-3" autoFocus />
-              <input type="text" value={subtitle} onChange={e => setSubtitle(e.target.value)} placeholder="Add a subtitle..." className="w-full text-lg text-[#525252] placeholder-[#d5d5d5] outline-none mb-6" />
+              <input type="text" value={title} onChange={e => { setTitle(e.target.value); if (!editingId) setSlug(autoSlug(e.target.value)); }} placeholder="Article title" className="w-full text-3xl font-bold text-foreground placeholder-muted outline-none mb-3" autoFocus />
+              <input type="text" value={subtitle} onChange={e => setSubtitle(e.target.value)} placeholder="Add a subtitle..." className="w-full text-lg text-muted-strong placeholder-muted outline-none mb-6" />
 
               <RichEditor value={content} onChange={v => { setContent(v); }} userId={13} />
 
-              <div className="flex items-center gap-4 py-3 border-t border-[#e5e5e5] mt-4 text-xs text-[#a3a3a3]">
+              <div className="flex items-center gap-4 py-3 border-t border-border mt-4 text-xs text-muted">
                 <span>{wordCount} words</span>
                 <span>{readTime} min read</span>
-                {autoSaveState === "saving" && <span className="ml-auto text-[#a3a3a3]">Saving…</span>}
+                {autoSaveState === "saving" && <span className="ml-auto text-muted">Saving…</span>}
                 {autoSaveState === "saved" && <span className="ml-auto text-[#22c55e]">Saved</span>}
-                {publishError && <span className="text-[#F44444] ml-auto">{publishError}</span>}
+                {publishError && <span className="text-accent ml-auto">{publishError}</span>}
               </div>
             </div>
 
-            <div className="hidden lg:block w-64 border-l border-[#f0f0f0] flex-shrink-0">
+            <div className="hidden xl:block w-64 border-l border-subtle flex-shrink-0">
               <div className="p-4 space-y-5 sticky top-[57px] h-[calc(100vh-57px)] overflow-y-auto">
                 <div>
-                  <p className="text-[10px] font-semibold text-[#a3a3a3] uppercase tracking-wider mb-2">Language</p>
+                  <p className="text-[10px] font-semibold text-muted uppercase tracking-wider mb-2">Language</p>
                   <Dropdown value={language} onChange={setLanguage} options={[
                     { value: "en", label: "English" }, { value: "hi", label: "Hindi" },
                     { value: "ta", label: "Tamil" },   { value: "te", label: "Telugu" },
@@ -1374,7 +1374,7 @@ export default function AdminNews() {
                   ]} />
                 </div>
                 <div>
-                  <p className="text-[10px] font-semibold text-[#a3a3a3] uppercase tracking-wider mb-2">Section</p>
+                  <p className="text-[10px] font-semibold text-muted uppercase tracking-wider mb-2">Section</p>
                   <Dropdown value={sectionId ? String(sectionId) : ""}
                     onChange={v => setSectionId(v ? Number(v) : null)}
                     placeholder={sections.length ? "No section" : "Add in Settings →"}
@@ -1384,34 +1384,34 @@ export default function AdminNews() {
                     ]} />
                 </div>
                 <div>
-                  <p className="text-[10px] font-semibold text-[#a3a3a3] uppercase tracking-wider mb-2">Author</p>
+                  <p className="text-[10px] font-semibold text-muted uppercase tracking-wider mb-2">Author</p>
                   <Dropdown value={assignedAuthor} onChange={setAssignedAuthor} placeholder="Admin (self)"
                     options={[{ value: "", label: "Admin (self)" }]} />
                 </div>
                 <div>
-                  <p className="text-[10px] font-semibold text-[#a3a3a3] uppercase tracking-wider mb-2">Schedule</p>
+                  <p className="text-[10px] font-semibold text-muted uppercase tracking-wider mb-2">Schedule</p>
                   <input type="date" value={scheduledDate} onChange={e => setScheduledDate(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg bg-[#fafafa] border border-[#e5e5e5] text-xs text-[#0a0a0a] outline-none focus:border-[#F44444] focus:ring-1 focus:ring-[#F44444]/20 transition-all cursor-pointer" />
+                    className="w-full px-3 py-2 rounded-lg bg-surface-raised border border-border text-xs text-foreground outline-none focus:border-accent focus:ring-1 focus:ring-accent/20 transition-all cursor-pointer" />
                 </div>
                 <div>
-                  <p className="text-[10px] font-semibold text-[#a3a3a3] uppercase tracking-wider mb-2">Tags</p>
+                  <p className="text-[10px] font-semibold text-muted uppercase tracking-wider mb-2">Tags</p>
                   <TagInput tags={tags} onChange={setTags} />
                 </div>
-                <div className="border-t border-[#f0f0f0]" />
+                <div className="border-t border-subtle" />
                 <div className="space-y-3">
-                  <p className="text-[10px] font-semibold text-[#a3a3a3] uppercase tracking-wider">SEO</p>
+                  <p className="text-[10px] font-semibold text-muted uppercase tracking-wider">SEO</p>
                   <div>
-                    <label className="text-[10px] font-medium text-[#737373] block mb-1.5">URL Slug</label>
+                    <label className="text-[10px] font-medium text-muted block mb-1.5">URL Slug</label>
                     <input type="text" value={slug} onChange={e => setSlug(e.target.value)} placeholder="article-url-slug"
-                      className="w-full px-3 py-2 rounded-lg bg-[#fafafa] border border-[#e5e5e5] text-xs outline-none focus:border-[#F44444] focus:ring-1 focus:ring-[#F44444]/20 transition-all" />
-                    {slug && <p className="text-[10px] text-[#a3a3a3] mt-1 truncate">/{slug}</p>}
+                      className="w-full px-3 py-2 rounded-lg bg-surface-raised border border-border text-xs outline-none focus:border-accent focus:ring-1 focus:ring-accent/20 transition-all" />
+                    {slug && <p className="text-[10px] text-muted mt-1 truncate">/{slug}</p>}
                   </div>
                   <div>
-                    <label className="text-[10px] font-medium text-[#737373] block mb-1.5">Meta description</label>
+                    <label className="text-[10px] font-medium text-muted block mb-1.5">Meta description</label>
                     <textarea value={seoDescription} onChange={e => setSeoDescription(e.target.value)}
                       placeholder="For search engines..." rows={3}
-                      className="w-full px-3 py-2 rounded-lg bg-[#fafafa] border border-[#e5e5e5] text-xs outline-none resize-none focus:border-[#F44444] focus:ring-1 focus:ring-[#F44444]/20 transition-all" />
-                    <span className={`text-[10px] mt-0.5 block ${seoDescription.length > 140 ? "text-[#F44444]" : "text-[#a3a3a3]"}`}>
+                      className="w-full px-3 py-2 rounded-lg bg-surface-raised border border-border text-xs outline-none resize-none focus:border-accent focus:ring-1 focus:ring-accent/20 transition-all" />
+                    <span className={`text-[10px] mt-0.5 block ${seoDescription.length > 140 ? "text-accent" : "text-muted"}`}>
                       {seoDescription.length}/160
                     </span>
                   </div>
@@ -1429,48 +1429,48 @@ export default function AdminNews() {
                 className="fixed inset-0 z-[150] bg-black/40 backdrop-blur-sm" onClick={() => setShowPreview(false)} />
               <motion.div initial={{ x: "100%" }} animate={{ x: 0 }} exit={{ x: "100%" }}
                 transition={{ type: "spring", stiffness: 320, damping: 32 }}
-                className="fixed right-0 top-0 bottom-0 z-[151] w-full max-w-2xl bg-white shadow-2xl overflow-y-auto">
-                <div className="sticky top-0 bg-white border-b border-[#f0f0f0] px-6 py-3 flex items-center justify-between z-10">
+                className="fixed right-0 top-0 bottom-0 z-[151] w-full max-w-2xl bg-background shadow-2xl overflow-y-auto">
+                <div className="sticky top-0 bg-background border-b border-subtle px-6 py-3 flex items-center justify-between z-10">
                   <div className="flex items-center gap-2">
-                    <Eye className="w-4 h-4 text-[#737373]" />
-                    <span className="text-sm font-medium text-[#0a0a0a]">Preview</span>
+                    <Eye className="w-4 h-4 text-muted" />
+                    <span className="text-sm font-medium text-foreground">Preview</span>
                   </div>
-                  <button onClick={() => setShowPreview(false)} className="p-1.5 hover:bg-[#f5f5f5] rounded-lg transition-colors">
-                    <X className="w-4 h-4 text-[#737373]" />
+                  <button onClick={() => setShowPreview(false)} className="p-1.5 hover:bg-card rounded-lg transition-colors">
+                    <X className="w-4 h-4 text-muted" />
                   </button>
                 </div>
                 <div className="px-8 py-8 max-w-[680px] mx-auto">
                   {tags.length > 0 && (
                     <div className="flex items-center gap-2 mb-4 flex-wrap">
-                      {tags.map(t => <span key={t} className="text-[11px] font-medium text-[#F44444] uppercase tracking-wide">{t}</span>)}
+                      {tags.map(t => <span key={t} className="text-[11px] font-medium text-accent uppercase tracking-wide">{t}</span>)}
                     </div>
                   )}
                   {title ? (
-                    <h1 className="text-3xl font-bold text-[#0a0a0a] leading-tight mb-3">{title}</h1>
+                    <h1 className="text-3xl font-bold text-foreground leading-tight mb-3">{title}</h1>
                   ) : (
-                    <div className="h-9 bg-[#f5f5f5] rounded mb-3 w-3/4" />
+                    <div className="h-9 bg-card rounded mb-3 w-3/4" />
                   )}
-                  {subtitle && <p className="text-lg text-[#525252] leading-relaxed mb-6">{subtitle}</p>}
-                  <div className="flex items-center gap-2 mb-6 pb-6 border-b border-[#f0f0f0]">
-                    <div className="w-8 h-8 rounded-full bg-[#F44444]/10 flex items-center justify-center flex-shrink-0">
-                      <span className="text-xs font-semibold text-[#F44444]">A</span>
+                  {subtitle && <p className="text-lg text-muted-strong leading-relaxed mb-6">{subtitle}</p>}
+                  <div className="flex items-center gap-2 mb-6 pb-6 border-b border-subtle">
+                    <div className="w-8 h-8 rounded-full bg-accent/10 flex items-center justify-center flex-shrink-0">
+                      <span className="text-xs font-semibold text-accent">A</span>
                     </div>
                     <div>
-                      <p className="text-sm font-semibold text-[#0a0a0a]">{assignedAuthor || "Admin"}</p>
-                      <p className="text-xs text-[#a3a3a3]">Draft</p>
+                      <p className="text-sm font-semibold text-foreground">{assignedAuthor || "Admin"}</p>
+                      <p className="text-xs text-muted">Draft</p>
                     </div>
                   </div>
                   {coverImage && (
-                    <div className="rounded-2xl overflow-hidden mb-8 aspect-video relative bg-[#f5f5f5]">
+                    <div className="rounded-2xl overflow-hidden mb-8 aspect-video relative bg-card">
                       <Image src={coverImage} alt={title || "Cover"} fill className="object-cover" sizes="680px" quality={85} />
                     </div>
                   )}
                   {content && content !== "<p></p>" ? (
-                    <div className="ProseMirror text-[#262626] text-base leading-7" dangerouslySetInnerHTML={{ __html: sanitizeHtml(content) }} />
+                    <div className="ProseMirror text-body text-base leading-7" dangerouslySetInnerHTML={{ __html: sanitizeArticleHtml(content) }} />
                   ) : (
                     <div className="space-y-2">
                       {[...Array(5)].map((_, i) => (
-                        <div key={i} className="h-4 bg-[#f5f5f5] rounded" style={{ width: `${85 - i * 7}%` }} />
+                        <div key={i} className="h-4 bg-card rounded" style={{ width: `${85 - i * 7}%` }} />
                       ))}
                     </div>
                   )}
@@ -1485,11 +1485,11 @@ export default function AdminNews() {
 
   // ─── LIST VIEW ───────────────────────────────────────────────────────────────
   return (
-    <div className="p-6 lg:p-8 max-w-[1200px]">
+    <div className="p-6 lg:p-10 max-w-[1280px]">
       <div className="flex items-center justify-between mb-5">
-        <h1 className="text-xl font-semibold text-[#0a0a0a]">News & Editorial</h1>
+        <h1 className="text-[28px] font-bold tracking-tight text-foreground">News & Editorial</h1>
         <button onClick={() => openEditor()}
-          className="px-4 py-2 rounded-full bg-[#F44444] text-white text-sm font-medium hover:bg-[#d64d3c] transition-colors flex items-center gap-2">
+          className="px-4 py-2 rounded-full bg-accent-strong text-white text-sm font-medium hover:bg-accent-strong-hover transition-colors flex items-center gap-2">
           <FileText className="w-4 h-4" />
           Write Article
         </button>
@@ -1497,7 +1497,7 @@ export default function AdminNews() {
 
       <KpiCards stats={kpiStats} />
 
-      <div className="mb-6">
+      <div className="mb-8">
         <AdminPillTabs tabs={tabs} activeTab={activeTab} onTabChange={i => {
           if (i === 4) { openEditor(); return; }
           setActiveTab(i);

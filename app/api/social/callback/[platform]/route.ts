@@ -1,6 +1,8 @@
+import { fetchWithTimeout } from "@/lib/fetch-timeout";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { syncTwitterMessages } from "@/lib/social-sync";
+import { getAuthUser } from "@/app/lib/auth";
 
 const APP_URL = process.env.APP_URL || "http://localhost:3000";
 
@@ -80,6 +82,13 @@ export async function GET(
   const [userIdStr, ,] = state.split(":");
   const userId = Number(userIdStr);
 
+  // The state cookie alone can be set by the visitor, so the id inside it must
+  // also match the signed-in session before anything is saved.
+  const authUser = await getAuthUser(request);
+  if (!authUser || authUser.id !== userId) {
+    return NextResponse.redirect(`${APP_URL}/settings?social=error&msg=session_mismatch`);
+  }
+
   const callbackUrl = `${APP_URL}/api/social/callback/${platform}`;
 
   try {
@@ -108,7 +117,7 @@ export async function GET(
       headers["Authorization"] = `Basic ${auth}`;
     }
 
-    const tokenRes = await fetch(config.tokenUrl, {
+    const tokenRes = await fetchWithTimeout(config.tokenUrl, {
       method: "POST",
       headers,
       body: body.toString(),
@@ -130,7 +139,7 @@ export async function GET(
     if (platform === "instagram") {
       try {
         const llUrl = `https://graph.instagram.com/access_token?grant_type=ig_exchange_token&client_secret=${config.clientSecret}&access_token=${accessToken}`;
-        const llRes = await fetch(llUrl);
+        const llRes = await fetchWithTimeout(llUrl);
         if (llRes.ok) {
           const llData = await llRes.json();
           accessToken = llData.access_token;
@@ -163,7 +172,7 @@ export async function GET(
           fb_exchange_token: accessToken,
         });
         const llUrl = `https://graph.facebook.com/v19.0/oauth/access_token?${llParams.toString()}`;
-        const llRes = await fetch(llUrl);
+        const llRes = await fetchWithTimeout(llUrl);
         if (llRes.ok) {
           const llData = await llRes.json();
           accessToken = llData.access_token;
@@ -188,7 +197,7 @@ export async function GET(
 
     try {
       if (platform === "instagram") {
-        const profileRes = await fetch(config.profileUrl, {
+        const profileRes = await fetchWithTimeout(config.profileUrl, {
           headers: { Authorization: `Bearer ${accessToken}` },
         });
         if (profileRes.ok) {
@@ -205,7 +214,7 @@ export async function GET(
         }
       } else {
         // All other platforms: use the standard profileUrl
-        const profileRes = await fetch(config.profileUrl, {
+        const profileRes = await fetchWithTimeout(config.profileUrl, {
           headers: { Authorization: `Bearer ${accessToken}` },
         });
         if (profileRes.ok) {

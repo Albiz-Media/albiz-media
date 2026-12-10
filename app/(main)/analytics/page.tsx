@@ -1,5 +1,6 @@
 "use client";
 
+import { UpgradeUnlessPending } from "@/app/components/UpgradeUnlessPending";
 import Image from "next/image";
 import { useState, useContext, useEffect } from "react";
 import AudienceGlobe from "./AudienceGlobe";
@@ -114,9 +115,9 @@ function StatSparkline({ data, color = "#F44444", width = 72, height = 28 }: {
 function ViewsTooltip({ active, payload, label }: any) {
   if (!active || !payload?.length) return null;
   return (
-    <div className="rounded-lg border border-[#e5e5e5] bg-white shadow-sm px-3 py-2 pointer-events-none">
-      <p className="text-xs font-semibold text-[#0a0a0a]">{payload[0].value.toLocaleString()} views</p>
-      <p className="text-[10px] text-[#a3a3a3] mt-0.5">{label}</p>
+    <div className="rounded-lg border border-border bg-background shadow-sm px-3 py-2 pointer-events-none">
+      <p className="text-xs font-semibold text-foreground">{payload[0].value.toLocaleString()} views</p>
+      <p className="text-[10px] text-muted mt-0.5">{label}</p>
     </div>
   );
 }
@@ -142,7 +143,7 @@ function AreaChart({
 }) {
   if (!data || data.length === 0) {
     return (
-      <div className="w-full flex items-center justify-center text-xs text-[#c0c0c0]" style={{ height }}>
+      <div className="w-full flex items-center justify-center text-xs text-muted" style={{ height }}>
         No data for this period
       </div>
     );
@@ -429,7 +430,7 @@ function EngagementChart({
 }) {
   if (!data || data.length === 0) {
     return (
-      <div className="w-full flex items-center justify-center text-xs text-[#c0c0c0]" style={{ height }}>
+      <div className="w-full flex items-center justify-center text-xs text-muted" style={{ height }}>
         No data for this period
       </div>
     );
@@ -487,20 +488,20 @@ function DayDetailPanel({
   }));
 
   return (
-    <div className="rounded-xl border border-[#e5e5e5] bg-white overflow-hidden">
+    <div className="rounded-xl border border-border bg-background overflow-hidden">
       {/* Header */}
-      <div className="flex items-center justify-between px-4 py-3 border-b border-[#f0f0f0]">
+      <div className="flex items-center justify-between px-4 py-3 border-b border-subtle">
         <div className="flex items-center gap-3">
-          <span className="text-sm font-semibold text-[#0a0a0a]">{day.date}</span>
-          <div className="flex items-center gap-3 text-xs text-[#a3a3a3]">
+          <span className="text-sm font-semibold text-foreground">{day.date}</span>
+          <div className="flex items-center gap-3 text-xs text-muted">
             <span className="flex items-center gap-1">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#525252]" />{day.views} views
+              <span className="w-1.5 h-1.5 rounded-full bg-muted-strong" />{day.views} views
             </span>
             <span className="flex items-center gap-1">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#F44444]" />{day.likes} likes
+              <span className="w-1.5 h-1.5 rounded-full bg-accent" />{day.likes} likes
             </span>
             <span className="flex items-center gap-1">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#737373]" />{day.comments} comments
+              <span className="w-1.5 h-1.5 rounded-full bg-muted" />{day.comments} comments
             </span>
             <span className="flex items-center gap-1">
               <span className="w-1.5 h-1.5 rounded-full bg-[#22c55e]" />{day.shares} shares
@@ -509,7 +510,7 @@ function DayDetailPanel({
         </div>
         <button
           onClick={onClose}
-          className="w-6 h-6 flex items-center justify-center rounded-full hover:bg-[#f5f5f5] text-[#a3a3a3] hover:text-[#525252] transition-colors"
+          className="w-6 h-6 flex items-center justify-center rounded-full hover:bg-card text-muted hover:text-muted-strong transition-colors"
         >
           <X className="w-3.5 h-3.5" />
         </button>
@@ -519,15 +520,15 @@ function DayDetailPanel({
         {/* Peak callout */}
         {totalEngagement > 0 && (
           <div className="flex items-center gap-4">
-            <div className="flex-1 rounded-lg bg-[#fafafa] px-3 py-2 flex items-center justify-between">
-              <span className="text-xs text-[#737373]">Peak hour</span>
-              <span className="text-xs font-semibold text-[#0a0a0a]">
+            <div className="flex-1 rounded-lg bg-surface-raised px-3 py-2 flex items-center justify-between">
+              <span className="text-xs text-muted">Peak hour</span>
+              <span className="text-xs font-semibold text-foreground">
                 {formatHourFull(peakHour.hour)} · {hourTotal(peakHour)} interactions
               </span>
             </div>
-            <div className="flex-1 rounded-lg bg-[#fafafa] px-3 py-2 flex items-center justify-between">
-              <span className="text-xs text-[#737373]">Total</span>
-              <span className="text-xs font-semibold text-[#0a0a0a]">{totalEngagement} interactions</span>
+            <div className="flex-1 rounded-lg bg-surface-raised px-3 py-2 flex items-center justify-between">
+              <span className="text-xs text-muted">Total</span>
+              <span className="text-xs font-semibold text-foreground">{totalEngagement} interactions</span>
             </div>
           </div>
         )}
@@ -535,18 +536,18 @@ function DayDetailPanel({
         {/* Hourly chart */}
         <div>
           <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-medium text-[#525252]">Hourly breakdown</span>
+            <span className="text-xs font-medium text-muted-strong">Hourly breakdown</span>
             {selectedHour !== null && (
               <button
                 onClick={() => setSelectedHour(null)}
-                className="text-[11px] text-[#a3a3a3] hover:text-[#525252]"
+                className="text-[11px] text-muted hover:text-muted-strong"
               >
                 Clear selection
               </button>
             )}
           </div>
           {totalEngagement === 0 ? (
-            <div className="h-20 flex items-center justify-center text-xs text-[#c0c0c0]">
+            <div className="h-20 flex items-center justify-center text-xs text-muted">
               No engagement on this day
             </div>
           ) : (
@@ -562,17 +563,17 @@ function DayDetailPanel({
 
         {/* Minute breakdown for selected hour */}
         {selectedHour !== null && (
-          <div className="border-t border-[#f5f5f5] pt-4">
+          <div className="border-t border-card pt-4">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-medium text-[#525252]">
+              <span className="text-xs font-medium text-muted-strong">
                 {formatHourFull(selectedHour)} — 5-minute intervals
               </span>
-              <span className="text-xs text-[#a3a3a3]">
+              <span className="text-xs text-muted">
                 {hourTotal(hourlyData[selectedHour])} interactions
               </span>
             </div>
             {(hourTotal(hourlyData[selectedHour])) === 0 ? (
-              <div className="h-16 flex items-center justify-center text-xs text-[#c0c0c0]">
+              <div className="h-16 flex items-center justify-center text-xs text-muted">
                 No activity this hour
               </div>
             ) : (
@@ -609,19 +610,19 @@ const dateRanges = [
 function AlgoSignalCard({ label, value, sub, color, tip }: { label: string; value: string; sub: string; color: string; tip: string }) {
   const [open, setOpen] = useState(false);
   return (
-    <div className="rounded-lg bg-[#fafafa] p-3 relative">
+    <div className="rounded-lg bg-surface-raised p-3 relative">
       <div className="flex items-center gap-1 mb-1">
-        <p className="text-[10px] text-[#a3a3a3]">{label}</p>
-        <button onClick={() => setOpen(v => !v)} className="text-[#c0c0c0] hover:text-[#737373] transition-colors">
+        <p className="text-[10px] text-muted">{label}</p>
+        <button onClick={() => setOpen(v => !v)} className="text-muted hover:text-muted transition-colors">
           <HelpCircle className="w-3 h-3" />
         </button>
       </div>
       <span className="text-lg font-bold" style={{ color }}>{value}</span>
-      <p className="text-[10px] text-[#a3a3a3] mt-0.5">{sub}</p>
+      <p className="text-[10px] text-muted mt-0.5">{sub}</p>
       {open && (
-        <div className="absolute right-0 bottom-full mb-1.5 z-50 w-56 bg-white text-[#525252] text-[11px] leading-relaxed rounded-lg p-3 shadow-lg border border-[#e5e5e5]">
+        <div className="absolute right-0 bottom-full mb-1.5 z-50 w-56 bg-background text-muted-strong text-[11px] leading-relaxed rounded-lg p-3 shadow-lg border border-border">
           {tip}
-          <button onClick={() => setOpen(false)} className="block mt-2 text-[#a3a3a3] hover:text-[#525252] text-[10px]">Got it</button>
+          <button onClick={() => setOpen(false)} className="block mt-2 text-muted hover:text-muted-strong text-[10px]">Got it</button>
         </div>
       )}
     </div>
@@ -646,14 +647,14 @@ function PostAnalyticsDetail({
     return (
       <div className="space-y-4">
         <div className="flex items-center gap-3 mb-2">
-          <button onClick={onBack} className="flex items-center gap-1 text-xs text-[#737373] hover:text-[#0a0a0a] transition-colors">
+          <button onClick={onBack} className="flex items-center gap-1 text-xs text-muted hover:text-foreground transition-colors">
             <ChevronLeft className="w-3.5 h-3.5" /> Content
           </button>
         </div>
         {[1,2,3].map(i => (
-          <div key={i} className="rounded-xl border border-[#e5e5e5] p-4 animate-pulse">
-            <div className="h-3 bg-[#f0f0f0] rounded w-32 mb-3" />
-            <div className="space-y-2">{Array(3).fill(0).map((_,j) => <div key={j} className="h-2.5 bg-[#f5f5f5] rounded w-full" />)}</div>
+          <div key={i} className="rounded-xl border border-border p-4 animate-pulse">
+            <div className="h-3 bg-subtle rounded w-32 mb-3" />
+            <div className="space-y-2">{Array(3).fill(0).map((_,j) => <div key={j} className="h-2.5 bg-card rounded w-full" />)}</div>
           </div>
         ))}
       </div>
@@ -674,18 +675,18 @@ function PostAnalyticsDetail({
     <div className="space-y-4">
       {/* Back + post header */}
       <div>
-        <button onClick={onBack} className="flex items-center gap-1 text-xs text-[#737373] hover:text-[#0a0a0a] transition-colors mb-3">
+        <button onClick={onBack} className="flex items-center gap-1 text-xs text-muted hover:text-foreground transition-colors mb-3">
           <ChevronLeft className="w-3.5 h-3.5" /> Content
         </button>
         <div className="flex items-center gap-3">
           {post.image && (
-            <div className="w-12 h-12 rounded-lg overflow-hidden flex-shrink-0 ring-1 ring-[#e5e5e5]">
+            <div className="w-12 h-12 rounded-lg overflow-hidden flex-shrink-0 ring-1 ring-border">
               <Image src={post.image} alt="" width={48} height={48} className="object-cover w-full h-full" />
             </div>
           )}
           <div className="min-w-0">
-            <p className="text-sm font-semibold text-[#0a0a0a] truncate">{post.title || "Untitled"}</p>
-            <p className="text-[11px] text-[#a3a3a3] mt-0.5">
+            <p className="text-sm font-semibold text-foreground truncate">{post.title || "Untitled"}</p>
+            <p className="text-[11px] text-muted mt-0.5">
               {post.type} · {new Date(post.date).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
             </p>
           </div>
@@ -700,16 +701,16 @@ function PostAnalyticsDetail({
           { label: "Comments",    value: stats.comments },
           { label: "Shares",      value: stats.shares },
         ].map(s => (
-          <div key={s.label} className="rounded-xl border border-[#e5e5e5] p-4 text-center">
-            <span className="text-2xl font-bold text-[#0a0a0a]">{s.value.toLocaleString()}</span>
-            <p className="text-[11px] text-[#a3a3a3] mt-1">{s.label}</p>
+          <div key={s.label} className="rounded-xl border border-border p-4 text-center">
+            <span className="text-2xl font-bold text-foreground">{s.value.toLocaleString()}</span>
+            <p className="text-[11px] text-muted mt-1">{s.label}</p>
           </div>
         ))}
       </div>
 
       {/* Algorithm signals */}
-      <div className="rounded-xl border border-[#e5e5e5] p-4">
-        <p className="text-sm font-semibold text-[#0a0a0a] mb-3">Algorithm signals</p>
+      <div className="rounded-xl border border-border p-4">
+        <p className="text-sm font-semibold text-foreground mb-3">Algorithm signals</p>
         <div className="grid grid-cols-2 gap-3">
           <AlgoSignalCard
             label="Avg dwell" value={`${algorithmSignals.avgDwell}s`} sub={dwellLabel} color={dwellColor}
@@ -733,11 +734,11 @@ function PostAnalyticsDetail({
       </div>
 
       {/* Audience breakdown */}
-      <div className="rounded-xl border border-[#e5e5e5] p-4">
-        <p className="text-sm font-semibold text-[#0a0a0a] mb-3">Audience</p>
+      <div className="rounded-xl border border-border p-4">
+        <p className="text-sm font-semibold text-foreground mb-3">Audience</p>
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-2.5">
-            <p className="text-[10px] text-[#a3a3a3] uppercase tracking-wide">Views</p>
+            <p className="text-[10px] text-muted uppercase tracking-wide">Views</p>
             {[
               { label: "Circle", value: audience.circleViews },
               { label: "Normal", value: audience.normalViews },
@@ -745,17 +746,17 @@ function PostAnalyticsDetail({
               const total = audience.circleViews + audience.normalViews || 1;
               return (
                 <div key={row.label} className="flex items-center gap-2">
-                  <span className="text-xs text-[#737373] w-14 flex-shrink-0">{row.label}</span>
-                  <div className="flex-1 h-1.5 bg-[#f5f5f5] rounded-full overflow-hidden">
-                    <div className="h-full bg-[#F44444] rounded-full" style={{ width: `${(row.value / total) * 100}%` }} />
+                  <span className="text-xs text-muted w-14 flex-shrink-0">{row.label}</span>
+                  <div className="flex-1 h-1.5 bg-card rounded-full overflow-hidden">
+                    <div className="h-full bg-accent rounded-full" style={{ width: `${(row.value / total) * 100}%` }} />
                   </div>
-                  <span className="text-xs font-medium text-[#0a0a0a] w-6 text-right flex-shrink-0">{row.value}</span>
+                  <span className="text-xs font-medium text-foreground w-6 text-right flex-shrink-0">{row.value}</span>
                 </div>
               );
             })}
           </div>
           <div className="space-y-2.5">
-            <p className="text-[10px] text-[#a3a3a3] uppercase tracking-wide">Likes</p>
+            <p className="text-[10px] text-muted uppercase tracking-wide">Likes</p>
             {[
               { label: "Circle", value: audience.circleLikes },
               { label: "Normal", value: audience.normalLikes },
@@ -763,11 +764,11 @@ function PostAnalyticsDetail({
               const total = audience.circleLikes + audience.normalLikes || 1;
               return (
                 <div key={row.label} className="flex items-center gap-2">
-                  <span className="text-xs text-[#737373] w-14 flex-shrink-0">{row.label}</span>
-                  <div className="flex-1 h-1.5 bg-[#f5f5f5] rounded-full overflow-hidden">
-                    <div className="h-full bg-[#F44444] rounded-full" style={{ width: `${(row.value / total) * 100}%` }} />
+                  <span className="text-xs text-muted w-14 flex-shrink-0">{row.label}</span>
+                  <div className="flex-1 h-1.5 bg-card rounded-full overflow-hidden">
+                    <div className="h-full bg-accent rounded-full" style={{ width: `${(row.value / total) * 100}%` }} />
                   </div>
-                  <span className="text-xs font-medium text-[#0a0a0a] w-6 text-right flex-shrink-0">{row.value}</span>
+                  <span className="text-xs font-medium text-foreground w-6 text-right flex-shrink-0">{row.value}</span>
                 </div>
               );
             })}
@@ -776,26 +777,26 @@ function PostAnalyticsDetail({
       </div>
 
       {/* Views over time */}
-      <div className="rounded-xl border border-[#e5e5e5] p-4">
-        <p className="text-sm font-semibold text-[#0a0a0a] mb-3">Views over time</p>
+      <div className="rounded-xl border border-border p-4">
+        <p className="text-sm font-semibold text-foreground mb-3">Views over time</p>
         <AreaChart data={viewsSeries} color="#F44444" height={150} />
       </div>
 
       {/* Feed position */}
       {feedPosition.avgPosition > 0 && (
-        <div className="rounded-xl border border-[#e5e5e5] p-4">
+        <div className="rounded-xl border border-border p-4">
           <div className="flex items-center justify-between mb-3">
-            <p className="text-sm font-semibold text-[#0a0a0a]">Feed position</p>
-            <span className="text-xs text-[#a3a3a3]">avg {feedPosition.avgPosition}</span>
+            <p className="text-sm font-semibold text-foreground">Feed position</p>
+            <span className="text-xs text-muted">avg {feedPosition.avgPosition}</span>
           </div>
           <div className="space-y-2.5">
             {(feedPosition.distribution as any[]).filter((b: any) => b.count > 0).map((b: any) => (
               <div key={b.label} className="flex items-center gap-3">
-                <span className="text-xs text-[#737373] w-10 flex-shrink-0">#{b.label}</span>
-                <div className="flex-1 h-2 bg-[#f5f5f5] rounded-full overflow-hidden">
-                  <div className="h-full bg-[#F44444] rounded-full" style={{ width: `${(b.count / maxPosBucket) * 100}%` }} />
+                <span className="text-xs text-muted w-10 flex-shrink-0">#{b.label}</span>
+                <div className="flex-1 h-2 bg-card rounded-full overflow-hidden">
+                  <div className="h-full bg-accent rounded-full" style={{ width: `${(b.count / maxPosBucket) * 100}%` }} />
                 </div>
-                <span className="text-xs text-[#a3a3a3] w-8 text-right flex-shrink-0">{b.count}</span>
+                <span className="text-xs text-muted w-8 text-right flex-shrink-0">{b.count}</span>
               </div>
             ))}
           </div>
@@ -823,11 +824,11 @@ function timeAgo(iso: string): string {
 function SignalBar({ label, value, max, color, subtitle }: { label: string; value: number; max: number; color: string; subtitle?: string }) {
   return (
     <div className="flex items-center gap-3">
-      <span className="text-xs text-[#0a0a0a] w-28 flex-shrink-0">{label}</span>
-      <div className="flex-1 h-2 bg-[#f5f5f5] rounded-full overflow-hidden">
+      <span className="text-xs text-foreground w-28 flex-shrink-0">{label}</span>
+      <div className="flex-1 h-2 bg-card rounded-full overflow-hidden">
         <div className="h-full rounded-full transition-all" style={{ width: `${Math.min((value / max) * 100, 100)}%`, backgroundColor: color }} />
       </div>
-      <span className="text-xs font-semibold text-[#0a0a0a] w-14 text-right flex-shrink-0">{subtitle ?? value}</span>
+      <span className="text-xs font-semibold text-foreground w-14 text-right flex-shrink-0">{subtitle ?? value}</span>
     </div>
   );
 }
@@ -835,22 +836,22 @@ function SignalBar({ label, value, max, color, subtitle }: { label: string; valu
 function SignalCard({ label, value, sub, color, tip }: { label: string; value: string; sub: string; color: string; tip: string }) {
   const [open, setOpen] = useState(false);
   return (
-    <div className="rounded-lg bg-[#fafafa] p-3 relative">
+    <div className="rounded-lg bg-surface-raised p-3 relative">
       <div className="flex items-center gap-1 mb-1">
-        <p className="text-[10px] text-[#a3a3a3]">{label}</p>
+        <p className="text-[10px] text-muted">{label}</p>
         <button
           onClick={() => setOpen(v => !v)}
-          className="text-[#c0c0c0] hover:text-[#737373] transition-colors flex-shrink-0"
+          className="text-muted hover:text-muted transition-colors flex-shrink-0"
         >
           <HelpCircle className="w-3 h-3" />
         </button>
       </div>
       <span className="text-lg font-bold" style={{ color }}>{value}</span>
-      <p className="text-[10px] text-[#a3a3a3] mt-0.5">{sub}</p>
+      <p className="text-[10px] text-muted mt-0.5">{sub}</p>
       {open && (
-        <div className="absolute right-0 bottom-full mb-1.5 z-50 w-56 bg-white text-[#525252] text-[11px] leading-relaxed rounded-lg p-3 shadow-lg border border-[#e5e5e5]">
+        <div className="absolute right-0 bottom-full mb-1.5 z-50 w-56 bg-background text-muted-strong text-[11px] leading-relaxed rounded-lg p-3 shadow-lg border border-border">
           {tip}
-          <button onClick={() => setOpen(false)} className="block mt-2 text-[#a3a3a3] hover:text-[#525252] text-[10px]">Got it</button>
+          <button onClick={() => setOpen(false)} className="block mt-2 text-muted hover:text-muted-strong text-[10px]">Got it</button>
         </div>
       )}
     </div>
@@ -862,10 +863,10 @@ function ReachTab({ reachData }: { reachData: any }) {
     return (
       <div className="space-y-4">
         {[1, 2, 3, 4].map(i => (
-          <div key={i} className="rounded-xl border border-[#e5e5e5] p-4 animate-pulse">
-            <div className="h-3 bg-[#f0f0f0] rounded w-32 mb-4" />
+          <div key={i} className="rounded-xl border border-border p-4 animate-pulse">
+            <div className="h-3 bg-subtle rounded w-32 mb-4" />
             <div className="space-y-2">
-              {Array(3).fill(0).map((_, j) => <div key={j} className="h-2.5 bg-[#f5f5f5] rounded w-full" />)}
+              {Array(3).fill(0).map((_, j) => <div key={j} className="h-2.5 bg-card rounded w-full" />)}
             </div>
           </div>
         ))}
@@ -903,53 +904,53 @@ function ReachTab({ reachData }: { reachData: any }) {
             up: true,
           },
         ].map(card => (
-          <div key={card.label} className="rounded-xl border border-[#e5e5e5] p-4">
-            <p className="text-xs text-[#737373] mb-1">{card.label}</p>
-            <span className="text-2xl font-bold text-[#0a0a0a]">{card.value}</span>
-            <p className={`text-[11px] mt-1 font-medium ${card.up ? "text-[#22c55e]" : "text-[#F44444]"}`}>{card.sub}</p>
+          <div key={card.label} className="rounded-xl border border-border p-4">
+            <p className="text-xs text-muted mb-1">{card.label}</p>
+            <span className="text-2xl font-bold text-foreground">{card.value}</span>
+            <p className={`text-[11px] mt-1 font-medium ${card.up ? "text-[#22c55e]" : "text-accent"}`}>{card.sub}</p>
           </div>
         ))}
       </div>
 
       {/* Distribution + position */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div className="rounded-xl border border-[#e5e5e5] p-4">
-          <span className="text-sm font-semibold text-[#0a0a0a] block mb-3">Audience distribution</span>
+        <div className="rounded-xl border border-border p-4">
+          <span className="text-sm font-semibold text-foreground block mb-3">Audience distribution</span>
           <div className="space-y-3">
             <div>
               <div className="flex items-center justify-between mb-1">
-                <span className="text-xs text-[#737373]">Followers</span>
-                <span className="text-xs font-semibold text-[#0a0a0a]">{distribution.followerReachPct ?? 0}%</span>
+                <span className="text-xs text-muted">Followers</span>
+                <span className="text-xs font-semibold text-foreground">{distribution.followerReachPct ?? 0}%</span>
               </div>
-              <div className="h-2.5 bg-[#f5f5f5] rounded-full overflow-hidden">
-                <div className="h-full bg-[#F44444] rounded-full" style={{ width: `${distribution.followerReachPct ?? 0}%` }} />
+              <div className="h-2.5 bg-card rounded-full overflow-hidden">
+                <div className="h-full bg-accent rounded-full" style={{ width: `${distribution.followerReachPct ?? 0}%` }} />
               </div>
             </div>
             <div>
               <div className="flex items-center justify-between mb-1">
-                <span className="text-xs text-[#737373]">Non-followers (viral)</span>
+                <span className="text-xs text-muted">Non-followers (viral)</span>
                 <span className="text-xs font-semibold text-[#22c55e]">{distribution.nonFollowerReachPct ?? 0}%</span>
               </div>
-              <div className="h-2.5 bg-[#f5f5f5] rounded-full overflow-hidden">
+              <div className="h-2.5 bg-card rounded-full overflow-hidden">
                 <div className="h-full bg-[#22c55e] rounded-full" style={{ width: `${distribution.nonFollowerReachPct ?? 0}%` }} />
               </div>
             </div>
           </div>
           {distribution.avgPosition !== null && (
-            <div className="mt-3 pt-3 border-t border-[#f5f5f5] flex items-center justify-between">
-              <span className="text-xs text-[#737373]">Avg. feed position</span>
+            <div className="mt-3 pt-3 border-t border-card flex items-center justify-between">
+              <span className="text-xs text-muted">Avg. feed position</span>
               <div className="flex items-center gap-1.5">
-                <span className="text-sm font-bold text-[#0a0a0a]">{distribution.avgPosition}</span>
-                <span className="text-[10px] text-[#a3a3a3]">({distribution.positionsTracked} tracked)</span>
+                <span className="text-sm font-bold text-foreground">{distribution.avgPosition}</span>
+                <span className="text-[10px] text-muted">({distribution.positionsTracked} tracked)</span>
               </div>
             </div>
           )}
         </div>
 
         {/* Algorithm quality signals */}
-        <div className="rounded-xl border border-[#e5e5e5] p-4">
+        <div className="rounded-xl border border-border p-4">
           <div className="flex items-center gap-2 mb-3">
-            <span className="text-sm font-semibold text-[#0a0a0a]">Algorithm signals</span>
+            <span className="text-sm font-semibold text-foreground">Algorithm signals</span>
           </div>
           <div className="grid grid-cols-2 gap-3">
             {[
@@ -989,17 +990,17 @@ function ReachTab({ reachData }: { reachData: any }) {
       </div>
 
       {/* Impressions over time */}
-      <div className="rounded-xl border border-[#e5e5e5] p-4">
-        <span className="text-sm font-semibold text-[#0a0a0a] block mb-3">Impressions over time</span>
+      <div className="rounded-xl border border-border p-4">
+        <span className="text-sm font-semibold text-foreground block mb-3">Impressions over time</span>
         <AreaChart data={impSeries} color="#F44444" height={150} />
       </div>
 
       {/* Feed position distribution */}
       {positionBuckets.some((b: any) => b.count > 0) && (
-        <div className="rounded-xl border border-[#e5e5e5] p-4">
+        <div className="rounded-xl border border-border p-4">
           <div className="flex items-center justify-between mb-3">
-            <span className="text-sm font-semibold text-[#0a0a0a]">Feed position distribution</span>
-            <span className="text-[11px] text-[#a3a3a3]">Position 1 = top of feed</span>
+            <span className="text-sm font-semibold text-foreground">Feed position distribution</span>
+            <span className="text-[11px] text-muted">Position 1 = top of feed</span>
           </div>
           <div className="space-y-2.5">
             {positionBuckets.map((b: any) => (
@@ -1011,30 +1012,30 @@ function ReachTab({ reachData }: { reachData: any }) {
 
       {/* Albiz score leaderboard */}
       {postScores.length > 0 && (
-        <div className="rounded-xl border border-[#e5e5e5] overflow-hidden">
-          <div className="px-4 py-3 border-b border-[#f0f0f0]">
-            <span className="text-sm font-semibold text-[#0a0a0a]">Albiz score leaderboard</span>
-            <p className="text-[11px] text-[#a3a3a3] mt-0.5">Albiz reach quality score — weighted by likes, dwell time, shares, and follow-throughs</p>
+        <div className="rounded-xl border border-border overflow-hidden">
+          <div className="px-4 py-3 border-b border-subtle">
+            <span className="text-sm font-semibold text-foreground">Albiz score leaderboard</span>
+            <p className="text-[11px] text-muted mt-0.5">Albiz reach quality score — weighted by likes, dwell time, shares, and follow-throughs</p>
           </div>
           {postScores.slice(0, 6).map((p: any, i: number) => (
-            <div key={p.id} className={`flex items-center gap-3 px-4 py-3 hover:bg-[#fafafa] ${i < postScores.length - 1 ? "border-b border-[#f5f5f5]" : ""}`}>
-              <span className="text-xs text-[#c0c0c0] w-4 flex-shrink-0">{i + 1}</span>
+            <div key={p.id} className={`flex items-center gap-3 px-4 py-3 hover:bg-surface-raised ${i < postScores.length - 1 ? "border-b border-card" : ""}`}>
+              <span className="text-xs text-muted w-4 flex-shrink-0">{i + 1}</span>
               {p.image && (
-                <div className="w-9 h-9 rounded-lg overflow-hidden flex-shrink-0 ring-1 ring-[#e5e5e5]">
+                <div className="w-9 h-9 rounded-lg overflow-hidden flex-shrink-0 ring-1 ring-border">
                   <Image src={p.image} alt="" width={36} height={36} className="object-cover w-full h-full" />
                 </div>
               )}
               <div className="flex-1 min-w-0">
-                <p className="text-sm text-[#0a0a0a] truncate">{p.title}</p>
+                <p className="text-sm text-foreground truncate">{p.title}</p>
                 <div className="flex items-center gap-3 mt-0.5">
-                  <span className="text-[10px] text-[#a3a3a3]">{p.impressions} imp.</span>
-                  <span className="text-[10px] text-[#a3a3a3]">{p.avgDwell}s dwell</span>
-                  <span className="text-[10px] text-[#a3a3a3]">{p.scrollPastRate}% scroll-past</span>
+                  <span className="text-[10px] text-muted">{p.impressions} imp.</span>
+                  <span className="text-[10px] text-muted">{p.avgDwell}s dwell</span>
+                  <span className="text-[10px] text-muted">{p.scrollPastRate}% scroll-past</span>
                 </div>
               </div>
               <div className="flex-shrink-0 text-right">
-                <span className="text-sm font-bold text-[#0a0a0a]">{p.xScore.toFixed(2)}</span>
-                <p className="text-[10px] text-[#a3a3a3]">Albiz score</p>
+                <span className="text-sm font-bold text-foreground">{p.xScore.toFixed(2)}</span>
+                <p className="text-[10px] text-muted">Albiz score</p>
               </div>
             </div>
           ))}
@@ -1051,11 +1052,11 @@ function AudienceTab({ audience, selectedRange }: { audience: any; selectedRange
     return (
       <div className="space-y-4">
         {[1, 2, 3].map(i => (
-          <div key={i} className="rounded-xl border border-[#e5e5e5] p-4 animate-pulse">
-            <div className="h-3 bg-[#f0f0f0] rounded w-32 mb-4" />
+          <div key={i} className="rounded-xl border border-border p-4 animate-pulse">
+            <div className="h-3 bg-subtle rounded w-32 mb-4" />
             <div className="space-y-2">
               {Array(4).fill(0).map((_, j) => (
-                <div key={j} className="h-2.5 bg-[#f5f5f5] rounded w-full" />
+                <div key={j} className="h-2.5 bg-card rounded w-full" />
               ))}
             </div>
           </div>
@@ -1092,54 +1093,54 @@ function AudienceTab({ audience, selectedRange }: { audience: any; selectedRange
     <div className="space-y-4">
       {/* Growth summary — 4 cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div className="rounded-xl border border-[#e5e5e5] p-4">
-          <p className="text-xs text-[#737373] mb-1">Total followers</p>
-          <span className="text-2xl font-bold text-[#0a0a0a]">{totalFollowers}</span>
+        <div className="rounded-xl border border-border p-4">
+          <p className="text-xs text-muted mb-1">Total followers</p>
+          <span className="text-2xl font-bold text-foreground">{totalFollowers}</span>
         </div>
-        <div className="rounded-xl border border-[#e5e5e5] p-4">
-          <p className="text-xs text-[#737373] mb-1">Gained</p>
+        <div className="rounded-xl border border-border p-4">
+          <p className="text-xs text-muted mb-1">Gained</p>
           <span className="text-2xl font-bold text-[#22c55e]">+{newFollowers}</span>
-          <span className={`text-[11px] flex items-center gap-0.5 mt-1 font-medium ${newFollowersChange >= 0 ? "text-[#22c55e]" : "text-[#F44444]"}`}>
+          <span className={`text-[11px] flex items-center gap-0.5 mt-1 font-medium ${newFollowersChange >= 0 ? "text-[#22c55e]" : "text-accent"}`}>
             {newFollowersChange >= 0 ? <ArrowUpRight className="w-3 h-3" /> : <ArrowDownRight className="w-3 h-3" />}
             {Math.abs(newFollowersChange)}% vs prev
           </span>
         </div>
-        <div className="rounded-xl border border-[#e5e5e5] p-4">
-          <p className="text-xs text-[#737373] mb-1">Unfollowed</p>
-          <span className="text-2xl font-bold text-[#F44444]">-{lostFollowers}</span>
-          <span className={`text-[11px] flex items-center gap-0.5 mt-1 font-medium ${lostFollowersChange <= 0 ? "text-[#22c55e]" : "text-[#F44444]"}`}>
+        <div className="rounded-xl border border-border p-4">
+          <p className="text-xs text-muted mb-1">Unfollowed</p>
+          <span className="text-2xl font-bold text-accent">-{lostFollowers}</span>
+          <span className={`text-[11px] flex items-center gap-0.5 mt-1 font-medium ${lostFollowersChange <= 0 ? "text-[#22c55e]" : "text-accent"}`}>
             {lostFollowersChange <= 0 ? <ArrowDownRight className="w-3 h-3" /> : <ArrowUpRight className="w-3 h-3" />}
             {Math.abs(lostFollowersChange)}% vs prev
           </span>
         </div>
-        <div className="rounded-xl border border-[#e5e5e5] p-4">
-          <p className="text-xs text-[#737373] mb-1">Net growth</p>
-          <span className={`text-2xl font-bold ${netGrowth >= 0 ? "text-[#0a0a0a]" : "text-[#F44444]"}`}>
+        <div className="rounded-xl border border-border p-4">
+          <p className="text-xs text-muted mb-1">Net growth</p>
+          <span className={`text-2xl font-bold ${netGrowth >= 0 ? "text-foreground" : "text-accent"}`}>
             {netGrowth >= 0 ? `+${netGrowth}` : netGrowth}
           </span>
-          <p className="text-[11px] text-[#a3a3a3] mt-1">{activityRate}% active</p>
+          <p className="text-[11px] text-muted mt-1">{activityRate}% active</p>
         </div>
       </div>
 
       {/* Follower growth chart */}
-      <div className="rounded-xl border border-[#e5e5e5] p-4">
+      <div className="rounded-xl border border-border p-4">
         <div className="flex items-center justify-between mb-4">
-          <span className="text-sm font-semibold text-[#0a0a0a]">Monthly growth</span>
-          <div className="flex items-center gap-3 text-[11px] text-[#737373]">
+          <span className="text-sm font-semibold text-foreground">Monthly growth</span>
+          <div className="flex items-center gap-3 text-[11px] text-muted">
             <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-sm bg-[#22c55e]" />Gained</span>
-            <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-sm bg-[#F44444]" />Unfollowed</span>
-            <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-[#0a0a0a]" />Total</span>
+            <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-sm bg-accent" />Unfollowed</span>
+            <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-foreground" />Total</span>
           </div>
         </div>
         {followerGrowth.length > 0 ? (
           <div className="space-y-3">
             {followerGrowth.map((month: any) => (
               <div key={month.month} className="flex items-center gap-3">
-                <span className="text-xs text-[#737373] w-7 flex-shrink-0">{month.month}</span>
+                <span className="text-xs text-muted w-7 flex-shrink-0">{month.month}</span>
                 <div className="flex-1 space-y-1">
                   {/* Gained bar */}
                   <div className="flex items-center gap-2">
-                    <div className="flex-1 h-2 bg-[#f5f5f5] rounded-full overflow-hidden">
+                    <div className="flex-1 h-2 bg-card rounded-full overflow-hidden">
                       <div
                         className="h-full bg-[#22c55e] rounded-full transition-all"
                         style={{ width: `${(month.gained / maxBar) * 100}%` }}
@@ -1151,118 +1152,118 @@ function AudienceTab({ audience, selectedRange }: { audience: any; selectedRange
                   </div>
                   {/* Lost bar */}
                   <div className="flex items-center gap-2">
-                    <div className="flex-1 h-2 bg-[#f5f5f5] rounded-full overflow-hidden">
+                    <div className="flex-1 h-2 bg-card rounded-full overflow-hidden">
                       <div
-                        className="h-full bg-[#F44444] rounded-full transition-all"
+                        className="h-full bg-accent rounded-full transition-all"
                         style={{ width: `${(month.lost / maxBar) * 100}%` }}
                       />
                     </div>
-                    <span className="text-[11px] font-medium text-[#F44444] w-7 text-right flex-shrink-0">
+                    <span className="text-[11px] font-medium text-accent w-7 text-right flex-shrink-0">
                       -{month.lost}
                     </span>
                   </div>
                 </div>
                 {/* Cumulative total */}
                 <div className="flex items-center gap-1.5 w-14 flex-shrink-0">
-                  <div className="flex-1 h-1 bg-[#f0f0f0] rounded-full overflow-hidden">
+                  <div className="flex-1 h-1 bg-subtle rounded-full overflow-hidden">
                     <div
-                      className="h-full bg-[#0a0a0a] rounded-full"
+                      className="h-full bg-foreground rounded-full"
                       style={{ width: `${(month.cumulative / maxCumulative) * 100}%` }}
                     />
                   </div>
-                  <span className="text-[10px] text-[#a3a3a3] w-5 text-right">{month.cumulative}</span>
+                  <span className="text-[10px] text-muted w-5 text-right">{month.cumulative}</span>
                 </div>
               </div>
             ))}
           </div>
         ) : (
-          <p className="text-xs text-[#c0c0c0] py-4 text-center">No follower data yet</p>
+          <p className="text-xs text-muted py-4 text-center">No follower data yet</p>
         )}
       </div>
 
       {/* Recent followers */}
-      <div className="rounded-xl border border-[#e5e5e5] overflow-hidden">
-        <div className="px-4 py-3 border-b border-[#f0f0f0] flex items-center justify-between">
-          <span className="text-sm font-semibold text-[#0a0a0a]">Recent followers</span>
-          <span className="text-xs text-[#a3a3a3]">{totalFollowers} total</span>
+      <div className="rounded-xl border border-border overflow-hidden">
+        <div className="px-4 py-3 border-b border-subtle flex items-center justify-between">
+          <span className="text-sm font-semibold text-foreground">Recent followers</span>
+          <span className="text-xs text-muted">{totalFollowers} total</span>
         </div>
         {recentFollowers.length > 0 ? (
           <div>
             {recentFollowers.map((f: any, i: number) => (
               <div
                 key={f.id}
-                className={`flex items-center gap-3 px-4 py-3 hover:bg-[#fafafa] transition-colors ${i < recentFollowers.length - 1 ? "border-b border-[#f5f5f5]" : ""}`}
+                className={`flex items-center gap-3 px-4 py-3 hover:bg-surface-raised transition-colors ${i < recentFollowers.length - 1 ? "border-b border-card" : ""}`}
               >
-                <div className="w-8 h-8 rounded-full overflow-hidden flex-shrink-0 bg-[#f0f0f0]">
+                <div className="w-8 h-8 rounded-full overflow-hidden flex-shrink-0 bg-subtle">
                   {f.avatar ? (
                     <Image src={f.avatar} alt={f.name} width={32} height={32} className="object-cover w-full h-full" />
                   ) : (
-                    <div className="w-full h-full flex items-center justify-center text-xs font-semibold text-[#737373]">
+                    <div className="w-full h-full flex items-center justify-center text-xs font-semibold text-muted">
                       {f.name?.[0]?.toUpperCase()}
                     </div>
                   )}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-[#0a0a0a] truncate">{f.name}</p>
-                  <p className="text-[11px] text-[#a3a3a3] truncate">@{f.handle}{f.title ? ` · ${f.title}` : ""}</p>
+                  <p className="text-sm font-medium text-foreground truncate">{f.name}</p>
+                  <p className="text-[11px] text-muted truncate">@{f.handle}{f.title ? ` · ${f.title}` : ""}</p>
                 </div>
-                <span className="text-[11px] text-[#c0c0c0] flex-shrink-0">{timeAgo(f.followedAt)}</span>
+                <span className="text-[11px] text-muted flex-shrink-0">{timeAgo(f.followedAt)}</span>
               </div>
             ))}
           </div>
         ) : (
-          <div className="px-4 py-8 text-center text-sm text-[#c0c0c0]">No followers yet</div>
+          <div className="px-4 py-8 text-center text-sm text-muted">No followers yet</div>
         )}
       </div>
 
       {/* Most engaged followers */}
-      <div className="rounded-xl border border-[#e5e5e5] overflow-hidden">
-        <div className="px-4 py-3 border-b border-[#f0f0f0]">
-          <span className="text-sm font-semibold text-[#0a0a0a]">Most engaged</span>
-          <p className="text-[11px] text-[#a3a3a3] mt-0.5">Liked or commented on your posts this period</p>
+      <div className="rounded-xl border border-border overflow-hidden">
+        <div className="px-4 py-3 border-b border-subtle">
+          <span className="text-sm font-semibold text-foreground">Most engaged</span>
+          <p className="text-[11px] text-muted mt-0.5">Liked or commented on your posts this period</p>
         </div>
         {engagedFollowers.length > 0 ? (
           <div>
             {engagedFollowers.map((f: any, i: number) => (
               <div
                 key={f.id}
-                className={`flex items-center gap-3 px-4 py-3 hover:bg-[#fafafa] transition-colors ${i < engagedFollowers.length - 1 ? "border-b border-[#f5f5f5]" : ""}`}
+                className={`flex items-center gap-3 px-4 py-3 hover:bg-surface-raised transition-colors ${i < engagedFollowers.length - 1 ? "border-b border-card" : ""}`}
               >
-                <span className="text-xs text-[#c0c0c0] w-4 flex-shrink-0">{i + 1}</span>
-                <div className="w-8 h-8 rounded-full overflow-hidden flex-shrink-0 bg-[#f0f0f0]">
+                <span className="text-xs text-muted w-4 flex-shrink-0">{i + 1}</span>
+                <div className="w-8 h-8 rounded-full overflow-hidden flex-shrink-0 bg-subtle">
                   {f.avatar ? (
                     <Image src={f.avatar} alt={f.name} width={32} height={32} className="object-cover w-full h-full" />
                   ) : (
-                    <div className="w-full h-full flex items-center justify-center text-xs font-semibold text-[#737373]">
+                    <div className="w-full h-full flex items-center justify-center text-xs font-semibold text-muted">
                       {f.name?.[0]?.toUpperCase()}
                     </div>
                   )}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-[#0a0a0a] truncate">{f.name}</p>
-                  <p className="text-[11px] text-[#a3a3a3]">@{f.handle}</p>
+                  <p className="text-sm font-medium text-foreground truncate">{f.name}</p>
+                  <p className="text-[11px] text-muted">@{f.handle}</p>
                 </div>
                 <div className="flex items-center gap-1.5 flex-shrink-0">
-                  <span className="text-xs font-semibold text-[#0a0a0a]">{f.engagements}</span>
-                  <span className="text-[10px] text-[#a3a3a3]">interactions</span>
+                  <span className="text-xs font-semibold text-foreground">{f.engagements}</span>
+                  <span className="text-[10px] text-muted">interactions</span>
                   {f.isFollower && (
-                    <span className="ml-1 px-1.5 py-0.5 rounded-full bg-[#f0f0f0] text-[10px] text-[#737373]">follower</span>
+                    <span className="ml-1 px-1.5 py-0.5 rounded-full bg-subtle text-[10px] text-muted">follower</span>
                   )}
                 </div>
               </div>
             ))}
           </div>
         ) : (
-          <div className="px-4 py-8 text-center text-sm text-[#c0c0c0]">No engagement yet this period</div>
+          <div className="px-4 py-8 text-center text-sm text-muted">No engagement yet this period</div>
         )}
       </div>
 
       {/* Globe + country breakdown */}
-      <div className="rounded-xl border border-[#e5e5e5] bg-white overflow-hidden">
+      <div className="rounded-xl border border-border bg-background overflow-hidden">
         <div className="flex flex-col sm:flex-row">
 
           {/* Globe — centred in its space */}
-          <div className="flex-1 min-w-0 flex items-center justify-center bg-white">
+          <div className="flex-1 min-w-0 flex items-center justify-center bg-background">
             <AudienceGlobe
               countries={globeCountries}
               focusCountry={selectedGlobeCountry}
@@ -1271,13 +1272,13 @@ function AudienceTab({ audience, selectedRange }: { audience: any; selectedRange
           </div>
 
           {/* Country list */}
-          <div className="sm:w-56 flex-shrink-0 flex flex-col border-t border-[#f0f0f0] sm:border-t-0 sm:border-l sm:border-l-[#f0f0f0]">
+          <div className="sm:w-56 flex-shrink-0 flex flex-col border-t border-subtle sm:border-t-0 sm:border-l sm:border-l-subtle">
             <div className="px-5 pt-5 pb-3">
-              <span className="text-[10px] text-[#c0c0c0] uppercase tracking-widest font-medium">
+              <span className="text-[10px] text-muted uppercase tracking-widest font-medium">
                 By country
               </span>
               {isGlobeDemo && (
-                <p className="text-[10px] text-[#b0b0b0] mt-1">
+                <p className="text-[10px] text-muted mt-1">
                   No follower location data yet
                 </p>
               )}
@@ -1292,26 +1293,26 @@ function AudienceTab({ audience, selectedRange }: { audience: any; selectedRange
                     key={c.name}
                     onClick={() => setSelectedGlobeCountry(prev => prev === c.name ? null : c.name)}
                     className={`w-full text-left flex items-center gap-2.5 px-2.5 py-2.5 rounded-lg transition-colors cursor-pointer ${
-                      isSelected ? "bg-[#fff4f4]" : "hover:bg-[#fafafa]"
+                      isSelected ? "bg-[#fff4f4]" : "hover:bg-surface-raised"
                     }`}
                   >
                     <span className={`text-[11px] w-4 flex-shrink-0 text-right font-medium ${
-                      isSelected ? "text-[#F44444]" : "text-[#d0d0d0]"
+                      isSelected ? "text-accent" : "text-[#d0d0d0]"
                     }`}>
                       {i + 1}
                     </span>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-1 mb-1.5">
                         <span className={`text-xs truncate ${
-                          isSelected ? "text-[#F44444] font-semibold" : "text-[#0a0a0a] font-medium"
+                          isSelected ? "text-accent font-semibold" : "text-foreground font-medium"
                         }`}>
                           {c.name}
                         </span>
-                        <span className="text-[11px] flex-shrink-0 text-[#a3a3a3]">
+                        <span className="text-[11px] flex-shrink-0 text-muted">
                           {c.pct}%
                         </span>
                       </div>
-                      <div className="h-1 bg-[#f0f0f0] rounded-full overflow-hidden">
+                      <div className="h-1 bg-subtle rounded-full overflow-hidden">
                         <div
                           className="h-full rounded-full transition-all duration-500"
                           style={{
@@ -1333,19 +1334,19 @@ function AudienceTab({ audience, selectedRange }: { audience: any; selectedRange
       {/* Demographics */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         {/* Age distribution */}
-        <div className="rounded-xl border border-[#e5e5e5] p-4">
-          <span className="text-sm font-semibold text-[#0a0a0a] block mb-3">Age distribution</span>
+        <div className="rounded-xl border border-border p-4">
+          <span className="text-sm font-semibold text-foreground block mb-3">Age distribution</span>
           {ageRanges.length === 0 ? (
-            <p className="text-xs text-[#c0c0c0] py-4 text-center">No data yet — followers can add their birth year in settings</p>
+            <p className="text-xs text-muted py-4 text-center">No data yet — followers can add their birth year in settings</p>
           ) : (
             <div className="space-y-2.5">
               {ageRanges.map((age: any) => (
                 <div key={age.range} className="flex items-center gap-3">
-                  <span className="text-xs text-[#0a0a0a] w-10">{age.range}</span>
-                  <div className="flex-1 h-1.5 bg-[#f5f5f5] rounded-full overflow-hidden">
-                    <div className="h-full bg-[#525252] rounded-full" style={{ width: `${age.pct}%` }} />
+                  <span className="text-xs text-foreground w-10">{age.range}</span>
+                  <div className="flex-1 h-1.5 bg-card rounded-full overflow-hidden">
+                    <div className="h-full bg-muted-strong rounded-full" style={{ width: `${age.pct}%` }} />
                   </div>
-                  <span className="text-xs text-[#a3a3a3] w-8 text-right">{age.pct}%</span>
+                  <span className="text-xs text-muted w-8 text-right">{age.pct}%</span>
                 </div>
               ))}
             </div>
@@ -1353,16 +1354,16 @@ function AudienceTab({ audience, selectedRange }: { audience: any; selectedRange
         </div>
 
         {/* Gender */}
-        <div className="rounded-xl border border-[#e5e5e5] p-4">
-          <span className="text-sm font-semibold text-[#0a0a0a] block mb-3">Gender</span>
+        <div className="rounded-xl border border-border p-4">
+          <span className="text-sm font-semibold text-foreground block mb-3">Gender</span>
           {genderSplit.length === 0 ? (
-            <p className="text-xs text-[#c0c0c0] py-4 text-center">No data yet — followers can add their gender in settings</p>
+            <p className="text-xs text-muted py-4 text-center">No data yet — followers can add their gender in settings</p>
           ) : (
             <div className="flex gap-2">
               {genderSplit.map((g: any) => (
-                <div key={g.label} className="flex-1 text-center rounded-lg bg-[#fafafa] py-3">
-                  <span className="text-lg font-bold text-[#0a0a0a]">{g.pct}%</span>
-                  <p className="text-[11px] text-[#a3a3a3] mt-0.5">{g.label}</p>
+                <div key={g.label} className="flex-1 text-center rounded-lg bg-surface-raised py-3">
+                  <span className="text-lg font-bold text-foreground">{g.pct}%</span>
+                  <p className="text-[11px] text-muted mt-0.5">{g.label}</p>
                 </div>
               ))}
             </div>
@@ -1370,22 +1371,22 @@ function AudienceTab({ audience, selectedRange }: { audience: any; selectedRange
         </div>
 
         {/* Devices */}
-        <div className="rounded-xl border border-[#e5e5e5] p-4">
-          <span className="text-sm font-semibold text-[#0a0a0a] block mb-3">Devices</span>
+        <div className="rounded-xl border border-border p-4">
+          <span className="text-sm font-semibold text-foreground block mb-3">Devices</span>
           {devices.length === 0 ? (
-            <p className="text-xs text-[#c0c0c0] py-4 text-center">No data yet — will populate as readers view your posts</p>
+            <p className="text-xs text-muted py-4 text-center">No data yet — will populate as readers view your posts</p>
           ) : (
             <div className="space-y-3">
               {devices.map((d: any) => {
                 const Icon = d.label === "Mobile" ? Smartphone : d.label === "Tablet" ? Smartphone : Monitor;
                 return (
                   <div key={d.label} className="flex items-center gap-3">
-                    <Icon className="w-3.5 h-3.5 text-[#a3a3a3]" />
-                    <span className="text-xs text-[#0a0a0a] flex-1">{d.label}</span>
-                    <div className="w-20 h-1.5 bg-[#f5f5f5] rounded-full overflow-hidden">
-                      <div className="h-full bg-[#F44444] rounded-full" style={{ width: `${d.pct}%` }} />
+                    <Icon className="w-3.5 h-3.5 text-muted" />
+                    <span className="text-xs text-foreground flex-1">{d.label}</span>
+                    <div className="w-20 h-1.5 bg-card rounded-full overflow-hidden">
+                      <div className="h-full bg-accent rounded-full" style={{ width: `${d.pct}%` }} />
                     </div>
-                    <span className="text-xs text-[#a3a3a3] w-8 text-right">{d.pct}%</span>
+                    <span className="text-xs text-muted w-8 text-right">{d.pct}%</span>
                   </div>
                 );
               })}
@@ -1461,16 +1462,18 @@ export default function AnalyticsPage() {
 
   if (!isCircle) {
     return (
-      <main className="flex-1 min-w-0 px-4 sm:px-6 bg-white flex items-center justify-center py-20">
+      <main className="flex-1 min-w-0 px-4 sm:px-6 bg-background flex items-center justify-center py-20">
         <div className="text-center max-w-sm">
           <div className="w-14 h-14 rounded-full bg-[#FFF0F0] flex items-center justify-center mx-auto mb-4">
-            <TrendingUp className="w-7 h-7 text-[#F44444]" />
+            <TrendingUp className="w-7 h-7 text-accent" />
           </div>
-          <p className="text-base font-semibold text-[#0a0a0a] mb-1.5">Analytics for Circle members</p>
-          <p className="text-sm text-[#737373] mb-4">Track your reach, engagement, and audience growth with detailed analytics.</p>
-          <button className="px-5 py-2 rounded-full bg-[#F44444] text-white text-sm font-medium hover:bg-[#d64d3c] transition-colors">
-            Upgrade to Circle
-          </button>
+          <p className="text-base font-semibold text-foreground mb-1.5">Analytics for Circle members</p>
+          <p className="text-sm text-muted mb-4">Track your reach, engagement, and audience growth with detailed analytics.</p>
+          <UpgradeUnlessPending>
+            <button onClick={() => window.dispatchEvent(new Event("albiz-circle-upgrade"))} className="px-5 py-2 rounded-full bg-accent-strong text-white text-sm font-medium hover:bg-accent-strong-hover transition-colors">
+              Upgrade to Circle
+            </button>
+          </UpgradeUnlessPending>
         </div>
       </main>
     );
@@ -1509,15 +1512,15 @@ export default function AnalyticsPage() {
   const storyStats = profileAnalytics?.content?.stories;
 
   return (
-    <main className="flex-1 min-w-0 px-4 sm:px-6 lg:px-8 bg-white overflow-y-auto">
+    <main className="flex-1 min-w-0 px-4 sm:px-6 lg:px-8 bg-background overflow-y-auto">
       {/* Header */}
-      <div className="sticky top-0 bg-white z-30 pt-1 pb-3 md:py-4 -mx-4 px-4 lg:-mx-8 lg:px-8 border-b border-[#e5e5e5]">
+      <div className="sticky top-0 bg-background z-30 pt-1 pb-3 md:py-4 -mx-4 px-4 lg:-mx-8 lg:px-8 border-b border-border">
         <div className="flex items-center justify-between mb-3 md:mb-4">
-          <span className="text-xl font-semibold text-[#0a0a0a]">Analytics</span>
+          <span className="text-xl font-semibold text-foreground">Analytics</span>
           <div className="flex items-center gap-2">
             <button
               onClick={exportCSV}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[#e5e5e5] text-xs font-medium text-[#525252] hover:bg-[#fafafa] transition-colors"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-border text-xs font-medium text-muted-strong hover:bg-surface-raised transition-colors"
             >
               <Download className="w-3.5 h-3.5" />
               Export
@@ -1525,18 +1528,18 @@ export default function AnalyticsPage() {
             <div className="relative">
               <button
                 onClick={() => setDateRangeOpen(v => !v)}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[#e5e5e5] text-xs font-medium text-[#525252] hover:bg-[#fafafa]"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-border text-xs font-medium text-muted-strong hover:bg-surface-raised"
               >
                 {dateRanges.find(r => r.days === selectedRange)?.label ?? "All time"}
                 <ChevronDown className="w-3.5 h-3.5" />
               </button>
               {dateRangeOpen && (
-                <div className="absolute right-0 mt-2 w-40 bg-white rounded-lg border border-[#e5e5e5] shadow-lg z-50">
+                <div className="absolute right-0 mt-2 w-40 bg-background rounded-lg border border-border shadow-lg z-50">
                   {dateRanges.map(range => (
                     <button
                       key={range.label}
                       onClick={() => { setSelectedRange(range.days ?? null); setDateRangeOpen(false); }}
-                      className={`w-full text-left px-4 py-2 text-xs hover:bg-[#fafafa] ${selectedRange === range.days ? "bg-[#f5f5f5] font-medium text-[#0a0a0a]" : "text-[#525252]"}`}
+                      className={`w-full text-left px-4 py-2 text-xs hover:bg-surface-raised ${selectedRange === range.days ? "bg-card font-medium text-foreground" : "text-muted-strong"}`}
                     >
                       {range.label}
                     </button>
@@ -1553,8 +1556,8 @@ export default function AnalyticsPage() {
               onClick={() => { setActiveTab(i); setSelectedPostId(null); }}
               className={`px-4 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-colors ${
                 i === activeTab
-                  ? "bg-[#F44444] text-white"
-                  : "bg-[#f5f5f5] text-[#525252] hover:bg-[#ebebeb] border border-[#e5e5e5]"
+                  ? "bg-accent-strong text-white"
+                  : "bg-card text-muted-strong hover:bg-card-hover border border-border"
               }`}
             >
               {tab}
@@ -1575,12 +1578,12 @@ export default function AnalyticsPage() {
             {/* Content KPI cards */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
               {overviewStats.map(stat => (
-                <div key={stat.label} className="rounded-xl border border-[#e5e5e5] p-4">
-                  <p className="text-xs text-[#737373] mb-2">{stat.label}</p>
+                <div key={stat.label} className="rounded-xl border border-border p-4">
+                  <p className="text-xs text-muted mb-2">{stat.label}</p>
                   <div className="flex items-end justify-between mb-3">
                     <div>
-                      <span className="text-2xl font-bold text-[#0a0a0a]">{stat.value}</span>
-                      <span className={`text-[11px] font-medium flex items-center gap-0.5 mt-1 ${stat.up ? "text-[#22c55e]" : "text-[#F44444]"}`}>
+                      <span className="text-2xl font-bold text-foreground">{stat.value}</span>
+                      <span className={`text-[11px] font-medium flex items-center gap-0.5 mt-1 ${stat.up ? "text-[#22c55e]" : "text-accent"}`}>
                         {stat.up ? <ArrowUpRight className="w-3 h-3" /> : <ArrowDownRight className="w-3 h-3" />}
                         {stat.change}%
                       </span>
@@ -1588,11 +1591,11 @@ export default function AnalyticsPage() {
                     <StatSparkline data={stat.sparkline} color={stat.up ? "#F44444" : "#a3a3a3"} width={64} height={28} />
                   </div>
                   {stat.breakdown && stat.breakdown.length > 0 && (
-                    <div className="border-t border-[#f5f5f5] pt-2 space-y-1.5">
+                    <div className="border-t border-card pt-2 space-y-1.5">
                       {stat.breakdown.map(item => (
                         <div key={item.label} className="flex items-center justify-between">
-                          <span className="text-[10px] text-[#c0c0c0]">{item.label}</span>
-                          <span className="text-[10px] font-medium text-[#737373]">{item.value}</span>
+                          <span className="text-[10px] text-muted">{item.label}</span>
+                          <span className="text-[10px] font-medium text-muted">{item.value}</span>
                         </div>
                       ))}
                     </div>
@@ -1602,26 +1605,26 @@ export default function AnalyticsPage() {
             </div>
 
             {/* Views over time */}
-            <div className="rounded-xl border border-[#e5e5e5] p-4">
+            <div className="rounded-xl border border-border p-4">
               <div className="flex items-center justify-between mb-3">
-                <span className="text-sm font-semibold text-[#0a0a0a]">Views over time</span>
-                <span className="text-xs text-[#a3a3a3]">by publish date</span>
+                <span className="text-sm font-semibold text-foreground">Views over time</span>
+                <span className="text-xs text-muted">by publish date</span>
               </div>
               <AreaChart data={viewsSeries} color="#F44444" height={160} />
             </div>
 
             {/* Daily engagement */}
-            <div className="rounded-xl border border-[#e5e5e5] p-4">
+            <div className="rounded-xl border border-border p-4">
               <div className="flex items-center justify-between mb-3">
                 <div>
-                  <span className="text-sm font-semibold text-[#0a0a0a]">Daily engagement</span>
+                  <span className="text-sm font-semibold text-foreground">Daily engagement</span>
                   {timeSeries.length > 0 && (
-                    <span className="text-[11px] text-[#a3a3a3] ml-2">click a bar to drill down</span>
+                    <span className="text-[11px] text-muted ml-2">click a bar to drill down</span>
                   )}
                 </div>
-                <div className="flex items-center gap-3 text-[11px] text-[#737373]">
-                  <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-sm bg-[#F44444]" />Likes</span>
-                  <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-sm bg-[#737373]" />Comments</span>
+                <div className="flex items-center gap-3 text-[11px] text-muted">
+                  <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-sm bg-accent" />Likes</span>
+                  <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-sm bg-muted" />Comments</span>
                   <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-sm bg-[#22c55e]" />Shares</span>
                 </div>
               </div>
@@ -1638,13 +1641,13 @@ export default function AnalyticsPage() {
             )}
 
             {/* Engagement breakdown */}
-            <div className="rounded-xl border border-[#e5e5e5] p-4">
-              <span className="text-sm font-semibold text-[#0a0a0a] block mb-4">Engagement breakdown</span>
+            <div className="rounded-xl border border-border p-4">
+              <span className="text-sm font-semibold text-foreground block mb-4">Engagement breakdown</span>
               <div className="flex gap-4 mb-4">
                 {engagementBreakdown.map(item => (
                   <div key={item.label} className="flex-1 text-center">
-                    <span className="text-xl font-bold text-[#0a0a0a]">{item.value.toLocaleString()}</span>
-                    <p className="text-[11px] text-[#737373] mt-0.5">{item.label}</p>
+                    <span className="text-xl font-bold text-foreground">{item.value.toLocaleString()}</span>
+                    <p className="text-[11px] text-muted mt-0.5">{item.label}</p>
                   </div>
                 ))}
               </div>
@@ -1655,7 +1658,7 @@ export default function AnalyticsPage() {
               </div>
               <div className="flex items-center gap-4 mt-2.5">
                 {engagementBreakdown.map(item => (
-                  <span key={item.label} className="flex items-center gap-1.5 text-[11px] text-[#737373]">
+                  <span key={item.label} className="flex items-center gap-1.5 text-[11px] text-muted">
                     <span className="w-2 h-2 rounded-full" style={{ backgroundColor: item.color }} />
                     {item.label} {item.pct}%
                   </span>
@@ -1675,8 +1678,8 @@ export default function AnalyticsPage() {
                     onClick={() => setContentSubTab(i)}
                     className={`px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-colors ${
                       i === contentSubTab
-                        ? "bg-[#0a0a0a] text-white"
-                        : "text-[#737373] hover:bg-[#f5f5f5]"
+                        ? "bg-foreground text-white"
+                        : "text-muted hover:bg-card"
                     }`}
                   >
                     {tab}
@@ -1694,46 +1697,46 @@ export default function AnalyticsPage() {
                   onBack={() => setSelectedPostId(null)}
                 />
               ) : (
-                <div className="rounded-xl border border-[#e5e5e5] overflow-hidden">
-                  <div className="px-5 py-3 border-b border-[#e5e5e5] flex items-center justify-between">
-                    <span className="text-sm font-semibold text-[#0a0a0a]">Post performance</span>
-                    <span className="text-xs text-[#a3a3a3]">By views</span>
+                <div className="rounded-xl border border-border overflow-hidden">
+                  <div className="px-5 py-3 border-b border-border flex items-center justify-between">
+                    <span className="text-sm font-semibold text-foreground">Post performance</span>
+                    <span className="text-xs text-muted">By views</span>
                   </div>
                   {topContentItems.length > 0 ? (
                     topContentItems.map((item, i) => (
                       <button
                         key={item.id}
                         onClick={() => setSelectedPostId(item.id)}
-                        className={`w-full flex items-center gap-3 px-5 py-3.5 hover:bg-[#fafafa] text-left transition-colors ${i < topContentItems.length - 1 ? "border-b border-[#f0f0f0]" : ""}`}
+                        className={`w-full flex items-center gap-3 px-5 py-3.5 hover:bg-surface-raised text-left transition-colors ${i < topContentItems.length - 1 ? "border-b border-subtle" : ""}`}
                       >
-                        <span className="text-sm font-medium text-[#c0c0c0] w-5 flex-shrink-0">{i + 1}</span>
+                        <span className="text-sm font-medium text-muted w-5 flex-shrink-0">{i + 1}</span>
                         {item.image && (
-                          <div className="w-11 h-11 rounded-lg overflow-hidden flex-shrink-0 ring-1 ring-[#e5e5e5]">
+                          <div className="w-11 h-11 rounded-lg overflow-hidden flex-shrink-0 ring-1 ring-border">
                             <Image src={item.image} alt="" width={44} height={44} className="object-cover w-full h-full" />
                           </div>
                         )}
                         <div className="flex-1 min-w-0">
-                          <p className="text-sm text-[#0a0a0a] truncate">{item.title}</p>
-                          <span className="text-[10px] text-[#a3a3a3] uppercase tracking-wide">{item.type}</span>
+                          <p className="text-sm text-foreground truncate">{item.title}</p>
+                          <span className="text-[10px] text-muted uppercase tracking-wide">{item.type}</span>
                         </div>
                         <div className="flex items-center gap-5 flex-shrink-0">
                           <div className="text-center">
-                            <span className="text-sm font-semibold text-[#0a0a0a] block">{item.views}</span>
-                            <span className="text-[10px] text-[#a3a3a3]">Views</span>
+                            <span className="text-sm font-semibold text-foreground block">{item.views}</span>
+                            <span className="text-[10px] text-muted">Views</span>
                           </div>
                           <div className="text-center">
-                            <span className="text-sm font-semibold text-[#0a0a0a] block">{item.engagement}</span>
-                            <span className="text-[10px] text-[#a3a3a3]">Eng.</span>
+                            <span className="text-sm font-semibold text-foreground block">{item.engagement}</span>
+                            <span className="text-[10px] text-muted">Eng.</span>
                           </div>
                           <div className="text-center hidden sm:block">
-                            <span className="text-sm font-semibold text-[#0a0a0a] block">{item.shares}</span>
-                            <span className="text-[10px] text-[#a3a3a3]">Shares</span>
+                            <span className="text-sm font-semibold text-foreground block">{item.shares}</span>
+                            <span className="text-[10px] text-muted">Shares</span>
                           </div>
                         </div>
                       </button>
                     ))
                   ) : (
-                    <div className="px-5 py-10 text-center text-sm text-[#a3a3a3]">
+                    <div className="px-5 py-10 text-center text-sm text-muted">
                       No posts yet. Start creating to see performance data.
                     </div>
                   )}
@@ -1750,25 +1753,25 @@ export default function AnalyticsPage() {
                     { label: "Total views", value: storyStats?.views ?? 0 },
                     { label: "Total likes", value: storyStats?.likes ?? 0 },
                   ].map(s => (
-                    <div key={s.label} className="rounded-xl border border-[#e5e5e5] p-4">
-                      <p className="text-xs text-[#737373] mb-1">{s.label}</p>
-                      <span className="text-2xl font-bold text-[#0a0a0a]">{s.value.toLocaleString()}</span>
+                    <div key={s.label} className="rounded-xl border border-border p-4">
+                      <p className="text-xs text-muted mb-1">{s.label}</p>
+                      <span className="text-2xl font-bold text-foreground">{s.value.toLocaleString()}</span>
                     </div>
                   ))}
                 </div>
                 {(storyStats?.count ?? 0) > 0 && (
-                  <div className="rounded-xl border border-[#e5e5e5] p-4">
-                    <span className="text-sm font-semibold text-[#0a0a0a] block mb-3">Performance</span>
+                  <div className="rounded-xl border border-border p-4">
+                    <span className="text-sm font-semibold text-foreground block mb-3">Performance</span>
                     <div className="grid grid-cols-2 gap-3">
-                      <div className="rounded-lg bg-[#fafafa] p-3">
-                        <p className="text-[10px] text-[#a3a3a3] mb-1">Avg views per story</p>
-                        <span className="text-lg font-bold text-[#0a0a0a]">
+                      <div className="rounded-lg bg-surface-raised p-3">
+                        <p className="text-[10px] text-muted mb-1">Avg views per story</p>
+                        <span className="text-lg font-bold text-foreground">
                           {storyStats?.count ? Math.round(storyStats.views / storyStats.count).toLocaleString() : 0}
                         </span>
                       </div>
-                      <div className="rounded-lg bg-[#fafafa] p-3">
-                        <p className="text-[10px] text-[#a3a3a3] mb-1">Like rate</p>
-                        <span className="text-lg font-bold text-[#0a0a0a]">
+                      <div className="rounded-lg bg-surface-raised p-3">
+                        <p className="text-[10px] text-muted mb-1">Like rate</p>
+                        <span className="text-lg font-bold text-foreground">
                           {storyStats?.views ? `${((storyStats.likes / storyStats.views) * 100).toFixed(1)}%` : "0%"}
                         </span>
                       </div>
@@ -1776,9 +1779,9 @@ export default function AnalyticsPage() {
                   </div>
                 )}
                 {(storyStats?.count ?? 0) === 0 && (
-                  <div className="rounded-xl border border-[#e5e5e5] p-10 text-center">
+                  <div className="rounded-xl border border-border p-10 text-center">
                     <Film className="w-8 h-8 text-[#d0d0d0] mx-auto mb-3" />
-                    <p className="text-sm text-[#a3a3a3]">No stories yet. Create your first story to see analytics here.</p>
+                    <p className="text-sm text-muted">No stories yet. Create your first story to see analytics here.</p>
                   </div>
                 )}
               </div>

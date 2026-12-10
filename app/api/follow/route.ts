@@ -5,6 +5,8 @@ import { sendFollowEmail } from "@/lib/circle-email-service";
 import { sendPushToUser } from "@/lib/fcm-send";
 import { rateLimit } from "@/lib/rate-limit";
 import { checkFollowAbuse, checkUnfollowAbuse } from "@/lib/abuse-detection";
+import { publishToUser } from "@/lib/realtime-publish";
+import { applyFollowDelta } from "@/lib/follow-counts";
 
 export async function POST(request: NextRequest) {
   try {
@@ -55,6 +57,22 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    // Keep the stored follower/following numbers equal to the real counts.
+    if (isNewFollow) await applyFollowDelta(authUser.id, followingId, 1);
+
+    // Optional attribution (additive): which post/Short led to this follow.
+    if (isNewFollow) {
+      const srcPost = parseInt(String(body.sourcePostId), 10);
+      const srcShort = parseInt(String(body.sourceShortId), 10);
+      if (Number.isInteger(srcPost) && srcPost > 0) {
+        await prisma.$executeRaw`INSERT INTO "PostEngagement" ("userId","postId",action,"createdAt")
+          SELECT ${authUser.id}, id, 'follow_author', NOW() FROM "Post" WHERE id = ${srcPost} AND "userId" = ${followingId}`.catch(() => {});
+      } else if (Number.isInteger(srcShort) && srcShort > 0) {
+        await prisma.$executeRaw`INSERT INTO "ShortWatchEvent" ("shortId","userId",action,"createdAt")
+          SELECT id, ${authUser.id}, 'follow_after', NOW() FROM "Short" WHERE id = ${srcShort} AND "userId" = ${followingId}`.catch(() => {});
+      }
+    }
+
     // Create notification + email only if this is a new follow
     if (isNewFollow) {
       try {
@@ -72,6 +90,7 @@ export async function POST(request: NextRequest) {
             VALUES ('FOLLOW', ${authUser.id}, ${followingId}, NOW(), 'TODAY', true, '', '')
             ON CONFLICT (type, "userId", "recipientId", "postId") DO UPDATE SET time = NOW(), unread = true
           `;
+          publishToUser(followingId, "notification:new", {});
         }
 
         const follower = await prisma.user.findUnique({
@@ -147,9 +166,10 @@ export async function DELETE(request: NextRequest) {
       data: { followerId: authUser.id, followingId: targetId },
     }).catch(() => {});
 
-    await prisma.userFollow.deleteMany({
+    const removed = await prisma.userFollow.deleteMany({
       where: { followerId: authUser.id, followingId: targetId },
     });
+    if (removed.count > 0) await applyFollowDelta(authUser.id, targetId, -1);
 
     return NextResponse.json({ success: true, action: "unfollowed" });
   } catch (err: any) {

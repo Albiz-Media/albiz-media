@@ -14,7 +14,21 @@ let nativeListenersOwner: symbol | null = null;
 export function usePushNotifications(enabled = true) {
   const [permission, setPermission] = useState<NotificationPermission>("default");
   const [isRegistering, setIsRegistering] = useState(false);
+  const [isAvailable, setIsAvailable] = useState(false);
   const router = useRouter();
+
+  useEffect(() => {
+    if (Capacitor.isNativePlatform()) {
+      // Native Firebase configuration is supplied by the platform projects.
+      setIsAvailable(true);
+      return;
+    }
+
+    // Web push needs both a valid Firebase app and its Web Push certificate.
+    setIsAvailable(Boolean(
+      process.env.NEXT_PUBLIC_FIREBASE_VAPID_KEY && getFirebaseMessaging()
+    ));
+  }, []);
 
   useEffect(() => {
     if (!enabled) return;
@@ -82,6 +96,7 @@ export function usePushNotifications(enabled = true) {
   }, []);
 
   const requestAndRegister = useCallback(async () => {
+    if (!isAvailable) return;
     setIsRegistering(true);
     if (typeof window !== "undefined") localStorage.removeItem("pushDisabled");
     try {
@@ -105,7 +120,7 @@ export function usePushNotifications(enabled = true) {
     } finally {
       setIsRegistering(false);
     }
-  }, [registerToken]);
+  }, [isAvailable, registerToken]);
 
   const disable = useCallback(async () => {
     try {
@@ -223,5 +238,5 @@ export function usePushNotifications(enabled = true) {
     }
   }, [enabled, permission]);
 
-  return { permission, isRegistering, requestAndRegister, disable };
+  return { permission, isRegistering, isAvailable, requestAndRegister, disable };
 }

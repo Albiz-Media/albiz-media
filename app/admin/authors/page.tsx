@@ -59,7 +59,7 @@ const ROLE_STYLE: Record<string, { className: string; label: string }> = {
   ADMIN:          { className: "bg-card text-foreground border border-border",  label: "Admin" },
   AUTHOR:         { className: "bg-purple-500/10 text-purple-600 border border-purple-500/20",  label: "Author" },
   EDITOR:         { className: "bg-sky-500/10 text-sky-600 border border-sky-500/20",  label: "Editor" },
-  CIRCLE:         { className: "bg-red-500/10 text-[#F44444] border border-red-500/20",  label: "Circle" },
+  CIRCLE:         { className: "bg-red-500/10 text-accent border border-red-500/20",  label: "Circle" },
   NORMAL:         { className: "bg-card text-muted border border-border",  label: "Normal" },
   UPLOADER:       { className: "bg-orange-500/10 text-orange-600 border border-orange-500/20",  label: "Uploader" },
 };
@@ -86,21 +86,21 @@ function PaginationBar({ page, pages, total, limit, onPrev, onNext }: {
   const start = (page - 1) * limit + 1;
   const end = Math.min(page * limit, total);
   return (
-    <div className="flex items-center justify-between mt-3 pt-3 border-t border-[#f0f0f0]">
-      <span className="text-xs text-[#a3a3a3]">{start}–{end} of {total}</span>
+    <div className="flex items-center justify-between mt-3 pt-3 border-t border-subtle">
+      <span className="text-xs text-muted">{start}–{end} of {total}</span>
       <div className="flex items-center gap-2">
         <button
           onClick={onPrev}
           disabled={page === 1}
-          className="px-2.5 py-1 rounded-lg border border-[#e5e5e5] text-xs text-[#525252] hover:bg-[#fafafa] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+          className="px-2.5 py-1 rounded-lg border border-border text-xs text-muted-strong hover:bg-surface-raised disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
         >
           Previous
         </button>
-        <span className="text-xs text-[#a3a3a3]">{page} / {pages}</span>
+        <span className="text-xs text-muted">{page} / {pages}</span>
         <button
           onClick={onNext}
           disabled={page >= pages}
-          className="px-2.5 py-1 rounded-lg border border-[#e5e5e5] text-xs text-[#525252] hover:bg-[#fafafa] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+          className="px-2.5 py-1 rounded-lg border border-border text-xs text-muted-strong hover:bg-surface-raised disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
         >
           Next
         </button>
@@ -414,14 +414,14 @@ export default function AdminAuthorsPage() {
   const akpis = analyticsData?.kpis ?? {};
 
   return (
-    <div className="p-6 lg:p-8 max-w-[1400px]">
+    <div className="p-6 lg:p-10 max-w-[1400px]">
       {/* Main tab bar */}
       <div className="flex items-center justify-between mb-5">
         <AdminPillTabs tabs={MAIN_TABS} activeTab={mainTab} onTabChange={setMainTab} />
         {mainTab === 0 && (
           <button
             onClick={() => { setShowInvite(true); setInviteError(null); setInviteSent(false); }}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#F44444] text-white text-sm font-medium hover:bg-[#E03333] transition-colors flex-shrink-0"
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-accent-strong text-white text-sm font-medium hover:bg-accent-strong-hover transition-colors flex-shrink-0"
           >
             <UserPlus className="w-3.5 h-3.5" />
             Invite
@@ -439,7 +439,7 @@ export default function AdminAuthorsPage() {
                 key={r.label}
                 onClick={() => setAnalyticsDays(r.days)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
-                  analyticsDays === r.days ? "bg-[#F44444] text-white" : "text-[#737373] hover:text-[#0a0a0a]"
+                  analyticsDays === r.days ? "bg-accent-strong text-white" : "text-muted hover:text-foreground"
                 }`}
               >
                 {r.label}
@@ -449,7 +449,7 @@ export default function AdminAuthorsPage() {
 
           {analyticsLoading && !analyticsData ? (
             <div className="py-20 flex items-center justify-center">
-              <Loader2 className="w-5 h-5 animate-spin text-[#a3a3a3]" />
+              <Loader2 className="w-5 h-5 animate-spin text-muted" />
             </div>
           ) : (
             <>
@@ -461,20 +461,20 @@ export default function AdminAuthorsPage() {
                   { label: "Total views",    value: fmtN(akpis.totalViews ?? 0), sub: null },
                   { label: "Approval rate",  value: `${akpis.approvalRate ?? 0}%`, sub: `${akpis.published ?? 0} published` },
                 ].map(s => (
-                  <div key={s.label} className="rounded-xl border border-[#e5e5e5] bg-white p-4">
-                    <p className="text-xs text-[#737373] mb-1">{s.label}</p>
-                    <p className="text-2xl font-bold text-[#0a0a0a]">{s.value}</p>
-                    {s.sub && <p className="text-xs text-[#a3a3a3] mt-1">{s.sub}</p>}
+                  <div key={s.label} className="rounded-2xl border border-border bg-background p-4">
+                    <p className="text-xs text-muted mb-1">{s.label}</p>
+                    <p className="text-2xl font-bold text-foreground">{s.value}</p>
+                    {s.sub && <p className="text-xs text-muted mt-1">{s.sub}</p>}
                   </div>
                 ))}
               </div>
 
               {/* Chart + status breakdown */}
               <div className="grid grid-cols-1 lg:grid-cols-[1fr_220px] gap-4">
-                <div className="rounded-xl border border-[#e5e5e5] bg-white">
+                <div className="rounded-2xl border border-border bg-background">
                   <div className="px-5 pt-5 pb-3">
-                    <p className="text-sm font-semibold text-[#0a0a0a]">Articles created</p>
-                    <p className="text-xs text-[#a3a3a3] mt-0.5">Per day in selected period</p>
+                    <p className="text-sm font-semibold text-foreground">Articles created</p>
+                    <p className="text-xs text-muted mt-0.5">Per day in selected period</p>
                   </div>
                   <ResponsiveContainer width="100%" height={200}>
                     <AreaChart data={analyticsData?.dailySeries ?? []} margin={{ top: 4, right: 20, bottom: 0, left: 4 }}>
@@ -499,10 +499,10 @@ export default function AdminAuthorsPage() {
                 </div>
 
                 {/* Status breakdown */}
-                <div className="rounded-xl border border-[#e5e5e5] bg-white p-5">
-                  <p className="text-sm font-semibold text-[#0a0a0a] mb-4">Status breakdown</p>
+                <div className="rounded-2xl border border-border bg-background p-5">
+                  <p className="text-sm font-semibold text-foreground mb-4">Status breakdown</p>
                   {(analyticsData?.statusBreakdown ?? []).length === 0 ? (
-                    <p className="text-xs text-[#a3a3a3] text-center py-6">No articles yet</p>
+                    <p className="text-xs text-muted text-center py-6">No articles yet</p>
                   ) : (
                     <div className="space-y-3">
                       {(analyticsData?.statusBreakdown ?? []).map((s: any) => {
@@ -511,10 +511,10 @@ export default function AdminAuthorsPage() {
                         return (
                           <div key={s.status}>
                             <div className="flex items-center justify-between mb-1">
-                              <span className="text-xs text-[#525252]">{s.status}</span>
+                              <span className="text-xs text-muted-strong">{s.status}</span>
                               <span className="text-xs font-medium tabular-nums" style={{ color: s.color }}>{s.count}</span>
                             </div>
-                            <div className="h-1.5 rounded-full bg-[#f5f5f5] overflow-hidden">
+                            <div className="h-1.5 rounded-full bg-card overflow-hidden">
                               <div className="h-full rounded-full transition-all duration-500" style={{ width: `${pct}%`, background: s.color }} />
                             </div>
                           </div>
@@ -526,33 +526,33 @@ export default function AdminAuthorsPage() {
               </div>
 
               {/* Top authors */}
-              <div className="rounded-xl border border-[#e5e5e5] bg-white overflow-hidden">
-                <div className="px-5 py-3.5 border-b border-[#f5f5f5] flex items-center justify-between">
-                  <p className="text-sm font-semibold text-[#0a0a0a]">Top authors by articles</p>
-                  <span className="text-xs text-[#a3a3a3]">All-time</span>
+              <div className="rounded-2xl border border-border bg-background overflow-hidden">
+                <div className="px-5 py-3.5 border-b border-card flex items-center justify-between">
+                  <p className="text-sm font-semibold text-foreground">Top authors by articles</p>
+                  <span className="text-xs text-muted">All-time</span>
                 </div>
                 {(analyticsData?.topAuthors ?? []).length === 0 ? (
-                  <div className="py-12 text-center text-sm text-[#a3a3a3]">No authors yet.</div>
+                  <div className="py-12 text-center text-sm text-muted">No authors yet.</div>
                 ) : (
                   <div>
                     {(analyticsData?.topAuthors ?? []).map((author: any, i: number) => (
-                      <div key={author.id} className={`flex items-center gap-4 px-5 py-3 ${i < (analyticsData?.topAuthors?.length ?? 0) - 1 ? "border-b border-[#f5f5f5]" : ""} hover:bg-[#fafafa] transition-colors`}>
-                        <span className="text-xs text-[#c0c0c0] w-5 text-right flex-shrink-0">{i + 1}</span>
-                        <Avatar src={author.avatar} name={author.name} size={32} className="ring-1 ring-[#e5e5e5]" />
+                      <div key={author.id} className={`flex items-center gap-4 px-5 py-3 ${i < (analyticsData?.topAuthors?.length ?? 0) - 1 ? "border-b border-card" : ""} hover:bg-surface-raised transition-colors`}>
+                        <span className="text-xs text-muted w-5 text-right flex-shrink-0">{i + 1}</span>
+                        <Avatar src={author.avatar} name={author.name} size={32} className="ring-1 ring-border" />
                         <div className="flex-1 min-w-0">
-                          <p className="text-sm font-medium text-[#0a0a0a] truncate">{author.name}</p>
-                          <p className="text-xs text-[#a3a3a3]">@{author.handle}</p>
+                          <p className="text-sm font-medium text-foreground truncate">{author.name}</p>
+                          <p className="text-xs text-muted">@{author.handle}</p>
                         </div>
                         <div className="flex items-center gap-4 flex-shrink-0">
                           <div className="text-right">
-                            <p className="text-sm font-semibold text-[#0a0a0a]">{fmtN(author.articleCount)}</p>
-                            <p className="text-[10px] text-[#a3a3a3]">articles</p>
+                            <p className="text-sm font-semibold text-foreground">{fmtN(author.articleCount)}</p>
+                            <p className="text-[10px] text-muted">articles</p>
                           </div>
                           <div className="text-right hidden sm:block">
-                            <p className="text-sm font-semibold text-[#0a0a0a]">{fmtN(author.totalViews)}</p>
-                            <p className="text-[10px] text-[#a3a3a3]">views</p>
+                            <p className="text-sm font-semibold text-foreground">{fmtN(author.totalViews)}</p>
+                            <p className="text-[10px] text-muted">views</p>
                           </div>
-                          <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${author.canPost ? "text-[#22c55e] bg-[#F0FDF4]" : "text-[#737373] bg-[#f5f5f5]"}`}>
+                          <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${author.canPost ? "text-[#22c55e] bg-[#F0FDF4]" : "text-muted bg-card"}`}>
                             {author.canPost ? "Active" : "Restricted"}
                           </span>
                         </div>
@@ -571,16 +571,16 @@ export default function AdminAuthorsPage() {
       {/* Sub-tab bar + search */}
       <div className="flex items-center gap-3 mb-5">
         <div className="relative flex-1 max-w-xs">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#a3a3a3]" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted" />
           <input
             type="text"
             value={search}
             onChange={e => setSearch(e.target.value)}
             placeholder="Search authors…"
-            className="w-full pl-9 pr-3.5 py-2 rounded-xl bg-white border border-[#e5e5e5] text-sm text-[#0a0a0a] placeholder:text-[#a3a3a3] outline-none focus:border-[#d4d4d4] transition-colors"
+            className="w-full pl-9 pr-3.5 py-2 rounded-xl bg-background border border-border text-sm text-foreground placeholder:text-muted outline-none focus:border-border-strong transition-colors"
           />
         </div>
-        <p className="text-xs text-[#a3a3a3] flex-1 min-w-0">{total} authors</p>
+        <p className="text-xs text-muted flex-1 min-w-0">{total} authors</p>
       </div>
 
       <div className="mb-5">
@@ -593,22 +593,22 @@ export default function AdminAuthorsPage() {
 
       {/* List */}
       {loading ? (
-        <div className="rounded-xl border border-[#e5e5e5] bg-white overflow-hidden">
+        <div className="rounded-2xl border border-border bg-background overflow-hidden">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className={`flex items-center gap-4 px-5 py-4 animate-pulse ${i < 5 ? "border-b border-[#f5f5f5]" : ""}`}>
-              <div className="w-10 h-10 rounded-full bg-[#ebebeb] flex-shrink-0" />
+            <div key={i} className={`flex items-center gap-4 px-5 py-4 animate-pulse ${i < 5 ? "border-b border-card" : ""}`}>
+              <div className="w-10 h-10 rounded-full bg-card-hover flex-shrink-0" />
               <div className="flex-1 min-w-0 space-y-1.5">
-                <div className="h-3.5 bg-[#ebebeb] rounded" style={{ width: `${30 + (i % 3) * 15}%` }} />
-                <div className="h-3 bg-[#ebebeb] rounded w-44" />
+                <div className="h-3.5 bg-card-hover rounded" style={{ width: `${30 + (i % 3) * 15}%` }} />
+                <div className="h-3 bg-card-hover rounded w-44" />
               </div>
-              <div className="hidden sm:block h-5 w-16 bg-[#ebebeb] rounded-full" />
-              <div className="w-7 h-7 bg-[#ebebeb] rounded-lg" />
+              <div className="hidden sm:block h-5 w-16 bg-card-hover rounded-full" />
+              <div className="w-7 h-7 bg-card-hover rounded-lg" />
             </div>
           ))}
         </div>
       ) : displayed.length === 0 ? (
-        <div className="rounded-xl border border-[#e5e5e5] bg-white px-5 py-12 text-center">
-          <p className="text-sm text-[#a3a3a3]">
+        <div className="rounded-2xl border border-border bg-background px-5 py-12 text-center">
+          <p className="text-sm text-muted">
             {searchQ ? "No authors match your search." :
               tab === 1 ? "No users from accepted invitations yet." :
               tab === 2 ? "No users with pending invitations." :
@@ -617,34 +617,34 @@ export default function AdminAuthorsPage() {
           </p>
         </div>
       ) : (
-        <div className="rounded-xl border border-[#e5e5e5] bg-white overflow-hidden">
+        <div className="rounded-2xl border border-border bg-background overflow-hidden">
           <div>
             {displayed.map((author, i) => (
               <div
                 key={author.id}
                 onClick={() => selectAuthor(author)}
-                className={`flex items-center gap-4 px-5 py-4 cursor-pointer hover:bg-[#fafafa] transition-colors ${i < displayed.length - 1 ? "border-b border-[#f5f5f5]" : ""} ${selectedAuthor?.id === author.id ? "bg-[#fafafa]" : ""}`}
+                className={`flex items-center gap-4 px-5 py-4 cursor-pointer hover:bg-surface-raised transition-colors ${i < displayed.length - 1 ? "border-b border-card" : ""} ${selectedAuthor?.id === author.id ? "bg-surface-raised" : ""}`}
               >
                 {/* Avatar */}
                 <div className="flex-shrink-0">
-                  <Avatar src={author.avatar} name={author.name} size={40} className="ring-1 ring-[#e5e5e5]" />
+                  <Avatar src={author.avatar} name={author.name} size={40} className="ring-1 ring-border" />
                 </div>
 
                 {/* Info */}
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 mb-0.5">
-                    <span className="text-sm font-semibold text-[#0a0a0a] truncate">{author.name}</span>
+                    <span className="text-sm font-semibold text-foreground truncate">{author.name}</span>
                     <RolePill role={author.role} />
                     {author.verified && <span className="text-[10px] font-semibold text-[#22c55e] bg-[#F0FDF4] px-1.5 py-0.5 rounded-full">Verified</span>}
-                    {author.banned && <span className="text-[10px] font-semibold text-[#F44444] bg-[#FFF0F0] px-1.5 py-0.5 rounded-full">Banned</span>}
+                    {author.banned && <span className="text-[10px] font-semibold text-accent bg-[#FFF0F0] px-1.5 py-0.5 rounded-full">Banned</span>}
                   </div>
-                  <div className="flex items-center gap-3 text-xs text-[#a3a3a3] flex-wrap">
+                  <div className="flex items-center gap-3 text-xs text-muted flex-wrap">
                     <span>@{author.handle}</span>
-                    <span className="text-[#e5e5e5]">·</span>
+                    <span className="text-border">·</span>
                     <span>{author.email}</span>
                     {author.title && (
                       <>
-                        <span className="text-[#e5e5e5]">·</span>
+                        <span className="text-border">·</span>
                         <span className="truncate max-w-[160px]">{author.title}</span>
                       </>
                     )}
@@ -654,10 +654,10 @@ export default function AdminAuthorsPage() {
                 {/* Article count */}
                 <div className="hidden sm:flex flex-col items-center flex-shrink-0 w-12">
                   <div className="flex items-center gap-1">
-                    <FileText className="w-3.5 h-3.5 text-[#a3a3a3]" />
-                    <span className="text-sm font-semibold text-[#0a0a0a]">{author.articleCount}</span>
+                    <FileText className="w-3.5 h-3.5 text-muted" />
+                    <span className="text-sm font-semibold text-foreground">{author.articleCount}</span>
                   </div>
-                  <span className="text-[10px] text-[#a3a3a3]">articles</span>
+                  <span className="text-[10px] text-muted">articles</span>
                 </div>
 
                 {/* canPost toggle */}
@@ -667,15 +667,15 @@ export default function AdminAuthorsPage() {
                 >
                   <button
                     type="button"
-                    className={`relative w-9 h-5 rounded-full transition-colors cursor-pointer ${author.canPost ? "bg-[#F44444]" : "bg-[#e5e5e5]"}`}
+                    className={`relative w-9 h-5 rounded-full transition-colors cursor-pointer ${author.canPost ? "bg-accent" : "bg-border"}`}
                     title={author.canPost ? "Can publish — click to revoke" : "Cannot publish — click to allow"}
                   >
-                    <span className={`absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-all ${author.canPost ? "left-4" : "left-0.5"}`} />
+                    <span className={`absolute top-0.5 w-4 h-4 bg-background rounded-full shadow transition-all ${author.canPost ? "left-4" : "left-0.5"}`} />
                   </button>
-                  <span className="text-[9px] text-[#a3a3a3]">can publish</span>
+                  <span className="text-[11px] text-muted">can publish</span>
                 </div>
 
-                <ChevronRight className="w-3.5 h-3.5 text-[#d4d4d4] flex-shrink-0" />
+                <ChevronRight className="w-3.5 h-3.5 text-muted flex-shrink-0" />
               </div>
             ))}
           </div>
@@ -709,36 +709,36 @@ export default function AdminAuthorsPage() {
               onClick={() => setSelectedAuthor(null)}
             />
             <motion.div
-              className="fixed top-0 right-0 bottom-0 w-full max-w-[440px] bg-white shadow-[0_0_40px_rgba(0,0,0,0.12)] z-50 flex flex-col overflow-hidden"
+              className="fixed top-0 right-0 bottom-0 w-full max-w-[440px] bg-background shadow-[0_0_40px_rgba(0,0,0,0.12)] z-50 flex flex-col overflow-hidden"
               initial={{ x: "100%" }}
               animate={{ x: 0 }}
               exit={{ x: "100%" }}
               transition={{ type: "spring", stiffness: 400, damping: 40 }}
             >
               {/* Panel Header */}
-              <div className="px-6 pt-6 pb-5 border-b border-[#f5f5f5] flex-shrink-0">
+              <div className="px-6 pt-6 pb-5 border-b border-card flex-shrink-0">
                 <div className="flex items-start justify-between mb-4">
                   <div className="flex items-center gap-3">
-                    <Avatar src={selectedAuthor.avatar} name={selectedAuthor.name} size={56} className="ring-1 ring-[#e5e5e5]" />
+                    <Avatar src={selectedAuthor.avatar} name={selectedAuthor.name} size={56} className="ring-1 ring-border" />
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-base font-semibold text-[#0a0a0a]">{selectedAuthor.name}</span>
+                        <span className="text-base font-semibold text-foreground">{selectedAuthor.name}</span>
                         {selectedAuthor.verified && <span className="text-[10px] font-semibold text-[#22c55e] bg-[#F0FDF4] px-1.5 py-0.5 rounded-full">Verified</span>}
-                        {selectedAuthor.banned && <span className="text-[10px] font-semibold text-[#F44444] bg-[#FFF0F0] px-1.5 py-0.5 rounded-full">Banned</span>}
+                        {selectedAuthor.banned && <span className="text-[10px] font-semibold text-accent bg-[#FFF0F0] px-1.5 py-0.5 rounded-full">Banned</span>}
                       </div>
-                      <p className="text-xs text-[#a3a3a3] mt-0.5">@{selectedAuthor.handle}</p>
-                      {selectedAuthor.title && <p className="text-xs text-[#737373] mt-0.5">{selectedAuthor.title}</p>}
+                      <p className="text-xs text-muted mt-0.5">@{selectedAuthor.handle}</p>
+                      {selectedAuthor.title && <p className="text-xs text-muted mt-0.5">{selectedAuthor.title}</p>}
                     </div>
                   </div>
                   <button
                     onClick={() => setSelectedAuthor(null)}
-                    className="p-1.5 rounded-lg hover:bg-[#f5f5f5] transition-colors flex-shrink-0 ml-2"
+                    className="p-1.5 rounded-lg hover:bg-card transition-colors flex-shrink-0 ml-2"
                   >
-                    <X className="w-4 h-4 text-[#737373]" />
+                    <X className="w-4 h-4 text-muted" />
                   </button>
                 </div>
 
-                <div className="flex items-center gap-4 text-xs text-[#737373]">
+                <div className="flex items-center gap-4 text-xs text-muted">
                   <span className="flex items-center gap-1.5">
                     <FileText className="w-3.5 h-3.5" />
                     {selectedAuthor.articleCount} articles
@@ -755,26 +755,26 @@ export default function AdminAuthorsPage() {
               {/* Scrollable body */}
               <div className="flex-1 overflow-y-auto">
                 {/* Profile info */}
-                <div className="px-6 py-4 border-b border-[#f5f5f5]">
+                <div className="px-6 py-4 border-b border-card">
                   <div className="space-y-2.5">
                     <div className="flex items-start gap-3 text-sm">
-                      <span className="text-[#a3a3a3] text-xs w-14 flex-shrink-0 pt-0.5">Email</span>
-                      <span className="text-[#0a0a0a] break-all">{selectedAuthor.email}</span>
+                      <span className="text-muted text-xs w-14 flex-shrink-0 pt-0.5">Email</span>
+                      <span className="text-foreground break-all">{selectedAuthor.email}</span>
                     </div>
                     {selectedAuthor.location && (
                       <div className="flex items-center gap-3 text-sm">
-                        <span className="text-[#a3a3a3] text-xs w-14 flex-shrink-0">Location</span>
-                        <span className="text-[#525252]">{selectedAuthor.location}</span>
+                        <span className="text-muted text-xs w-14 flex-shrink-0">Location</span>
+                        <span className="text-muted-strong">{selectedAuthor.location}</span>
                       </div>
                     )}
                     {selectedAuthor.website && (
                       <div className="flex items-center gap-3 text-sm">
-                        <span className="text-[#a3a3a3] text-xs w-14 flex-shrink-0">Website</span>
+                        <span className="text-muted text-xs w-14 flex-shrink-0">Website</span>
                         <a
                           href={selectedAuthor.website}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-[#F44444] hover:underline truncate"
+                          className="text-accent hover:underline truncate"
                           onClick={e => e.stopPropagation()}
                         >
                           {selectedAuthor.website.replace(/^https?:\/\//, "")}
@@ -783,18 +783,18 @@ export default function AdminAuthorsPage() {
                     )}
                   </div>
                   {selectedAuthor.bio && (
-                    <p className="text-xs text-[#525252] mt-3 leading-relaxed">{selectedAuthor.bio}</p>
+                    <p className="text-xs text-muted-strong mt-3 leading-relaxed">{selectedAuthor.bio}</p>
                   )}
                 </div>
 
                 {/* Permissions */}
-                <div className="px-6 py-4 border-b border-[#f5f5f5] space-y-4">
-                  <p className="text-[10px] font-semibold text-[#a3a3a3] uppercase tracking-wide">Permissions</p>
+                <div className="px-6 py-4 border-b border-card space-y-4">
+                  <p className="text-[10px] font-semibold text-muted uppercase tracking-wide">Permissions</p>
 
                   <div className="flex items-center justify-between">
-                    <span className="text-sm text-[#0a0a0a]">Role</span>
+                    <span className="text-sm text-foreground">Role</span>
                     {changing === selectedAuthor.id ? (
-                      <Loader2 className="w-4 h-4 animate-spin text-[#a3a3a3]" />
+                      <Loader2 className="w-4 h-4 animate-spin text-muted" />
                     ) : (
                       <div className="w-40">
                         <Dropdown
@@ -803,7 +803,7 @@ export default function AdminAuthorsPage() {
                           options={[
                             { value: "AUTHOR", label: "Author", description: "Author", badge: { label: "Author", className: "bg-purple-500/10 text-purple-600 border border-purple-500/20" } },
                             { value: "EDITOR", label: "Editor", description: "Editor", badge: { label: "Editor", className: "bg-sky-500/10 text-sky-600 border border-sky-500/20" } },
-                            { value: "CIRCLE", label: "Circle", description: "Circle", badge: { label: "Circle", className: "bg-red-500/10 text-[#F44444] border border-red-500/20" } },
+                            { value: "CIRCLE", label: "Circle", description: "Circle", badge: { label: "Circle", className: "bg-red-500/10 text-accent border border-red-500/20" } },
                             { value: "ADMIN", label: "Admin", description: "Admin", badge: { label: "Admin", className: "bg-card text-foreground border border-border" } },
                             { value: "NORMAL", label: "Normal", description: "Normal", badge: { label: "Normal", className: "bg-card text-muted border border-border" } },
                           ]}
@@ -814,57 +814,57 @@ export default function AdminAuthorsPage() {
 
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-sm text-[#0a0a0a]">Can publish</p>
-                      <p className="text-xs text-[#a3a3a3]">Allow publishing articles</p>
+                      <p className="text-sm text-foreground">Can publish</p>
+                      <p className="text-xs text-muted">Allow publishing articles</p>
                     </div>
                     <button
                       type="button"
                       onClick={() => handleCanPostToggle(selectedAuthor.id, !selectedAuthor.canPost)}
-                      className={`relative w-9 h-5 rounded-full transition-colors cursor-pointer flex-shrink-0 ${selectedAuthor.canPost ? "bg-[#F44444]" : "bg-[#e5e5e5]"}`}
+                      className={`relative w-9 h-5 rounded-full transition-colors cursor-pointer flex-shrink-0 ${selectedAuthor.canPost ? "bg-accent" : "bg-border"}`}
                     >
-                      <span className={`absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-all ${selectedAuthor.canPost ? "left-4" : "left-0.5"}`} />
+                      <span className={`absolute top-0.5 w-4 h-4 bg-background rounded-full shadow transition-all ${selectedAuthor.canPost ? "left-4" : "left-0.5"}`} />
                     </button>
                   </div>
 
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-sm text-[#0a0a0a]">Banned</p>
-                      <p className="text-xs text-[#a3a3a3]">Restrict platform access</p>
+                      <p className="text-sm text-foreground">Banned</p>
+                      <p className="text-xs text-muted">Restrict platform access</p>
                     </div>
                     <button
                       type="button"
                       onClick={() => handleBanToggle(selectedAuthor.id, !selectedAuthor.banned)}
-                      className={`relative w-9 h-5 rounded-full transition-colors cursor-pointer flex-shrink-0 ${selectedAuthor.banned ? "bg-[#F44444]" : "bg-[#e5e5e5]"}`}
+                      className={`relative w-9 h-5 rounded-full transition-colors cursor-pointer flex-shrink-0 ${selectedAuthor.banned ? "bg-accent" : "bg-border"}`}
                     >
-                      <span className={`absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-all ${selectedAuthor.banned ? "left-4" : "left-0.5"}`} />
+                      <span className={`absolute top-0.5 w-4 h-4 bg-background rounded-full shadow transition-all ${selectedAuthor.banned ? "left-4" : "left-0.5"}`} />
                     </button>
                   </div>
                 </div>
 
                 {/* Articles */}
-                <div className="px-6 py-4 border-b border-[#f5f5f5]">
-                  <p className="text-[10px] font-semibold text-[#a3a3a3] uppercase tracking-wide mb-3">Articles</p>
+                <div className="px-6 py-4 border-b border-card">
+                  <p className="text-[10px] font-semibold text-muted uppercase tracking-wide mb-3">Articles</p>
                   {loadingArticles ? (
                     <div className="space-y-2">
                       {Array.from({ length: 3 }).map((_, i) => (
-                        <div key={i} className="h-8 bg-[#f5f5f5] rounded-lg animate-pulse" />
+                        <div key={i} className="h-8 bg-card rounded-lg animate-pulse" />
                       ))}
                     </div>
                   ) : authorArticles.length === 0 ? (
-                    <p className="text-xs text-[#a3a3a3]">No articles yet.</p>
+                    <p className="text-xs text-muted">No articles yet.</p>
                   ) : (
                     <div className="space-y-0">
                       {authorArticles.map((article, i) => (
-                        <div key={article.id} className={`flex items-center gap-3 py-2.5 ${i < authorArticles.length - 1 ? "border-b border-[#f5f5f5]" : ""}`}>
+                        <div key={article.id} className={`flex items-center gap-3 py-2.5 ${i < authorArticles.length - 1 ? "border-b border-card" : ""}`}>
                           <div className="flex-1 min-w-0">
-                            <p className="text-sm text-[#0a0a0a] truncate">{article.title}</p>
-                            <p className="text-xs text-[#a3a3a3]">{formatDate(article.createdAt)}</p>
+                            <p className="text-sm text-foreground truncate">{article.title}</p>
+                            <p className="text-xs text-muted">{formatDate(article.createdAt)}</p>
                           </div>
                           <span className={`text-[10px] font-medium px-1.5 py-0.5 rounded-full flex-shrink-0 ${
                             article.status === "published" ? "bg-[#F0FDF4] text-[#22c55e]" :
-                            article.status === "draft" ? "bg-[#f5f5f5] text-[#737373]" :
+                            article.status === "draft" ? "bg-card text-muted" :
                             article.status === "pending" ? "bg-[#FFF7ED] text-[#D97706]" :
-                            "bg-[#f5f5f5] text-[#737373]"
+                            "bg-card text-muted"
                           }`}>
                             {article.status}
                           </span>
@@ -878,25 +878,25 @@ export default function AdminAuthorsPage() {
                 <div className="px-6 py-4 space-y-2">
                   <button
                     onClick={() => { setSuggestionTarget(selectedAuthor); setSuggTitle(""); setSuggDesc(""); setSuggDeadline(""); setSuggSent(false); }}
-                    className="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border border-[#e5e5e5] text-sm text-[#0a0a0a] hover:bg-[#fafafa] transition-colors"
+                    className="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border border-border text-sm text-foreground hover:bg-surface-raised transition-colors"
                   >
-                    <Send className="w-3.5 h-3.5 text-[#737373]" />
+                    <Send className="w-3.5 h-3.5 text-muted" />
                     Send writing suggestion
                   </button>
                   <a
                     href={`/author/${selectedAuthor.handle}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border border-[#e5e5e5] text-sm text-[#0a0a0a] hover:bg-[#fafafa] transition-colors"
+                    className="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border border-border text-sm text-foreground hover:bg-surface-raised transition-colors"
                     onClick={e => e.stopPropagation()}
                   >
-                    <ExternalLink className="w-3.5 h-3.5 text-[#737373]" />
+                    <ExternalLink className="w-3.5 h-3.5 text-muted" />
                     View public profile
                   </a>
                   <button
                     onClick={() => handleDelete(selectedAuthor.id)}
                     disabled={deleting === selectedAuthor.id}
-                    className="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border border-[#F44444]/20 text-sm text-[#F44444] hover:bg-[#FFF0F0] transition-colors disabled:opacity-50"
+                    className="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border border-accent/20 text-sm text-accent hover:bg-[#FFF0F0] transition-colors disabled:opacity-50"
                   >
                     {deleting === selectedAuthor.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
                     Delete author
@@ -913,69 +913,69 @@ export default function AdminAuthorsPage() {
         {showInvite && (
           <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50 px-4">
             <motion.div
-              className="bg-white rounded-2xl shadow-[0_8px_32px_rgba(0,0,0,0.12)] w-full max-w-md p-6"
+              className="bg-background rounded-2xl shadow-[0_8px_32px_rgba(0,0,0,0.12)] w-full max-w-md p-6"
               initial={{ scale: 0.96, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.96, opacity: 0 }}
               transition={{ type: "spring", stiffness: 400, damping: 35 }}
             >
               <div className="flex items-center justify-between mb-5">
-                <p className="text-sm font-semibold text-[#0a0a0a]">Invite author</p>
-                <button onClick={() => setShowInvite(false)} className="p-1.5 rounded-lg hover:bg-[#f5f5f5] transition-colors">
-                  <X className="w-4 h-4 text-[#737373]" />
+                <p className="text-sm font-semibold text-foreground">Invite author</p>
+                <button onClick={() => setShowInvite(false)} className="p-1.5 rounded-lg hover:bg-card transition-colors">
+                  <X className="w-4 h-4 text-muted" />
                 </button>
               </div>
 
               {inviteSent ? (
                 <div className="py-8 text-center">
-                  <p className="text-sm font-medium text-[#0a0a0a]">Invite sent</p>
-                  <p className="text-xs text-[#a3a3a3] mt-1">They'll receive an email to join as an Author.</p>
+                  <p className="text-sm font-medium text-foreground">Invite sent</p>
+                  <p className="text-xs text-muted mt-1">They'll receive an email to join as an Author.</p>
                 </div>
               ) : (
                 <div className="space-y-4">
                   <div>
-                    <label className="text-xs font-medium text-[#525252] block mb-1.5">Email <span className="text-[#F44444]">*</span></label>
+                    <label className="text-xs font-medium text-muted-strong block mb-1.5">Email <span className="text-accent">*</span></label>
                     <input
                       type="email"
                       value={inviteEmail}
                       onChange={e => setInviteEmail(e.target.value)}
                       placeholder="author@example.com"
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#fafafa] border border-[#e5e5e5] text-sm outline-none focus:border-[#d4d4d4] transition-all"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-surface-raised border border-border text-sm outline-none focus:border-border-strong transition-all"
                       autoFocus
                     />
                   </div>
                   <div>
-                    <label className="text-xs font-medium text-[#525252] block mb-1.5">Name <span className="text-[#c0c0c0] font-normal">· optional</span></label>
+                    <label className="text-xs font-medium text-muted-strong block mb-1.5">Name <span className="text-muted font-normal">· optional</span></label>
                     <input
                       type="text"
                       value={inviteName}
                       onChange={e => setInviteName(e.target.value)}
                       placeholder="Author's name"
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#fafafa] border border-[#e5e5e5] text-sm outline-none focus:border-[#d4d4d4] transition-all"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-surface-raised border border-border text-sm outline-none focus:border-border-strong transition-all"
                     />
                   </div>
                   <div>
-                    <label className="text-xs font-medium text-[#525252] block mb-1.5">Personal note <span className="text-[#c0c0c0] font-normal">· optional</span></label>
+                    <label className="text-xs font-medium text-muted-strong block mb-1.5">Personal note <span className="text-muted font-normal">· optional</span></label>
                     <textarea
                       value={inviteNote}
                       onChange={e => setInviteNote(e.target.value)}
                       placeholder="Add a personal message to the invite email…"
                       rows={2}
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#fafafa] border border-[#e5e5e5] text-sm outline-none focus:border-[#d4d4d4] transition-all resize-none"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-surface-raised border border-border text-sm outline-none focus:border-border-strong transition-all resize-none"
                     />
                   </div>
-                  {inviteError && <p className="text-xs text-[#F44444]">{inviteError}</p>}
+                  {inviteError && <p className="text-xs text-accent">{inviteError}</p>}
                   <div className="flex gap-2 pt-1">
                     <button
                       onClick={() => setShowInvite(false)}
-                      className="flex-1 py-2.5 rounded-xl border border-[#e5e5e5] text-sm text-[#737373] hover:bg-[#fafafa] transition-colors"
+                      className="flex-1 py-2.5 rounded-xl border border-border text-sm text-muted hover:bg-surface-raised transition-colors"
                     >
                       Cancel
                     </button>
                     <button
                       onClick={sendInvite}
                       disabled={sendingInvite || !inviteEmail.trim()}
-                      className="flex-1 py-2.5 rounded-xl bg-[#F44444] text-white text-sm font-medium hover:bg-[#E03333] transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
+                      className="flex-1 py-2.5 rounded-xl bg-accent-strong text-white text-sm font-medium hover:bg-accent-strong-hover transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
                     >
                       {sendingInvite && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                       Send invite
@@ -993,7 +993,7 @@ export default function AdminAuthorsPage() {
         {suggestionTarget && (
           <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-[60] px-4">
             <motion.div
-              className="bg-white rounded-2xl shadow-[0_8px_32px_rgba(0,0,0,0.12)] w-full max-w-md p-6"
+              className="bg-background rounded-2xl shadow-[0_8px_32px_rgba(0,0,0,0.12)] w-full max-w-md p-6"
               initial={{ scale: 0.96, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.96, opacity: 0 }}
@@ -1001,56 +1001,56 @@ export default function AdminAuthorsPage() {
             >
               <div className="flex items-center justify-between mb-5">
                 <div>
-                  <p className="text-sm font-semibold text-[#0a0a0a]">Send suggestion</p>
-                  <p className="text-xs text-[#a3a3a3] mt-0.5">to {suggestionTarget.name}</p>
+                  <p className="text-sm font-semibold text-foreground">Send suggestion</p>
+                  <p className="text-xs text-muted mt-0.5">to {suggestionTarget.name}</p>
                 </div>
-                <button onClick={() => setSuggestionTarget(null)} className="p-1.5 rounded-lg hover:bg-[#f5f5f5] transition-colors">
-                  <X className="w-4 h-4 text-[#737373]" />
+                <button onClick={() => setSuggestionTarget(null)} className="p-1.5 rounded-lg hover:bg-card transition-colors">
+                  <X className="w-4 h-4 text-muted" />
                 </button>
               </div>
 
               {suggSent ? (
                 <div className="py-6 text-center">
-                  <p className="text-sm font-medium text-[#0a0a0a]">Suggestion sent</p>
-                  <p className="text-xs text-[#a3a3a3] mt-1">The author will see it on their dashboard.</p>
+                  <p className="text-sm font-medium text-foreground">Suggestion sent</p>
+                  <p className="text-xs text-muted mt-1">The author will see it on their dashboard.</p>
                 </div>
               ) : (
                 <div className="space-y-4">
                   <div>
-                    <label className="text-xs font-medium text-[#525252] block mb-1.5">Topic or title <span className="text-[#F44444]">*</span></label>
+                    <label className="text-xs font-medium text-muted-strong block mb-1.5">Topic or title <span className="text-accent">*</span></label>
                     <input
                       type="text"
                       value={suggTitle}
                       onChange={e => setSuggTitle(e.target.value)}
                       placeholder="e.g. Write about AI in healthcare"
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#fafafa] border border-[#e5e5e5] text-sm outline-none focus:border-[#8B5CF6] focus:ring-1 focus:ring-[#8B5CF6]/20 transition-all"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-surface-raised border border-border text-sm outline-none focus:border-[#8B5CF6] focus:ring-1 focus:ring-[#8B5CF6]/20 transition-all"
                       autoFocus
                     />
                   </div>
                   <div>
-                    <label className="text-xs font-medium text-[#525252] block mb-1.5">Details <span className="text-[#c0c0c0] font-normal">· optional</span></label>
+                    <label className="text-xs font-medium text-muted-strong block mb-1.5">Details <span className="text-muted font-normal">· optional</span></label>
                     <textarea
                       value={suggDesc}
                       onChange={e => setSuggDesc(e.target.value)}
                       placeholder="Context, angle, or key points to cover…"
                       rows={3}
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#fafafa] border border-[#e5e5e5] text-sm outline-none focus:border-[#8B5CF6] focus:ring-1 focus:ring-[#8B5CF6]/20 transition-all resize-none"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-surface-raised border border-border text-sm outline-none focus:border-[#8B5CF6] focus:ring-1 focus:ring-[#8B5CF6]/20 transition-all resize-none"
                     />
                   </div>
                   <div>
-                    <label className="text-xs font-medium text-[#525252] block mb-1.5">Deadline <span className="text-[#c0c0c0] font-normal">· optional</span></label>
+                    <label className="text-xs font-medium text-muted-strong block mb-1.5">Deadline <span className="text-muted font-normal">· optional</span></label>
                     <input
                       type="text"
                       value={suggDeadline}
                       onChange={e => setSuggDeadline(e.target.value)}
                       placeholder="e.g. June 15, 2026"
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#fafafa] border border-[#e5e5e5] text-sm outline-none focus:border-[#8B5CF6] focus:ring-1 focus:ring-[#8B5CF6]/20 transition-all"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-surface-raised border border-border text-sm outline-none focus:border-[#8B5CF6] focus:ring-1 focus:ring-[#8B5CF6]/20 transition-all"
                     />
                   </div>
                   <div className="flex gap-2 pt-1">
                     <button
                       onClick={() => setSuggestionTarget(null)}
-                      className="flex-1 py-2.5 rounded-xl border border-[#e5e5e5] text-sm text-[#737373] hover:bg-[#fafafa] transition-colors"
+                      className="flex-1 py-2.5 rounded-xl border border-border text-sm text-muted hover:bg-surface-raised transition-colors"
                     >
                       Cancel
                     </button>

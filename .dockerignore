@@ -1,0 +1,45 @@
+# Keep the build context to what `next build` and the runtime need.
+.git
+.github
+.idea
+.vscode
+.nia
+.next
+node_modules
+**/node_modules
+coverage
+test-results
+playwright-report
+**/*.tsbuildinfo
+**/.DS_Store
+
+# Env files never go into an image. Config reaches the containers at run time,
+# build-time NEXT_PUBLIC_* values arrive as build arguments.
+.env
+.env.*
+**/.env
+**/.env.*
+**/*.pem
+
+# Not part of the server
+android
+ios
+docs
+deploy
+infra
+cloudflared.exe
+*.jpg
+*.md
+
+# Tests and test tooling (next build type-checks everything it can see)
+e2e
+**/*.test.ts
+**/*.test.tsx
+playwright.config.ts
+vitest.config.ts
+vitest.db.config.ts
+
+# Docker files themselves
+Dockerfile
+docker-compose*.yml
+.dockerignore

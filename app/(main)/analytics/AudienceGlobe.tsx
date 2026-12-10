@@ -7,7 +7,7 @@ const AudienceGlobeInner = dynamic(() => import("./AudienceGlobeInner"), {
   ssr: false,
   loading: () => (
     <div className="w-full flex items-center justify-center" style={{ height: 340 }}>
-      <div className="w-5 h-5 rounded-full border-2 border-[#F44444] border-t-transparent animate-spin" />
+      <div className="w-5 h-5 rounded-full border-2 border-accent border-t-transparent animate-spin" />
     </div>
   ),
 });

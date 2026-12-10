@@ -3,7 +3,7 @@
 import { useEffect, useState, use, useRef } from "react";
 import { ArrowLeft, Loader2, Check, AlertCircle, ChevronDown, Calendar, X } from "lucide-react";
 import Link from "next/link";
-import { sanitizeHtml } from '@/lib/html-sanitize';
+import { sanitizeArticleHtml } from '@/lib/html-sanitize';
 
 interface EditorNote {
   id: number;
@@ -411,7 +411,7 @@ export default function ReviewPage({ params }: { params: Promise<{ postId: strin
   if (loading) {
     return (
       <div className="h-full flex items-center justify-center">
-        <Loader2 className="w-5 h-5 text-[#a3a3a3] animate-spin" />
+        <Loader2 className="w-5 h-5 text-muted animate-spin" />
       </div>
     );
   }
@@ -419,10 +419,10 @@ export default function ReviewPage({ params }: { params: Promise<{ postId: strin
   if (error || !article) {
     return (
       <div className="p-8">
-        <Link href="/editor/queue" className="flex items-center gap-1.5 text-xs text-[#a3a3a3] hover:text-[#525252] mb-6">
+        <Link href="/editor/queue" className="flex items-center gap-1.5 text-xs text-muted hover:text-muted-strong mb-6">
           <ArrowLeft className="w-3.5 h-3.5" /> Back to queue
         </Link>
-        <p className="text-sm text-[#737373]">{error || "Article not found."}</p>
+        <p className="text-sm text-muted">{error || "Article not found."}</p>
       </div>
     );
   }
@@ -435,28 +435,28 @@ export default function ReviewPage({ params }: { params: Promise<{ postId: strin
     <div className="h-full flex flex-col overflow-hidden">
 
       {/* ── Top bar ── */}
-      <div className="flex-shrink-0 border-b border-[#f0f0f0] px-8 py-4">
-        <Link href="/editor/queue" className="flex items-center gap-1.5 text-xs text-[#a3a3a3] hover:text-[#525252] mb-3 w-fit">
+      <div className="flex-shrink-0 border-b border-subtle px-8 py-4">
+        <Link href="/editor/queue" className="flex items-center gap-1.5 text-xs text-muted hover:text-muted-strong mb-3 w-fit">
           <ArrowLeft className="w-3.5 h-3.5" /> Back to queue
         </Link>
         <div className="flex items-start justify-between gap-6">
           <div className="min-w-0">
-            <h1 className="text-lg font-bold text-[#0a0a0a] leading-snug truncate">{article.title ?? "Untitled"}</h1>
+            <h1 className="text-lg font-bold text-foreground leading-snug truncate">{article.title ?? "Untitled"}</h1>
             <div className="flex items-center gap-3 mt-1.5 flex-wrap">
               <div className="flex items-center gap-1.5">
-                <div className="w-4 h-4 rounded-full bg-[#f0f0f0] overflow-hidden flex-shrink-0">
+                <div className="w-4 h-4 rounded-full bg-subtle overflow-hidden flex-shrink-0">
                   {article.user.avatar && <img src={article.user.avatar} alt="" className="w-full h-full object-cover" />}
                 </div>
-                <span className="text-xs text-[#525252]">{article.user.name}</span>
+                <span className="text-xs text-muted-strong">{article.user.name}</span>
               </div>
               {article.section && (
-                <span className="flex items-center gap-1 text-xs text-[#737373]">
+                <span className="flex items-center gap-1 text-xs text-muted">
                   <span className="w-1.5 h-1.5 rounded-full" style={{ background: article.section.color }} />
                   {article.section.name}
                 </span>
               )}
               {article.tags.slice(0, 3).map(tag => (
-                <span key={tag} className="text-[10px] px-1.5 py-0.5 rounded bg-[#f5f5f5] text-[#737373]">{tag}</span>
+                <span key={tag} className="text-[10px] px-1.5 py-0.5 rounded bg-card text-muted">{tag}</span>
               ))}
             </div>
           </div>
@@ -476,27 +476,27 @@ export default function ReviewPage({ params }: { params: Promise<{ postId: strin
               <img src={article.image} alt="" className="w-full rounded-xl mb-6 object-cover max-h-72" />
             )}
             {article.description && (
-              <p className="text-sm text-[#737373] mb-5 leading-relaxed">{article.description}</p>
+              <p className="text-sm text-muted mb-5 leading-relaxed">{article.description}</p>
             )}
             {article.articleContent?.paragraphs && article.articleContent.paragraphs.length > 0 ? (
               <div
-                className="prose prose-sm max-w-none text-[#0a0a0a] leading-relaxed [&_h1]:text-xl [&_h1]:font-bold [&_h1]:mb-3 [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:mb-2 [&_h3]:text-base [&_h3]:font-semibold [&_p]:mb-4 [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:mb-4 [&_ol]:list-decimal [&_ol]:pl-5 [&_ol]:mb-4 [&_li]:mb-1 [&_blockquote]:border-l-2 [&_blockquote]:border-[#e5e5e5] [&_blockquote]:pl-4 [&_blockquote]:text-[#737373] [&_a]:text-[#0EA5E9] [&_strong]:font-semibold"
-                dangerouslySetInnerHTML={{ __html: article.articleContent.paragraphs.map(sanitizeHtml).join("") }}
+                className="prose prose-sm max-w-none text-foreground leading-relaxed [&_h1]:text-xl [&_h1]:font-bold [&_h1]:mb-3 [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:mb-2 [&_h3]:text-base [&_h3]:font-semibold [&_p]:mb-4 [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:mb-4 [&_ol]:list-decimal [&_ol]:pl-5 [&_ol]:mb-4 [&_li]:mb-1 [&_blockquote]:border-l-2 [&_blockquote]:border-border [&_blockquote]:pl-4 [&_blockquote]:text-muted [&_a]:text-[#0EA5E9] [&_strong]:font-semibold"
+                dangerouslySetInnerHTML={{ __html: article.articleContent.paragraphs.map(sanitizeArticleHtml).join("") }}
               />
             ) : (
-              <p className="text-sm text-[#a3a3a3]">No content.</p>
+              <p className="text-sm text-muted">No content.</p>
             )}
           </div>
         </div>
 
         {/* Notes panel */}
-        <div className="w-[420px] flex-shrink-0 border-l border-[#f0f0f0] flex flex-col bg-white">
+        <div className="w-[420px] flex-shrink-0 border-l border-subtle flex flex-col bg-background">
 
           {/* Notes header */}
-          <div className="flex-shrink-0 px-5 py-4 border-b border-[#f0f0f0] flex items-center justify-between">
-            <span className="text-sm font-semibold text-[#0a0a0a]">Notes</span>
+          <div className="flex-shrink-0 px-5 py-4 border-b border-subtle flex items-center justify-between">
+            <span className="text-sm font-semibold text-foreground">Notes</span>
             {article.editorNotes.length > 0 && (
-              <span className="text-xs text-[#a3a3a3]">
+              <span className="text-xs text-muted">
                 {resolvedCount} of {article.editorNotes.length} resolved
               </span>
             )}
@@ -505,7 +505,7 @@ export default function ReviewPage({ params }: { params: Promise<{ postId: strin
           {/* Notes thread */}
           <div className="flex-1 overflow-y-auto px-4 py-4 space-y-3">
             {article.editorNotes.length === 0 && (
-              <p className="text-sm text-[#a3a3a3] text-center mt-12">No notes yet.</p>
+              <p className="text-sm text-muted text-center mt-12">No notes yet.</p>
             )}
             {article.editorNotes.map(n => {
               const nt = NOTE_TYPES.find(t => t.value === n.type) ?? NOTE_TYPES[0];
@@ -515,23 +515,23 @@ export default function ReviewPage({ params }: { params: Promise<{ postId: strin
                   key={n.id}
                   className={`rounded-xl border transition-all ${
                     isResolved
-                      ? "border-[#f0f0f0] bg-[#fafafa] opacity-50"
+                      ? "border-subtle bg-surface-raised opacity-50"
                       : n.priority === "major"
-                        ? "border-[#FFD4D4] bg-white border-l-[3px] border-l-[#F44444]"
-                        : "border-[#ebebeb] bg-white"
+                        ? "border-[#FFD4D4] bg-background border-l-[3px] border-l-accent"
+                        : "border-card-hover bg-background"
                   }`}
                 >
                   {/* Card header */}
                   <div className="flex items-center gap-2.5 px-4 pt-3.5 pb-2">
-                    <div className="w-7 h-7 rounded-full bg-[#e5e5e5] overflow-hidden flex-shrink-0 flex items-center justify-center text-xs font-semibold text-[#525252]">
+                    <div className="w-7 h-7 rounded-full bg-border overflow-hidden flex-shrink-0 flex items-center justify-center text-xs font-semibold text-muted-strong">
                       {n.editor.avatar
                         ? <img src={n.editor.avatar} alt="" className="w-full h-full object-cover" />
                         : n.editor.name?.[0]?.toUpperCase()}
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="text-xs font-semibold text-[#0a0a0a]">{n.editor.name}</span>
-                        <span className="text-[10px] text-[#a3a3a3]">{timeAgo(n.createdAt)}</span>
+                        <span className="text-xs font-semibold text-foreground">{n.editor.name}</span>
+                        <span className="text-[10px] text-muted">{timeAgo(n.createdAt)}</span>
                       </div>
                       <div className="flex items-center gap-1.5 mt-0.5">
                         <span
@@ -541,7 +541,7 @@ export default function ReviewPage({ params }: { params: Promise<{ postId: strin
                           {nt.label}
                         </span>
                         {n.priority === "major" && (
-                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#FFF0F0] text-[#F44444]">
+                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#FFF0F0] text-accent">
                             Major
                           </span>
                         )}
@@ -555,7 +555,7 @@ export default function ReviewPage({ params }: { params: Promise<{ postId: strin
                   </div>
 
                   {/* Note text */}
-                  <p className={`px-4 pb-3 text-sm text-[#374151] leading-relaxed ${isResolved ? "line-through text-[#a3a3a3]" : ""}`}>
+                  <p className={`px-4 pb-3 text-sm text-[#374151] leading-relaxed ${isResolved ? "line-through text-muted" : ""}`}>
                     {n.note}
                   </p>
 
@@ -566,7 +566,7 @@ export default function ReviewPage({ params }: { params: Promise<{ postId: strin
                       disabled={resolvingId === n.id}
                       className={`flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg border transition-all cursor-pointer disabled:opacity-50 ${
                         isResolved
-                          ? "border-[#e5e5e5] text-[#737373] hover:bg-[#f5f5f5]"
+                          ? "border-border text-muted hover:bg-card"
                           : "border-[#d1fae5] text-[#16a34a] bg-[#f0fdf4] hover:bg-[#dcfce7]"
                       }`}
                     >
@@ -586,7 +586,7 @@ export default function ReviewPage({ params }: { params: Promise<{ postId: strin
 
           {/* Compose area */}
           {canAct ? (
-            <div className="flex-shrink-0 border-t border-[#f0f0f0] px-4 py-4 space-y-3 bg-[#fafafa]">
+            <div className="flex-shrink-0 border-t border-subtle px-4 py-4 space-y-3 bg-surface-raised">
 
               {actionDone && (
                 <div className="flex items-center gap-2 text-xs text-[#16a34a] bg-[#F0FDF4] border border-[#d1fae5] px-3 py-2 rounded-lg">
@@ -604,14 +604,14 @@ export default function ReviewPage({ params }: { params: Promise<{ postId: strin
               {/* Frequent notes — quick starters from this editor's history */}
               {frequentNotes.length > 0 && !note.trim() && (
                 <div>
-                  <p className="text-[10px] font-semibold text-[#a3a3a3] uppercase tracking-wider mb-2">Frequent</p>
+                  <p className="text-[10px] font-semibold text-muted uppercase tracking-wider mb-2">Frequent</p>
                   <div className="flex flex-col gap-1.5">
                     {frequentNotes.map((t, i) => (
                       <button
                         key={i}
                         type="button"
                         onClick={() => handleNoteChange(t)}
-                        className="text-left text-xs text-[#525252] bg-white border border-[#e5e5e5] rounded-lg px-3 py-2 hover:border-[#d4d4d4] hover:bg-[#fafafa] transition-colors truncate cursor-pointer"
+                        className="text-left text-xs text-muted-strong bg-background border border-border rounded-lg px-3 py-2 hover:border-border-strong hover:bg-surface-raised transition-colors truncate cursor-pointer"
                         title={t}
                       >
                         {t}
@@ -623,10 +623,10 @@ export default function ReviewPage({ params }: { params: Promise<{ postId: strin
 
               {/* Note type */}
               <div>
-                <p className="text-[10px] font-semibold text-[#a3a3a3] uppercase tracking-wider mb-2">
+                <p className="text-[10px] font-semibold text-muted uppercase tracking-wider mb-2">
                   Type
                   {!typeManual && noteType !== "general" && (
-                    <span className="ml-1.5 normal-case tracking-normal text-[#737373] font-medium lowercase">· auto</span>
+                    <span className="ml-1.5 normal-case tracking-normal text-muted font-medium lowercase">· auto</span>
                   )}
                 </p>
                 <div className="flex gap-1.5 flex-wrap">
@@ -650,7 +650,7 @@ export default function ReviewPage({ params }: { params: Promise<{ postId: strin
 
               {/* Priority */}
               <div>
-                <p className="text-[10px] font-semibold text-[#a3a3a3] uppercase tracking-wider mb-2">Priority</p>
+                <p className="text-[10px] font-semibold text-muted uppercase tracking-wider mb-2">Priority</p>
                 <div className="flex gap-1.5">
                   {(["minor", "major"] as const).map(p => (
                     <button
@@ -660,9 +660,9 @@ export default function ReviewPage({ params }: { params: Promise<{ postId: strin
                       className={`text-xs font-medium px-3 py-1.5 rounded-lg border transition-all capitalize cursor-pointer ${
                         notePriority === p
                           ? p === "major"
-                            ? "bg-[#FFF0F0] border-[#FFD4D4] text-[#F44444]"
-                            : "bg-white border-[#d4d4d4] text-[#0a0a0a]"
-                          : "bg-white border-[#e5e5e5] text-[#a3a3a3] hover:border-[#d4d4d4]"
+                            ? "bg-[#FFF0F0] border-[#FFD4D4] text-accent"
+                            : "bg-background border-border-strong text-foreground"
+                          : "bg-background border-border text-muted hover:border-border-strong"
                       }`}
                     >
                       {p}
@@ -678,26 +678,26 @@ export default function ReviewPage({ params }: { params: Promise<{ postId: strin
                   onChange={e => handleNoteChange(e.target.value)}
                   placeholder="Leave feedback for the author…"
                   rows={4}
-                  className="w-full px-3.5 py-3 text-sm rounded-xl bg-white border border-[#e5e5e5] outline-none focus:border-[#0EA5E9] focus:ring-2 focus:ring-[#0EA5E9]/10 resize-none transition-all"
+                  className="w-full px-3.5 py-3 text-sm rounded-xl bg-background border border-border outline-none focus:border-[#0EA5E9] focus:ring-2 focus:ring-[#0EA5E9]/10 resize-none transition-all"
                 />
                 <button
                   type="button"
                   onClick={() => setShowTemplates(v => !v)}
-                  className="absolute bottom-3 right-3 flex items-center gap-1 text-[11px] text-[#a3a3a3] hover:text-[#525252] bg-white border border-[#e5e5e5] px-2 py-1 rounded-lg transition-colors"
+                  className="absolute bottom-3 right-3 flex items-center gap-1 text-[11px] text-muted hover:text-muted-strong bg-background border border-border px-2 py-1 rounded-lg transition-colors"
                 >
                   Templates <ChevronDown className="w-3 h-3" />
                 </button>
                 {showTemplates && (
-                  <div className="absolute bottom-full right-0 mb-1 w-72 bg-white border border-[#e5e5e5] rounded-xl shadow-[0_8px_30px_rgba(0,0,0,0.12)] overflow-hidden z-20 max-h-64 overflow-y-auto">
+                  <div className="absolute bottom-full right-0 mb-1 w-72 bg-background border border-border rounded-xl shadow-[0_8px_30px_rgba(0,0,0,0.12)] overflow-hidden z-20 max-h-64 overflow-y-auto">
                     {filteredTemplates.length === 0 ? (
-                      <p className="px-4 py-3 text-xs text-[#a3a3a3]">No matching templates.</p>
+                      <p className="px-4 py-3 text-xs text-muted">No matching templates.</p>
                     ) : (
                       filteredTemplates.map((t, i) => (
                         <button
                           key={i}
                           type="button"
                           onMouseDown={() => { handleNoteChange(t); setShowTemplates(false); }}
-                          className="w-full text-left px-4 py-2.5 text-xs text-[#374151] hover:bg-[#fafafa] transition-colors border-b border-[#f5f5f5] last:border-0 leading-relaxed"
+                          className="w-full text-left px-4 py-2.5 text-xs text-[#374151] hover:bg-surface-raised transition-colors border-b border-card last:border-0 leading-relaxed"
                         >
                           {t}
                         </button>
@@ -722,7 +722,7 @@ export default function ReviewPage({ params }: { params: Promise<{ postId: strin
                 <button
                   onClick={sendStandaloneNote}
                   disabled={sendingNote || !note.trim()}
-                  className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#e5e5e5] bg-white text-[#525252] text-xs font-medium hover:bg-[#f5f5f5] transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                  className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-border bg-background text-muted-strong text-xs font-medium hover:bg-card transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                 >
                   {sendingNote && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                   Send note
@@ -731,7 +731,7 @@ export default function ReviewPage({ params }: { params: Promise<{ postId: strin
                   <button
                     onClick={() => submitReview("request_revision")}
                     disabled={submitting || !note.trim()}
-                    className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#F44444] text-[#F44444] text-xs font-medium hover:bg-[#FFF5F5] transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                    className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-accent text-accent text-xs font-medium hover:bg-[#FFF5F5] transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                   >
                     {submitting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <AlertCircle className="w-3.5 h-3.5" />}
                     Request revision
@@ -770,7 +770,7 @@ export default function ReviewPage({ params }: { params: Promise<{ postId: strin
                   <button
                     onClick={unscheduleArticle}
                     disabled={unscheduling}
-                    className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#e5e5e5] text-[#737373] text-xs font-medium hover:bg-[#f5f5f5] transition-colors disabled:opacity-40 cursor-pointer"
+                    className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-border text-muted text-xs font-medium hover:bg-card transition-colors disabled:opacity-40 cursor-pointer"
                   >
                     {unscheduling ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <X className="w-3.5 h-3.5" />}
                     Unschedule
@@ -787,7 +787,7 @@ export default function ReviewPage({ params }: { params: Promise<{ postId: strin
                     value={scheduleDate}
                     min={new Date(Date.now() + 60_000).toISOString().slice(0, 16)}
                     onChange={e => setScheduleDate(e.target.value)}
-                    className="flex-1 text-xs bg-transparent outline-none text-[#0a0a0a]"
+                    className="flex-1 text-xs bg-transparent outline-none text-foreground"
                   />
                   <button
                     onClick={scheduleArticle}
@@ -810,11 +810,11 @@ export default function ReviewPage({ params }: { params: Promise<{ postId: strin
               )}
 
               {!article.canPublish && article.status === "approved" && (
-                <p className="text-xs text-[#a3a3a3]">Approved — admin will publish this article.</p>
+                <p className="text-xs text-muted">Approved — admin will publish this article.</p>
               )}
             </div>
           ) : (
-            <div className="flex-shrink-0 border-t border-[#f0f0f0] px-5 py-4">
+            <div className="flex-shrink-0 border-t border-subtle px-5 py-4">
               <div className="flex items-center gap-2 text-sm text-[#16a34a] bg-[#F0FDF4] border border-[#d1fae5] px-4 py-3 rounded-xl">
                 <Check className="w-4 h-4" />
                 This article has been published.

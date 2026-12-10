@@ -23,8 +23,11 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
   const body = await req.json().catch(() => ({}));
   const action: string        = body.action    ?? "view";
-  const dwellSeconds: number  = parseFloat(body.dwellSeconds ?? "0") || 0;
-  const position: number | null = body.position ? parseInt(body.position) : null;
+  // Bound client-supplied numbers so a bad client can't write absurd values.
+  const rawDwell = parseFloat(body.dwellSeconds ?? "0");
+  const dwellSeconds: number  = Number.isFinite(rawDwell) ? Math.min(Math.max(rawDwell, 0), 600) : 0;
+  const rawPos = body.position ? parseInt(body.position) : NaN;
+  const position: number | null = Number.isFinite(rawPos) && rawPos >= 1 && rawPos <= 10000 ? rawPos : null;
 
   // Always resolve userId from the verified session — never trust body.userId
   const authUser = await getAuthUser(req);
@@ -55,7 +58,12 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         `;
         if (postRows.length > 0) {
           const current = parseStat(postRows[0].views ?? "0");
-          newViews = formatStat(current + 1);
+          // Atomic: the integer never drops below the number already displayed.
+          const bumped = await prisma.$queryRaw<{ n: number }[]>`
+            UPDATE "Post" SET "viewsCount" = GREATEST("viewsCount", ${current}) + 1
+            WHERE id = ${postId} RETURNING "viewsCount" AS n
+          `;
+          newViews = formatStat(bumped[0]?.n ?? current + 1);
           await prisma.$executeRaw`UPDATE "Post" SET views = ${newViews} WHERE id = ${postId}`;
         }
       }

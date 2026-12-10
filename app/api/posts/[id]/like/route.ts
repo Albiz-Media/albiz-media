@@ -4,20 +4,8 @@ import { getAuthUser, unauthorized } from "@/app/lib/auth";
 import { sendLikeEmail } from "@/lib/circle-email-service";
 import { sendPushToUser } from "@/lib/fcm-send";
 import { rateLimit } from "@/lib/rate-limit";
-
-function parseStat(s: string): number {
-  if (!s) return 0;
-  const clean = s.replace(/,/g, "").trim().toLowerCase();
-  if (clean.endsWith("m")) return Math.round(parseFloat(clean) * 1_000_000);
-  if (clean.endsWith("k")) return Math.round(parseFloat(clean) * 1_000);
-  return parseInt(clean) || 0;
-}
-
-function formatStat(n: number): string {
-  if (n >= 1_000_000) return (n / 1_000_000).toFixed(1).replace(/\.0$/, "") + "M";
-  if (n >= 1_000) return (n / 1_000).toFixed(1).replace(/\.0$/, "") + "k";
-  return String(Math.max(0, n));
-}
+import { publishToUser } from "@/lib/realtime-publish";
+import { bumpPostLikes } from "@/lib/counters";
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const authUser = await getAuthUser(request);
@@ -58,7 +46,11 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       if (affected > 0) diff = 1;
 
       // X-algorithm: record engagement signal for personalization
-      await prisma.$executeRaw`INSERT INTO "PostEngagement" ("userId", "postId", action, "createdAt") VALUES (${userId}, ${postId}, 'like', NOW()) ON CONFLICT DO NOTHING`;
+      // Only when the like was actually new (D6): retries / double-taps must not
+      // inflate the signal.
+      if (affected > 0) {
+        await prisma.$executeRaw`INSERT INTO "PostEngagement" ("userId", "postId", action, "createdAt") VALUES (${userId}, ${postId}, 'like', NOW())`;
+      }
 
       // Create notification + email for post owner
       if (affected > 0 && rows[0].ownerId !== userId) {
@@ -83,6 +75,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
                 VALUES ('LIKE', ${userId}, ${rows[0].ownerId}, NOW(), 'TODAY', true, ${postPreview}, ${postImage}, ${postId})
                 ON CONFLICT (type, "userId", "recipientId", "postId") DO NOTHING
               `;
+              publishToUser(rows[0].ownerId, "notification:new", {});
             }
 
             const liker = await prisma.user.findUnique({
@@ -120,17 +113,15 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     } else if (action === "unlike" && userId) {
       // Remove like record
       const affected = await prisma.$executeRaw`DELETE FROM "PostLike" WHERE "postId" = ${postId} AND "userId" = ${userId}`;
-      if (affected > 0) diff = -1;
+      if (affected > 0) {
+        diff = -1;
+        // An unliked post must no longer count as a like signal (D6).
+        await prisma.$executeRaw`DELETE FROM "PostEngagement" WHERE "userId" = ${userId} AND "postId" = ${postId} AND action = 'like'`.catch(() => {});
+      }
     }
 
-    // Count actual likes from PostLike table (authoritative source)
-    const countRows = await prisma.$queryRaw<any[]>`SELECT COUNT(*)::int as count FROM "PostLike" WHERE "postId" = ${postId}`;
-    const realCount = countRows[0]?.count || 0;
-    const formatted = formatStat(realCount);
-
-    if (diff !== 0) {
-      await prisma.$executeRaw`UPDATE "Post" SET likes = ${formatted}, "likesCount" = ${realCount} WHERE id = ${postId}`;
-    }
+    // Atomic change, only when a row was really added or removed (no COUNT(*) per click).
+    const formatted = diff !== 0 ? await bumpPostLikes(postId, diff) : rows[0].likes;
 
     return NextResponse.json({ likes: formatted, liked: action === "like" });
   } catch (err: any) {

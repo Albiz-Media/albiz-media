@@ -1,3 +1,4 @@
+import { fetchWithTimeout, isTimeout } from "@/lib/fetch-timeout";
 import { prisma } from "./prisma";
 
 // ── Shared retry/classification policy for external platform APIs ──────────
@@ -29,7 +30,7 @@ export function classifySocialApiFailure(status?: number): "retryable" | "perman
 export async function fetchWithRetry(
   url: string,
   init?: RequestInit,
-  opts?: { maxAttempts?: number; baseDelayMs?: number; label?: string }
+  opts?: { maxAttempts?: number; baseDelayMs?: number; label?: string; timeoutMs?: number }
 ): Promise<Response> {
   const maxAttempts = opts?.maxAttempts ?? 3;
   const baseDelayMs = opts?.baseDelayMs ?? 300;
@@ -38,14 +39,16 @@ export async function fetchWithRetry(
   let lastError: unknown;
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     try {
-      const res = await fetch(url, init);
+      const res = await fetchWithTimeout(url, init, opts?.timeoutMs);
       if (res.ok || classifySocialApiFailure(res.status) === "permanent" || attempt === maxAttempts) {
         return res;
       }
       console.warn(`[social-retry] ${label} got ${res.status} (attempt ${attempt}/${maxAttempts}), retrying...`);
     } catch (err) {
       lastError = err;
-      if (attempt === maxAttempts) throw err;
+      // A timed-out request may still have been carried out (a message sent, a
+      // token replaced), so it is not repeated here
+      if (isTimeout(err) || attempt === maxAttempts) throw err;
       console.warn(`[social-retry] ${label} network error (attempt ${attempt}/${maxAttempts}), retrying...`, err);
     }
     await new Promise((r) => setTimeout(r, baseDelayMs * Math.pow(2, attempt - 1)));

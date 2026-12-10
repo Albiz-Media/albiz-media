@@ -120,14 +120,8 @@ jobs:
           echo "[migrate] sha256(16)   : $HASH"
           echo "[migrate] Target DB    : $MASKED"
 
-          # Repair any checksum drift on already-applied migrations before
-          # `migrate deploy` validates history — same guard used locally by
-          # predev/prebuild/prestart (see scripts/_fix-migration-checksums.mjs).
           # Use `pnpm exec` (not npx) so the pinned, locally-installed Prisma
-          # 7.4.1 CLI runs — npx can resolve to a different version. Schema and
-          # the 29 migration files live at the repo root (prisma/), so no
-          # workspace `cd` is needed here.
-          DATABASE_URL="$TARGET_URL" DIRECT_URL="$TARGET_URL" node scripts/_fix-migration-checksums.mjs
+          # CLI validates migration history and applies only pending migrations.
           DATABASE_URL="$TARGET_URL" DIRECT_URL="$TARGET_URL" pnpm exec prisma migrate deploy
           echo "[migrate] Migrations applied."
 

@@ -33,7 +33,7 @@ const TABS: { id: TabId; label: string }[] = [
 ];
 
 const STATUS_CONFIG: Record<string, { label: string; className: string }> = {
-  draft:     { label: "Draft",     className: "bg-[#f5f5f5] text-[#737373] border border-[#e5e5e5]" },
+  draft:     { label: "Draft",     className: "bg-card text-muted border border-border" },
   in_review: { label: "In review", className: "bg-amber-500/10 text-amber-600 border border-amber-500/20" },
   approved:  { label: "Approved",  className: "bg-emerald-500/10 text-emerald-600 border border-emerald-500/20" },
   scheduled: { label: "Scheduled", className: "bg-violet-500/10 text-violet-600 border border-violet-500/20" },
@@ -62,14 +62,14 @@ function ShortCard({
     new Date(d).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 
   return (
-    <div className="bg-white border border-[#f0f0f0] rounded-xl overflow-hidden hover:border-[#e5e5e5] transition-colors">
+    <div className="bg-background border border-subtle rounded-xl overflow-hidden hover:border-border transition-colors">
       {/* Thumbnail */}
-      <div className="relative aspect-[9/16] bg-[#f5f5f5] overflow-hidden border-b border-[#f0f0f0]">
+      <div className="relative aspect-[9/16] bg-card overflow-hidden border-b border-subtle">
         {short.thumbnailUrl ? (
           <img src={short.thumbnailUrl} alt={short.title} className="w-full h-full object-cover" />
         ) : (
           <div className="w-full h-full flex items-center justify-center">
-            <Video className="w-8 h-8 text-[#a3a3a3]" />
+            <Video className="w-8 h-8 text-muted" />
           </div>
         )}
         <div className="absolute top-2 left-2">
@@ -78,17 +78,17 @@ function ShortCard({
         {canEdit && (
           <Link
             href={`/uploader/create?id=${short.id}`}
-            className="absolute top-2 right-2 w-7 h-7 rounded-lg bg-white/90 border border-[#f0f0f0] flex items-center justify-center hover:bg-white transition-colors shadow-sm"
+            className="absolute top-2 right-2 w-7 h-7 rounded-lg bg-white/90 border border-subtle flex items-center justify-center hover:bg-background transition-colors shadow-sm"
           >
-            <Pencil className="w-3.5 h-3.5 text-[#0a0a0a]" />
+            <Pencil className="w-3.5 h-3.5 text-foreground" />
           </Link>
         )}
       </div>
 
       {/* Info */}
       <div className="p-3">
-        <p className="text-sm font-medium text-[#0a0a0a] truncate mb-1">{short.title}</p>
-        <p className="text-xs text-[#a3a3a3]">{fmtDate(short.createdAt)}</p>
+        <p className="text-sm font-medium text-foreground truncate mb-1">{short.title}</p>
+        <p className="text-xs text-muted">{fmtDate(short.createdAt)}</p>
 
         {/* Rejection note */}
         {short.status === "rejected" && short.rejectionNote && (
@@ -101,13 +101,13 @@ function ShortCard({
         {/* Stats (published only) */}
         {short.status === "published" && (
           <div className="flex items-center gap-3 mt-2">
-            <span className="flex items-center gap-1 text-[10px] text-[#a3a3a3]">
+            <span className="flex items-center gap-1 text-[10px] text-muted">
               <Eye className="w-3 h-3" /> {short.views.toLocaleString()}
             </span>
-            <span className="flex items-center gap-1 text-[10px] text-[#a3a3a3]">
+            <span className="flex items-center gap-1 text-[10px] text-muted">
               <Heart className="w-3 h-3" /> {short.likes.toLocaleString()}
             </span>
-            <span className="flex items-center gap-1 text-[10px] text-[#a3a3a3]">
+            <span className="flex items-center gap-1 text-[10px] text-muted">
               <Share2 className="w-3 h-3" /> {short.shares.toLocaleString()}
             </span>
           </div>
@@ -117,7 +117,7 @@ function ShortCard({
         {canEdit && (
           <button
             onClick={() => onDelete(short.id)}
-            className="mt-2.5 w-full flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-[10px] text-[#737373] hover:text-red-600 hover:bg-red-500/10 transition-colors"
+            className="mt-2.5 w-full flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-[10px] text-muted hover:text-red-600 hover:bg-red-500/10 transition-colors"
           >
             <Trash2 className="w-3 h-3" />
             Delete
@@ -187,28 +187,28 @@ export default function MyShortsPage() {
 
   return (
     <div className="p-6 lg:p-8 max-w-[1400px]">
-      <p className="text-xl font-semibold text-[#0a0a0a] mb-6">My shorts</p>
+      <p className="text-xl font-semibold text-foreground mb-6">My shorts</p>
 
       {/* Tabs */}
-      <div className="flex items-center gap-1 mb-6 border-b border-[#f0f0f0]">
+      <div className="flex items-center gap-1 mb-6 border-b border-subtle">
         {TABS.map(tab => (
           <button
             key={tab.id}
             onClick={() => handleTabChange(tab.id)}
             className={`px-3 py-2 text-sm transition-colors relative ${
               activeTab === tab.id
-                ? "text-[#0a0a0a] font-medium"
-                : "text-[#737373] hover:text-[#0a0a0a]"
+                ? "text-foreground font-medium"
+                : "text-muted hover:text-foreground"
             }`}
           >
             {tab.label}
             {tab.id !== "all" && counts[tab.id] > 0 && (
-              <span className="ml-1.5 text-[10px] text-[#a3a3a3]">
+              <span className="ml-1.5 text-[10px] text-muted">
                 {counts[tab.id]}
               </span>
             )}
             {activeTab === tab.id && (
-              <span className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#F44444] rounded-t-full" />
+              <span className="absolute bottom-0 left-0 right-0 h-[2px] bg-accent rounded-t-full" />
             )}
           </button>
         ))}
@@ -226,19 +226,19 @@ export default function MyShortsPage() {
       {loading ? (
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
           {Array.from({ length: 8 }).map((_, i) => (
-            <div key={i} className="bg-[#f5f5f5] rounded-xl border border-[#f0f0f0] aspect-[9/16] animate-pulse" />
+            <div key={i} className="bg-card rounded-xl border border-subtle aspect-[9/16] animate-pulse" />
           ))}
         </div>
       ) : shorts.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-24">
-          <Video className="w-10 h-10 text-[#d4d4d4] mb-4" />
-          <p className="text-sm text-[#a3a3a3]">
+          <Video className="w-10 h-10 text-muted mb-4" />
+          <p className="text-sm text-muted">
             {activeTab === "all" ? "No shorts yet" : `No ${TABS.find(t => t.id === activeTab)?.label.toLowerCase()} shorts`}
           </p>
           {activeTab === "all" && (
             <Link
               href="/uploader/create"
-              className="mt-3 text-xs text-[#F44444] hover:text-[#d64d3c] transition-colors"
+              className="mt-3 text-xs text-accent hover:text-accent-hover transition-colors"
             >
               Create your first short →
             </Link>

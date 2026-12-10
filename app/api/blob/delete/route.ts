@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthUser, unauthorized } from "@/app/lib/auth";
 import { blobStorageService } from "@/lib/blob-storage";
+import { canAccessBlob } from "@/lib/blob-access";
 import { prisma } from "@/lib/prisma";
 
 /**
@@ -21,7 +22,7 @@ export async function DELETE(request: NextRequest) {
     }
 
     // Enforce ownership — admins may delete any blob; regular users only their own
-    if (authUser.role !== "ADMIN" && !blobName.startsWith(`users/${authUser.id}/`)) {
+    if (!canAccessBlob(authUser, blobName)) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 

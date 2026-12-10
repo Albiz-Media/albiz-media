@@ -99,40 +99,40 @@ export default function ProfileSettingsPage() {
 
   if (authLoading) return null;
 
-  const inputClass = "w-full px-3.5 py-2.5 rounded-xl bg-[#fafafa] border border-[#e5e5e5] text-sm outline-none focus:border-[#F44444] focus:ring-1 focus:ring-[#F44444]/20 transition-all";
+  const inputClass = "w-full px-3.5 py-2.5 rounded-xl bg-surface-raised border border-border text-sm outline-none focus:border-accent focus:ring-1 focus:ring-accent/20 transition-all";
 
   return (
     <div className="p-6 lg:p-8 max-w-[1200px]">
-      <p className="text-xl font-bold text-[#0a0a0a] mb-8">Profile settings</p>
+      <p className="text-xl font-bold text-foreground mb-8">Profile settings</p>
 
       <form onSubmit={handleSubmit} className="space-y-5">
         {/* Avatar */}
-        <div className="flex items-center gap-5 pb-5 border-b border-[#f0f0f0]">
+        <div className="flex items-center gap-5 pb-5 border-b border-subtle">
           <div className="relative flex-shrink-0">
-            <Avatar src={avatarPreview} name={user?.name} size={64} className="bg-[#f0f0f0]" />
-            <label className="absolute bottom-0 right-0 w-5 h-5 rounded-full bg-[#F44444] flex items-center justify-center cursor-pointer hover:bg-[#d64d3c] transition-colors">
+            <Avatar src={avatarPreview} name={user?.name} size={64} className="bg-subtle" />
+            <label className="absolute bottom-0 right-0 w-5 h-5 rounded-full bg-accent flex items-center justify-center cursor-pointer hover:bg-accent-hover transition-colors">
               <Upload className="w-2.5 h-2.5 text-white" />
               <input type="file" accept="image/*" onChange={handleAvatarChange} className="hidden" />
             </label>
           </div>
           <div>
-            <p className="text-sm font-medium text-[#0a0a0a]">{user?.name}</p>
-            <p className="text-xs text-[#a3a3a3]">@{user?.handle}</p>
+            <p className="text-sm font-medium text-foreground">{user?.name}</p>
+            <p className="text-xs text-muted">@{user?.handle}</p>
           </div>
         </div>
 
         <div>
-          <label className="text-xs font-medium text-[#525252] block mb-1.5">Name</label>
+          <label className="text-xs font-medium text-muted-strong block mb-1.5">Name</label>
           <input type="text" value={name} onChange={e => setName(e.target.value)} className={inputClass} />
         </div>
 
         <div>
-          <label className="text-xs font-medium text-[#525252] block mb-1.5">Designation</label>
+          <label className="text-xs font-medium text-muted-strong block mb-1.5">Designation</label>
           <input type="text" value={title} onChange={e => setTitle(e.target.value)} placeholder="e.g. Frontend Engineer" className={inputClass} />
         </div>
 
         <div>
-          <label className="text-xs font-medium text-[#525252] block mb-1.5">Bio</label>
+          <label className="text-xs font-medium text-muted-strong block mb-1.5">Bio</label>
           <textarea
             value={bio}
             onChange={e => setBio(e.target.value)}
@@ -143,33 +143,33 @@ export default function ProfileSettingsPage() {
         </div>
 
         <div>
-          <label className="text-xs font-medium text-[#525252] block mb-1.5">Location</label>
+          <label className="text-xs font-medium text-muted-strong block mb-1.5">Location</label>
           <div className="relative">
-            <MapPin className="absolute left-3.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#c0c0c0]" />
+            <MapPin className="absolute left-3.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted" />
             <input type="text" value={location} onChange={e => setLocation(e.target.value)} placeholder="City, Country" className={`${inputClass} pl-9`} />
           </div>
         </div>
 
         <div>
-          <label className="text-xs font-medium text-[#525252] block mb-1.5">Website</label>
+          <label className="text-xs font-medium text-muted-strong block mb-1.5">Website</label>
           <div className="relative">
-            <Globe className="absolute left-3.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#c0c0c0]" />
+            <Globe className="absolute left-3.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted" />
             <input
               type="text"
               value={website}
               onChange={e => { setWebsite(e.target.value); if (websiteError) validateWebsite(e.target.value); }}
               onBlur={e => validateWebsite(e.target.value)}
               placeholder="https://yourwebsite.com"
-              className={`${inputClass} pl-9 ${websiteError ? "border-[#F44444] focus:ring-[#F44444]/20" : ""}`}
+              className={`${inputClass} pl-9 ${websiteError ? "border-accent focus:ring-accent/20" : ""}`}
             />
           </div>
-          {websiteError && <p className="text-xs text-[#F44444] mt-1">{websiteError}</p>}
+          {websiteError && <p className="text-xs text-accent mt-1">{websiteError}</p>}
         </div>
 
-        <div className="grid grid-cols-2 gap-4 pt-4 border-t border-[#f0f0f0]">
+        <div className="grid grid-cols-2 gap-4 pt-4 border-t border-subtle">
           <div>
-            <label className="text-xs font-medium text-[#525252] block mb-1.5">
-              Gender <span className="text-[#c0c0c0] font-normal">optional</span>
+            <label className="text-xs font-medium text-muted-strong block mb-1.5">
+              Gender <span className="text-muted font-normal">optional</span>
             </label>
             <select
               value={gender}
@@ -183,14 +183,14 @@ export default function ProfileSettingsPage() {
             </select>
           </div>
           <div>
-            <label className="text-xs font-medium text-[#525252] block mb-1.5">
-              Birth year <span className="text-[#c0c0c0] font-normal">optional</span>
+            <label className="text-xs font-medium text-muted-strong block mb-1.5">
+              Birth year <span className="text-muted font-normal">optional</span>
             </label>
             <div className="relative">
               <select
                 value={birthYear}
                 onChange={e => setBirthYear(e.target.value)}
-                className={`${inputClass} appearance-none cursor-pointer bg-white`}
+                className={`${inputClass} appearance-none cursor-pointer bg-background`}
               >
                 <option value="">Select year</option>
                 {Array.from(
@@ -201,20 +201,20 @@ export default function ProfileSettingsPage() {
                 ))}
               </select>
               <div className="absolute inset-y-0 right-3 flex items-center pointer-events-none">
-                <svg className="w-4 h-4 text-[#737373]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7"></path></svg>
+                <svg className="w-4 h-4 text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7"></path></svg>
               </div>
             </div>
           </div>
         </div>
-        <p className="text-[11px] text-[#a3a3a3] -mt-3">Used only for audience demographics in your analytics.</p>
+        <p className="text-[11px] text-muted -mt-3">Used only for audience demographics in your analytics.</p>
 
-        <div className="flex items-center justify-between pt-4 border-t border-[#f0f0f0]">
-          {saved && <p className="text-xs text-[#a3a3a3]">Changes saved</p>}
+        <div className="flex items-center justify-between pt-4 border-t border-subtle">
+          {saved && <p className="text-xs text-muted">Changes saved</p>}
           <div className="ml-auto">
             <button
               type="submit"
               disabled={saving}
-              className="px-5 py-2.5 rounded-xl bg-[#F44444] text-white text-sm font-medium hover:bg-[#d64d3c] transition-colors disabled:opacity-50 flex items-center gap-2"
+              className="px-5 py-2.5 rounded-xl bg-accent-strong text-white text-sm font-medium hover:bg-accent-strong-hover transition-colors disabled:opacity-50 flex items-center gap-2"
             >
               {saving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
               Save changes

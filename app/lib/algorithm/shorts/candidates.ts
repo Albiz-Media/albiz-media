@@ -28,7 +28,7 @@ export interface CandidateShort {
   creatorIsNew: boolean;
 }
 
-function mapRow(r: any, source: CandidateShort["source"]): CandidateShort {
+export function mapRow(r: any, source: CandidateShort["source"]): CandidateShort {
   return {
     id:           r.id,
     userId:       Number(r.userId),
@@ -58,6 +58,20 @@ function safeArr(ids: (number | string)[]): number[] {
   return ids.length > 0 ? ids.map(Number) : [-1];
 }
 
+// One grouped query for the pool's creators (was a correlated COUNT per candidate row).
+// On failure the count stays undefined, so creatorIsNew is false.
+async function withCreatorCounts(rows: any[]): Promise<any[]> {
+  if (rows.length === 0) return rows;
+  const ids = [...new Set(rows.map(r => Number(r.userId)))];
+  try {
+    const counts = await prisma.$queryRaw<{ userId: number; n: number }[]>`
+      SELECT "userId", COUNT(*)::int AS n FROM "Short" WHERE "userId" = ANY(${ids}::int[]) AND status = 'published' GROUP BY "userId"
+    `;
+    const byUser = new Map(counts.map(c => [Number(c.userId), Number(c.n)]));
+    return rows.map(r => ({ ...r, creatorShortCount: byUser.get(Number(r.userId)) ?? 0 }));
+  } catch { return rows; }
+}
+
 // ── Following pool (Thunder) ──────────────────────────────────────────────────
 
 export async function getFollowingShorts(
@@ -69,9 +83,7 @@ export async function getFollowingShorts(
   try {
     const seen = safeArr(Array.from(seenIds));
     const rows = await prisma.$queryRaw<any[]>`
-      SELECT s.*,
-        (SELECT COUNT(*) FROM "Short" s2
-         WHERE s2."userId" = s."userId" AND s2.status = 'published') AS "creatorShortCount"
+      SELECT s.*
       FROM "Short" s
       JOIN "User" u ON u.id = s."userId"
         AND u.banned = false AND u."deactivatedAt" IS NULL
@@ -82,7 +94,7 @@ export async function getFollowingShorts(
       ORDER BY COALESCE(s."publishedAt", s."createdAt") DESC NULLS LAST
       LIMIT ${limit}
     `;
-    return rows.map(r => mapRow(r, "following"));
+    return (await withCreatorCounts(rows)).map(r => mapRow(r, "following"));
   } catch { return []; }
 }
 
@@ -101,9 +113,7 @@ export async function getInterestShorts(
   try {
     if (userTags.length > 0) {
       const rows = await prisma.$queryRaw<any[]>`
-        SELECT s.*,
-          (SELECT COUNT(*) FROM "Short" s2
-           WHERE s2."userId" = s."userId" AND s2.status = 'published') AS "creatorShortCount"
+        SELECT s.*
         FROM "Short" s
         JOIN "User" u ON u.id = s."userId"
           AND u.banned = false AND u."deactivatedAt" IS NULL
@@ -116,14 +126,12 @@ export async function getInterestShorts(
         ORDER BY COALESCE(s."publishedAt", s."createdAt") DESC NULLS LAST
         LIMIT ${limit}
       `;
-      return rows.map(r => mapRow(r, "interest"));
+      return (await withCreatorCounts(rows)).map(r => mapRow(r, "interest"));
     }
 
     // Cold-start fallback: no interest tags — recency-sorted
     const rows = await prisma.$queryRaw<any[]>`
-      SELECT s.*,
-        (SELECT COUNT(*) FROM "Short" s2
-         WHERE s2."userId" = s."userId" AND s2.status = 'published') AS "creatorShortCount"
+      SELECT s.*
       FROM "Short" s
       JOIN "User" u ON u.id = s."userId"
         AND u.banned = false AND u."deactivatedAt" IS NULL
@@ -135,7 +143,7 @@ export async function getInterestShorts(
       ORDER BY COALESCE(s."publishedAt", s."createdAt") DESC NULLS LAST
       LIMIT ${limit}
     `;
-    return rows.map(r => mapRow(r, "interest"));
+    return (await withCreatorCounts(rows)).map(r => mapRow(r, "interest"));
   } catch { return []; }
 }
 
@@ -172,9 +180,7 @@ export async function getCollaborativeShorts(
         WHERE swe.action IN ('like','share','complete','follow_after')
           AND NOT (swe."shortId" = ANY(${seen}::int[]))
       )
-      SELECT s.*,
-        (SELECT COUNT(*) FROM "Short" s2
-         WHERE s2."userId" = s."userId" AND s2.status = 'published') AS "creatorShortCount"
+      SELECT s.*
       FROM "Short" s
       JOIN "User" u ON u.id = s."userId"
         AND u.banned = false AND u."deactivatedAt" IS NULL
@@ -185,7 +191,7 @@ export async function getCollaborativeShorts(
       ORDER BY COALESCE(s."publishedAt", s."createdAt") DESC NULLS LAST
       LIMIT ${limit}
     `;
-    return rows.map(r => mapRow(r, "collaborative"));
+    return (await withCreatorCounts(rows)).map(r => mapRow(r, "collaborative"));
   } catch { return []; }
 }
 
@@ -204,9 +210,7 @@ export async function getLocalShorts(
 
   try {
     const rows = await prisma.$queryRaw<any[]>`
-      SELECT s.*,
-        (SELECT COUNT(*) FROM "Short" s2
-         WHERE s2."userId" = s."userId" AND s2.status = 'published') AS "creatorShortCount"
+      SELECT s.*
       FROM "Short" s
       JOIN "User" u ON u.id = s."userId"
         AND u.banned = false AND u."deactivatedAt" IS NULL
@@ -219,6 +223,6 @@ export async function getLocalShorts(
       ORDER BY COALESCE(s."publishedAt", s."createdAt") DESC NULLS LAST
       LIMIT ${limit}
     `;
-    return rows.map(r => mapRow(r, "local"));
+    return (await withCreatorCounts(rows)).map(r => mapRow(r, "local"));
   } catch { return []; }
 }

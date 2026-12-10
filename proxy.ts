@@ -30,7 +30,9 @@ export default async function proxy(request: NextRequest) {
 
   // 1. Enforce Admin Routes
   if (path.startsWith("/admin")) {
-    if (role !== "ADMIN") return NextResponse.redirect(new URL("/", request.url));
+    // Allow signed-out visitors to reach the admin layout's sign-in form.
+    // Authenticated non-admin users still cannot enter admin pages.
+    if (role !== "ADMIN" && token) return NextResponse.redirect(new URL("/", request.url));
   }
 
   // 2. Enforce Author Routes

@@ -74,19 +74,19 @@ export default function AuthorAnalyticsPage() {
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div>
-          <p className="text-xl font-semibold text-[#0a0a0a]">Analytics</p>
-          <p className="text-sm text-[#737373] mt-0.5">Your content performance at a glance</p>
+          <p className="text-xl font-semibold text-foreground">Analytics</p>
+          <p className="text-sm text-muted mt-0.5">Your content performance at a glance</p>
         </div>
         {/* Period filter */}
-        <div className="flex items-center gap-1 bg-[#f5f5f5] rounded-xl p-1">
+        <div className="flex items-center gap-1 bg-card rounded-xl p-1">
           {PERIODS.map(p => (
             <button
               key={p.value}
               onClick={() => setPeriod(p.value)}
               className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
                 period === p.value
-                  ? "bg-white text-[#0a0a0a] shadow-sm"
-                  : "text-[#737373] hover:text-[#0a0a0a]"
+                  ? "bg-background text-foreground shadow-sm"
+                  : "text-muted hover:text-foreground"
               }`}
             >
               {p.label}
@@ -97,20 +97,20 @@ export default function AuthorAnalyticsPage() {
 
       {loading && !data ? (
         <div className="flex items-center justify-center py-32">
-          <Loader2 className="w-5 h-5 text-[#a3a3a3] animate-spin" />
+          <Loader2 className="w-5 h-5 text-muted animate-spin" />
         </div>
       ) : (
         <div className="space-y-6">
           {/* KPI cards */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             {kpiCards.map(card => (
-              <div key={card.label} className="border border-[#f0f0f0] rounded-xl p-4 bg-white">
+              <div key={card.label} className="border border-subtle rounded-xl p-4 bg-background">
                 <div className="flex items-center justify-between mb-3">
-                  <p className="text-xs text-[#737373]">{card.label}</p>
+                  <p className="text-xs text-muted">{card.label}</p>
                   <card.icon className="w-3.5 h-3.5" style={{ color: card.color }} />
                 </div>
-                <p className="text-2xl font-bold text-[#0a0a0a]">{card.value}</p>
-                <p className="text-[11px] text-[#a3a3a3] mt-1">{card.sub}</p>
+                <p className="text-2xl font-bold text-foreground">{card.value}</p>
+                <p className="text-[11px] text-muted mt-1">{card.sub}</p>
               </div>
             ))}
           </div>
@@ -118,8 +118,8 @@ export default function AuthorAnalyticsPage() {
           {/* Chart + status breakdown */}
           <div className="grid grid-cols-[1fr_220px] gap-4">
             {/* Articles over time */}
-            <div className="border border-[#f0f0f0] rounded-xl p-5 bg-white">
-              <p className="text-sm font-semibold text-[#0a0a0a] mb-4">Articles created</p>
+            <div className="border border-subtle rounded-xl p-5 bg-background">
+              <p className="text-sm font-semibold text-foreground mb-4">Articles created</p>
               <ResponsiveContainer width="100%" height={180}>
                 <AreaChart data={data?.dailySeries ?? []} margin={{ top: 5, right: 5, bottom: 0, left: -20 }}>
                   <defs>
@@ -141,8 +141,8 @@ export default function AuthorAnalyticsPage() {
             </div>
 
             {/* Status breakdown */}
-            <div className="border border-[#f0f0f0] rounded-xl p-5 bg-white">
-              <p className="text-sm font-semibold text-[#0a0a0a] mb-4">Status breakdown</p>
+            <div className="border border-subtle rounded-xl p-5 bg-background">
+              <p className="text-sm font-semibold text-foreground mb-4">Status breakdown</p>
               <div className="space-y-3">
                 {data?.statusBreakdown.map(s => {
                   const total = data.kpis.total || 1;
@@ -150,10 +150,10 @@ export default function AuthorAnalyticsPage() {
                   return (
                     <div key={s.status}>
                       <div className="flex items-center justify-between mb-1">
-                        <span className="text-xs text-[#525252]">{s.status}</span>
+                        <span className="text-xs text-muted-strong">{s.status}</span>
                         <span className="text-xs font-medium tabular-nums" style={{ color: s.color }}>{s.count}</span>
                       </div>
-                      <div className="h-1.5 rounded-full bg-[#f5f5f5] overflow-hidden">
+                      <div className="h-1.5 rounded-full bg-card overflow-hidden">
                         <div
                           className="h-full rounded-full transition-all duration-500"
                           style={{ width: `${pct}%`, background: s.color }}
@@ -173,14 +173,14 @@ export default function AuthorAnalyticsPage() {
               { label: "In review",      value: String(kpis?.inReview ?? 0),   icon: Clock,         color: "#d97706" },
               { label: "Rejected",       value: String(kpis?.rejected ?? 0),   icon: XIcon,         color: "#F44444" },
             ].map(s => (
-              <div key={s.label} className="border border-[#f0f0f0] rounded-xl p-4 bg-white flex items-center gap-3">
+              <div key={s.label} className="border border-subtle rounded-xl p-4 bg-background flex items-center gap-3">
                 <div className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0"
                   style={{ background: `${s.color}14` }}>
                   <s.icon className="w-4 h-4" style={{ color: s.color }} />
                 </div>
                 <div>
-                  <p className="text-lg font-bold text-[#0a0a0a]">{s.value}</p>
-                  <p className="text-[11px] text-[#a3a3a3]">{s.label}</p>
+                  <p className="text-lg font-bold text-foreground">{s.value}</p>
+                  <p className="text-[11px] text-muted">{s.label}</p>
                 </div>
               </div>
             ))}
@@ -188,26 +188,26 @@ export default function AuthorAnalyticsPage() {
 
           {/* Top articles */}
           {(data?.topArticles?.length ?? 0) > 0 && (
-            <div className="border border-[#f0f0f0] rounded-xl bg-white overflow-hidden">
-              <div className="px-5 py-4 border-b border-[#f0f0f0]">
-                <p className="text-sm font-semibold text-[#0a0a0a]">Top articles by views</p>
+            <div className="border border-subtle rounded-xl bg-background overflow-hidden">
+              <div className="px-5 py-4 border-b border-subtle">
+                <p className="text-sm font-semibold text-foreground">Top articles by views</p>
               </div>
-              <div className="divide-y divide-[#f5f5f5]">
+              <div className="divide-y divide-card">
                 {data!.topArticles.map((a, i) => {
                   const cfg = STATUS_CONFIG[a.status] ?? STATUS_CONFIG.draft;
                   return (
-                    <div key={a.id} className="px-5 py-3 flex items-center gap-3 hover:bg-[#fafafa] transition-colors">
-                      <span className="text-xs text-[#d5d5d5] w-4 tabular-nums flex-shrink-0">{i + 1}</span>
+                    <div key={a.id} className="px-5 py-3 flex items-center gap-3 hover:bg-surface-raised transition-colors">
+                      <span className="text-xs text-muted w-4 tabular-nums flex-shrink-0">{i + 1}</span>
                       <div className="flex-1 min-w-0">
-                        <p className="text-sm text-[#0a0a0a] truncate">{a.title || "Untitled"}</p>
+                        <p className="text-sm text-foreground truncate">{a.title || "Untitled"}</p>
                         <div className="flex items-center gap-3 mt-0.5">
-                          <span className="flex items-center gap-1 text-[11px] text-[#a3a3a3]">
+                          <span className="flex items-center gap-1 text-[11px] text-muted">
                             <Eye className="w-3 h-3" />{fmt(a.views)}
                           </span>
-                          <span className="flex items-center gap-1 text-[11px] text-[#a3a3a3]">
+                          <span className="flex items-center gap-1 text-[11px] text-muted">
                             <Heart className="w-3 h-3" />{fmt(a.likes)}
                           </span>
-                          <span className="flex items-center gap-1 text-[11px] text-[#a3a3a3]">
+                          <span className="flex items-center gap-1 text-[11px] text-muted">
                             <MessageSquare className="w-3 h-3" />{fmt(a.comments)}
                           </span>
                         </div>
@@ -226,9 +226,9 @@ export default function AuthorAnalyticsPage() {
           )}
 
           {(data?.topArticles?.length ?? 0) === 0 && !loading && (
-            <div className="border border-[#f0f0f0] rounded-xl p-12 text-center bg-white">
-              <FileText className="w-8 h-8 text-[#d5d5d5] mx-auto mb-3" />
-              <p className="text-sm text-[#a3a3a3]">No articles yet. Start writing to see your analytics.</p>
+            <div className="border border-subtle rounded-xl p-12 text-center bg-background">
+              <FileText className="w-8 h-8 text-muted mx-auto mb-3" />
+              <p className="text-sm text-muted">No articles yet. Start writing to see your analytics.</p>
             </div>
           )}
         </div>

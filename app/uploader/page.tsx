@@ -28,7 +28,7 @@ interface StatsData {
 }
 
 const STATUS_CONFIG: Record<string, { label: string; className: string; textClass: string }> = {
-  draft:     { label: "Draft",      className: "bg-[#f5f5f5] text-[#737373] border border-[#e5e5e5]", textClass: "text-[#737373]" },
+  draft:     { label: "Draft",      className: "bg-card text-muted border border-border", textClass: "text-muted" },
   in_review: { label: "In review",  className: "bg-amber-500/10 text-amber-600 border border-amber-500/20", textClass: "text-amber-600" },
   approved:  { label: "Approved",   className: "bg-emerald-500/10 text-emerald-600 border border-emerald-500/20", textClass: "text-emerald-600" },
   published: { label: "Published",  className: "bg-blue-500/10 text-blue-600 border border-blue-500/20", textClass: "text-blue-600" },
@@ -83,17 +83,17 @@ export default function ShortsOverviewPage() {
     new Date(d).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 
   return (
-    <div className="p-6 lg:p-8 max-w-[1400px]">
-      <div className="flex items-center justify-between mb-8">
+    <div className="p-4 sm:p-6 lg:p-8 w-full max-w-[1400px]">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-6 sm:mb-8">
         <div>
-          <p className="text-xl font-semibold text-[#0a0a0a]">
+          <p className="text-xl font-semibold text-foreground">
             Welcome back{user?.name ? `, ${user.name.split(" ")[0]}` : ""}
           </p>
-          <p className="text-sm text-[#737373] mt-0.5">Your shorts at a glance</p>
+          <p className="text-sm text-muted mt-0.5">Your shorts at a glance</p>
         </div>
         <Link
           href="/uploader/create"
-          className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[#F44444] text-white text-sm font-medium hover:bg-[#d64d3c] transition-colors"
+          className="flex items-center gap-2 px-4 py-2 rounded-xl bg-accent-strong text-white text-sm font-medium hover:bg-accent-strong-hover transition-colors"
         >
           <Plus className="w-4 h-4" />
           New short
@@ -101,31 +101,31 @@ export default function ShortsOverviewPage() {
       </div>
 
       {/* Stats row */}
-      <div className="grid grid-cols-4 gap-3 mb-8">
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 mb-8">
         {[
           { label: "Total shorts",  value: stats?.total      ?? 0, icon: Video },
           { label: "Total views",   value: stats?.totalViews ?? 0, icon: Eye },
           { label: "Published",     value: stats?.published  ?? 0, icon: CheckCircle },
           { label: "In review",     value: stats?.in_review  ?? 0, icon: Clock },
         ].map(({ label, value, icon: Icon }) => (
-          <div key={label} className="bg-white rounded-xl p-4 border border-[#f0f0f0]">
+          <div key={label} className="bg-background rounded-xl p-4 border border-subtle">
             <div className="flex items-center justify-between mb-3">
-              <p className="text-xs text-[#737373]">{label}</p>
-              <Icon className="w-3.5 h-3.5 text-[#a3a3a3]" />
+              <p className="text-xs text-muted">{label}</p>
+              <Icon className="w-3.5 h-3.5 text-muted" />
             </div>
-            <p className="text-2xl font-semibold text-[#0a0a0a]">
+            <p className="text-2xl font-semibold text-foreground">
               {value.toLocaleString()}
             </p>
           </div>
         ))}
       </div>
 
-      <div className="grid grid-cols-[1fr_auto] gap-6">
+      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_auto] gap-6">
         {/* Recent shorts */}
         <div>
           <div className="flex items-center justify-between mb-3">
-            <p className="text-sm font-medium text-[#0a0a0a]">Recent</p>
-            <Link href="/uploader/my-shorts" className="text-xs text-[#a3a3a3] hover:text-[#525252] transition-colors flex items-center gap-1">
+            <p className="text-sm font-medium text-foreground">Recent</p>
+            <Link href="/uploader/my-shorts" className="text-xs text-muted hover:text-muted-strong transition-colors flex items-center gap-1">
               View all <ArrowRight className="w-3 h-3" />
             </Link>
           </div>
@@ -133,16 +133,16 @@ export default function ShortsOverviewPage() {
           {loading ? (
             <div className="space-y-2">
               {Array.from({ length: 4 }).map((_, i) => (
-                <div key={i} className="h-16 rounded-xl bg-[#f5f5f5] animate-pulse" />
+                <div key={i} className="h-16 rounded-xl bg-card animate-pulse" />
               ))}
             </div>
           ) : recent.length === 0 ? (
-            <div className="bg-white rounded-xl border border-[#f0f0f0] p-8 text-center">
-              <Video className="w-8 h-8 text-[#d4d4d4] mx-auto mb-3" />
-              <p className="text-sm text-[#a3a3a3]">No shorts yet</p>
+            <div className="bg-background rounded-xl border border-subtle p-8 text-center">
+              <Video className="w-8 h-8 text-muted mx-auto mb-3" />
+              <p className="text-sm text-muted">No shorts yet</p>
               <Link
                 href="/uploader/create"
-                className="mt-3 inline-flex items-center gap-1.5 text-xs text-[#F44444] hover:text-[#d64d3c]"
+                className="mt-3 inline-flex items-center gap-1.5 text-xs text-accent hover:text-accent-hover"
               >
                 <Plus className="w-3 h-3" /> Create your first short
               </Link>
@@ -155,21 +155,21 @@ export default function ShortsOverviewPage() {
                   href={s.status === "draft" || s.status === "rejected"
                     ? `/uploader/create?id=${s.id}`
                     : `/uploader/my-shorts`}
-                  className="flex items-center gap-3 p-3 rounded-xl bg-white border border-[#f0f0f0] hover:border-[#e5e5e5] transition-colors group"
+                  className="flex items-center gap-3 p-3 rounded-xl bg-background border border-subtle hover:border-border transition-colors group"
                 >
-                  <div className="w-10 h-14 rounded-lg bg-[#f5f5f5] flex-shrink-0 overflow-hidden border border-[#f0f0f0]">
+                  <div className="w-10 h-14 rounded-lg bg-card flex-shrink-0 overflow-hidden border border-subtle">
                     {s.thumbnailUrl
                       ? <img src={s.thumbnailUrl} alt={s.title} className="w-full h-full object-cover" />
                       : <div className="w-full h-full flex items-center justify-center">
-                          <Video className="w-4 h-4 text-[#a3a3a3]" />
+                          <Video className="w-4 h-4 text-muted" />
                         </div>
                     }
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm text-[#0a0a0a] truncate transition-colors">
+                    <p className="text-sm text-foreground truncate transition-colors">
                       {s.title}
                     </p>
-                    <p className="text-xs text-[#a3a3a3] mt-0.5">{fmtDate(s.createdAt)}</p>
+                    <p className="text-xs text-muted mt-0.5">{fmtDate(s.createdAt)}</p>
                   </div>
                   <StatusDot status={s.status} />
                 </Link>
@@ -181,8 +181,8 @@ export default function ShortsOverviewPage() {
         {/* Status breakdown + top performers */}
         <div className="w-56 space-y-4">
           {stats && (
-            <div className="bg-white rounded-xl border border-[#f0f0f0] p-4">
-              <p className="text-xs font-medium text-[#737373] mb-3">Status breakdown</p>
+            <div className="bg-background rounded-xl border border-subtle p-4">
+              <p className="text-xs font-medium text-muted mb-3">Status breakdown</p>
               <div className="space-y-2">
                 {(["published", "in_review", "approved", "draft", "rejected"] as const).map(s => {
                   const cfg = STATUS_CONFIG[s];
@@ -190,7 +190,7 @@ export default function ShortsOverviewPage() {
                   return (
                     <div key={s} className="flex items-center justify-between">
                       <span className={`text-xs ${cfg.textClass}`}>{cfg.label}</span>
-                      <span className="text-xs text-[#a3a3a3] tabular-nums">{count}</span>
+                      <span className="text-xs text-muted tabular-nums">{count}</span>
                     </div>
                   );
                 })}
@@ -199,16 +199,16 @@ export default function ShortsOverviewPage() {
           )}
 
           {top.length > 0 && (
-            <div className="bg-white rounded-xl border border-[#f0f0f0] p-4">
-              <p className="text-xs font-medium text-[#737373] mb-3 flex items-center gap-1.5">
+            <div className="bg-background rounded-xl border border-subtle p-4">
+              <p className="text-xs font-medium text-muted mb-3 flex items-center gap-1.5">
                 <TrendingUp className="w-3 h-3" /> Top performing
               </p>
               <div className="space-y-2">
                 {top.map((s, i) => (
                   <div key={s.id} className="flex items-center gap-2">
-                    <span className="text-[10px] text-[#a3a3a3] w-3 flex-shrink-0">{i + 1}</span>
-                    <p className="text-xs text-[#0a0a0a] truncate flex-1">{s.title}</p>
-                    <span className="text-[10px] text-[#a3a3a3] tabular-nums flex-shrink-0">
+                    <span className="text-[10px] text-muted w-3 flex-shrink-0">{i + 1}</span>
+                    <p className="text-xs text-foreground truncate flex-1">{s.title}</p>
+                    <span className="text-[10px] text-muted tabular-nums flex-shrink-0">
                       {s.views.toLocaleString()}
                     </span>
                   </div>

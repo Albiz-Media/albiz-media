@@ -1,19 +1,11 @@
+import { rateLimit } from "@/lib/rate-limit";
+import { REPORT_REASONS } from "@/lib/report-reasons";
+import { fileContentReport } from "@/lib/content-report";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAuthUser, unauthorized } from "@/app/lib/auth";
-import { logActivity } from "@/lib/activity-logger";
-import { notifyAdmin } from "@/lib/admin-notifier";
 
-const VALID_REASONS = [
-  "Spam",
-  "Harassment",
-  "Hate speech",
-  "Misinformation",
-  "Inappropriate content",
-  "Copyright violation",
-  "Violence",
-  "Other",
-] as const;
+const VALID_REASONS = REPORT_REASONS;
 
 export async function POST(
   request: NextRequest,
@@ -21,6 +13,11 @@ export async function POST(
 ) {
   const authUser = await getAuthUser(request);
   if (!authUser) return unauthorized();
+
+  const limit = await rateLimit(`report:${authUser.id}`, 10, 10 * 60 * 1000);
+  if (!limit.allowed) {
+    return NextResponse.json({ error: "Too many reports. Try again later." }, { status: 429 });
+  }
 
   const { id } = await params;
   const postId = parseInt(id);
@@ -34,7 +31,7 @@ export async function POST(
   // Verify post exists
   const post = await prisma.post.findUnique({
     where: { id: postId },
-    select: { id: true, title: true, content: true, userId: true, flagged: true },
+    select: { id: true, title: true, userId: true },
   });
   if (!post) return NextResponse.json({ error: "Post not found" }, { status: 404 });
 
@@ -43,43 +40,11 @@ export async function POST(
     return NextResponse.json({ error: "You cannot report your own content" }, { status: 400 });
   }
 
-  // Upsert: one report per user per post (update reason if already reported)
-  const report = await prisma.contentReport.upsert({
-    where: { postId_reporterId: { postId, reporterId: authUser.id } },
-    create: {
-      postId,
-      reporterId: authUser.id,
-      reason,
-      description: description?.trim() || null,
-      status: "PENDING",
-    },
-    update: {
-      reason,
-      description: description?.trim() || null,
-      status: "PENDING",
-    },
-  });
-
-  // Flag the post if not already flagged
-  if (!post.flagged) {
-    await prisma.post.update({
-      where: { id: postId },
-      data: { flagged: true, flagReason: reason },
-    });
-  }
-
-  // Notify admin (fire-and-forget)
-  notifyAdmin({
-    type: "CONTENT_REPORT",
-    title: "Content reported",
-    message: `A post was reported for "${reason}"`,
-    metadata: { postId, reportId: report.id, reporterId: authUser.id, reason },
-  });
-
-  logActivity({
-    eventType: "CONTENT_REPORTED",
-    userId: authUser.id,
-    meta: `reported post #${postId} for "${reason}"`,
+  await fileContentReport({
+    post,
+    reporterId: authUser.id,
+    reason,
+    description: typeof description === "string" ? description.trim().slice(0, 500) || null : null,
   });
 
   return NextResponse.json({ success: true });

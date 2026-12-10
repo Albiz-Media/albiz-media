@@ -1,11 +1,16 @@
+import { guardPublic } from "@/lib/api-guard";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { blobStorageService } from "@/lib/blob-storage";
 
 // GET /api/follow/{userId}/list?type=followers|following
 export async function GET(request: NextRequest, { params }: { params: Promise<{ userId: string }> }) {
+  const refused = await guardPublic(request, "follow-list", 120);
+  if (refused) return refused;
+
   const { userId } = await params;
   const id = parseInt(userId);
+  if (!Number.isInteger(id)) return NextResponse.json([]);
   const type = request.nextUrl.searchParams.get("type") || "followers";
 
   if (type === "following") {

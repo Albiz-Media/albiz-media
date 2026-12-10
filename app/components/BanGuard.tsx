@@ -29,16 +29,16 @@ export function BanGuard() {
             initial={{ opacity: 0, scale: 0.9, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.9, y: 20 }}
-            className="relative bg-white rounded-3xl p-8 max-w-sm w-full shadow-2xl text-center border border-[#e5e5e5]"
+            className="relative bg-background rounded-3xl p-8 max-w-sm w-full shadow-2xl text-center border border-border"
           >
             <div className="w-16 h-16 bg-red-50 rounded-full flex items-center justify-center mx-auto mb-6">
               <ShieldAlert className="w-8 h-8 text-red-500" />
             </div>
-            <h2 className="text-2xl font-bold text-[#0a0a0a] mb-3">Account Banned</h2>
-            <p className="text-[#525252] mb-6 leading-relaxed">
+            <h2 className="text-2xl font-bold text-foreground mb-3">Account Banned</h2>
+            <p className="text-muted-strong mb-6 leading-relaxed">
               {(session?.user as any)?.banReason || "Your account has been suspended for violating our platform guidelines."}
               <br />
-              <span className="text-xs mt-2 block text-[#737373]">If you believe this is a mistake, please contact our support team.</span>
+              <span className="text-xs mt-2 block text-muted">If you believe this is a mistake, please contact our support team.</span>
             </p>
             <div className="space-y-3">
               <button
@@ -60,7 +60,7 @@ export function BanGuard() {
                   await signOut({ callbackUrl: "/", redirect: true });
                   window.location.href = "/";
                 }}
-                className="w-full py-3 rounded-xl bg-[#0a0a0a] text-white text-sm font-semibold hover:bg-black transition-colors"
+                className="w-full py-3 rounded-xl bg-foreground text-white text-sm font-semibold hover:bg-black transition-colors"
               >
                 Sign Out Now
               </button>

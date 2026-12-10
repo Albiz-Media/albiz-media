@@ -1,17 +1,20 @@
 "use client";
 
+import { UpgradeUnlessPending } from "@/app/components/UpgradeUnlessPending";
 import Image from "next/image";
 import Link from "next/link";
-import { useState, useEffect, useRef, useCallback, memo } from "react";
+import { useState, useEffect, useMemo, useRef, useCallback, memo, type ReactNode } from "react";
 import { Search, X, ArrowUp, ArrowDown, Check, CheckCheck, Lock, Plus,
   Paperclip, ImagePlus, FileText, Music, Copy, Pencil, Trash2, Bookmark, BookmarkCheck,
   Video, Download, Send, RefreshCw, Play, Pause, AlertCircle,
-  Twitter, Facebook, Instagram as InstagramIcon, Linkedin, MessageCircle, Send as TelegramIcon, Info
+  Twitter, Facebook, Instagram as InstagramIcon, Linkedin, MessageCircle, Send as TelegramIcon, Info,
+  ChevronRight, Link2, ShieldCheck, Shield, Bell,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { VerifiedBadge } from "@/app/lib/shared-components";
 import { api } from "@/app/lib/api";
 import { Avatar } from "@/app/components/Avatar";
+import { useRealtimeEvents } from "@/app/lib/RealtimeProvider";
 
 // --- Utilities ---
 
@@ -37,9 +40,14 @@ export function formatLastSeen(lastSeenAt: string | null | undefined): string {
   } catch { return "Offline"; }
 }
 
+// 2 minutes: comfortably wider than the realtime connection's 90s presence
+// re-touch interval (realtime/server.js) so a long-lived, still-open
+// connection never flickers "offline" between refreshes. Was 30s when
+// presence depended on a 15s client heartbeat; that heartbeat is gone now
+// that the WebSocket connection's own lifecycle keeps lastSeenAt current.
 export function isOnline(lastSeenAt: string | null | undefined): boolean {
   if (!lastSeenAt) return false;
-  try { return Date.now() - new Date(lastSeenAt).getTime() < 30_000; } catch { return false; }
+  try { return Date.now() - new Date(lastSeenAt).getTime() < 120_000; } catch { return false; }
 }
 
 export function getDateLabel(dateStr: string): string {
@@ -71,19 +79,23 @@ function formatDuration(seconds: number): string {
 // Kept in sync with the server-side allowlist in app/api/upload/route.ts.
 export const VIDEO_ACCEPT = "video/mp4,video/webm,video/quicktime,video/x-m4v,video/ogg";
 export const MAX_VIDEO_CLIENT_SIZE = 100 * 1024 * 1024; // 100 MB
+export const MAX_ATTACHMENT_CLIENT_SIZE = 30 * 1024 * 1024; // 30 MB, non-video
 
 // --- Small Components ---
 
 export function MessageStatus({ status, light = false }: { status: string; light?: boolean }) {
-  if (status === "read") return <CheckCheck className={`w-3 h-3 ${light ? "text-white/70" : "text-[#F44444]"}`} />;
-  if (status === "delivered") return <CheckCheck className={`w-3 h-3 ${light ? "text-white/50" : "text-[#b0b0b0]"}`} />;
-  if (status === "sent") return <Check className={`w-3 h-3 ${light ? "text-white/50" : "text-[#b0b0b0]"}`} />;
+  // Read receipts render black (text-foreground) rather than the
+  // translucent/accent tones used for sent/delivered, so a read message is
+  // unmistakable at a glance regardless of which bubble background it's on.
+  if (status === "read") return <CheckCheck className="w-3 h-3 text-foreground" />;
+  if (status === "delivered") return <CheckCheck className={`w-3 h-3 ${light ? "text-white/50" : "text-muted"}`} />;
+  if (status === "sent") return <Check className={`w-3 h-3 ${light ? "text-white/50" : "text-muted"}`} />;
   if (status === "sending") return (
-    <div className={`w-2.5 h-2.5 border rounded-full animate-spin ${light ? "border-white/20 border-t-white/50" : "border-[#e0e0e0] border-t-[#a3a3a3]"}`} />
+    <div className={`w-2.5 h-2.5 border rounded-full animate-spin ${light ? "border-white/20 border-t-white/50" : "border-border border-t-muted-strong"}`} />
   );
   // Retryable delivery failure — a background sweep keeps retrying (see
   // lib/workers/social-sync-worker.ts), so this reads as transient, not final.
-  if (status === "retrying") return <AlertCircle className={`w-3 h-3 ${light ? "text-white/70" : "text-[#b45309]"}`} />;
+  if (status === "retrying") return <AlertCircle className={`w-3 h-3 ${light ? "text-white/70" : "text-amber-600"}`} />;
   return null;
 }
 
@@ -96,11 +108,11 @@ export function TypingDots() {
       transition={{ type: "spring", stiffness: 500, damping: 30 }}
       className="flex justify-start mb-1"
     >
-      <div className="bg-white shadow-[0_1px_2px_rgba(0,0,0,0.06)] rounded-2xl rounded-bl-[5px] px-4 py-3 flex items-center gap-1.5">
+      <div className="bg-background shadow-[0_1px_2px_rgba(0,0,0,0.06)] rounded-2xl rounded-bl-[5px] px-4 py-3 flex items-center gap-1.5">
         {[0, 1, 2].map(i => (
           <div
             key={i}
-            className="w-1.5 h-1.5 rounded-full bg-[#b0b0b0]"
+            className="w-1.5 h-1.5 rounded-full bg-muted-strong"
             style={{ animation: "typingBounce 1.2s ease-in-out infinite", animationDelay: `${i * 0.15}s` }}
           />
         ))}
@@ -112,10 +124,351 @@ export function TypingDots() {
 
 export function DateSeparator({ label }: { label: string }) {
   return (
-    <div className="flex items-center justify-center py-4">
-      <span className="bg-white shadow-[0_1px_3px_rgba(0,0,0,0.08)] rounded-full px-3.5 py-1.5 text-[12px] text-[#737373] font-medium">
+    <div className="flex items-center gap-[10px] pt-1 pb-4">
+      <div className="flex-1 h-px bg-subtle" />
+      <span className="flex-shrink-0 bg-surface-raised shadow-[0_1px_3px_rgba(0,0,0,0.04)] rounded-full px-3.5 py-1 text-[11px] text-muted font-semibold">
         {label}
       </span>
+      <div className="flex-1 h-px bg-subtle" />
+    </div>
+  );
+}
+
+// Shows only when the realtime layer is enabled (NEXT_PUBLIC_REALTIME_ENABLED) —
+// never on a feature-flagged-off polling setup, where there is no live socket
+// to report on at all. Once enabled, it always shows a small status pill:
+// green "Connected" in the normal case, amber "Reconnecting" after a short
+// debounce (so a normal initial-connect moment never flashes the amber state).
+export function RealtimeReconnectBanner() {
+  const [showDisconnected, setShowDisconnected] = useState(false);
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const { isConnected } = useRealtimeEvents(useCallback(() => {}, []));
+  const enabled = process.env.NEXT_PUBLIC_REALTIME_ENABLED === "true";
+
+  useEffect(() => {
+    if (!enabled) return;
+    if (isConnected) {
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+      setShowDisconnected(false);
+      return;
+    }
+    debounceRef.current = setTimeout(() => setShowDisconnected(true), 2500);
+    return () => { if (debounceRef.current) clearTimeout(debounceRef.current); };
+  }, [isConnected, enabled]);
+
+  if (!enabled) return null;
+
+  return (
+    <div className="flex items-center justify-center py-2 flex-shrink-0" role="status">
+      {showDisconnected ? (
+        <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-600 text-xs font-medium">
+          <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse flex-shrink-0" />
+          Reconnecting — messages may be delayed
+        </span>
+      ) : (
+        <span className="inline-flex items-center gap-[7px] px-4 py-1.5 rounded-full bg-[#f0fdf4] border border-[#bbf7d0] shadow-[0_1px_3px_rgba(0,0,0,0.04)] text-[#16a34a] text-xs font-semibold">
+          <RefreshCw className="w-[13px] h-[13px]" />
+          Connected
+        </span>
+      )}
+    </div>
+  );
+}
+
+// --- Contact Detail Panel ---
+
+const LINK_REGEX = /https?:\/\/[^\s<]+[^\s<.,:;"')\]]/g;
+
+function getHostname(url: string): string {
+  try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return url; }
+}
+
+function linkifyText(text: string, linkClassName: string): ReactNode {
+  const regex = new RegExp(LINK_REGEX.source, "g");
+  const nodes: ReactNode[] = [];
+  let lastIndex = 0;
+  let m: RegExpExecArray | null;
+  let key = 0;
+  while ((m = regex.exec(text))) {
+    if (m.index > lastIndex) nodes.push(text.slice(lastIndex, m.index));
+    nodes.push(
+      <a
+        key={key++}
+        href={m[0]}
+        target="_blank"
+        rel="noopener noreferrer"
+        onClick={(e) => e.stopPropagation()}
+        className={linkClassName}
+      >
+        {m[0]}
+      </a>
+    );
+    lastIndex = regex.lastIndex;
+  }
+  if (lastIndex < text.length) nodes.push(text.slice(lastIndex));
+  return nodes.length ? nodes : text;
+}
+
+const DOC_COLORS: Record<string, string> = {
+  pdf: "#ef4444", doc: "#2563eb", docx: "#2563eb", xls: "#16a34a", xlsx: "#16a34a",
+  ppt: "#f59e0b", pptx: "#f59e0b", zip: "#8b5cf6", rar: "#8b5cf6", txt: "#737373", csv: "#16a34a",
+};
+
+function getDocColor(name?: string): string {
+  const ext = (name?.split(".").pop() || "").toLowerCase();
+  return DOC_COLORS[ext] || "#3b82f6";
+}
+
+type AccordionSection = "media" | "files" | "links" | null;
+
+function AccordionRow({
+  icon, label, count, open, onToggle,
+}: { icon: ReactNode; label: string; count: number; open: boolean; onToggle: () => void }) {
+  return (
+    <button
+      onClick={onToggle}
+      disabled={count === 0}
+      className={`w-full flex items-center gap-3 px-4 py-3 text-left transition-colors ${
+        count === 0 ? "cursor-default" : "hover:bg-card"
+      }`}
+    >
+      <span className={`w-8 h-8 rounded-lg bg-card flex items-center justify-center flex-shrink-0 ${count === 0 ? "text-muted" : "text-muted-strong"}`}>
+        {icon}
+      </span>
+      <span className={`flex-1 text-[13px] font-semibold ${count === 0 ? "text-muted" : "text-foreground"}`}>
+        {label}
+      </span>
+      <span className="text-[12px] text-muted">{count}</span>
+      {count > 0 && (
+        <ChevronRight className={`w-4 h-4 text-muted transition-transform ${open ? "rotate-90" : ""}`} />
+      )}
+    </button>
+  );
+}
+
+export function ContactDetailPanel({
+  user, online, typing, encryptionEnabled, onToggleEncryption, muted, onToggleMute, messages, onClose,
+}: {
+  user: { name: string; avatar: string; verified?: boolean; title?: string };
+  online: boolean;
+  typing: boolean;
+  encryptionEnabled: boolean;
+  onToggleEncryption: () => void;
+  muted: boolean;
+  onToggleMute: () => void;
+  messages: any[];
+  onClose: () => void;
+}) {
+  const [expanded, setExpanded] = useState<AccordionSection>(null);
+
+  // Derived from the messages already loaded for this thread (not a separate
+  // fetch) — cheap, and covers full history for the vast majority of threads
+  // where the whole conversation fits in the loaded page.
+  const media = useMemo(
+    () => messages.filter(m => !m.deleted && m.attachmentUrl && (m.attachmentType === "image" || m.attachmentType === "video")),
+    [messages]
+  );
+  const files = useMemo(
+    () => messages.filter(m => !m.deleted && m.attachmentUrl && (m.attachmentType === "document" || m.attachmentType === "audio")),
+    [messages]
+  );
+  const links = useMemo(() => {
+    const seen = new Set<string>();
+    const found: { url: string; messageId: number }[] = [];
+    for (const m of messages) {
+      if (m.deleted || !m.text) continue;
+      const matches = m.text.match(LINK_REGEX);
+      if (!matches) continue;
+      for (const url of matches) {
+        if (seen.has(url)) continue;
+        seen.add(url);
+        found.push({ url, messageId: m.id });
+      }
+    }
+    return found;
+  }, [messages]);
+
+  const toggleSection = (s: Exclude<AccordionSection, null>) =>
+    setExpanded(prev => (prev === s ? null : s));
+
+  return (
+    <div className="w-[300px] flex-shrink-0 min-h-0 overflow-y-auto hidden xl:flex xl:flex-col bg-background xl:rounded-2xl xl:shadow-[0_1px_2px_rgba(0,0,0,0.05),0_10px_28px_rgba(0,0,0,0.05)]">
+      <div className="flex flex-col items-center text-center px-6 pt-8 pb-6">
+        <Avatar src={user.avatar} name={user.name} size={88} className="ring-1 ring-black/[0.06]" />
+        <div className="flex items-center gap-1.5 mt-3">
+          <span className="text-[16px] font-semibold text-foreground">{user.name}</span>
+          {user.verified && <VerifiedBadge className="scale-90 flex-shrink-0" />}
+        </div>
+        <p className="text-[12px] mt-0.5">
+          {typing ? (
+            <span className="text-accent font-medium">typing...</span>
+          ) : online ? (
+            <span className="text-[#22c55e] font-medium">Online</span>
+          ) : (
+            <span className="text-muted">Offline</span>
+          )}
+        </p>
+
+        <button
+          onClick={onToggleEncryption}
+          title={encryptionEnabled ? "End-to-end encryption is on" : "Turn on end-to-end encryption"}
+          className={`mt-5 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[12px] font-medium transition-colors ${
+            encryptionEnabled ? "bg-[#22c55e]/10 text-[#22c55e]" : "bg-card text-muted-strong hover:bg-card/70"
+          }`}
+        >
+          {encryptionEnabled
+            ? <ShieldCheck className="w-3.5 h-3.5" />
+            : <Shield className="w-3.5 h-3.5" />
+          }
+          {encryptionEnabled ? "Encrypted" : "Turn on encryption"}
+        </button>
+      </div>
+
+      {user.title && (
+        <div className="border-t border-subtle px-5 py-4 text-left">
+          <span className="text-[10.5px] font-bold text-muted uppercase tracking-wider">About</span>
+          <p className="text-[12.5px] text-muted-strong mt-1.5 leading-relaxed">{user.title}</p>
+        </div>
+      )}
+
+      <div className="border-t border-subtle">
+        <div className="flex items-center justify-between px-4 pt-3.5">
+          <span className="text-[13px] font-semibold text-foreground">Shared media</span>
+          {media.length > 3 && (
+            <button onClick={() => toggleSection("media")} className="text-[11.5px] font-medium text-accent hover:underline">
+              See all
+            </button>
+          )}
+        </div>
+        {media.length > 0 ? (
+          <div className="flex gap-1.5 px-4 pt-2.5 pb-1">
+            {media.slice(0, 3).map(m => (
+              <a
+                key={m.id}
+                href={m.attachmentUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="relative w-12 h-12 rounded-lg overflow-hidden bg-card flex-shrink-0"
+              >
+                {m.attachmentType === "image" ? (
+                  <Image src={m.attachmentUrl} alt={m.attachmentName || "Shared image"} fill sizes="48px" className="object-cover" />
+                ) : (
+                  <>
+                    <video src={m.attachmentUrl} className="w-full h-full object-cover" />
+                    <span className="absolute inset-0 flex items-center justify-center bg-black/20">
+                      <Play className="w-3 h-3 text-white" fill="white" />
+                    </span>
+                  </>
+                )}
+              </a>
+            ))}
+            {media.length > 3 && (
+              <button
+                onClick={() => toggleSection("media")}
+                className="w-12 h-12 rounded-lg bg-card flex-shrink-0 flex items-center justify-center text-[12px] font-semibold text-muted-strong"
+              >
+                +{media.length - 3}
+              </button>
+            )}
+          </div>
+        ) : (
+          <p className="px-4 pt-2 pb-1 text-[12px] text-muted">No shared media yet</p>
+        )}
+        {expanded === "media" && media.length > 3 && (
+          <div className="grid grid-cols-3 gap-1 px-4 pb-3">
+            {media.map(m => (
+              <a
+                key={m.id}
+                href={m.attachmentUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="relative aspect-square rounded-md overflow-hidden bg-card"
+              >
+                {m.attachmentType === "image" ? (
+                  <Image src={m.attachmentUrl} alt={m.attachmentName || "Shared image"} fill sizes="90px" className="object-cover" />
+                ) : (
+                  <>
+                    <video src={m.attachmentUrl} className="w-full h-full object-cover" />
+                    <span className="absolute inset-0 flex items-center justify-center bg-black/20">
+                      <Play className="w-4 h-4 text-white" fill="white" />
+                    </span>
+                  </>
+                )}
+              </a>
+            ))}
+          </div>
+        )}
+
+        <AccordionRow
+          icon={<FileText className="w-4 h-4" />}
+          label="Files"
+          count={files.length}
+          open={expanded === "files"}
+          onToggle={() => toggleSection("files")}
+        />
+        {expanded === "files" && (
+          <div className="flex flex-col gap-1 px-4 pb-3">
+            {files.map(m => (
+              <a
+                key={m.id}
+                href={m.attachmentUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-2.5 bg-card rounded-lg px-2.5 py-2 hover:bg-card/70 transition-colors"
+              >
+                {m.attachmentType === "audio"
+                  ? <Music className="w-4 h-4 text-muted-strong flex-shrink-0" />
+                  : <FileText className="w-4 h-4 text-muted-strong flex-shrink-0" />
+                }
+                <div className="flex-1 min-w-0">
+                  <p className="text-[12px] font-medium truncate">{m.attachmentName || "Attachment"}</p>
+                  {m.attachmentSize != null && <p className="text-[10px] text-muted">{formatFileSize(m.attachmentSize)}</p>}
+                </div>
+                <Download className="w-3.5 h-3.5 text-muted flex-shrink-0" />
+              </a>
+            ))}
+          </div>
+        )}
+
+        <AccordionRow
+          icon={<Link2 className="w-4 h-4" />}
+          label="Links"
+          count={links.length}
+          open={expanded === "links"}
+          onToggle={() => toggleSection("links")}
+        />
+        {expanded === "links" && (
+          <div className="flex flex-col gap-1 px-4 pb-3">
+            {links.map(l => (
+              <a
+                key={`${l.messageId}-${l.url}`}
+                href={l.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="block bg-card rounded-lg px-2.5 py-2 hover:bg-card/70 transition-colors"
+              >
+                <p className="text-[12px] font-medium text-accent truncate">{getHostname(l.url)}</p>
+                <p className="text-[10px] text-muted truncate">{l.url}</p>
+              </a>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div className="border-t border-subtle px-4 py-3.5 flex items-center justify-between mt-auto">
+        <span className="flex items-center gap-2.5 text-[13px] font-medium text-foreground">
+          <Bell className="w-4 h-4 text-muted-strong" />
+          Mute notifications
+        </span>
+        <button
+          role="switch"
+          aria-checked={muted}
+          onClick={onToggleMute}
+          className={`relative w-10 h-6 rounded-full transition-colors flex-shrink-0 ${muted ? "bg-accent" : "bg-border"}`}
+        >
+          <span className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow-sm transition-transform ${muted ? "translate-x-4" : "translate-x-0"}`} />
+        </button>
+      </div>
     </div>
   );
 }
@@ -136,7 +489,7 @@ export function EmojiPicker({ onSelect, onClose }: { onSelect: (emoji: string) =
       animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={{ opacity: 0, y: 6, scale: 0.96 }}
       transition={{ type: "spring", stiffness: 500, damping: 30 }}
-      className="absolute bottom-full left-0 mb-2 bg-white rounded-xl shadow-[0_4px_20px_rgba(0,0,0,0.1)] border border-[#efefef] p-2 grid grid-cols-8 gap-0.5 w-[264px]"
+      className="absolute bottom-full left-0 mb-2 bg-background rounded-xl shadow-[0_4px_20px_rgba(0,0,0,0.1)] border border-subtle p-2 grid grid-cols-8 gap-0.5 w-[264px]"
       onMouseDown={(e) => e.stopPropagation()}
     >
       {EMOJI_GRID.map((emoji) => (
@@ -144,7 +497,7 @@ export function EmojiPicker({ onSelect, onClose }: { onSelect: (emoji: string) =
           key={emoji}
           type="button"
           onClick={() => { onSelect(emoji); onClose(); }}
-          className="w-7 h-7 flex items-center justify-center text-[17px] rounded-lg hover:bg-[#f5f5f5] transition-colors"
+          className="w-7 h-7 flex items-center justify-center text-[17px] rounded-lg hover:bg-card transition-colors"
         >
           {emoji}
         </button>
@@ -157,16 +510,18 @@ export function EmojiPicker({ onSelect, onClose }: { onSelect: (emoji: string) =
 
 export function CircleGate() {
   return (
-    <div className="flex-1 flex items-center justify-center p-8 bg-white">
+    <div className="flex-1 flex items-center justify-center p-8 bg-background">
       <div className="text-center max-w-xs">
-        <div className="w-14 h-14 rounded-full bg-[#fef2f2] flex items-center justify-center mx-auto mb-4">
-          <Lock className="w-6 h-6 text-[#F44444]" />
+        <div className="w-14 h-14 rounded-full bg-accent-tint flex items-center justify-center mx-auto mb-4">
+          <Lock className="w-6 h-6 text-accent" />
         </div>
-        <p className="text-[15px] font-semibold text-[#0a0a0a] mb-1.5">Circle members only</p>
-        <p className="text-[13px] text-[#737373] mb-5 leading-relaxed">Direct messaging is available exclusively for Circle members.</p>
-        <Link href="/settings" className="inline-flex px-5 py-2.5 rounded-xl bg-[#F44444] text-white text-[13px] font-semibold hover:bg-[#e03c3c] transition-colors">
-          Upgrade to Circle
-        </Link>
+        <p className="text-[15px] font-semibold text-foreground mb-1.5">Circle members only</p>
+        <p className="text-[13px] text-muted mb-5 leading-relaxed">Direct messaging is available exclusively for Circle members.</p>
+        <UpgradeUnlessPending>
+          <button type="button" onClick={() => window.dispatchEvent(new Event("albiz-circle-upgrade"))} className="inline-flex px-5 py-2.5 rounded-xl bg-accent-strong text-white text-[13px] font-semibold hover:bg-accent-strong-hover transition-colors">
+            Upgrade to Circle
+          </button>
+        </UpgradeUnlessPending>
       </div>
     </div>
   );
@@ -174,13 +529,13 @@ export function CircleGate() {
 
 // --- Attachment Renderers ---
 
-export function ImageAttachment({ url, name }: { url: string; name?: string }) {
+export function ImageAttachment({ url, name, fullBleed = false, onLoad }: { url: string; name?: string; fullBleed?: boolean; onLoad?: () => void }) {
   const [expanded, setExpanded] = useState(false);
   const [failed, setFailed] = useState(false);
 
   if (failed) {
     return (
-      <div className="w-[200px] h-[130px] rounded-xl bg-[#f5f5f5] flex flex-col items-center justify-center gap-1.5 text-[#a3a3a3]">
+      <div className="w-[200px] h-[130px] rounded-xl bg-card flex flex-col items-center justify-center gap-1.5 text-muted">
         <AlertCircle className="w-5 h-5" />
         <a href={url} target="_blank" rel="noopener noreferrer" className="text-[11px] font-medium underline underline-offset-2">
           Image unavailable — open link
@@ -191,8 +546,21 @@ export function ImageAttachment({ url, name }: { url: string; name?: string }) {
 
   return (
     <>
-      <button onClick={() => setExpanded(true)} className="block max-w-[200px] rounded-xl overflow-hidden ring-1 ring-black/[0.06]" aria-label={name ? `View image: ${name}` : "View image"}>
-        <Image src={url} alt={name || "Image"} width={200} height={150} className="object-cover w-full" unoptimized onError={() => setFailed(true)} />
+      <button
+        onClick={() => setExpanded(true)}
+        className={fullBleed ? "block w-full" : "block max-w-[200px] rounded-xl overflow-hidden ring-1 ring-black/[0.06]"}
+        aria-label={name ? `View image: ${name}` : "View image"}
+      >
+        <Image
+          src={url}
+          alt={name || "Image"}
+          width={fullBleed ? 280 : 200}
+          height={fullBleed ? 210 : 150}
+          className="object-cover w-full"
+          unoptimized
+          onLoad={onLoad}
+          onError={() => setFailed(true)}
+        />
       </button>
       {expanded && (
         <div className="fixed inset-0 z-[100] bg-black/80 flex items-center justify-center" onClick={() => setExpanded(false)}>
@@ -206,20 +574,29 @@ export function ImageAttachment({ url, name }: { url: string; name?: string }) {
   );
 }
 
-export function DocumentAttachment({ url, name, size }: { url: string; name?: string; size?: number }) {
+export function DocumentAttachment({ url, name, size, mine = false }: { url: string; name?: string; size?: number; mine?: boolean }) {
+  const ext = (name?.split(".").pop() || "FILE").toUpperCase().slice(0, 4);
+  const color = getDocColor(name);
   return (
     <a
       href={url}
       target="_blank"
       rel="noopener noreferrer"
-      className="flex items-center gap-2.5 bg-black/[0.05] rounded-xl px-3 py-2 min-w-[160px] hover:bg-black/[0.08] transition-colors"
+      className={`flex items-center gap-3 rounded-xl px-3 py-2.5 min-w-[200px] max-w-[260px] transition-colors ${
+        mine ? "bg-white/15 hover:bg-white/20" : "bg-card hover:bg-card-hover"
+      }`}
     >
-      <FileText className="w-7 h-7 text-[#3b82f6] flex-shrink-0" />
+      <span
+        className="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 text-white text-[9px] font-bold tracking-tight"
+        style={{ backgroundColor: color }}
+      >
+        {ext}
+      </span>
       <div className="flex-1 min-w-0">
-        <p className="text-[12px] font-medium truncate">{name || "Document"}</p>
-        {size && <p className="text-[10px] text-[#a3a3a3]">{formatFileSize(size)}</p>}
+        <p className={`text-[13px] font-semibold truncate ${mine ? "text-white" : "text-foreground"}`}>{name || "Document"}</p>
+        {size && <p className={`text-[11px] mt-0.5 ${mine ? "text-white/70" : "text-muted"}`}>{formatFileSize(size)}</p>}
       </div>
-      <Download className="w-3.5 h-3.5 text-[#a3a3a3] flex-shrink-0" />
+      <Download className={`w-4 h-4 flex-shrink-0 ${mine ? "text-white/80" : "text-muted"}`} />
     </a>
   );
 }
@@ -255,10 +632,10 @@ export function AudioAttachment({ url, name, mine = false }: { url: string; name
   // fall back to the played time so the readout is never "Infinity".
   const total = isFinite(duration) && duration > 0 ? duration : current;
   const pct = total > 0 ? Math.min(100, (current / total) * 100) : 0;
-  const accent = mine ? "text-white" : "text-[#F44444]";
-  const sub = mine ? "text-white/60" : "text-[#a3a3a3]";
-  const track = mine ? "bg-white/25" : "bg-[#efefef]";
-  const fill = mine ? "bg-white" : "bg-[#F44444]";
+  const accent = mine ? "text-white" : "text-accent";
+  const sub = mine ? "text-white/60" : "text-muted";
+  const track = mine ? "bg-white/25" : "bg-subtle";
+  const fill = mine ? "bg-background" : "bg-accent";
 
   if (state === "error") {
     return (
@@ -277,10 +654,10 @@ export function AudioAttachment({ url, name, mine = false }: { url: string; name
         <button
           onClick={toggle}
           aria-label={playing ? "Pause" : "Play"}
-          className={`w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 ${mine ? "bg-white/20 hover:bg-white/30" : "bg-[#fef2f2] hover:bg-[#fee2e2]"} transition-colors`}
+          className={`w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 ${mine ? "bg-white/20 hover:bg-white/30" : "bg-accent-tint hover:bg-accent-strong/15"} transition-colors`}
         >
           {state === "loading" ? (
-            <span className={`w-3.5 h-3.5 border-[1.5px] rounded-full animate-spin ${mine ? "border-white/40 border-t-white" : "border-[#F44444]/30 border-t-[#F44444]"}`} />
+            <span className={`w-3.5 h-3.5 border-[1.5px] rounded-full animate-spin ${mine ? "border-white/40 border-t-white" : "border-accent/30 border-t-accent"}`} />
           ) : playing ? (
             <Pause className={`w-4 h-4 ${accent}`} />
           ) : (
@@ -333,7 +710,7 @@ export function AudioAttachment({ url, name, mine = false }: { url: string; name
   );
 }
 
-export function VideoAttachment({ url, name }: { url: string; name?: string }) {
+export function VideoAttachment({ url, name, fullBleed = false, onLoad }: { url: string; name?: string; fullBleed?: boolean; onLoad?: () => void }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [inView, setInView] = useState(false);
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
@@ -354,7 +731,7 @@ export function VideoAttachment({ url, name }: { url: string; name?: string }) {
   }, []);
 
   return (
-    <div ref={containerRef} className="max-w-[240px] rounded-xl overflow-hidden ring-1 ring-black/[0.06] bg-black relative">
+    <div ref={containerRef} className={fullBleed ? "w-full bg-black relative" : "max-w-[240px] rounded-xl overflow-hidden ring-1 ring-black/[0.06] bg-black relative"}>
       {inView ? (
         <video
           src={url}
@@ -362,12 +739,12 @@ export function VideoAttachment({ url, name }: { url: string; name?: string }) {
           playsInline
           preload="metadata"
           aria-label={name || "Video"}
-          className="block w-full max-h-[280px] bg-black"
-          onLoadedData={() => setState("ready")}
-          onError={() => setState("error")}
+          className={fullBleed ? "block w-full max-h-[320px] bg-black" : "block w-full max-h-[280px] bg-black"}
+          onLoadedData={() => { setState("ready"); onLoad?.(); }}
+          onError={() => { setState("error"); onLoad?.(); }}
         />
       ) : (
-        <div className="w-[240px] aspect-video" />
+        <div className={fullBleed ? "w-full aspect-video" : "w-[240px] aspect-video"} />
       )}
       {inView && state === "loading" && (
         <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
@@ -406,18 +783,18 @@ export function AttachmentPicker({ onSelect }: { onSelect: (file: File, type: st
       animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={{ opacity: 0, y: 6, scale: 0.96 }}
       transition={{ type: "spring", stiffness: 500, damping: 30 }}
-      className="absolute bottom-full left-0 mb-2 bg-white rounded-xl shadow-[0_4px_20px_rgba(0,0,0,0.1)] border border-[#efefef] overflow-hidden min-w-[150px]"
+      className="absolute bottom-full left-0 mb-2 bg-background rounded-xl shadow-[0_4px_20px_rgba(0,0,0,0.1)] border border-subtle overflow-hidden min-w-[150px]"
     >
-      <button onClick={() => imgRef.current?.click()} className="flex items-center gap-2.5 px-3.5 py-2.5 hover:bg-[#fafafa] transition-colors w-full text-left text-[13px] text-[#0a0a0a]">
+      <button onClick={() => imgRef.current?.click()} className="flex items-center gap-2.5 px-3.5 py-2.5 hover:bg-surface-raised transition-colors w-full text-left text-[13px] text-foreground">
         <ImagePlus className="w-4 h-4 text-[#22c55e]" />Photo
       </button>
-      <button onClick={() => videoRef.current?.click()} className="flex items-center gap-2.5 px-3.5 py-2.5 hover:bg-[#fafafa] transition-colors w-full text-left text-[13px] text-[#0a0a0a]">
-        <Video className="w-4 h-4 text-[#F44444]" />Video
+      <button onClick={() => videoRef.current?.click()} className="flex items-center gap-2.5 px-3.5 py-2.5 hover:bg-surface-raised transition-colors w-full text-left text-[13px] text-foreground">
+        <Video className="w-4 h-4 text-accent" />Video
       </button>
-      <button onClick={() => docRef.current?.click()} className="flex items-center gap-2.5 px-3.5 py-2.5 hover:bg-[#fafafa] transition-colors w-full text-left text-[13px] text-[#0a0a0a]">
+      <button onClick={() => docRef.current?.click()} className="flex items-center gap-2.5 px-3.5 py-2.5 hover:bg-surface-raised transition-colors w-full text-left text-[13px] text-foreground">
         <FileText className="w-4 h-4 text-[#3b82f6]" />Document
       </button>
-      <button onClick={() => audioRef.current?.click()} className="flex items-center gap-2.5 px-3.5 py-2.5 hover:bg-[#fafafa] transition-colors w-full text-left text-[13px] text-[#0a0a0a]">
+      <button onClick={() => audioRef.current?.click()} className="flex items-center gap-2.5 px-3.5 py-2.5 hover:bg-surface-raised transition-colors w-full text-left text-[13px] text-foreground">
         <Music className="w-4 h-4 text-[#f59e0b]" />Audio
       </button>
       <input ref={imgRef} type="file" accept="image/*" className="hidden" onChange={e => handleFile(e, "image")} />
@@ -463,7 +840,7 @@ export function AttachmentPreview({ file, type, onRemove, error }: {
   };
 
   return (
-    <div className="flex items-center gap-3 px-5 py-3 bg-white border-t border-[#efefef]">
+    <div className="flex items-center gap-3 px-5 py-3 bg-background border-t border-subtle">
       {preview && type === "image" ? (
         <Image src={preview} alt="Preview" width={44} height={44} className="w-11 h-11 rounded-lg object-cover ring-1 ring-black/[0.06]" unoptimized />
       ) : preview && type === "video" ? (
@@ -475,27 +852,27 @@ export function AttachmentPreview({ file, type, onRemove, error }: {
         <button
           onClick={toggleAudio}
           aria-label={audioPlaying ? "Pause preview" : "Play preview"}
-          className="w-11 h-11 rounded-full bg-[#fef2f2] hover:bg-[#fee2e2] flex items-center justify-center flex-shrink-0 transition-colors"
+          className="w-11 h-11 rounded-full bg-accent-tint hover:bg-accent-strong/15 flex items-center justify-center flex-shrink-0 transition-colors"
         >
-          {audioPlaying ? <Pause className="w-[18px] h-[18px] text-[#F44444]" /> : <Play className="w-[18px] h-[18px] text-[#F44444] translate-x-[1px]" />}
+          {audioPlaying ? <Pause className="w-[18px] h-[18px] text-accent" /> : <Play className="w-[18px] h-[18px] text-accent translate-x-[1px]" />}
         </button>
       ) : (
-        <div className="w-11 h-11 rounded-lg bg-[#f5f5f5] flex items-center justify-center flex-shrink-0">
-          {type === "document" ? <FileText className="w-[18px] h-[18px] text-[#3b82f6]" /> : type === "video" ? <Video className="w-[18px] h-[18px] text-[#F44444]" /> : <Music className="w-[18px] h-[18px] text-[#f59e0b]" />}
+        <div className="w-11 h-11 rounded-lg bg-card flex items-center justify-center flex-shrink-0">
+          {type === "document" ? <FileText className="w-[18px] h-[18px] text-[#3b82f6]" /> : type === "video" ? <Video className="w-[18px] h-[18px] text-accent" /> : <Music className="w-[18px] h-[18px] text-[#f59e0b]" />}
         </div>
       )}
       <div className="flex-1 min-w-0">
-        <p className="text-[13px] font-medium text-[#0a0a0a] truncate">{label}</p>
+        <p className="text-[13px] font-medium text-foreground truncate">{label}</p>
         {error ? (
-          <p className="text-[11px] text-[#F44444]">{error}</p>
+          <p className="text-[11px] text-accent">{error}</p>
         ) : (
-          <p className="text-[11px] text-[#a3a3a3]">
+          <p className="text-[11px] text-muted">
             {formatFileSize(file.size)}{duration != null && ` · ${formatDuration(duration)}`}
           </p>
         )}
       </div>
-      <button onClick={onRemove} aria-label="Remove attachment" className="w-7 h-7 flex items-center justify-center hover:bg-[#f5f5f5] rounded-lg transition-colors flex-shrink-0">
-        <X className="w-3.5 h-3.5 text-[#a3a3a3]" />
+      <button onClick={onRemove} aria-label="Remove attachment" className="w-7 h-7 flex items-center justify-center hover:bg-card rounded-lg transition-colors flex-shrink-0">
+        <X className="w-3.5 h-3.5 text-muted" />
       </button>
       {type === "audio" && preview && (
         <audio
@@ -553,29 +930,29 @@ export function MessageContextMenu({
         initial={{ opacity: 0, scale: 0.94 }}
         animate={{ opacity: 1, scale: 1 }}
         transition={{ type: "spring", stiffness: 500, damping: 30 }}
-        className="absolute bg-white rounded-xl shadow-[0_4px_24px_rgba(0,0,0,0.12)] border border-[#efefef] overflow-hidden min-w-[140px]"
+        className="absolute bg-background rounded-xl shadow-[0_4px_24px_rgba(0,0,0,0.12)] border border-subtle overflow-hidden min-w-[140px]"
         style={{ left: pos.x, top: pos.y }}
         onClick={e => e.stopPropagation()}
       >
-        <button onClick={onCopy} className="flex items-center gap-2.5 px-3.5 py-2.5 hover:bg-[#fafafa] w-full text-left text-[13px] text-[#0a0a0a]">
-          <Copy className="w-3.5 h-3.5 text-[#a3a3a3]" />Copy
+        <button onClick={onCopy} className="flex items-center gap-2.5 px-3.5 py-2.5 hover:bg-surface-raised w-full text-left text-[13px] text-foreground">
+          <Copy className="w-3.5 h-3.5 text-muted" />Copy
         </button>
-        <button onClick={onSave} className="flex items-center gap-2.5 px-3.5 py-2.5 hover:bg-[#fafafa] w-full text-left text-[13px] text-[#0a0a0a]">
+        <button onClick={onSave} className="flex items-center gap-2.5 px-3.5 py-2.5 hover:bg-surface-raised w-full text-left text-[13px] text-foreground">
           {isSaved
-            ? <BookmarkCheck className="w-3.5 h-3.5 text-[#F44444]" />
-            : <Bookmark className="w-3.5 h-3.5 text-[#a3a3a3]" />
+            ? <BookmarkCheck className="w-3.5 h-3.5 text-accent" />
+            : <Bookmark className="w-3.5 h-3.5 text-muted" />
           }
           {isSaved ? "Unsave" : "Save"}
         </button>
         {canEdit && (
-          <button onClick={onEdit} className="flex items-center gap-2.5 px-3.5 py-2.5 hover:bg-[#fafafa] w-full text-left text-[13px] text-[#0a0a0a]">
-            <Pencil className="w-3.5 h-3.5 text-[#a3a3a3]" />Edit
+          <button onClick={onEdit} className="flex items-center gap-2.5 px-3.5 py-2.5 hover:bg-surface-raised w-full text-left text-[13px] text-foreground">
+            <Pencil className="w-3.5 h-3.5 text-muted" />Edit
           </button>
         )}
         {isMine && msg.id > 0 && (
           <>
-            <div className="mx-3.5 border-t border-[#f5f5f5]" />
-            <button onClick={onDelete} className="flex items-center gap-2.5 px-3.5 py-2.5 hover:bg-[#fef2f2] w-full text-left text-[13px] text-[#F44444]">
+            <div className="mx-3.5 border-t border-card" />
+            <button onClick={onDelete} className="flex items-center gap-2.5 px-3.5 py-2.5 hover:bg-accent-tint w-full text-left text-[13px] text-accent">
               <Trash2 className="w-3.5 h-3.5" />Delete
             </button>
           </>
@@ -595,9 +972,11 @@ export interface MessageBubbleProps {
   isSearchMatch: boolean;
   isSearchFocus: boolean;
   isNew: boolean;
+  isLastOutbound: boolean;
   onContextMenu: (e: React.MouseEvent, msg: any) => void;
   onRetry: (msg: any) => void;
   onCancelUpload: (msg: any) => void;
+  onMediaLoad?: () => void;
 }
 
 function bubblePropsEqual(a: MessageBubbleProps, b: MessageBubbleProps): boolean {
@@ -606,28 +985,31 @@ function bubblePropsEqual(a: MessageBubbleProps, b: MessageBubbleProps): boolean
     x.id === y.id &&
     x.text === y.text &&
     x.status === y.status &&
+    x.errorMessage === y.errorMessage &&
     x.edited === y.edited &&
     x.deleted === y.deleted &&
     x.editedAt === y.editedAt &&
     x.attachmentUrl === y.attachmentUrl &&
     x.uploadProgress === y.uploadProgress &&
     x.time === y.time &&
+    x.updatedAt === y.updatedAt &&
     x.fromMe === y.fromMe &&
     a.isSearchMatch === b.isSearchMatch &&
     a.isSearchFocus === b.isSearchFocus &&
-    a.isNew === b.isNew
+    a.isNew === b.isNew &&
+    a.isLastOutbound === b.isLastOutbound
   );
 }
 
 export const MessageBubble = memo(function MessageBubble({
-  msg, isSearchMatch, isSearchFocus, isNew, onContextMenu, onRetry, onCancelUpload,
+  msg, isSearchMatch, isSearchFocus, isNew, isLastOutbound, onContextMenu, onRetry, onCancelUpload, onMediaLoad,
 }: MessageBubbleProps) {
   const isMine = msg.fromMe;
 
   if (msg.deleted) {
     return (
       <div className={`flex ${isMine ? "justify-end" : "justify-start"}`}>
-        <span className="px-3 py-1.5 text-[12px] italic text-[#b0b0b0]">Message deleted</span>
+        <span className="px-3 py-1.5 text-[12px] italic text-muted">Message deleted</span>
       </div>
     );
   }
@@ -637,6 +1019,23 @@ export const MessageBubble = memo(function MessageBubble({
   const uploading = msg.status === "sending" && typeof msg.uploadProgress === "number";
   const failed = msg.status === "failed";
   const isMediaThumb = msg.attachmentType === "image" || msg.attachmentType === "video";
+  const showText = !!msg.text && (!hasAttachment || msg.text !== msg.attachmentName);
+  const linkClass = isMine
+    ? "underline underline-offset-2 decoration-white/60"
+    : "underline underline-offset-2 text-accent-strong";
+  // Nothing renders below a captionless image (its time+status overlay the
+  // image itself instead), so it can sit flush against the bubble's bottom
+  // edge too, not just its sides.
+  const imageFlush = msg.attachmentType === "image" && !showText;
+  const meta = (
+    <>
+      {msg.edited && <span className="text-[10px] italic">edited</span>}
+      {timeStr}
+      {!uploading && isMine && (msg.status === "sending" || msg.status === "retrying") && (
+        <MessageStatus status={msg.status} light={true} />
+      )}
+    </>
+  );
 
   let storyReply: { type: string; storyImage: string; text: string } | null = null;
   try {
@@ -655,38 +1054,43 @@ export const MessageBubble = memo(function MessageBubble({
       className={`flex ${isMine ? "justify-end" : "justify-start"} mb-1`}
       onContextMenu={(e) => onContextMenu(e, msg)}
     >
-      <div className={`${storyReply ? "" : "max-w-[75%] md:max-w-[65%]"} rounded-2xl overflow-hidden ${
+      {/* The width cap lives on this column, not the bubble: this column is
+          a shrink-to-fit flex item, so a percentage max-width on the bubble
+          would resolve against the bubble's own content width and force
+          every message to wrap. Here it resolves against the full row. */}
+      <div className={`flex flex-col min-w-0 ${isMine ? "items-end" : "items-start"} ${storyReply ? "" : "max-w-[85%] md:max-w-[70%]"}`}>
+      <div className={`max-w-full rounded-[18px] overflow-hidden ${
         isSearchFocus
-          ? "ring-2 ring-[#F44444] ring-offset-1 ring-offset-white"
+          ? "ring-2 ring-accent ring-offset-1 ring-offset-background"
           : isSearchMatch
-          ? "ring-1 ring-[#F44444]/40"
+          ? "ring-1 ring-accent/40"
           : ""
       } ${isMine
-          ? "bg-[#F44444] text-white rounded-br-[5px]"
-          : "bg-white text-[#0a0a0a] rounded-bl-[5px] shadow-[0_1px_2px_rgba(0,0,0,0.06)]"
+          ? "bg-gradient-to-br from-accent to-accent-strong text-white shadow-[0_2px_8px_rgba(209,43,43,0.22)]"
+          : "bg-surface-raised border border-subtle text-foreground"
       } ${failed ? "opacity-90" : ""}`}>
         {storyReply ? (
           <div className="w-[180px] md:w-[220px]">
             <div className="relative w-full aspect-[9/16] rounded-t-2xl overflow-hidden bg-black">
               <Image src={storyReply.storyImage} alt="Story" fill sizes="(max-width: 768px) 180px, 220px" className="object-cover" />
               <div className="absolute inset-0 bg-gradient-to-b from-black/30 via-transparent to-black/50" />
-              <span className="absolute top-2.5 left-3 text-[9px] text-white/60 font-semibold uppercase tracking-wider">Story Reply</span>
+              <span className="absolute top-2.5 left-3 text-[11px] text-white/60 font-semibold uppercase tracking-wider">Story Reply</span>
             </div>
             <div className="px-3 py-2 flex items-end justify-between gap-2">
               <span className="text-[13px] font-medium leading-snug">{storyReply.text}</span>
-              <span className={`text-[10px] flex-shrink-0 font-medium ${isMine ? "text-white/60" : "text-[#a3a3a3]"}`}>{timeStr}</span>
+              <span className={`text-[10px] flex-shrink-0 whitespace-nowrap font-medium ${isMine ? "text-white/60" : "text-muted"}`}>{timeStr}</span>
             </div>
           </div>
         ) : (
-          <div className="px-4 py-3">
+          <div className="px-[15px] py-[11px] min-w-[64px]">
             {hasAttachment && (
-              <div className="mb-2 relative">
-                {msg.attachmentType === "image" && <ImageAttachment url={msg.attachmentUrl} name={msg.attachmentName} />}
-                {msg.attachmentType === "video" && <VideoAttachment url={msg.attachmentUrl} name={msg.attachmentName} />}
-                {msg.attachmentType === "document" && <DocumentAttachment url={msg.attachmentUrl} name={msg.attachmentName} size={msg.attachmentSize} />}
+              <div className={isMediaThumb ? `relative -mx-[15px] -mt-[11px] ${imageFlush ? "-mb-[11px]" : "mb-2"}` : "mb-2 relative"}>
+                {msg.attachmentType === "image" && <ImageAttachment url={msg.attachmentUrl} name={msg.attachmentName} fullBleed onLoad={onMediaLoad} />}
+                {msg.attachmentType === "video" && <VideoAttachment url={msg.attachmentUrl} name={msg.attachmentName} fullBleed onLoad={onMediaLoad} />}
+                {msg.attachmentType === "document" && <DocumentAttachment url={msg.attachmentUrl} name={msg.attachmentName} size={msg.attachmentSize} mine={isMine} />}
                 {msg.attachmentType === "audio" && <AudioAttachment url={msg.attachmentUrl} name={msg.attachmentName} mine={isMine} />}
                 {uploading && isMediaThumb && (
-                  <div className="absolute inset-0 bg-black/40 rounded-xl flex flex-col items-center justify-center gap-1">
+                  <div className="absolute inset-0 bg-black/40 flex flex-col items-center justify-center gap-1">
                     <div className="w-7 h-7 border-2 border-white/40 border-t-white rounded-full animate-spin" />
                     <span className="text-[10px] text-white font-medium tabular-nums">{msg.uploadProgress}%</span>
                     <button
@@ -698,39 +1102,96 @@ export const MessageBubble = memo(function MessageBubble({
                     </button>
                   </div>
                 )}
+                {!uploading && !failed && imageFlush && (
+                  <span className="absolute bottom-2 right-2.5 inline-flex items-center gap-1 px-1.5 py-[3px] rounded-[6px] bg-black/50 text-white text-[10px] font-medium">
+                    {timeStr}
+                    {isMine && (msg.status === "sending" || msg.status === "retrying") && (
+                      <MessageStatus status={msg.status} light={true} />
+                    )}
+                  </span>
+                )}
               </div>
             )}
-            {msg.text && (!hasAttachment || msg.text !== msg.attachmentName) && (
-              <p className="text-[14px] md:text-[15px] leading-relaxed">{msg.text}</p>
-            )}
-
-            {failed ? (
-              <button
-                onClick={() => onRetry(msg)}
-                className={`flex items-center gap-1 mt-1.5 text-[11px] font-medium ${isMine ? "text-white/90" : "text-[#F44444]"}`}
-              >
-                <AlertCircle className="w-3 h-3" /> Failed · Tap to retry
-              </button>
-            ) : uploading && hasAttachment && !isMediaThumb ? (
-              <div className="flex items-center gap-2 mt-1.5">
-                <div className="flex-1 h-1 rounded-full bg-white/25 overflow-hidden">
-                  <div className="h-full bg-white rounded-full transition-[width]" style={{ width: `${msg.uploadProgress}%` }} />
-                </div>
-                <span className="text-[10px] tabular-nums text-white/80">{msg.uploadProgress}%</span>
-                <button onClick={() => onCancelUpload(msg)} aria-label="Cancel upload" className="text-white/80 hover:text-white">
-                  <X className="w-3 h-3" />
-                </button>
-              </div>
+            {showText && !hasAttachment && !failed ? (
+              // WhatsApp-style time placement: an invisible copy of the meta
+              // reserves room at the end of the last line, and the visible
+              // copy is pinned bottom-right. Short messages sit on one line
+              // next to their time; long ones end with the time on the last
+              // line, or it drops to its own line only when there's no room.
+              <p className="relative text-[14px] leading-relaxed break-words [overflow-wrap:anywhere]">
+                {linkifyText(msg.text, linkClass)}
+                <span aria-hidden="true" className="invisible inline-flex items-center gap-1 ml-[10px] whitespace-nowrap text-[11px] align-baseline">
+                  {meta}
+                </span>
+                <span className={`absolute right-0 bottom-[3px] inline-flex items-center gap-1 whitespace-nowrap text-[11px] leading-none ${isMine ? "text-white/65" : "text-muted"}`}>
+                  {meta}
+                </span>
+              </p>
             ) : (
-              <div className={`flex items-center justify-end gap-1 mt-1.5 ${isMine ? "text-white/60" : "text-[#a3a3a3]"}`}>
-                {msg.edited && <span className="text-[10px] italic">edited</span>}
-                <span className="text-[11px] font-medium">{timeStr}</span>
-                {/* Media uploads show progress in the overlay; others show status. */}
-                {!uploading && isMine && <MessageStatus status={msg.status || "sent"} light={true} />}
-              </div>
+              <>
+                {showText && (
+                  <p className="text-[14px] leading-relaxed break-words [overflow-wrap:anywhere]">{linkifyText(msg.text, linkClass)}</p>
+                )}
+
+                {failed ? (
+                  <button
+                    onClick={() => onRetry(msg)}
+                    className={`flex items-center gap-1.5 mt-1.5 text-[11px] font-medium text-left ${isMine ? "text-white/90" : "text-accent"}`}
+                  >
+                    <AlertCircle className="w-3 h-3 flex-shrink-0" />
+                    <span>{msg.errorMessage ? `${msg.errorMessage} · Tap to retry` : "Failed · Tap to retry"}</span>
+                  </button>
+                ) : uploading && hasAttachment && !isMediaThumb ? (
+                  <div className="flex items-center gap-2 mt-1.5">
+                    <div className="flex-1 h-1 rounded-full bg-white/25 overflow-hidden">
+                      <div className="h-full bg-background rounded-full transition-[width]" style={{ width: `${msg.uploadProgress}%` }} />
+                    </div>
+                    <span className="text-[10px] tabular-nums text-white/80">{msg.uploadProgress}%</span>
+                    <button onClick={() => onCancelUpload(msg)} aria-label="Cancel upload" className="text-white/80 hover:text-white">
+                      <X className="w-3 h-3" />
+                    </button>
+                  </div>
+                ) : imageFlush ? null : (
+                  <div className={`flex items-center justify-end gap-1 mt-1.5 whitespace-nowrap ${isMine ? "text-white/65" : "text-muted"}`}>
+                    {msg.edited && <span className="text-[10px] italic">edited</span>}
+                    <span className="text-[11px] font-medium">{timeStr}</span>
+                    {/* Sent/delivered/read no longer show a tick here — see the
+                        "Delivered"/"Read <time>" label below the bubble instead.
+                        In-flight states (sending/retrying) still need per-bubble
+                        feedback, since those describe this specific message. */}
+                    {!uploading && isMine && (msg.status === "sending" || msg.status === "retrying") && (
+                      <MessageStatus status={msg.status} light={true} />
+                    )}
+                  </div>
+                )}
+              </>
             )}
           </div>
         )}
+      </div>
+      {/* Read-receipt ladder — only below the single most recent outbound
+          message. Unlike a fading toast, each state (Sent/Delivered/Read)
+          stays visible until the next one actually happens, so the sender
+          always knows where the message currently stands. */}
+      <AnimatePresence>
+        {isMine && isLastOutbound && (msg.status === "sent" || msg.status === "delivered" || msg.status === "read") && (
+          <motion.div
+            key={msg.status}
+            initial={{ opacity: 0, y: -2 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.25 }}
+            className="flex items-center gap-1 text-[11px] text-muted font-semibold mt-1 whitespace-nowrap"
+          >
+            {msg.status === "read" && <Check className="w-[11px] h-[11px]" strokeWidth={3} />}
+            {msg.status === "read"
+              ? `Read · ${formatMessageTime(msg.updatedAt, timeStr)}`
+              : msg.status === "delivered"
+              ? "Delivered"
+              : "Sent"}
+          </motion.div>
+        )}
+      </AnimatePresence>
       </div>
     </motion.div>
   );
@@ -762,37 +1223,37 @@ export const ConversationRow = memo(function ConversationRow({
   return (
     <button
       onClick={() => onSelect(convoId)}
-      className={`w-full flex items-center gap-4 px-6 py-4 text-left transition-colors border-b border-[#f5f5f5] border-l-2 ${
-        isActive ? "bg-[#fef2f2] border-l-[#F44444]" : "border-l-transparent hover:bg-[#fafafa]"
+      className={`w-full flex items-center gap-3 px-4 py-3.5 text-left transition-colors rounded-xl border-l-2 ${
+        isActive ? "bg-accent-tint border-l-accent-strong" : "border-l-transparent hover:bg-surface-raised"
       }`}
     >
       <div className="relative flex-shrink-0">
-        <Avatar src={avatar || ""} name={name} size={56} className="ring-1 ring-black/[0.06]" />
+        <Avatar src={avatar || ""} name={name} size={48} className="ring-1 ring-black/[0.06]" />
         {online && (
-          <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-[#22c55e] ring-2 ring-white" />
+          <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-[#22c55e] ring-2 ring-background" />
         )}
       </div>
       <div className="flex-1 min-w-0">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 min-w-0">
-            <span className={`text-[15px] truncate ${unreadCount > 0 ? "font-semibold text-[#0a0a0a]" : "font-medium text-[#0a0a0a]"}`}>
+            <span className={`text-[15px] truncate ${unreadCount > 0 ? "font-semibold text-foreground" : "font-medium text-foreground"}`}>
               {name}
             </span>
             {verified && <VerifiedBadge className="scale-90 flex-shrink-0" />}
             {encrypted && <Lock className="w-3 h-3 text-[#22c55e] flex-shrink-0" />}
           </div>
-          <span className="text-[12px] text-[#b0b0b0] flex-shrink-0">{time}</span>
+          <span className="text-[12px] text-muted flex-shrink-0">{time}</span>
         </div>
         <div className="flex items-center justify-between gap-2 mt-1">
           {typing ? (
-            <span className="text-[13px] text-[#F44444] font-medium">typing...</span>
+            <span className="text-[13px] text-accent font-medium">typing...</span>
           ) : (
-            <span className={`text-[13px] truncate ${unreadCount > 0 ? "text-[#525252] font-medium" : "text-[#a3a3a3]"}`}>
+            <span className={`text-[13px] truncate ${unreadCount > 0 ? "text-muted-strong font-medium" : "text-muted"}`}>
               {lastMessage}
             </span>
           )}
           {unreadCount > 0 && (
-            <span className="min-w-[22px] h-[22px] px-1 rounded-full bg-[#F44444] text-white text-[11px] font-bold flex items-center justify-center flex-shrink-0">
+            <span className="min-w-[22px] h-[22px] px-1 rounded-full bg-accent-strong text-white text-[11px] font-bold flex items-center justify-center flex-shrink-0">
               {unreadCount > 9 ? "9+" : unreadCount}
             </span>
           )}
@@ -866,25 +1327,25 @@ export function NewConversationModal({ currentUserId, onSelect, onClose }: {
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: 20 }}
         transition={{ type: "spring", stiffness: 500, damping: 35 }}
-        className="bg-white w-full sm:max-w-sm sm:mx-4 sm:rounded-2xl rounded-t-2xl max-h-[70vh] flex flex-col overflow-hidden shadow-[0_8px_40px_rgba(0,0,0,0.15)]"
+        className="bg-background w-full sm:max-w-sm sm:mx-4 sm:rounded-2xl rounded-t-2xl max-h-[70vh] flex flex-col overflow-hidden shadow-[0_8px_40px_rgba(0,0,0,0.15)]"
         onClick={e => e.stopPropagation()}
       >
         <div className="px-4 pt-4 pb-3 flex-shrink-0">
           <div className="flex items-center gap-2">
-            <button onClick={onClose} className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-[#f5f5f5] transition-colors">
-              <X className="w-4 h-4 text-[#737373]" />
+            <button onClick={onClose} className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-card transition-colors">
+              <X className="w-4 h-4 text-muted" />
             </button>
             <div className="flex-1 relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#b0b0b0]" />
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted" />
               <input
                 autoFocus
                 value={query}
                 onChange={e => setQuery(e.target.value)}
                 placeholder="Search members..."
-                className="w-full bg-[#f5f5f5] rounded-xl pl-8 pr-8 py-2 text-[13px] text-[#0a0a0a] placeholder:text-[#b0b0b0] outline-none focus:ring-2 focus:ring-[#F44444]/10"
+                className="w-full bg-card rounded-xl pl-8 pr-8 py-2 text-[13px] text-foreground placeholder:text-muted outline-none focus:ring-2 focus:ring-accent/10"
               />
               {searching && users.length > 0 && (
-                <span className="absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 border-2 border-[#efefef] border-t-[#F44444] rounded-full animate-spin" />
+                <span className="absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 border-2 border-subtle border-t-accent rounded-full animate-spin" />
               )}
             </div>
           </div>
@@ -892,44 +1353,44 @@ export function NewConversationModal({ currentUserId, onSelect, onClose }: {
         <div ref={scrollRef} onScroll={onScroll} className="flex-1 overflow-y-auto">
           {showFullSpinner ? (
             <div className="flex justify-center py-8">
-              <div className="w-5 h-5 border-2 border-[#efefef] border-t-[#F44444] rounded-full animate-spin" />
+              <div className="w-5 h-5 border-2 border-subtle border-t-accent rounded-full animate-spin" />
             </div>
           ) : showError ? (
             <div className="flex flex-col items-center gap-2 py-8">
-              <p className="text-[13px] text-[#b0b0b0]">Couldn&apos;t load members</p>
+              <p className="text-[13px] text-muted">Couldn&apos;t load members</p>
               <button
                 onClick={() => load(debouncedQuery, 0, false)}
-                className="text-[13px] text-[#F44444] font-medium hover:underline"
+                className="text-[13px] text-accent font-medium hover:underline"
               >
                 Retry
               </button>
             </div>
           ) : showEmpty ? (
-            <p className="text-center py-8 text-[13px] text-[#b0b0b0]">
+            <p className="text-center py-8 text-[13px] text-muted">
               {debouncedQuery ? "No members found" : "No members available"}
             </p>
           ) : (
             <>
               {users.map(u => (
-                <button key={u.id} onClick={() => onSelect(u)} className="w-full flex items-center gap-3 px-4 py-3 hover:bg-[#fafafa] transition-colors text-left">
+                <button key={u.id} onClick={() => onSelect(u)} className="w-full flex items-center gap-3 px-4 py-3 hover:bg-surface-raised transition-colors text-left">
                   <div className="relative flex-shrink-0">
                     <Avatar src={u.avatar} name={u.name} size={36} className="ring-1 ring-black/[0.06]" />
                     {isOnline(u.lastSeenAt) && (
-                      <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-[#22c55e] ring-[1.5px] ring-white" />
+                      <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-[#22c55e] ring-[1.5px] ring-background" />
                     )}
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-1">
-                      <span className="text-[13px] font-medium text-[#0a0a0a] truncate">{u.name}</span>
+                      <span className="text-[13px] font-medium text-foreground truncate">{u.name}</span>
                       {u.verified && <VerifiedBadge className="scale-75 flex-shrink-0" />}
                     </div>
-                    <span className="text-[11px] text-[#a3a3a3] truncate block">{u.title}</span>
+                    <span className="text-[11px] text-muted truncate block">{u.title}</span>
                   </div>
                 </button>
               ))}
               {status === "loadingMore" && (
                 <div className="flex justify-center py-4">
-                  <div className="w-4 h-4 border-2 border-[#efefef] border-t-[#F44444] rounded-full animate-spin" />
+                  <div className="w-4 h-4 border-2 border-subtle border-t-accent rounded-full animate-spin" />
                 </div>
               )}
             </>
@@ -971,27 +1432,27 @@ export function ChatSearchBar({ conversationId, onNavigate, onClose }: {
   };
 
   return (
-    <div className="flex items-center gap-2 px-3 py-2 bg-white border-b border-[#efefef]">
-      <Search className="w-3.5 h-3.5 text-[#b0b0b0] flex-shrink-0" />
+    <div className="flex items-center gap-2 px-3 py-2 bg-background border-b border-subtle">
+      <Search className="w-3.5 h-3.5 text-muted flex-shrink-0" />
       <input
         autoFocus
         value={query}
         onChange={e => setQuery(e.target.value)}
         placeholder="Search messages..."
-        className="flex-1 text-[13px] text-[#0a0a0a] placeholder:text-[#b0b0b0] outline-none min-w-0"
+        className="flex-1 text-[13px] text-foreground placeholder:text-muted outline-none min-w-0"
         onKeyDown={e => { if (e.key === "Enter") navigate(1); }}
       />
       {results.length > 0 && (
-        <span className="text-[11px] text-[#b0b0b0] flex-shrink-0 tabular-nums">{currentIdx + 1}/{results.length}</span>
+        <span className="text-[11px] text-muted flex-shrink-0 tabular-nums">{currentIdx + 1}/{results.length}</span>
       )}
-      <button onClick={() => navigate(-1)} className="w-6 h-6 flex items-center justify-center hover:bg-[#f5f5f5] rounded transition-colors" disabled={!results.length}>
-        <ArrowUp className="w-3 h-3 text-[#737373]" />
+      <button onClick={() => navigate(-1)} className="w-6 h-6 flex items-center justify-center hover:bg-card rounded transition-colors" disabled={!results.length}>
+        <ArrowUp className="w-3 h-3 text-muted" />
       </button>
-      <button onClick={() => navigate(1)} className="w-6 h-6 flex items-center justify-center hover:bg-[#f5f5f5] rounded transition-colors" disabled={!results.length}>
-        <ArrowDown className="w-3 h-3 text-[#737373]" />
+      <button onClick={() => navigate(1)} className="w-6 h-6 flex items-center justify-center hover:bg-card rounded transition-colors" disabled={!results.length}>
+        <ArrowDown className="w-3 h-3 text-muted" />
       </button>
-      <button onClick={onClose} className="w-6 h-6 flex items-center justify-center hover:bg-[#f5f5f5] rounded transition-colors">
-        <X className="w-3.5 h-3.5 text-[#a3a3a3]" />
+      <button onClick={onClose} className="w-6 h-6 flex items-center justify-center hover:bg-card rounded transition-colors">
+        <X className="w-3.5 h-3.5 text-muted" />
       </button>
     </div>
   );
@@ -1000,20 +1461,20 @@ export function ChatSearchBar({ conversationId, onNavigate, onClose }: {
 // ─── Social Inbox Components ────────────────────────────────────────────────
 
 const PLATFORM_META: Record<string, { label: string; color: string; bg: string; icon: any }> = {
-  whatsapp:  { label: "WhatsApp",  color: "#25d366", bg: "#25d36612", icon: MessageCircle },
-  instagram: { label: "Instagram", color: "#e1306c", bg: "#e1306c12", icon: InstagramIcon },
-  facebook:  { label: "Facebook",  color: "#1877f2", bg: "#1877f212", icon: Facebook },
-  messenger: { label: "Messenger", color: "#0084ff", bg: "#0084ff12", icon: MessageCircle },
-  twitter:   { label: "X",         color: "#0a0a0a", bg: "#0a0a0a0c", icon: Twitter },
-  telegram:  { label: "Telegram",  color: "#229ed9", bg: "#229ed912", icon: TelegramIcon },
-  linkedin:  { label: "LinkedIn",  color: "#0a66c2", bg: "#0a66c212", icon: Linkedin },
+  whatsapp:  { label: "WhatsApp",  color: "#25d366", bg: "#25d36618", icon: MessageCircle },
+  instagram: { label: "Instagram", color: "#e1306c", bg: "#e1306c18", icon: InstagramIcon },
+  facebook:  { label: "Facebook",  color: "#1877f2", bg: "#1877f218", icon: Facebook },
+  messenger: { label: "Messenger", color: "#0084ff", bg: "#0084ff18", icon: MessageCircle },
+  twitter:   { label: "X",         color: "#a1a1aa", bg: "#a1a1aa15", icon: Twitter },
+  telegram:  { label: "Telegram",  color: "#229ed9", bg: "#229ed918", icon: TelegramIcon },
+  linkedin:  { label: "LinkedIn",  color: "#0a66c2", bg: "#0a66c218", icon: Linkedin },
 };
 
 export function PlatformBadge({ platform, size = "sm" }: { platform: string; size?: "xs" | "sm" }) {
   const meta = PLATFORM_META[platform.toLowerCase()] ?? { label: platform, color: "#737373", bg: "#73737315" };
   return (
     <span
-      className={`inline-flex items-center rounded-full font-semibold ${size === "xs" ? "px-1.5 py-0.5 text-[9px]" : "px-2 py-0.5 text-[10px]"}`}
+      className={`inline-flex items-center rounded-full font-semibold ${size === "xs" ? "px-1.5 py-0.5 text-[11px]" : "px-2 py-0.5 text-[10px]"}`}
       style={{ color: meta.color, backgroundColor: meta.bg }}
     >
       {meta.label}
@@ -1110,12 +1571,12 @@ export function SocialInbox({
     : threads;
 
   return (
-    <div className="flex flex-col h-full bg-white">
+    <div className="flex flex-col h-full bg-background">
       {syncError && (
-        <div className="mx-3 my-2 px-3 py-2 bg-[#fef2f2] border border-[#fecaca] rounded-xl flex items-center gap-2">
-          <Info className="w-3.5 h-3.5 text-[#F44444] flex-shrink-0" />
-          <span className="flex-1 text-[11px] text-[#F44444] font-medium leading-snug">{syncError}</span>
-          <button onClick={() => setSyncError(null)} className="text-[#F44444]/60 hover:text-[#F44444] transition-colors" aria-label="Dismiss error">
+        <div className="mx-3 my-2 px-3 py-2 bg-accent-tint border border-accent-tint-border rounded-xl flex items-center gap-2">
+          <Info className="w-3.5 h-3.5 text-accent flex-shrink-0" />
+          <span className="flex-1 text-[11px] text-accent font-medium leading-snug">{syncError}</span>
+          <button onClick={() => setSyncError(null)} className="text-accent/60 hover:text-accent transition-colors" aria-label="Dismiss error">
             <X className="w-3 h-3" />
           </button>
         </div>
@@ -1124,17 +1585,17 @@ export function SocialInbox({
       {/* Search */}
       {hasConnections !== false && (
         <div className="px-3 pt-2.5 flex-shrink-0">
-          <div className="flex items-center gap-2 px-3 py-2 bg-[#f5f5f5] rounded-lg">
-            <Search className="w-3.5 h-3.5 text-[#b0b0b0] flex-shrink-0" />
+          <div className="flex items-center gap-2 px-3 py-2 bg-card rounded-lg">
+            <Search className="w-3.5 h-3.5 text-muted flex-shrink-0" />
             <input
               value={search}
               onChange={e => setSearch(e.target.value)}
               placeholder="Search conversations..."
               aria-label="Search conversations"
-              className="flex-1 bg-transparent text-[13px] text-[#0a0a0a] placeholder:text-[#b0b0b0] outline-none min-w-0"
+              className="flex-1 bg-transparent text-[13px] text-foreground placeholder:text-muted outline-none min-w-0"
             />
             {search && (
-              <button onClick={() => setSearch("")} className="text-[#a3a3a3] hover:text-[#737373] transition-colors" aria-label="Clear search">
+              <button onClick={() => setSearch("")} className="text-muted hover:text-muted transition-colors" aria-label="Clear search">
                 <X className="w-3.5 h-3.5" />
               </button>
             )}
@@ -1143,13 +1604,13 @@ export function SocialInbox({
       )}
 
       {/* Platform filter */}
-      <div className="px-3 py-2.5 flex items-center gap-1.5 overflow-x-auto border-b border-[#efefef] flex-shrink-0 no-scrollbar">
+      <div className="px-3 py-2.5 flex items-center gap-1.5 flex-wrap border-b border-subtle flex-shrink-0">
         <button
           onClick={() => onFilterPlatform(null)}
-          className={`flex-shrink-0 px-3 py-1 rounded-lg text-[11px] font-semibold transition-colors ${
+          className={`px-3 py-1 rounded-full text-[11px] font-semibold transition-colors ${
             filterPlatform === null
-              ? "bg-[#F44444] text-white"
-              : "bg-[#f5f5f5] text-[#737373] hover:bg-[#efefef]"
+              ? "bg-accent-strong text-white"
+              : "bg-card text-muted hover:bg-subtle"
           }`}
         >
           All
@@ -1163,8 +1624,8 @@ export function SocialInbox({
             <button
               key={p}
               onClick={() => onFilterPlatform(active ? null : p)}
-              className={`flex-shrink-0 flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors ${
-                active ? "" : "bg-[#f5f5f5] text-[#737373] hover:bg-[#efefef]"
+              className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors ${
+                active ? "" : "bg-card text-muted hover:bg-subtle"
               }`}
               style={active ? { backgroundColor: meta.bg, color: meta.color } : {}}
               aria-pressed={active}
@@ -1174,8 +1635,8 @@ export function SocialInbox({
             </button>
           );
         })}
-        <button onClick={() => load(true)} className="ml-auto p-1.5 hover:bg-[#f5f5f5] rounded-lg transition-colors flex-shrink-0" aria-label="Refresh conversations">
-          <RefreshCw className={`w-3.5 h-3.5 text-[#a3a3a3] ${loading ? "animate-spin" : ""}`} />
+        <button onClick={() => load(true)} className="ml-auto p-1.5 hover:bg-card rounded-full transition-colors flex-shrink-0" aria-label="Refresh conversations">
+          <RefreshCw className={`w-3.5 h-3.5 text-muted ${loading ? "animate-spin" : ""}`} />
         </button>
       </div>
 
@@ -1185,10 +1646,10 @@ export function SocialInbox({
           <div className="space-y-px py-1">
             {Array.from({ length: 6 }).map((_, i) => (
               <div key={i} className="flex items-center gap-3 px-4 py-3 animate-pulse">
-                <div className="w-10 h-10 rounded-full bg-[#ebebeb] flex-shrink-0" />
+                <div className="w-10 h-10 rounded-full bg-card-hover flex-shrink-0" />
                 <div className="flex-1 min-w-0 space-y-1.5">
-                  <div className="h-3 bg-[#ebebeb] rounded" style={{ width: `${45 + (i % 4) * 12}%` }} />
-                  <div className="h-2.5 bg-[#ebebeb] rounded w-3/4" />
+                  <div className="h-3 bg-card-hover rounded" style={{ width: `${45 + (i % 4) * 12}%` }} />
+                  <div className="h-2.5 bg-card-hover rounded w-3/4" />
                 </div>
               </div>
             ))}
@@ -1199,12 +1660,12 @@ export function SocialInbox({
         )}
         {!loading && hasConnections !== false && visibleThreads.length === 0 && (
           <div className="px-6 py-16 text-center flex flex-col items-center gap-4">
-            <div className="w-12 h-12 rounded-2xl bg-[#fef2f2] flex items-center justify-center">
-              <MessageCircle className="w-6 h-6 text-[#F44444]" />
+            <div className="w-12 h-12 rounded-2xl bg-accent-tint flex items-center justify-center">
+              <MessageCircle className="w-6 h-6 text-accent" />
             </div>
             <div>
-              <p className="text-[14px] font-semibold text-[#0a0a0a]">{query ? "No matches" : "No conversations yet"}</p>
-              <p className="text-[12px] text-[#a3a3a3] mt-0.5 max-w-[180px] mx-auto leading-relaxed">
+              <p className="text-[14px] font-semibold text-foreground">{query ? "No matches" : "No conversations yet"}</p>
+              <p className="text-[12px] text-muted mt-0.5 max-w-[180px] mx-auto leading-relaxed">
                 {query ? "Try a different search term." : "New messages from your connected accounts will show up here."}
               </p>
             </div>
@@ -1221,7 +1682,7 @@ export function SocialInbox({
               }
             }}
             className={`w-full flex items-center gap-3 px-4 py-3 text-left transition-colors ${
-              thread.id === selectedThreadId ? "bg-[#fef2f2]" : "hover:bg-[#fafafa]"
+              thread.id === selectedThreadId ? "bg-accent-tint" : "hover:bg-surface-raised"
             }`}
           >
             <div className="relative flex-shrink-0">
@@ -1233,7 +1694,7 @@ export function SocialInbox({
                 )}
               </div>
               <div
-                className="absolute -bottom-0.5 -right-0.5 w-[14px] h-[14px] rounded-full ring-[1.5px] ring-white flex items-center justify-center"
+                className="absolute -bottom-0.5 -right-0.5 w-[14px] h-[14px] rounded-full ring-[1.5px] ring-background flex items-center justify-center"
                 style={{ backgroundColor: PLATFORM_META[thread.platform]?.color ?? "#737373" }}
               >
                 {(() => {
@@ -1244,20 +1705,20 @@ export function SocialInbox({
             </div>
             <div className="flex-1 min-w-0">
               <div className="flex items-center justify-between gap-2 mb-0.5">
-                <span className={`text-[13px] truncate ${thread.unreadCount > 0 ? "font-semibold text-[#0a0a0a]" : "font-medium text-[#0a0a0a]"}`}>
+                <span className={`text-[13px] truncate ${thread.unreadCount > 0 ? "font-semibold text-foreground" : "font-medium text-foreground"}`}>
                   {thread.externalHandle ?? thread.externalUserId ?? "Unknown"}
                 </span>
-                <span className="text-[11px] text-[#b0b0b0] flex-shrink-0">{threadTime(thread.lastMessageAt)}</span>
+                <span className="text-[11px] text-muted flex-shrink-0">{threadTime(thread.lastMessageAt)}</span>
               </div>
               <div className="flex items-center justify-between gap-2">
-                <span className={`text-[12px] truncate ${thread.unreadCount > 0 ? "text-[#525252] font-medium" : "text-[#a3a3a3]"}`}>
-                  {thread.lastMessage?.direction === "outbound" && <span className="text-[#b0b0b0] mr-1">You:</span>}
+                <span className={`text-[12px] truncate ${thread.unreadCount > 0 ? "text-muted-strong font-medium" : "text-muted"}`}>
+                  {thread.lastMessage?.direction === "outbound" && <span className="text-muted mr-1">You:</span>}
                   {thread.lastMessage?.text ? thread.lastMessage.text : thread.lastMessage?.attachmentUrl ? (
                     <span className="inline-flex items-center gap-1"><Paperclip className="w-3 h-3" />Attachment</span>
                   ) : ""}
                 </span>
                 {thread.unreadCount > 0 && (
-                  <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-[#F44444] text-white text-[10px] font-bold flex items-center justify-center flex-shrink-0">
+                  <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-accent-strong text-white text-[10px] font-bold flex items-center justify-center flex-shrink-0">
                     {thread.unreadCount > 9 ? "9+" : thread.unreadCount}
                   </span>
                 )}
@@ -1320,11 +1781,11 @@ export function SocialThreadView({ thread, userId, onBack }: { thread: any; user
   const meta = PLATFORM_META[thread.platform?.toLowerCase()] ?? { label: thread.platform, color: "#737373", bg: "#73737315" };
 
   return (
-    <div className="flex flex-col h-full min-h-0 bg-white">
+    <div className="flex flex-col h-full min-h-0 bg-background">
       {/* Header */}
-      <div className="flex items-center gap-3 px-4 py-3 bg-white border-b border-[#efefef] flex-shrink-0">
-        <button onClick={onBack} className="md:hidden w-8 h-8 flex items-center justify-center hover:bg-[#f5f5f5] rounded-lg transition-colors -ml-1" aria-label="Back to conversations">
-          <X className="w-[15px] h-[15px] text-[#737373]" />
+      <div className="flex items-center gap-3 px-4 py-3 bg-background border-b border-subtle flex-shrink-0">
+        <button onClick={onBack} className="lg:hidden w-8 h-8 flex items-center justify-center hover:bg-card rounded-lg transition-colors -ml-1" aria-label="Back to conversations">
+          <X className="w-[15px] h-[15px] text-muted" />
         </button>
         <div className="relative">
           <div className="w-9 h-9 rounded-full overflow-hidden ring-1 ring-black/[0.06]">
@@ -1334,44 +1795,44 @@ export function SocialThreadView({ thread, userId, onBack }: { thread: any; user
             }
           </div>
           <div
-            className="absolute -bottom-0.5 -right-0.5 w-[14px] h-[14px] rounded-full ring-[1.5px] ring-white flex items-center justify-center"
+            className="absolute -bottom-0.5 -right-0.5 w-[14px] h-[14px] rounded-full ring-[1.5px] ring-background flex items-center justify-center"
             style={{ backgroundColor: meta.color }}
           >
             {meta.icon && <meta.icon className="w-2 h-2 text-white" />}
           </div>
         </div>
         <div className="flex-1 min-w-0">
-          <p className="text-[14px] font-semibold text-[#0a0a0a] truncate">{thread.externalHandle ?? thread.externalUserId ?? "Unknown"}</p>
+          <p className="text-[14px] font-semibold text-foreground truncate">{thread.externalHandle ?? thread.externalUserId ?? "Unknown"}</p>
           <div className="flex items-center gap-1.5 mt-0.5">
             <PlatformBadge platform={thread.platform} size="xs" />
-            {thread.platformHandle && <span className="text-[11px] text-[#a3a3a3] truncate">{thread.platformHandle}</span>}
+            {thread.platformHandle && <span className="text-[11px] text-muted truncate">{thread.platformHandle}</span>}
           </div>
         </div>
-        <button onClick={() => setShowSearch(v => !v)} className={`w-8 h-8 flex items-center justify-center rounded-lg transition-colors ${showSearch ? "bg-[#fef2f2] text-[#F44444]" : "hover:bg-[#f5f5f5] text-[#a3a3a3]"}`} aria-label="Search in conversation" aria-pressed={showSearch}>
+        <button onClick={() => setShowSearch(v => !v)} className={`w-8 h-8 flex items-center justify-center rounded-lg transition-colors ${showSearch ? "bg-accent-tint text-accent" : "hover:bg-card text-muted"}`} aria-label="Search in conversation" aria-pressed={showSearch}>
           <Search className="w-[14px] h-[14px]" />
         </button>
-        <button onClick={loadMessages} className="w-8 h-8 flex items-center justify-center hover:bg-[#f5f5f5] rounded-lg transition-colors" aria-label="Refresh conversation">
-          <RefreshCw className="w-[14px] h-[14px] text-[#a3a3a3]" />
+        <button onClick={loadMessages} className="w-8 h-8 flex items-center justify-center hover:bg-card rounded-lg transition-colors" aria-label="Refresh conversation">
+          <RefreshCw className="w-[14px] h-[14px] text-muted" />
         </button>
       </div>
 
       {/* In-thread search */}
       {showSearch && (
-        <div className="flex items-center gap-2 px-3 py-2 bg-white border-b border-[#efefef] flex-shrink-0">
-          <Search className="w-3.5 h-3.5 text-[#b0b0b0] flex-shrink-0" />
+        <div className="flex items-center gap-2 px-3 py-2 bg-background border-b border-subtle flex-shrink-0">
+          <Search className="w-3.5 h-3.5 text-muted flex-shrink-0" />
           <input
             autoFocus
             value={search}
             onChange={e => setSearch(e.target.value)}
             placeholder="Search messages..."
             aria-label="Search messages in this conversation"
-            className="flex-1 text-[13px] text-[#0a0a0a] placeholder:text-[#b0b0b0] outline-none min-w-0"
+            className="flex-1 text-[13px] text-foreground placeholder:text-muted outline-none min-w-0"
           />
           {search && (
-            <span className="text-[11px] text-[#b0b0b0] flex-shrink-0 tabular-nums">{visibleMessages.length} match{visibleMessages.length === 1 ? "" : "es"}</span>
+            <span className="text-[11px] text-muted flex-shrink-0 tabular-nums">{visibleMessages.length} match{visibleMessages.length === 1 ? "" : "es"}</span>
           )}
-          <button onClick={() => setShowSearch(false)} className="w-6 h-6 flex items-center justify-center hover:bg-[#f5f5f5] rounded transition-colors" aria-label="Close search">
-            <X className="w-3.5 h-3.5 text-[#a3a3a3]" />
+          <button onClick={() => setShowSearch(false)} className="w-6 h-6 flex items-center justify-center hover:bg-card rounded transition-colors" aria-label="Close search">
+            <X className="w-3.5 h-3.5 text-muted" />
           </button>
         </div>
       )}
@@ -1380,11 +1841,11 @@ export function SocialThreadView({ thread, userId, onBack }: { thread: any; user
       <div className="flex-1 overflow-y-auto px-4 py-4 min-h-0 no-scrollbar">
         {messagesLoading ? (
           <div className="flex justify-center py-10">
-            <div className="w-5 h-5 border-2 border-[#efefef] border-t-[#F44444] rounded-full animate-spin" />
+            <div className="w-5 h-5 border-2 border-subtle border-t-accent rounded-full animate-spin" />
           </div>
         ) : visibleMessages.length === 0 && (
           <div className="flex flex-col items-center justify-center h-full gap-2">
-            <p className="text-[13px] text-[#b0b0b0]">{query ? "No matching messages" : "No messages in this thread"}</p>
+            <p className="text-[13px] text-muted">{query ? "No matching messages" : "No messages in this thread"}</p>
           </div>
         )}
         <div className="flex flex-col gap-1">
@@ -1415,8 +1876,8 @@ export function SocialThreadView({ thread, userId, onBack }: { thread: any; user
                 >
                   <div className={`max-w-[72%] px-3.5 py-2.5 rounded-2xl text-[13px] leading-relaxed ${
                     isMine
-                      ? "bg-[#F44444] text-white rounded-br-[5px]"
-                      : "bg-[#f5f5f5] text-[#0a0a0a] rounded-bl-[5px]"
+                      ? "bg-accent-strong text-white rounded-br-[5px]"
+                      : "bg-card text-foreground rounded-bl-[5px]"
                   }`}>
                     {msg.attachmentUrl && (
                       <div className={msg.text ? "mb-2" : ""}>
@@ -1424,7 +1885,7 @@ export function SocialThreadView({ thread, userId, onBack }: { thread: any; user
                       </div>
                     )}
                     {msg.text && <p className="whitespace-pre-wrap">{msg.text}</p>}
-                    <p className={`flex items-center justify-end gap-1 text-[10px] font-medium mt-1 ${isMine ? "text-white/60" : "text-[#a3a3a3]"}`}>
+                    <p className={`flex items-center justify-end gap-1 text-[10px] font-medium mt-1 ${isMine ? "text-white/60" : "text-muted"}`}>
                       {timeStr}
                       {msgStatus && <MessageStatus status={msgStatus} light={isMine} />}
                     </p>
@@ -1438,15 +1899,15 @@ export function SocialThreadView({ thread, userId, onBack }: { thread: any; user
       </div>
 
       {/* Input */}
-      <div className="px-4 py-3 border-t border-[#efefef] bg-white flex-shrink-0">
-        {sendError && <p className="text-[11px] text-[#F44444] mb-2">{sendError}</p>}
+      <div className="px-4 py-3 border-t border-subtle bg-background flex-shrink-0">
+        {sendError && <p className="text-[11px] text-accent mb-2">{sendError}</p>}
         <div className="flex items-center gap-2">
           <input
             value={input}
             onChange={e => setInput(e.target.value)}
             onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleSend(); } }}
             placeholder={`Reply on ${meta.label}...`}
-            className="flex-1 bg-[#f5f5f5] rounded-xl px-4 py-2.5 text-[13px] text-[#0a0a0a] placeholder:text-[#b0b0b0] outline-none focus:ring-2 focus:ring-[#F44444]/10"
+            className="flex-1 bg-card rounded-xl px-4 py-2.5 text-[13px] text-foreground placeholder:text-muted outline-none focus:ring-2 focus:ring-accent/10"
           />
           <motion.button
             onClick={handleSend}
@@ -1455,12 +1916,12 @@ export function SocialThreadView({ thread, userId, onBack }: { thread: any; user
             whileTap={{ scale: 0.88 }}
             transition={{ type: "spring", stiffness: 500, damping: 25 }}
             className={`w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 transition-colors ${
-              input.trim() ? "bg-[#F44444] hover:bg-[#e03c3c]" : "bg-[#f5f5f5]"
+              input.trim() ? "bg-accent-strong hover:bg-accent-strong-hover" : "bg-card"
             }`}
           >
             {sending
-              ? <div className="w-3.5 h-3.5 border-[1.5px] border-[#a3a3a3] border-t-[#525252] rounded-full animate-spin" />
-              : <Send className={`w-[14px] h-[14px] ml-0.5 ${input.trim() ? "text-white" : "text-[#b0b0b0]"}`} />
+              ? <div className="w-3.5 h-3.5 border-[1.5px] border-border border-t-muted-strong rounded-full animate-spin" />
+              : <Send className={`w-[14px] h-[14px] ml-0.5 ${input.trim() ? "text-white" : "text-muted"}`} />
             }
           </motion.button>
         </div>
@@ -1483,23 +1944,26 @@ export function ConnectPlatformBanner({ userId }: { userId: number }) {
   ];
 
   return (
-    <div className="flex-1 flex flex-col items-center justify-center p-8 text-center bg-white">
-      <p className="text-[15px] font-semibold text-[#0a0a0a] mb-1">Connect a platform</p>
-      <p className="text-[13px] text-[#737373] mb-6 max-w-[220px] leading-relaxed">
+    <div className="flex-1 flex flex-col items-center justify-center p-8 text-center bg-background">
+      <p className="text-[15px] font-semibold text-foreground mb-1">Connect a platform</p>
+      <p className="text-[13px] text-muted mb-6 max-w-[220px] leading-relaxed">
         Link your social accounts to manage all conversations from one place.
       </p>
-      <div className="flex flex-col gap-2 w-full max-w-[200px]">
+      <div className="flex flex-col gap-2.5 w-full max-w-[220px]">
         {platforms.map(p => {
           const meta = PLATFORM_META[p.id] ?? { color: "#737373", bg: "#73737315" };
           return (
             <a
               key={p.id}
               href={`/api/social/connect/${p.id}?userId=${userId}`}
-              className="flex items-center justify-between px-4 py-2.5 rounded-xl text-[13px] font-semibold transition-opacity hover:opacity-80"
-              style={{ color: meta.color, backgroundColor: meta.bg }}
+              className="flex items-center justify-between px-4 py-3 rounded-xl text-[13px] font-semibold transition-all hover:scale-[1.02] active:scale-[0.98]"
+              style={{ color: meta.color, backgroundColor: meta.bg, border: `1px solid ${meta.color}25` }}
             >
-              <span>{p.label}</span>
-              <Plus className="w-3.5 h-3.5" />
+              <div className="flex items-center gap-2.5">
+                <meta.icon className="w-4 h-4" />
+                <span>{p.label}</span>
+              </div>
+              <Plus className="w-3.5 h-3.5 opacity-60" />
             </a>
           );
         })}

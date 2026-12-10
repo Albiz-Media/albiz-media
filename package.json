@@ -1,24 +1,29 @@
 {
-  "name": "template-next-tailwind",
+  "name": "albiz-media",
   "version": "0.1.0",
   "private": true,
   "bufferAssigned": false,
   "scripts": {
     "postinstall": "patch-package && prisma generate",
-    "predev": "node scripts/_fix-migration-checksums.mjs && prisma migrate deploy && prisma generate",
-    "dev": "next dev --webpack -H 0.0.0.0",
-    "prebuild": "node scripts/_fix-migration-checksums.mjs && prisma migrate deploy",
+    "predev": "prisma migrate deploy && prisma generate",
+    "dev": "next dev --turbopack -H 0.0.0.0",
+    "prebuild": "prisma migrate deploy",
     "build": "node -e \"fs.rmSync('.next', { recursive: true, force: true, maxRetries: 10, retryDelay: 100 })\" && prisma generate && next build --webpack",
-    "prestart": "node scripts/_fix-migration-checksums.mjs && prisma migrate deploy",
+    "prestart": "prisma migrate deploy",
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
+    "openapi:generate": "vitest run server/openapi -u",
+    "openapi:check": "vitest run server/openapi",
     "test:watch": "vitest",
+    "test:e2e": "playwright test",
     "db:migrate": "prisma migrate deploy",
     "db:push": "prisma db push",
     "db:seed": "prisma db seed",
-    "db:fix-checksums": "node scripts/_fix-migration-checksums.mjs",
+    "db:seed:test-user": "node prisma/seed-test-user.mjs",
     "db:cleanup-duplicates": "node scripts/cleanup-duplicates.js",
+    "realtime:dev": "node realtime/server.js",
+    "realtime:test-client": "node realtime/test-client.js",
     "cap:sync": "npx cap sync",
     "cap:open:ios": "npx cap open ios",
     "cap:open:android": "npx cap open android",
@@ -30,7 +35,7 @@
     "cap:run:ios:dev:live": "cross-env CAPACITOR_SERVER_URL=http://localhost:3000 npx cap run ios --scheme=development -l --port=3000"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^0.100.1",
+    "@asteasolutions/zod-to-openapi": "^8.5.0",
     "@azure/storage-blob": "^12.31.0",
     "@capacitor-community/apple-sign-in": "^7.1.0",
     "@capacitor-firebase/authentication": "8.3.0",
@@ -80,6 +85,7 @@
     "framer-motion": "^12.38.0",
     "html-to-text": "^10.0.0",
     "ioredis": "^5.11.1",
+    "jose": "^6.3.1",
     "lucide-react": "^0.563.0",
     "motion-dom": "^12.38.0",
     "next": "16.2.10",
@@ -94,7 +100,9 @@
     "stripe": "^22.3.0",
     "three": "^0.184.0",
     "topojson-client": "^3.1.0",
-    "uuid": "^13.0.0"
+    "uuid": "^13.0.0",
+    "ws": "^8.18.0",
+    "zod": "^4.6.7"
   },
   "prisma": {
     "seed": "npx ts-node --compiler-options {\"module\":\"CommonJS\"} prisma/seed.ts"
@@ -102,6 +110,7 @@
   "packageManager": "pnpm@11.9.0",
   "devDependencies": {
     "@eslint/eslintrc": "^3",
+    "@playwright/test": "^1.65.2",
     "@tailwindcss/postcss": "^4",
     "@types/d3-geo": "^3.1.0",
     "@types/fluent-ffmpeg": "^2.1.28",

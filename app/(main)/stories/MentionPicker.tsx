@@ -83,50 +83,50 @@ export function MentionPicker({
   const panel = pos ? (
     <div
       ref={panelRef}
-      className="fixed z-[300] w-[264px] bg-white rounded-xl shadow-[0_8px_24px_rgba(0,0,0,0.15)] border border-[#efefef] overflow-hidden"
+      className="fixed z-[300] w-[264px] bg-background rounded-xl shadow-[0_8px_24px_rgba(0,0,0,0.15)] border border-subtle overflow-hidden"
       style={{ top: pos.top, left: pos.left }}
       onPointerDown={(e) => e.stopPropagation()}
       onClick={(e) => e.stopPropagation()}
     >
-      <div className="flex items-center gap-2 px-3 py-2 border-b border-[#f5f5f5]">
-        <Search className="w-3.5 h-3.5 text-[#b0b0b0] flex-shrink-0" />
+      <div className="flex items-center gap-2 px-3 py-2 border-b border-card">
+        <Search className="w-3.5 h-3.5 text-muted flex-shrink-0" />
         <input
           autoFocus
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search people..."
-          className="flex-1 text-[13px] text-[#0a0a0a] placeholder:text-[#b0b0b0] outline-none min-w-0"
+          className="flex-1 text-[13px] text-foreground placeholder:text-muted outline-none min-w-0"
         />
-        <button type="button" onClick={onClose} className="flex-shrink-0 text-[#b0b0b0] hover:text-[#737373] cursor-pointer">
+        <button type="button" onClick={onClose} className="flex-shrink-0 text-muted hover:text-muted cursor-pointer">
           <X className="w-3.5 h-3.5" />
         </button>
       </div>
       <div className="max-h-56 overflow-y-auto">
         {loading ? (
           <div className="flex justify-center py-5">
-            <div className="w-4 h-4 border-2 border-[#efefef] border-t-[#F44444] rounded-full animate-spin" />
+            <div className="w-4 h-4 border-2 border-subtle border-t-accent rounded-full animate-spin" />
           </div>
         ) : results.length === 0 ? (
-          <p className="text-center py-5 text-[12px] text-[#b0b0b0]">{query.trim() ? "No one found" : "Type a name to search"}</p>
+          <p className="text-center py-5 text-[12px] text-muted">{query.trim() ? "No one found" : "Type a name to search"}</p>
         ) : (
           results.map((u) => (
             <button
               key={u.id}
               type="button"
               onClick={() => onSelect(u)}
-              className="w-full flex items-center gap-2.5 px-3 py-2 hover:bg-[#fafafa] transition-colors text-left cursor-pointer"
+              className="w-full flex items-center gap-2.5 px-3 py-2 hover:bg-surface-raised transition-colors text-left cursor-pointer"
             >
-              <div className="w-7 h-7 rounded-full overflow-hidden ring-1 ring-black/[0.06] bg-[#f5f5f5] flex items-center justify-center flex-shrink-0">
+              <div className="w-7 h-7 rounded-full overflow-hidden ring-1 ring-black/[0.06] bg-card flex items-center justify-center flex-shrink-0">
                 {u.avatar
                   ? <Image src={u.avatar} alt={u.name} width={28} height={28} className="object-cover w-full h-full" />
-                  : <span className="text-[11px] font-semibold text-[#a3a3a3]">{(u.name || "?").charAt(0).toUpperCase()}</span>}
+                  : <span className="text-[11px] font-semibold text-muted">{(u.name || "?").charAt(0).toUpperCase()}</span>}
               </div>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-1">
-                  <span className="text-[12px] font-medium text-[#0a0a0a] truncate">{u.name}</span>
+                  <span className="text-[12px] font-medium text-foreground truncate">{u.name}</span>
                   {u.verified && <VerifiedBadge className="scale-[0.6] flex-shrink-0" />}
                 </div>
-                <span className="text-[11px] text-[#a3a3a3] truncate block">@{u.handle}</span>
+                <span className="text-[11px] text-muted truncate block">@{u.handle}</span>
               </div>
             </button>
           ))

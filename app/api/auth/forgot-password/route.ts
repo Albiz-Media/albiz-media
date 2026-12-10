@@ -1,3 +1,4 @@
+import { hashResetToken } from "@/lib/reset-token";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { generateToken } from "@/app/lib/auth-crypto";
@@ -34,7 +35,7 @@ export async function POST(request: NextRequest) {
 
   await prisma.user.update({
     where: { id: user.id },
-    data: { resetPasswordToken: token, resetPasswordTokenExpiry: expiry },
+    data: { resetPasswordToken: hashResetToken(token), resetPasswordTokenExpiry: expiry },
   });
 
   const { subject, html } = resetPasswordTemplate({ name: user.name, token });

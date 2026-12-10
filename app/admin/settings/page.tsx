@@ -63,48 +63,48 @@ function SectionForm({
   const autoSlug = (n: string) => n.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
   return (
-    <div className="bg-[#fafafa] border border-[#e5e5e5] rounded-xl p-4 space-y-3">
+    <div className="bg-surface-raised border border-border rounded-2xl p-4 space-y-3">
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <label className="text-xs font-medium text-[#525252] block mb-1.5">Name</label>
+          <label className="text-xs font-medium text-muted-strong block mb-1.5">Name</label>
           <input
             value={name}
             onChange={e => { setName(e.target.value); if (!initial?.id) setSlug(autoSlug(e.target.value)); }}
             placeholder="e.g. Technology"
-            className="w-full px-3 py-2 rounded-lg bg-white border border-[#e5e5e5] text-sm outline-none focus:border-[#F44444] focus:ring-1 focus:ring-[#F44444]/20 transition-all"
+            className="w-full px-3 py-2 rounded-lg bg-background border border-border text-sm outline-none focus:border-accent focus:ring-1 focus:ring-accent/20 transition-all"
             autoFocus
           />
         </div>
         <div>
-          <label className="text-xs font-medium text-[#525252] block mb-1.5">Slug</label>
+          <label className="text-xs font-medium text-muted-strong block mb-1.5">Slug</label>
           <input
             value={slug}
             onChange={e => setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""))}
             placeholder="technology"
-            className="w-full px-3 py-2 rounded-lg bg-white border border-[#e5e5e5] text-sm outline-none focus:border-[#F44444] focus:ring-1 focus:ring-[#F44444]/20 transition-all font-mono"
+            className="w-full px-3 py-2 rounded-lg bg-background border border-border text-sm outline-none focus:border-accent focus:ring-1 focus:ring-accent/20 transition-all font-mono"
           />
         </div>
       </div>
       <div>
-        <label className="text-xs font-medium text-[#525252] block mb-1.5">Description <span className="text-[#a3a3a3] font-normal">(optional)</span></label>
+        <label className="text-xs font-medium text-muted-strong block mb-1.5">Description <span className="text-muted font-normal">(optional)</span></label>
         <input
           value={description}
           onChange={e => setDescription(e.target.value)}
           placeholder="Brief description of this section"
-          className="w-full px-3 py-2 rounded-lg bg-white border border-[#e5e5e5] text-sm outline-none focus:border-[#F44444] focus:ring-1 focus:ring-[#F44444]/20 transition-all"
+          className="w-full px-3 py-2 rounded-lg bg-background border border-border text-sm outline-none focus:border-accent focus:ring-1 focus:ring-accent/20 transition-all"
         />
       </div>
       <div>
-        <label className="text-xs font-medium text-[#525252] block mb-2">Color</label>
+        <label className="text-xs font-medium text-muted-strong block mb-2">Color</label>
         <ColorPicker value={color} onChange={setColor} />
       </div>
       <div className="flex items-center justify-end gap-2 pt-1">
-        <button type="button" onClick={onCancel} className="px-3 py-1.5 rounded-lg border border-[#e5e5e5] text-[#525252] text-xs font-medium hover:bg-white transition-colors cursor-pointer">Cancel</button>
+        <button type="button" onClick={onCancel} className="px-3 py-1.5 rounded-lg border border-border text-muted-strong text-xs font-medium hover:bg-background transition-colors cursor-pointer">Cancel</button>
         <button
           type="button"
           onClick={() => onSave({ name, slug, description, color })}
           disabled={saving || !name.trim() || !slug.trim()}
-          className="px-3 py-1.5 rounded-lg bg-[#F44444] text-white text-xs font-medium hover:bg-[#d64d3c] transition-colors disabled:opacity-40 cursor-pointer flex items-center gap-1.5"
+          className="px-3 py-1.5 rounded-lg bg-accent-strong text-white text-xs font-medium hover:bg-accent-strong-hover transition-colors disabled:opacity-40 cursor-pointer flex items-center gap-1.5"
         >
           {saving && <Loader2 className="w-3 h-3 animate-spin" />}
           {initial?.id ? "Save changes" : "Create section"}
@@ -125,7 +125,7 @@ function StagePipeline({ stages }: { stages: string[] }) {
         <div key={s.key} className="flex items-center gap-1">
           <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full"
             style={{ backgroundColor: s.color + "20", color: s.color }}>{s.label}</span>
-          {i < active.length - 1 && <ChevronRight className="w-3 h-3 text-[#d5d5d5]" />}
+          {i < active.length - 1 && <ChevronRight className="w-3 h-3 text-muted" />}
         </div>
       ))}
     </div>
@@ -192,11 +192,11 @@ function WorkflowTab() {
     <div className="max-w-2xl">
       <div className="flex items-center justify-between mb-5">
         <div>
-          <p className="text-sm font-semibold text-[#0a0a0a] mb-0.5">Workflow presets</p>
-          <p className="text-xs text-[#737373]">Define reusable stage sets. Assign them to sections so each section follows its own editorial process.</p>
+          <p className="text-sm font-semibold text-foreground mb-0.5">Workflow presets</p>
+          <p className="text-xs text-muted">Define reusable stage sets. Assign them to sections so each section follows its own editorial process.</p>
         </div>
         {!showCreate && !editingId && (
-          <button onClick={() => setShowCreate(true)} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#F44444] text-white text-xs font-medium hover:bg-[#d64d3c] transition-colors cursor-pointer flex-shrink-0">
+          <button onClick={() => setShowCreate(true)} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-accent-strong text-white text-xs font-medium hover:bg-accent-strong-hover transition-colors cursor-pointer flex-shrink-0">
             <Plus className="w-3.5 h-3.5" /> New preset
           </button>
         )}
@@ -214,38 +214,38 @@ function WorkflowTab() {
       )}
 
       {loading ? (
-        <div className="flex justify-center py-8"><Loader2 className="w-4 h-4 text-[#a3a3a3] animate-spin" /></div>
+        <div className="flex justify-center py-8"><Loader2 className="w-4 h-4 text-muted animate-spin" /></div>
       ) : presets.length === 0 && !showCreate ? (
-        <div className="rounded-xl border border-[#e5e5e5] bg-white px-5 py-12 text-center mb-6">
-          <p className="text-sm font-medium text-[#0a0a0a] mb-1">No workflow presets</p>
-          <p className="text-xs text-[#a3a3a3]">Create presets like "Fast Track" (Draft → Published) or "Full Review" (all stages).</p>
+        <div className="rounded-2xl border border-border bg-background px-5 py-12 text-center mb-6">
+          <p className="text-sm font-medium text-foreground mb-1">No workflow presets</p>
+          <p className="text-xs text-muted">Create presets like "Fast Track" (Draft → Published) or "Full Review" (all stages).</p>
         </div>
       ) : (
         <div className="space-y-2 mb-8">
           {presets.map(preset => (
-            <div key={preset.id} className="rounded-xl border border-[#e5e5e5] bg-white p-4">
+            <div key={preset.id} className="rounded-2xl border border-border bg-background p-4">
               <div className="flex items-start justify-between gap-3 mb-3">
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold text-[#0a0a0a]">{preset.name}</p>
-                  {preset.description && <p className="text-xs text-[#737373] mt-0.5">{preset.description}</p>}
+                  <p className="text-sm font-semibold text-foreground">{preset.name}</p>
+                  {preset.description && <p className="text-xs text-muted mt-0.5">{preset.description}</p>}
                 </div>
                 {confirmDelete === preset.id ? (
                   <div className="flex items-center gap-1.5 flex-shrink-0">
-                    <span className="text-xs text-[#737373]">Delete?</span>
-                    <button onClick={() => handleDelete(preset.id)} className="px-2 py-0.5 rounded bg-[#F44444] text-white text-xs font-medium cursor-pointer">Yes</button>
-                    <button onClick={() => setConfirmDelete(null)} className="px-2 py-0.5 rounded border border-[#e5e5e5] text-xs cursor-pointer">No</button>
+                    <span className="text-xs text-muted">Delete?</span>
+                    <button onClick={() => handleDelete(preset.id)} className="px-2 py-0.5 rounded bg-accent-strong text-white text-xs font-medium cursor-pointer">Yes</button>
+                    <button onClick={() => setConfirmDelete(null)} className="px-2 py-0.5 rounded border border-border text-xs cursor-pointer">No</button>
                   </div>
                 ) : (
                   <div className="flex gap-0.5 flex-shrink-0">
-                    <button onClick={() => { setEditingId(preset.id); setShowCreate(false); }} className="p-1.5 hover:bg-[#f5f5f5] rounded-lg text-[#a3a3a3] hover:text-[#525252] cursor-pointer"><Pencil className="w-3.5 h-3.5" /></button>
-                    <button onClick={() => setConfirmDelete(preset.id)} className="p-1.5 hover:bg-[#FFF0F0] rounded-lg text-[#a3a3a3] hover:text-[#F44444] cursor-pointer"><X className="w-3.5 h-3.5" /></button>
+                    <button onClick={() => { setEditingId(preset.id); setShowCreate(false); }} className="p-1.5 hover:bg-card rounded-lg text-muted hover:text-muted-strong cursor-pointer"><Pencil className="w-3.5 h-3.5" /></button>
+                    <button onClick={() => setConfirmDelete(preset.id)} className="p-1.5 hover:bg-[#FFF0F0] rounded-lg text-muted hover:text-accent cursor-pointer"><X className="w-3.5 h-3.5" /></button>
                   </div>
                 )}
               </div>
               <StagePipeline stages={preset.stages} />
               {preset.sections.length > 0 && (
                 <div className="flex items-center gap-1.5 mt-3 flex-wrap">
-                  <span className="text-[10px] text-[#a3a3a3]">Used by:</span>
+                  <span className="text-[10px] text-muted">Used by:</span>
                   {preset.sections.map(s => (
                     <span key={s.id} className="text-[10px] font-semibold px-2 py-0.5 rounded-full"
                       style={{ backgroundColor: s.color + "20", color: s.color }}>{s.name}</span>
@@ -260,17 +260,17 @@ function WorkflowTab() {
       {/* Section → Preset assignments */}
       {sections.length > 0 && (
         <div>
-          <p className="text-sm font-semibold text-[#0a0a0a] mb-1">Section assignments</p>
-          <p className="text-xs text-[#737373] mb-4">Assign a workflow preset to each section. Articles in that section will follow the assigned stages.</p>
-          <div className="rounded-xl border border-[#e5e5e5] bg-white overflow-hidden">
+          <p className="text-sm font-semibold text-foreground mb-1">Section assignments</p>
+          <p className="text-xs text-muted mb-4">Assign a workflow preset to each section. Articles in that section will follow the assigned stages.</p>
+          <div className="rounded-2xl border border-border bg-background overflow-hidden">
             {sections.map((section, i) => (
-              <div key={section.id} className={`flex items-center gap-4 px-5 py-3.5 ${i < sections.length - 1 ? "border-b border-[#f5f5f5]" : ""}`}>
+              <div key={section.id} className={`flex items-center gap-4 px-5 py-3.5 ${i < sections.length - 1 ? "border-b border-card" : ""}`}>
                 <div className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ backgroundColor: section.color }} />
-                <p className="text-sm font-medium text-[#0a0a0a] flex-1">{section.name}</p>
+                <p className="text-sm font-medium text-foreground flex-1">{section.name}</p>
                 <select
                   value={section.workflowPresetId ?? ""}
                   onChange={e => assignPreset(section.id, e.target.value ? Number(e.target.value) : null)}
-                  className="text-xs bg-[#fafafa] border border-[#e5e5e5] rounded-lg px-2 py-1.5 outline-none focus:border-[#F44444] transition-all cursor-pointer"
+                  className="text-xs bg-surface-raised border border-border rounded-lg px-2 py-1.5 outline-none focus:border-accent transition-all cursor-pointer"
                 >
                   <option value="">Default (all stages)</option>
                   {presets.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
@@ -302,22 +302,22 @@ function PresetForm({ initial, onSave, onCancel, saving }: {
   };
 
   return (
-    <div className="bg-[#fafafa] border border-[#e5e5e5] rounded-xl p-4 space-y-4">
+    <div className="bg-surface-raised border border-border rounded-2xl p-4 space-y-4">
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <label className="text-xs font-medium text-[#525252] block mb-1.5">Preset name</label>
+          <label className="text-xs font-medium text-muted-strong block mb-1.5">Preset name</label>
           <input value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Fast Track, Full Review"
-            className="w-full px-3 py-2 rounded-lg bg-white border border-[#e5e5e5] text-sm outline-none focus:border-[#F44444] focus:ring-1 focus:ring-[#F44444]/20 transition-all" autoFocus />
+            className="w-full px-3 py-2 rounded-lg bg-background border border-border text-sm outline-none focus:border-accent focus:ring-1 focus:ring-accent/20 transition-all" autoFocus />
         </div>
         <div>
-          <label className="text-xs font-medium text-[#525252] block mb-1.5">Description <span className="text-[#a3a3a3] font-normal">(optional)</span></label>
+          <label className="text-xs font-medium text-muted-strong block mb-1.5">Description <span className="text-muted font-normal">(optional)</span></label>
           <input value={description} onChange={e => setDescription(e.target.value)} placeholder="Brief description"
-            className="w-full px-3 py-2 rounded-lg bg-white border border-[#e5e5e5] text-sm outline-none focus:border-[#F44444] focus:ring-1 focus:ring-[#F44444]/20 transition-all" />
+            className="w-full px-3 py-2 rounded-lg bg-background border border-border text-sm outline-none focus:border-accent focus:ring-1 focus:ring-accent/20 transition-all" />
         </div>
       </div>
 
       <div>
-        <label className="text-xs font-medium text-[#525252] block mb-2">Stages</label>
+        <label className="text-xs font-medium text-muted-strong block mb-2">Stages</label>
         <div className="flex flex-wrap gap-1.5 mb-3">
           {ALL_STAGES.map(s => {
             const on = stages.includes(s.key);
@@ -332,15 +332,15 @@ function PresetForm({ initial, onSave, onCancel, saving }: {
           })}
         </div>
         <div className="flex items-center gap-1">
-          <span className="text-[10px] text-[#a3a3a3]">Preview:</span>
+          <span className="text-[10px] text-muted">Preview:</span>
           <StagePipeline stages={stages} />
         </div>
       </div>
 
       <div className="flex justify-end gap-2">
-        <button type="button" onClick={onCancel} className="px-3 py-1.5 rounded-lg border border-[#e5e5e5] text-[#525252] text-xs font-medium hover:bg-white cursor-pointer">Cancel</button>
+        <button type="button" onClick={onCancel} className="px-3 py-1.5 rounded-lg border border-border text-muted-strong text-xs font-medium hover:bg-background cursor-pointer">Cancel</button>
         <button type="button" disabled={saving || !name.trim()} onClick={() => onSave({ name, description, stages })}
-          className="px-3 py-1.5 rounded-lg bg-[#F44444] text-white text-xs font-medium hover:bg-[#d64d3c] disabled:opacity-40 cursor-pointer flex items-center gap-1.5">
+          className="px-3 py-1.5 rounded-lg bg-accent-strong text-white text-xs font-medium hover:bg-accent-strong-hover disabled:opacity-40 cursor-pointer flex items-center gap-1.5">
           {saving && <Loader2 className="w-3 h-3 animate-spin" />}
           {initial?.id ? "Save changes" : "Create preset"}
         </button>
@@ -423,10 +423,10 @@ function Toggle({ on, onChange }: { on: boolean; onChange: (v: boolean) => void 
     <button
       type="button"
       onClick={() => onChange(!on)}
-      className={`relative w-9 h-5 rounded-full transition-colors cursor-pointer flex-shrink-0 ${on ? "bg-[#F44444]" : "bg-[#e5e5e5]"}`}
+      className={`relative w-9 h-5 rounded-full transition-colors cursor-pointer flex-shrink-0 ${on ? "bg-accent" : "bg-border"}`}
     >
       <span
-        className={`absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-all ${on ? "left-[18px]" : "left-0.5"}`}
+        className={`absolute top-0.5 w-4 h-4 bg-background rounded-full shadow transition-all ${on ? "left-[18px]" : "left-0.5"}`}
       />
     </button>
   );
@@ -484,38 +484,38 @@ function NotificationsTab() {
     <div className="max-w-2xl">
       <div className="flex items-center justify-between mb-5">
         <div>
-          <p className="text-sm font-semibold text-[#0a0a0a] mb-0.5">Push notifications</p>
-          <p className="text-xs text-[#737373]">
+          <p className="text-sm font-semibold text-foreground mb-0.5">Push notifications</p>
+          <p className="text-xs text-muted">
             Choose which events create a notification in the admin panel.
-            {" "}<span className="font-medium text-[#0a0a0a]">{enabledCount} of {NOTIF_ITEMS.length}</span> enabled.
+            {" "}<span className="font-medium text-foreground">{enabledCount} of {NOTIF_ITEMS.length}</span> enabled.
           </p>
         </div>
         <div className="flex items-center gap-2 flex-shrink-0">
           <button
             onClick={() => savePrefs(Object.fromEntries(NOTIF_ITEMS.map(i => [i.key, true])))}
-            className="px-3 py-1.5 rounded-lg border border-[#e5e5e5] text-xs font-medium text-[#525252] hover:border-[#d5d5d5] hover:text-[#0a0a0a] hover:bg-[#fafafa] transition-all cursor-pointer"
+            className="px-3 py-1.5 rounded-lg border border-border text-xs font-medium text-muted-strong hover:border-border-strong hover:text-foreground hover:bg-surface-raised transition-all cursor-pointer"
           >
             Enable all
           </button>
           <button
             onClick={() => savePrefs(Object.fromEntries(NOTIF_ITEMS.map(i => [i.key, false])))}
-            className="px-3 py-1.5 rounded-lg border border-[#e5e5e5] text-xs font-medium text-[#525252] hover:border-[#d5d5d5] hover:text-[#0a0a0a] hover:bg-[#fafafa] transition-all cursor-pointer"
+            className="px-3 py-1.5 rounded-lg border border-border text-xs font-medium text-muted-strong hover:border-border-strong hover:text-foreground hover:bg-surface-raised transition-all cursor-pointer"
           >
             Disable all
           </button>
-          {saving && <Loader2 className="w-4 h-4 text-[#a3a3a3] animate-spin" />}
-          {error  && !saving && <span className="text-xs text-[#F44444] font-medium" title={error}>Failed to save</span>}
+          {saving && <Loader2 className="w-4 h-4 text-muted animate-spin" />}
+          {error  && !saving && <span className="text-xs text-accent font-medium" title={error}>Failed to save</span>}
         </div>
       </div>
 
-      <div className="rounded-xl border border-[#e5e5e5] bg-white overflow-hidden">
+      <div className="rounded-2xl border border-border bg-background overflow-hidden">
         {NOTIF_ITEMS.map((item, i) => {
           const Icon = item.icon;
           const on   = prefs[item.key] !== false;
           return (
             <div
               key={item.key}
-              className={`flex items-center gap-4 px-5 py-4 ${i < NOTIF_ITEMS.length - 1 ? "border-b border-[#f5f5f5]" : ""}`}
+              className={`flex items-center gap-4 px-5 py-4 ${i < NOTIF_ITEMS.length - 1 ? "border-b border-card" : ""}`}
             >
               <div
                 className="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0"
@@ -525,10 +525,10 @@ function NotificationsTab() {
               </div>
 
               <div className="flex-1 min-w-0">
-                <p className={`text-sm font-medium ${on ? "text-[#0a0a0a]" : "text-[#a3a3a3]"}`}>
+                <p className={`text-sm font-medium ${on ? "text-foreground" : "text-muted"}`}>
                   {item.label}
                 </p>
-                <p className="text-xs text-[#a3a3a3] mt-0.5">{item.description}</p>
+                <p className="text-xs text-muted mt-0.5">{item.description}</p>
               </div>
 
               <Toggle on={on} onChange={val => toggle(item.key, val)} />
@@ -613,16 +613,16 @@ export default function AdminSettingsPage() {
 
   return (
     <div className="p-8 max-w-3xl">
-      <div className="mb-6">
+      <div className="mb-8">
         <AdminPillTabs tabs={["Sections", "Workflow", "Notifications"]} activeTab={tab} onTabChange={setTab} />
       </div>
 
       {tab === 0 && (
         <div>
           <div className="flex items-center justify-between mb-4">
-            <p className="text-xs text-[#737373]">{sections.length} section{sections.length !== 1 ? "s" : ""} — articles are assigned to a section when published</p>
+            <p className="text-xs text-muted">{sections.length} section{sections.length !== 1 ? "s" : ""} — articles are assigned to a section when published</p>
             {!showCreate && (
-              <button onClick={() => setShowCreate(true)} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#F44444] text-white text-xs font-medium hover:bg-[#d64d3c] transition-colors cursor-pointer">
+              <button onClick={() => setShowCreate(true)} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-accent-strong text-white text-xs font-medium hover:bg-accent-strong-hover transition-colors cursor-pointer">
                 <Plus className="w-3.5 h-3.5" /> New section
               </button>
             )}
@@ -635,14 +635,14 @@ export default function AdminSettingsPage() {
           )}
 
           {loading ? (
-            <div className="flex justify-center py-10"><Loader2 className="w-5 h-5 text-[#a3a3a3] animate-spin" /></div>
+            <div className="flex justify-center py-10"><Loader2 className="w-5 h-5 text-muted animate-spin" /></div>
           ) : sections.length === 0 && !showCreate ? (
-            <div className="rounded-xl border border-[#e5e5e5] bg-white px-5 py-12 text-center">
-              <p className="text-sm font-medium text-[#0a0a0a] mb-1">No sections yet</p>
-              <p className="text-xs text-[#a3a3a3]">Create sections to organise articles — e.g. Technology, Business, AI.</p>
+            <div className="rounded-2xl border border-border bg-background px-5 py-12 text-center">
+              <p className="text-sm font-medium text-foreground mb-1">No sections yet</p>
+              <p className="text-xs text-muted">Create sections to organise articles — e.g. Technology, Business, AI.</p>
             </div>
           ) : (
-            <div className="rounded-xl border border-[#e5e5e5] bg-white overflow-hidden">
+            <div className="rounded-2xl border border-border bg-background overflow-hidden">
               {sections.map((section, i) => (
                 <div key={section.id}>
                   {editingId === section.id ? (
@@ -655,45 +655,45 @@ export default function AdminSettingsPage() {
                       />
                     </div>
                   ) : (
-                    <div className={`flex items-center gap-4 px-5 py-3.5 group ${i < sections.length - 1 ? "border-b border-[#f5f5f5]" : ""}`}>
+                    <div className={`flex items-center gap-4 px-5 py-3.5 group ${i < sections.length - 1 ? "border-b border-card" : ""}`}>
                       <div className="w-3 h-3 rounded-full flex-shrink-0" style={{ backgroundColor: section.color }} />
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2">
-                          <p className="text-sm font-medium text-[#0a0a0a]">{section.name}</p>
+                          <p className="text-sm font-medium text-foreground">{section.name}</p>
                           {!section.active && (
-                            <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-[#f5f5f5] text-[#a3a3a3]">Inactive</span>
+                            <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-card text-muted">Inactive</span>
                           )}
                         </div>
-                        <p className="text-[10px] text-[#a3a3a3] font-mono">{section.slug}</p>
-                        {section.description && <p className="text-xs text-[#737373] mt-0.5 truncate">{section.description}</p>}
+                        <p className="text-[10px] text-muted font-mono">{section.slug}</p>
+                        {section.description && <p className="text-xs text-muted mt-0.5 truncate">{section.description}</p>}
                       </div>
 
                       {/* Toggle active */}
                       <button
                         type="button"
                         onClick={() => handleToggleActive(section)}
-                        className={`relative w-8 h-4 rounded-full transition-colors cursor-pointer flex-shrink-0 ${section.active ? "bg-[#F44444]" : "bg-[#e5e5e5]"}`}
+                        className={`relative w-8 h-4 rounded-full transition-colors cursor-pointer flex-shrink-0 ${section.active ? "bg-accent" : "bg-border"}`}
                       >
-                        <span className={`absolute top-0.5 w-3 h-3 bg-white rounded-full shadow transition-all ${section.active ? "left-4" : "left-0.5"}`} />
+                        <span className={`absolute top-0.5 w-3 h-3 bg-background rounded-full shadow transition-all ${section.active ? "left-4" : "left-0.5"}`} />
                       </button>
 
                       {confirmDelete === section.id ? (
                         <div className="flex items-center gap-1.5 flex-shrink-0">
-                          <span className="text-xs text-[#737373]">Delete?</span>
+                          <span className="text-xs text-muted">Delete?</span>
                           <button onClick={() => handleDelete(section.id)} disabled={deleting === section.id}
-                            className="px-2 py-0.5 rounded bg-[#F44444] text-white text-xs font-medium cursor-pointer disabled:opacity-50">
+                            className="px-2 py-0.5 rounded bg-accent-strong text-white text-xs font-medium cursor-pointer disabled:opacity-50">
                             {deleting === section.id ? <Loader2 className="w-3 h-3 animate-spin" /> : "Yes"}
                           </button>
-                          <button onClick={() => setConfirmDelete(null)} className="px-2 py-0.5 rounded border border-[#e5e5e5] text-xs text-[#525252] cursor-pointer hover:bg-[#fafafa]">No</button>
+                          <button onClick={() => setConfirmDelete(null)} className="px-2 py-0.5 rounded border border-border text-xs text-muted-strong cursor-pointer hover:bg-surface-raised">No</button>
                         </div>
                       ) : (
                         <div className="flex items-center gap-0.5 flex-shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
                           <button onClick={() => { setEditingId(section.id); setShowCreate(false); }}
-                            className="p-1.5 hover:bg-[#f5f5f5] rounded-lg text-[#a3a3a3] hover:text-[#525252] transition-colors cursor-pointer">
+                            className="p-1.5 hover:bg-card rounded-lg text-muted hover:text-muted-strong transition-colors cursor-pointer">
                             <Pencil className="w-3.5 h-3.5" />
                           </button>
                           <button onClick={() => setConfirmDelete(section.id)}
-                            className="p-1.5 hover:bg-[#FFF0F0] rounded-lg text-[#a3a3a3] hover:text-[#F44444] transition-colors cursor-pointer">
+                            className="p-1.5 hover:bg-[#FFF0F0] rounded-lg text-muted hover:text-accent transition-colors cursor-pointer">
                             <X className="w-3.5 h-3.5" />
                           </button>
                         </div>

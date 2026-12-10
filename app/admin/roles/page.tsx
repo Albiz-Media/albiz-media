@@ -16,15 +16,15 @@ interface RoleDef {
 }
 
 const MANAGEMENT_ROLES: RoleDef[] = [
-  { key: "ADMIN", label: "Super Admin", shortLabel: "Admin", description: "Full platform control and configuration", dashboard: "Admin Dashboard", badgeClass: "bg-[#0a0a0a] text-white" },
+  { key: "ADMIN", label: "Super Admin", shortLabel: "Admin", description: "Full platform control and configuration", dashboard: "Admin Dashboard", badgeClass: "bg-accent-strong/10 text-accent-strong border border-accent-strong/20" },
   { key: "AUTHOR", label: "Author", shortLabel: "Author", description: "Writes and submits articles for editorial review", dashboard: "Author Studio", badgeClass: "bg-purple-500/10 text-purple-600 border border-purple-500/20" },
   { key: "EDITOR", label: "Editor", shortLabel: "Editor", description: "Reviews and publishes articles in assigned sections", dashboard: "Editor Studio", badgeClass: "bg-sky-500/10 text-sky-600 border border-sky-500/20" },
   { key: "UPLOADER", label: "Uploader", shortLabel: "Uploader", description: "Creates and manages short-form video content", dashboard: "Uploader Studio", badgeClass: "bg-orange-500/10 text-orange-600 border border-orange-500/20" },
 ];
 
 const CONSUMER_ROLES: RoleDef[] = [
-  { key: "NORMAL", label: "Registered User", shortLabel: "User", description: "Browse content, follow users, and engage with posts", badgeClass: "bg-[#f5f5f5] text-[#525252] border border-[#e5e5e5]" },
-  { key: "CIRCLE", label: "Circle User", shortLabel: "Circle", description: "Premium subscriber with full social features", badgeClass: "bg-red-500/10 text-[#F44444] border border-red-500/20" },
+  { key: "NORMAL", label: "Registered User", shortLabel: "User", description: "Browse content, follow users, and engage with posts", badgeClass: "bg-card text-muted-strong border border-border" },
+  { key: "CIRCLE", label: "Circle User", shortLabel: "Circle", description: "Premium subscriber with full social features", badgeClass: "bg-red-500/10 text-accent border border-red-500/20" },
 ];
 
 const ALL_ROLES = [...MANAGEMENT_ROLES, ...CONSUMER_ROLES];
@@ -151,7 +151,7 @@ interface Invite {
 
 function RoleBadge({ roleKey, compact }: { roleKey: string; compact?: boolean }) {
   const role = ALL_ROLES.find(r => r.key === roleKey);
-  if (!role) return <span className="text-xs text-[#a3a3a3]">{roleKey}</span>;
+  if (!role) return <span className="text-xs text-muted">{roleKey}</span>;
   return (
     <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap ${role.badgeClass}`}>
       {compact ? role.shortLabel : role.label}
@@ -160,14 +160,14 @@ function RoleBadge({ roleKey, compact }: { roleKey: string; compact?: boolean })
 }
 
 function InviteStatusBadge({ status }: { status: string }) {
-  const map: Record<string, { bg: string; text: string; label: string }> = {
-    pending: { bg: "#FFF9EC", text: "#D97706", label: "Pending" },
-    accepted: { bg: "#F0FDF4", text: "#16a34a", label: "Accepted" },
-    revoked: { bg: "#f5f5f5", text: "#a3a3a3", label: "Revoked" },
+  const map: Record<string, { cls: string; label: string }> = {
+    pending: { cls: "bg-yellow-500/10 text-yellow-600", label: "Pending" },
+    accepted: { cls: "bg-[#22c55e]/10 text-[#22c55e]", label: "Accepted" },
+    revoked: { cls: "bg-card text-muted", label: "Revoked" },
   };
   const s = map[status] ?? map.pending;
   return (
-    <span style={{ background: s.bg, color: s.text }} className="text-[10px] font-semibold px-2 py-0.5 rounded-full capitalize">
+    <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full capitalize ${s.cls}`}>
       {s.label}
     </span>
   );
@@ -470,18 +470,18 @@ export default function AdminRolesPage() {
     const gridCols = `1fr repeat(${colCount}, 72px)`;
 
     return (
-      <div className="p-6 lg:p-8 max-w-[1200px]">
+      <div className="p-6 lg:p-10 max-w-[1200px]">
         {/* Breadcrumb */}
         <div className="flex items-center gap-2 mb-6">
           <button
             onClick={() => setView("overview")}
-            className="p-1.5 rounded-lg hover:bg-[#f5f5f5] transition-colors cursor-pointer"
+            className="p-1.5 rounded-lg hover:bg-card transition-colors cursor-pointer"
           >
-            <ArrowLeft className="w-4 h-4 text-[#525252]" />
+            <ArrowLeft className="w-4 h-4 text-muted-strong" />
           </button>
-          <span className="text-sm text-[#a3a3a3]">Roles & Permissions</span>
-          <ChevronRight className="w-3 h-3 text-[#d4d4d4]" />
-          <span className="text-sm font-medium text-[#0a0a0a]">Manage Permissions</span>
+          <span className="text-sm text-muted">Roles & Permissions</span>
+          <ChevronRight className="w-3 h-3 text-muted" />
+          <span className="text-sm font-medium text-foreground">Manage Permissions</span>
         </div>
 
         {/* Tab selector */}
@@ -492,8 +492,8 @@ export default function AdminRolesPage() {
               onClick={() => setPermTab(tab)}
               className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors cursor-pointer ${
                 permTab === tab
-                  ? "bg-[#F44444] text-white"
-                  : "bg-[#f5f5f5] text-[#525252] hover:bg-[#ebebeb] border border-[#e5e5e5]"
+                  ? "bg-accent-strong text-white"
+                  : "bg-card text-muted-strong hover:bg-card-hover border border-border"
               }`}
             >
               {tab === "consumer" ? "Consumer Experience" : "Management Dashboard"}
@@ -502,10 +502,10 @@ export default function AdminRolesPage() {
         </div>
 
         {/* Permission matrix */}
-        <div className="rounded-xl border border-[#e5e5e5] bg-white overflow-x-auto">
+        <div className="rounded-2xl border border-border bg-background overflow-x-auto">
           {/* Header row */}
           <div
-            className="border-b border-[#e5e5e5] px-5 py-3"
+            className="border-b border-border px-5 py-3"
             style={{ display: "grid", gridTemplateColumns: gridCols, minWidth: 600 }}
           >
             <span />
@@ -520,13 +520,13 @@ export default function AdminRolesPage() {
             Array.from({ length: 8 }).map((_, i) => (
               <div
                 key={i}
-                className="px-5 py-3 items-center border-b border-[#f5f5f5] last:border-0 animate-pulse"
+                className="px-5 py-3 items-center border-b border-card last:border-0 animate-pulse"
                 style={{ display: "grid", gridTemplateColumns: gridCols, minWidth: 600 }}
               >
-                <div className="h-3 bg-[#ebebeb] rounded w-40" />
+                <div className="h-3 bg-card-hover rounded w-40" />
                 {activeRoles.map(r => (
                   <span key={r.key} className="flex justify-center">
-                    <div className="w-4 h-4 rounded-full bg-[#ebebeb]" />
+                    <div className="w-4 h-4 rounded-full bg-card-hover" />
                   </span>
                 ))}
               </div>
@@ -535,8 +535,8 @@ export default function AdminRolesPage() {
             activeModules.map((mod, mi) => (
               <div key={mod.name}>
                 {/* Module header */}
-                <div className="px-5 py-2.5 bg-[#fafafa] border-b border-[#f5f5f5]">
-                  <span className="text-[11px] font-semibold text-[#737373] uppercase tracking-wider">{mod.name}</span>
+                <div className="px-5 py-2.5 bg-surface-raised border-b border-card">
+                  <span className="text-[11px] font-semibold text-muted uppercase tracking-wider">{mod.name}</span>
                 </div>
                 {/* Permission rows */}
                 {mod.permissions.map((spec, pi) => {
@@ -545,15 +545,15 @@ export default function AdminRolesPage() {
                   return (
                     <div
                       key={`${mod.name}-${spec.key}`}
-                      className={`px-5 py-3 items-center ${isLast ? "" : "border-b border-[#f5f5f5]"}`}
+                      className={`px-5 py-3 items-center ${isLast ? "" : "border-b border-card"}`}
                       style={{ display: "grid", gridTemplateColumns: gridCols, minWidth: 600 }}
                     >
-                      <span className="text-xs text-[#525252]">{spec.label}</span>
+                      <span className="text-xs text-muted-strong">{spec.label}</span>
                       {activeRoles.map(role => {
                         if (!perm) {
                           return (
                             <span key={role.key} className="flex justify-center">
-                              <span className="w-4 h-4 rounded-full bg-[#f5f5f5] border border-[#e5e5e5] opacity-40" title="Not provisioned" />
+                              <span className="w-4 h-4 rounded-full bg-card border border-border opacity-40" title="Not provisioned" />
                             </span>
                           );
                         }
@@ -567,11 +567,11 @@ export default function AdminRolesPage() {
                               className="cursor-pointer disabled:opacity-40"
                             >
                               {enabled ? (
-                                <span className="w-4 h-4 rounded-full bg-[#F44444]/10 flex items-center justify-center">
-                                  <Check className="w-2.5 h-2.5 text-[#F44444]" strokeWidth={3} />
+                                <span className="w-4 h-4 rounded-full bg-accent/10 flex items-center justify-center">
+                                  <Check className="w-2.5 h-2.5 text-accent" strokeWidth={3} />
                                 </span>
                               ) : (
-                                <span className="w-4 h-4 rounded-full bg-[#f5f5f5] border border-[#e5e5e5] flex items-center justify-center hover:bg-[#F44444]/5 hover:border-[#F44444]/20 transition-colors" />
+                                <span className="w-4 h-4 rounded-full bg-card border border-border flex items-center justify-center hover:bg-accent/5 hover:border-accent/20 transition-colors" />
                               )}
                             </button>
                           </span>
@@ -593,20 +593,20 @@ export default function AdminRolesPage() {
   // ═══════════════════════════════════════════════════════════
 
   return (
-    <div className="p-6 lg:p-8 max-w-[1200px]">
+    <div className="p-6 lg:p-10 max-w-[1200px]">
       {/* Header */}
       <div className="flex items-center justify-between mb-5">
-        <span className="text-xl font-semibold text-[#0a0a0a]">Roles & Permissions</span>
+        <span className="text-[28px] font-bold tracking-tight text-foreground">Roles & Permissions</span>
         <div className="flex items-center gap-2">
           <button
             onClick={() => setView("permissions")}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-[#e5e5e5] text-[#525252] text-xs font-medium hover:bg-[#fafafa] transition-colors cursor-pointer"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-background border border-border text-muted-strong text-xs font-medium hover:bg-surface-raised transition-colors cursor-pointer"
           >
             Manage Permissions
           </button>
           <button
             onClick={() => setShowConfigureRole(true)}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#F44444] text-white text-xs font-medium hover:bg-[#d64d3c] transition-colors cursor-pointer"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-accent-strong text-white text-xs font-medium hover:bg-accent-strong-hover transition-colors cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
             Configure Role
@@ -615,16 +615,16 @@ export default function AdminRolesPage() {
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-8">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
         {[
           { label: "Roles", value: ALL_ROLES.length, loading: false },
           { label: "Users", value: totalUsers, loading: loadingPerms },
           { label: "Active Roles", value: activeRolesCount, loading: loadingPerms },
           { label: "Permissions", value: permissions.length, loading: loadingPerms },
         ].map(stat => (
-          <div key={stat.label} className="rounded-xl border border-[#e5e5e5] p-4 bg-white">
-            <p className="text-xs text-[#737373] mb-1">{stat.label}</p>
-            <p className="text-2xl font-bold text-[#0a0a0a]">
+          <div key={stat.label} className="rounded-2xl border border-border p-4 bg-background">
+            <p className="text-xs text-muted mb-1">{stat.label}</p>
+            <p className="text-2xl font-bold text-foreground">
               {stat.loading ? "…" : stat.value.toLocaleString()}
             </p>
           </div>
@@ -633,11 +633,11 @@ export default function AdminRolesPage() {
 
       {/* Management Roles */}
       <div className="mb-8">
-        <p className="text-xs font-semibold text-[#737373] uppercase tracking-wider mb-3">
+        <p className="text-xs font-semibold text-muted uppercase tracking-wider mb-3">
           Management Roles <span className="font-normal normal-case">· App + Dashboard</span>
         </p>
-        <div className="rounded-xl border border-[#e5e5e5] bg-white overflow-hidden overflow-x-auto">
-          <div className="grid grid-cols-[1fr_72px_72px_120px_72px] px-5 py-2.5 border-b border-[#e5e5e5] text-[10px] font-medium text-[#a3a3a3] uppercase tracking-wider" style={{ minWidth: 520 }}>
+        <div className="rounded-2xl border border-border bg-background overflow-hidden overflow-x-auto">
+          <div className="grid grid-cols-[1fr_72px_72px_120px_72px] px-5 py-2.5 border-b border-border text-[10px] font-medium text-muted uppercase tracking-wider" style={{ minWidth: 520 }}>
             <span>Role</span>
             <span className="text-center">Users</span>
             <span className="text-center">App</span>
@@ -647,16 +647,16 @@ export default function AdminRolesPage() {
           {MANAGEMENT_ROLES.map((role, i) => (
             <div
               key={role.key}
-              className={`grid grid-cols-[1fr_72px_72px_120px_72px] px-5 py-3.5 items-center ${i < MANAGEMENT_ROLES.length - 1 ? "border-b border-[#f5f5f5]" : ""}`}
+              className={`grid grid-cols-[1fr_72px_72px_120px_72px] px-5 py-3.5 items-center ${i < MANAGEMENT_ROLES.length - 1 ? "border-b border-card" : ""}`}
               style={{ minWidth: 520 }}
             >
               <div className="min-w-0">
                 <div className="flex items-center gap-2 mb-0.5">
                   <RoleBadge roleKey={role.key} />
                 </div>
-                <p className="text-[11px] text-[#a3a3a3] truncate">{role.description}</p>
+                <p className="text-[11px] text-muted truncate">{role.description}</p>
               </div>
-              <span className="text-center text-sm font-medium text-[#0a0a0a]">
+              <span className="text-center text-sm font-medium text-foreground">
                 {loadingPerms ? "…" : (roleCounts[role.key] ?? 0).toLocaleString()}
               </span>
               <span className="flex justify-center">
@@ -664,7 +664,7 @@ export default function AdminRolesPage() {
                   <Check className="w-2.5 h-2.5 text-[#22c55e]" strokeWidth={3} />
                 </span>
               </span>
-              <span className="text-center text-xs text-[#525252]">{role.dashboard}</span>
+              <span className="text-center text-xs text-muted-strong">{role.dashboard}</span>
               <span className="flex justify-center">
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#22c55e]/10 text-[#22c55e]">Active</span>
               </span>
@@ -675,11 +675,11 @@ export default function AdminRolesPage() {
 
       {/* Consumer Roles */}
       <div className="mb-10">
-        <p className="text-xs font-semibold text-[#737373] uppercase tracking-wider mb-3">
+        <p className="text-xs font-semibold text-muted uppercase tracking-wider mb-3">
           Consumer Roles <span className="font-normal normal-case">· App only</span>
         </p>
-        <div className="rounded-xl border border-[#e5e5e5] bg-white overflow-hidden overflow-x-auto">
-          <div className="grid grid-cols-[1fr_72px_72px_120px_72px] px-5 py-2.5 border-b border-[#e5e5e5] text-[10px] font-medium text-[#a3a3a3] uppercase tracking-wider" style={{ minWidth: 520 }}>
+        <div className="rounded-2xl border border-border bg-background overflow-hidden overflow-x-auto">
+          <div className="grid grid-cols-[1fr_72px_72px_120px_72px] px-5 py-2.5 border-b border-border text-[10px] font-medium text-muted uppercase tracking-wider" style={{ minWidth: 520 }}>
             <span>Role</span>
             <span className="text-center">Users</span>
             <span className="text-center">App</span>
@@ -689,16 +689,16 @@ export default function AdminRolesPage() {
           {CONSUMER_ROLES.map((role, i) => (
             <div
               key={role.key}
-              className={`grid grid-cols-[1fr_72px_72px_120px_72px] px-5 py-3.5 items-center ${i < CONSUMER_ROLES.length - 1 ? "border-b border-[#f5f5f5]" : ""}`}
+              className={`grid grid-cols-[1fr_72px_72px_120px_72px] px-5 py-3.5 items-center ${i < CONSUMER_ROLES.length - 1 ? "border-b border-card" : ""}`}
               style={{ minWidth: 520 }}
             >
               <div className="min-w-0">
                 <div className="flex items-center gap-2 mb-0.5">
                   <RoleBadge roleKey={role.key} />
                 </div>
-                <p className="text-[11px] text-[#a3a3a3] truncate">{role.description}</p>
+                <p className="text-[11px] text-muted truncate">{role.description}</p>
               </div>
-              <span className="text-center text-sm font-medium text-[#0a0a0a]">
+              <span className="text-center text-sm font-medium text-foreground">
                 {loadingPerms ? "…" : (roleCounts[role.key] ?? 0).toLocaleString()}
               </span>
               <span className="flex justify-center">
@@ -706,7 +706,7 @@ export default function AdminRolesPage() {
                   <Check className="w-2.5 h-2.5 text-[#22c55e]" strokeWidth={3} />
                 </span>
               </span>
-              <span className="text-center text-xs text-[#a3a3a3]">—</span>
+              <span className="text-center text-xs text-muted">—</span>
               <span className="flex justify-center">
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#22c55e]/10 text-[#22c55e]">Active</span>
               </span>
@@ -718,10 +718,10 @@ export default function AdminRolesPage() {
       {/* ─── Invitations ──────────────────────────────────── */}
 
       <div className="flex items-center justify-between mb-4">
-        <p className="text-xs font-semibold text-[#737373] uppercase tracking-wider">Invitations</p>
+        <p className="text-xs font-semibold text-muted uppercase tracking-wider">Invitations</p>
         <button
           onClick={() => { setShowForm(v => !v); setSendError(""); setSendSuccess(false); }}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#F44444] text-white text-xs font-medium hover:bg-[#d64d3c] transition-colors cursor-pointer"
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-accent-strong text-white text-xs font-medium hover:bg-accent-strong-hover transition-colors cursor-pointer"
         >
           {showForm ? <X className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
           {showForm ? "Cancel" : "Invite"}
@@ -730,22 +730,22 @@ export default function AdminRolesPage() {
 
       {/* Invite form */}
       {showForm && (
-        <form onSubmit={handleSendInvite} className="bg-white border border-[#e5e5e5] rounded-xl p-5 mb-5 space-y-3">
+        <form onSubmit={handleSendInvite} className="bg-background border border-border rounded-xl p-5 mb-5 space-y-3">
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="text-xs font-medium text-[#525252] block mb-1.5">Email</label>
+              <label className="text-xs font-medium text-muted-strong block mb-1.5">Email</label>
               <input
                 type="email"
                 value={formEmail}
                 onChange={e => { setFormEmail(e.target.value); setSendError(""); }}
                 placeholder="person@example.com"
-                className="w-full px-3 py-2 rounded-lg bg-[#fafafa] border border-[#e5e5e5] text-sm outline-none focus:border-[#F44444] focus:ring-1 focus:ring-[#F44444]/20 transition-all"
+                className="w-full px-3 py-2 rounded-lg bg-surface-raised border border-border text-sm outline-none focus:border-accent focus:ring-1 focus:ring-accent/20 transition-all"
                 required
                 autoFocus
               />
             </div>
             <div>
-              <label className="text-xs font-medium text-[#525252] block mb-1.5">Role</label>
+              <label className="text-xs font-medium text-muted-strong block mb-1.5">Role</label>
               <Dropdown
                 value={formRole}
                 onChange={(v) => { setFormRole(v); setFormSectionIds([]); setFormCanPublish(false); }}
@@ -753,59 +753,59 @@ export default function AdminRolesPage() {
                   { value: "AUTHOR", label: "Author", description: "Publish content and articles", badge: { label: "Author", className: "bg-purple-500/10 text-purple-600 border border-purple-500/20" } },
                   { value: "EDITOR", label: "Editor", description: "Review articles in assigned sections", badge: { label: "Editor", className: "bg-sky-500/10 text-sky-600 border border-sky-500/20" } },
                   { value: "UPLOADER", label: "Uploader", description: "Upload and manage short-form videos", badge: { label: "Uploader", className: "bg-orange-500/10 text-orange-600 border border-orange-500/20" } },
-                  { value: "CIRCLE", label: "Circle User", description: "Premium subscriber", badge: { label: "Circle", className: "bg-red-500/10 text-[#F44444] border border-red-500/20" } },
-                  { value: "ADMIN", label: "Super Admin", description: "Full platform control", badge: { label: "Admin", className: "bg-[#0a0a0a] text-white" } },
-                  { value: "NORMAL", label: "Registered User", description: "Standard registered users", badge: { label: "User", className: "bg-[#f5f5f5] text-[#525252] border border-[#e5e5e5]" } },
+                  { value: "CIRCLE", label: "Circle User", description: "Premium subscriber", badge: { label: "Circle", className: "bg-red-500/10 text-accent border border-red-500/20" } },
+                  { value: "ADMIN", label: "Super Admin", description: "Full platform control", badge: { label: "Admin", className: "bg-foreground text-white" } },
+                  { value: "NORMAL", label: "Registered User", description: "Standard registered users", badge: { label: "User", className: "bg-card text-muted-strong border border-border" } },
                 ]}
               />
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="text-xs font-medium text-[#525252] block mb-1.5">Name <span className="text-[#a3a3a3] font-normal">(optional)</span></label>
+              <label className="text-xs font-medium text-muted-strong block mb-1.5">Name <span className="text-muted font-normal">(optional)</span></label>
               <input
                 type="text"
                 value={formName}
                 onChange={e => setFormName(e.target.value)}
                 placeholder="Their name"
-                className="w-full px-3 py-2 rounded-lg bg-[#fafafa] border border-[#e5e5e5] text-sm outline-none focus:border-[#F44444] focus:ring-1 focus:ring-[#F44444]/20 transition-all"
+                className="w-full px-3 py-2 rounded-lg bg-surface-raised border border-border text-sm outline-none focus:border-accent focus:ring-1 focus:ring-accent/20 transition-all"
               />
             </div>
             <div>
-              <label className="text-xs font-medium text-[#525252] block mb-1.5">Note <span className="text-[#a3a3a3] font-normal">(optional)</span></label>
+              <label className="text-xs font-medium text-muted-strong block mb-1.5">Note <span className="text-muted font-normal">(optional)</span></label>
               <input
                 type="text"
                 value={formNote}
                 onChange={e => setFormNote(e.target.value)}
                 placeholder="Shown in the email"
-                className="w-full px-3 py-2 rounded-lg bg-[#fafafa] border border-[#e5e5e5] text-sm outline-none focus:border-[#F44444] focus:ring-1 focus:ring-[#F44444]/20 transition-all"
+                className="w-full px-3 py-2 rounded-lg bg-surface-raised border border-border text-sm outline-none focus:border-accent focus:ring-1 focus:ring-accent/20 transition-all"
               />
             </div>
           </div>
           {formRole === "EDITOR" && (
             <div className="space-y-3">
               <div>
-                <label className="text-xs font-medium text-[#525252] block mb-2">Sections</label>
+                <label className="text-xs font-medium text-muted-strong block mb-2">Sections</label>
                 {loadingSections ? (
-                  <div className="flex items-center gap-2 px-3 py-2.5 rounded-lg bg-[#fafafa] border border-[#e5e5e5]">
-                    <Loader2 className="w-3.5 h-3.5 text-[#a3a3a3] animate-spin" />
-                    <span className="text-xs text-[#a3a3a3]">Loading sections…</span>
+                  <div className="flex items-center gap-2 px-3 py-2.5 rounded-lg bg-surface-raised border border-border">
+                    <Loader2 className="w-3.5 h-3.5 text-muted animate-spin" />
+                    <span className="text-xs text-muted">Loading sections…</span>
                   </div>
                 ) : sections.length === 0 ? (
-                  <div className="px-3 py-2.5 rounded-lg bg-[#fafafa] border border-[#e5e5e5] text-xs text-[#a3a3a3]">
+                  <div className="px-3 py-2.5 rounded-lg bg-surface-raised border border-border text-xs text-muted">
                     No sections found. Create sections in admin first.
                   </div>
                 ) : (
                   <div className="space-y-1.5">
                     {sections.map(section => (
-                      <label key={section.id} className="flex items-center gap-2.5 px-3 py-2 rounded-lg bg-[#fafafa] border border-[#e5e5e5] cursor-pointer">
+                      <label key={section.id} className="flex items-center gap-2.5 px-3 py-2 rounded-lg bg-surface-raised border border-border cursor-pointer">
                         <input
                           type="checkbox"
                           checked={formSectionIds.includes(section.id)}
                           onChange={() => toggleSection(section.id)}
                           className="rounded accent-[#0EA5E9] cursor-pointer"
                         />
-                        <span className="flex items-center gap-1.5 text-sm text-[#0a0a0a]">
+                        <span className="flex items-center gap-1.5 text-sm text-foreground">
                           <span className="w-2 h-2 rounded-full inline-block flex-shrink-0" style={{ background: section.color }} />
                           {section.name}
                         </span>
@@ -815,23 +815,23 @@ export default function AdminRolesPage() {
                 )}
               </div>
               <div>
-                <label className="text-xs font-medium text-[#525252] block mb-2">Permissions</label>
-                <div className="rounded-lg border border-[#e5e5e5] bg-[#fafafa] px-3 py-2.5 flex items-center justify-between gap-4">
+                <label className="text-xs font-medium text-muted-strong block mb-2">Permissions</label>
+                <div className="rounded-lg border border-border bg-surface-raised px-3 py-2.5 flex items-center justify-between gap-4">
                   <div>
-                    <p className="text-sm text-[#0a0a0a]">Can publish articles</p>
-                    <p className="text-[11px] text-[#a3a3a3] mt-0.5">Allow this editor to publish approved articles directly</p>
+                    <p className="text-sm text-foreground">Can publish articles</p>
+                    <p className="text-[11px] text-muted mt-0.5">Allow this editor to publish approved articles directly</p>
                   </div>
                   <Toggle value={formCanPublish} onChange={setFormCanPublish} />
                 </div>
               </div>
             </div>
           )}
-          {sendError && <p className="text-xs text-[#F44444]">{sendError}</p>}
+          {sendError && <p className="text-xs text-accent">{sendError}</p>}
           <div className="flex justify-end">
             <button
               type="submit"
               disabled={sending || !formEmail.trim()}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#F44444] text-white text-sm font-medium hover:bg-[#d64d3c] transition-colors disabled:opacity-40 cursor-pointer"
+              className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-accent-strong text-white text-sm font-medium hover:bg-accent-strong-hover transition-colors disabled:opacity-40 cursor-pointer"
             >
               {sending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : sendSuccess ? <Check className="w-3.5 h-3.5" /> : null}
               {sendSuccess ? "Sent" : "Send invite"}
@@ -842,29 +842,29 @@ export default function AdminRolesPage() {
 
       {/* Pending invites */}
       {loadingInvites ? (
-        <div className="rounded-xl border border-[#e5e5e5] bg-white overflow-hidden mb-4 animate-pulse">
+        <div className="rounded-2xl border border-border bg-background overflow-hidden mb-4 animate-pulse">
           {Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className="flex items-center gap-4 px-5 py-3.5 border-b border-[#f5f5f5] last:border-0">
+            <div key={i} className="flex items-center gap-4 px-5 py-3.5 border-b border-card last:border-0">
               <div className="flex-1 min-w-0 space-y-1.5">
-                <div className="h-3.5 bg-[#ebebeb] rounded w-40" />
-                <div className="h-3 bg-[#ebebeb] rounded w-56" />
+                <div className="h-3.5 bg-card-hover rounded w-40" />
+                <div className="h-3 bg-card-hover rounded w-56" />
               </div>
-              <div className="h-6 w-14 bg-[#ebebeb] rounded-lg" />
+              <div className="h-6 w-14 bg-card-hover rounded-lg" />
             </div>
           ))}
         </div>
       ) : (
         <>
           {pendingInvites.length > 0 && (
-            <div className="rounded-xl border border-[#e5e5e5] bg-white overflow-hidden mb-4">
-              <div className="px-5 py-3 border-b border-[#f5f5f5]">
-                <span className="text-xs font-medium text-[#737373]">Pending</span>
+            <div className="rounded-2xl border border-border bg-background overflow-hidden mb-4">
+              <div className="px-5 py-3 border-b border-card">
+                <span className="text-xs font-medium text-muted">Pending</span>
               </div>
               {pendingInvites.map(invite => (
-                <div key={invite.id} className="flex items-center gap-4 px-5 py-3.5 border-b border-[#f5f5f5] last:border-0">
+                <div key={invite.id} className="flex items-center gap-4 px-5 py-3.5 border-b border-card last:border-0">
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-[#0a0a0a] truncate">{invite.name ?? invite.email}</p>
-                    {invite.name && <p className="text-xs text-[#a3a3a3] truncate">{invite.email}</p>}
+                    <p className="text-sm font-medium text-foreground truncate">{invite.name ?? invite.email}</p>
+                    {invite.name && <p className="text-xs text-muted truncate">{invite.email}</p>}
                     {invite.role === "EDITOR" && invite.metadata?.sectionIds && invite.metadata.sectionIds.length > 0 && (
                       <div className="flex flex-wrap gap-1 mt-1">
                         {invite.metadata.sectionIds.map(sid => {
@@ -882,11 +882,11 @@ export default function AdminRolesPage() {
                     )}
                   </div>
                   <RoleBadge roleKey={invite.role} compact />
-                  <span className="text-xs text-[#a3a3a3] hidden sm:block">{timeAgo(invite.createdAt)}</span>
+                  <span className="text-xs text-muted hidden sm:block">{timeAgo(invite.createdAt)}</span>
                   <button
                     onClick={() => handleResend(invite.id)}
                     disabled={resending === invite.id}
-                    className="px-2.5 py-1 rounded-lg text-xs font-medium text-[#525252] hover:bg-[#f5f5f5] transition-colors cursor-pointer disabled:opacity-40 flex items-center gap-1"
+                    className="px-2.5 py-1 rounded-lg text-xs font-medium text-muted-strong hover:bg-card transition-colors cursor-pointer disabled:opacity-40 flex items-center gap-1"
                   >
                     {resending === invite.id ? (
                       <Loader2 className="w-3 h-3 animate-spin" />
@@ -899,7 +899,7 @@ export default function AdminRolesPage() {
                   <button
                     onClick={() => handleRevoke(invite.id)}
                     disabled={revoking === invite.id}
-                    className="p-1.5 hover:bg-[#fafafa] rounded-lg text-[#a3a3a3] hover:text-[#F44444] transition-colors cursor-pointer"
+                    className="p-1.5 hover:bg-surface-raised rounded-lg text-muted hover:text-accent transition-colors cursor-pointer"
                     title="Revoke"
                   >
                     {revoking === invite.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <X className="w-3.5 h-3.5" />}
@@ -911,29 +911,29 @@ export default function AdminRolesPage() {
 
           {/* Past invites */}
           {pastInvites.length > 0 && (
-            <div className="rounded-xl border border-[#e5e5e5] bg-white overflow-hidden">
-              <div className="px-5 py-3 border-b border-[#f5f5f5] flex items-center justify-between">
-                <span className="text-xs font-medium text-[#737373]">History</span>
-                <button onClick={fetchInvites} className="p-1 hover:bg-[#f5f5f5] rounded text-[#a3a3a3] hover:text-[#525252] transition-colors cursor-pointer">
+            <div className="rounded-2xl border border-border bg-background overflow-hidden">
+              <div className="px-5 py-3 border-b border-card flex items-center justify-between">
+                <span className="text-xs font-medium text-muted">History</span>
+                <button onClick={fetchInvites} className="p-1 hover:bg-card rounded text-muted hover:text-muted-strong transition-colors cursor-pointer">
                   <RotateCcw className="w-3 h-3" />
                 </button>
               </div>
               {pastInvites.map(invite => (
-                <div key={invite.id} className="flex items-center gap-4 px-5 py-3.5 border-b border-[#f5f5f5] last:border-0 opacity-60">
+                <div key={invite.id} className="flex items-center gap-4 px-5 py-3.5 border-b border-card last:border-0 opacity-60">
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm text-[#0a0a0a] truncate">{invite.name ?? invite.email}</p>
-                    {invite.name && <p className="text-xs text-[#a3a3a3] truncate">{invite.email}</p>}
+                    <p className="text-sm text-foreground truncate">{invite.name ?? invite.email}</p>
+                    {invite.name && <p className="text-xs text-muted truncate">{invite.email}</p>}
                   </div>
                   <RoleBadge roleKey={invite.role} compact />
                   <InviteStatusBadge status={invite.status} />
-                  <span className="text-xs text-[#a3a3a3] hidden sm:block">{timeAgo(invite.createdAt)}</span>
+                  <span className="text-xs text-muted hidden sm:block">{timeAgo(invite.createdAt)}</span>
                 </div>
               ))}
             </div>
           )}
 
           {invites.length === 0 && !showForm && (
-            <div className="text-center py-12 text-sm text-[#a3a3a3]">No invitations sent yet.</div>
+            <div className="text-center py-12 text-sm text-muted">No invitations sent yet.</div>
           )}
         </>
       )}
@@ -943,7 +943,7 @@ export default function AdminRolesPage() {
       <AdminModal isOpen={showConfigureRole} onClose={() => setShowConfigureRole(false)} title="Configure Role">
         <div className="space-y-4">
           <div>
-            <label className="text-xs font-medium text-[#525252] block mb-1.5">Role</label>
+            <label className="text-xs font-medium text-muted-strong block mb-1.5">Role</label>
             <Dropdown
               value={crBaseRole}
               onChange={(v) => {
@@ -970,20 +970,20 @@ export default function AdminRolesPage() {
             />
           </div>
 
-          <div className="flex items-center justify-between px-3 py-2.5 rounded-lg bg-[#fafafa] border border-[#e5e5e5]">
+          <div className="flex items-center justify-between px-3 py-2.5 rounded-lg bg-surface-raised border border-border">
             <div>
-              <p className="text-sm text-[#0a0a0a]">Management Dashboard</p>
-              <p className="text-[11px] text-[#a3a3a3] mt-0.5">Grant access to management features</p>
+              <p className="text-sm text-foreground">Management Dashboard</p>
+              <p className="text-[11px] text-muted mt-0.5">Grant access to management features</p>
             </div>
             <Toggle value={crDashboard} onChange={setCrDashboard} />
           </div>
 
           {crDashboard && (
             <div>
-              <label className="text-xs font-medium text-[#525252] block mb-2">Dashboard Modules</label>
+              <label className="text-xs font-medium text-muted-strong block mb-2">Dashboard Modules</label>
               <div className="space-y-1.5 max-h-[280px] overflow-y-auto">
                 {MANAGEMENT_MODULES.map(mod => (
-                  <label key={mod.name} className="flex items-center gap-2.5 px-3 py-2 rounded-lg bg-[#fafafa] border border-[#e5e5e5] cursor-pointer hover:bg-[#f5f5f5] transition-colors">
+                  <label key={mod.name} className="flex items-center gap-2.5 px-3 py-2 rounded-lg bg-surface-raised border border-border cursor-pointer hover:bg-card transition-colors">
                     <input
                       type="checkbox"
                       checked={crModules.includes(mod.name)}
@@ -994,11 +994,11 @@ export default function AdminRolesPage() {
                             : [...prev, mod.name]
                         );
                       }}
-                      className="rounded accent-[#F44444] cursor-pointer"
+                      className="rounded accent-accent cursor-pointer"
                     />
                     <div className="flex items-center gap-2">
-                      <span className="text-sm text-[#0a0a0a]">{mod.name}</span>
-                      <span className="text-[10px] text-[#a3a3a3]">{mod.permissions.length}</span>
+                      <span className="text-sm text-foreground">{mod.name}</span>
+                      <span className="text-[10px] text-muted">{mod.permissions.length}</span>
                     </div>
                   </label>
                 ))}
@@ -1009,14 +1009,14 @@ export default function AdminRolesPage() {
           <div className="flex justify-end gap-2 pt-2">
             <button
               onClick={() => setShowConfigureRole(false)}
-              className="px-4 py-2 rounded-lg text-sm font-medium text-[#525252] hover:bg-[#f5f5f5] transition-colors cursor-pointer"
+              className="px-4 py-2 rounded-lg text-sm font-medium text-muted-strong hover:bg-card transition-colors cursor-pointer"
             >
               Cancel
             </button>
             <button
               onClick={handleConfigureRole}
               disabled={savingRole}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#F44444] text-white text-sm font-medium hover:bg-[#d64d3c] transition-colors disabled:opacity-40 cursor-pointer"
+              className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-accent-strong text-white text-sm font-medium hover:bg-accent-strong-hover transition-colors disabled:opacity-40 cursor-pointer"
             >
               {savingRole && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
               {savingRole ? "Saving…" : "Save"}

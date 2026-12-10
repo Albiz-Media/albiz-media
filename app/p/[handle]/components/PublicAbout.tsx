@@ -13,7 +13,7 @@ function Section({
 }) {
   return (
     <div
-      className="bg-white rounded-xl p-5"
+      className="bg-background rounded-xl p-5"
       style={{ border: "1px solid #e5e5e5" }}
     >
       <div className="flex items-center gap-2 mb-4">
@@ -38,7 +38,7 @@ export default function PublicAbout({ user }: { user: PublicUserData }) {
   if (!hasContent) {
     return (
       <div
-        className="bg-white rounded-xl py-16 text-center"
+        className="bg-background rounded-xl py-16 text-center"
         style={{ border: "1px solid #e5e5e5" }}
       >
         <p className="text-sm" style={{ color: "#a3a3a3" }}>
@@ -52,7 +52,7 @@ export default function PublicAbout({ user }: { user: PublicUserData }) {
     <div className="space-y-4">
       {user.bio && (
         <div
-          className="bg-white rounded-xl p-5"
+          className="bg-background rounded-xl p-5"
           style={{ border: "1px solid #e5e5e5" }}
         >
           <p

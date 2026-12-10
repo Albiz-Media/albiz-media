@@ -40,28 +40,28 @@ export function HashtagPicker({
 
   return (
     <div
-      className="absolute z-40 top-full mt-1 left-0 w-64 bg-white rounded-xl shadow-[0_8px_24px_rgba(0,0,0,0.15)] border border-[#efefef] overflow-hidden"
+      className="absolute z-40 top-full mt-1 left-0 w-64 bg-background rounded-xl shadow-[0_8px_24px_rgba(0,0,0,0.15)] border border-subtle overflow-hidden"
       onMouseDown={(e) => e.stopPropagation()}
       onTouchStart={(e) => e.stopPropagation()}
       onClick={(e) => e.stopPropagation()}
     >
-      <div className="flex items-center gap-2 px-3 py-2 border-b border-[#f5f5f5]">
-        <Hash className="w-3.5 h-3.5 text-[#b0b0b0] flex-shrink-0" />
+      <div className="flex items-center gap-2 px-3 py-2 border-b border-card">
+        <Hash className="w-3.5 h-3.5 text-muted flex-shrink-0" />
         <input
           autoFocus
           value={query}
           onChange={(e) => setQuery(e.target.value.replace(/[^a-zA-Z0-9_]/g, ""))}
           placeholder="Search hashtags..."
-          className="flex-1 text-[13px] text-[#0a0a0a] placeholder:text-[#b0b0b0] outline-none min-w-0"
+          className="flex-1 text-[13px] text-foreground placeholder:text-muted outline-none min-w-0"
         />
-        <button type="button" onClick={onClose} className="flex-shrink-0 text-[#b0b0b0] hover:text-[#737373]">
+        <button type="button" onClick={onClose} className="flex-shrink-0 text-muted hover:text-muted">
           <X className="w-3.5 h-3.5" />
         </button>
       </div>
       <div className="max-h-56 overflow-y-auto">
         {loading ? (
           <div className="flex justify-center py-5">
-            <div className="w-4 h-4 border-2 border-[#efefef] border-t-[#F44444] rounded-full animate-spin" />
+            <div className="w-4 h-4 border-2 border-subtle border-t-accent rounded-full animate-spin" />
           </div>
         ) : (
           <>
@@ -70,23 +70,23 @@ export function HashtagPicker({
                 key={r.tag}
                 type="button"
                 onClick={() => onSelect(r.tag)}
-                className="w-full flex items-center justify-between gap-2 px-3 py-2 hover:bg-[#fafafa] transition-colors text-left"
+                className="w-full flex items-center justify-between gap-2 px-3 py-2 hover:bg-surface-raised transition-colors text-left"
               >
-                <span className="text-[13px] text-[#0a0a0a]">#{r.tag}</span>
-                <span className="text-[11px] text-[#b0b0b0]">{r.uses} {r.uses === 1 ? "use" : "uses"}</span>
+                <span className="text-[13px] text-foreground">#{r.tag}</span>
+                <span className="text-[11px] text-muted">{r.uses} {r.uses === 1 ? "use" : "uses"}</span>
               </button>
             ))}
             {cleanQuery && !exactMatch && (
               <button
                 type="button"
                 onClick={() => onSelect(cleanQuery)}
-                className="w-full flex items-center gap-2 px-3 py-2 hover:bg-[#fafafa] transition-colors text-left border-t border-[#f5f5f5]"
+                className="w-full flex items-center gap-2 px-3 py-2 hover:bg-surface-raised transition-colors text-left border-t border-card"
               >
-                <span className="text-[13px] text-[#F44444] font-medium">Create #{cleanQuery}</span>
+                <span className="text-[13px] text-accent font-medium">Create #{cleanQuery}</span>
               </button>
             )}
             {results.length === 0 && !cleanQuery && (
-              <p className="text-center py-5 text-[12px] text-[#b0b0b0]">Type to search hashtags</p>
+              <p className="text-center py-5 text-[12px] text-muted">Type to search hashtags</p>
             )}
           </>
         )}

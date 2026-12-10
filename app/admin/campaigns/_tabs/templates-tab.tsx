@@ -91,13 +91,13 @@ function TemplateForm({
       initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
       transition={{ duration: 0.15 }}
       onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
-      <motion.div className="bg-white rounded-2xl shadow-xl w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden"
+      <motion.div className="bg-background rounded-2xl shadow-xl w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden"
         initial={{ scale: 0.96, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.96, opacity: 0 }}
         transition={{ type: "spring", stiffness: 500, damping: 40 }}>
 
-        <div className="flex items-center justify-between px-5 py-4 border-b border-[#f0f0f0]">
-          <p className="text-sm font-semibold text-[#0a0a0a]">{mode === "create" ? "New template" : "Edit template"}</p>
-          <button onClick={onClose} className="text-[#a3a3a3] hover:text-[#0a0a0a] transition-colors">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-subtle">
+          <p className="text-sm font-semibold text-foreground">{mode === "create" ? "New template" : "Edit template"}</p>
+          <button onClick={onClose} className="text-muted hover:text-foreground transition-colors">
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -133,8 +133,8 @@ function TemplateForm({
               {["email", "push"].map(ch => (
                 <button key={ch} type="button" onClick={() => toggleChannel(ch)}
                   className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors capitalize ${form.channels.includes(ch)
-                      ? "bg-[#0a0a0a] text-white border-[#0a0a0a]"
-                      : "bg-white text-[#525252] border-[#e5e5e5] hover:border-[#a3a3a3]"
+                      ? "bg-foreground text-white border-foreground"
+                      : "bg-background text-muted-strong border-border hover:border-[#a3a3a3]"
                     }`}>
                   {ch}
                 </button>
@@ -162,12 +162,12 @@ function TemplateForm({
           </F>
         </div>
 
-        <div className="flex items-center justify-end gap-2 px-5 py-4 border-t border-[#f0f0f0]">
-          <button onClick={onClose} className="px-4 py-2 text-xs text-[#525252] hover:text-[#0a0a0a] transition-colors">
+        <div className="flex items-center justify-end gap-2 px-5 py-4 border-t border-subtle">
+          <button onClick={onClose} className="px-4 py-2 text-xs text-muted-strong hover:text-foreground transition-colors">
             Cancel
           </button>
           <button onClick={submit} disabled={saving}
-            className="px-4 py-2 bg-[#0a0a0a] text-white text-xs font-medium rounded-lg hover:bg-[#222] disabled:opacity-50 transition-colors flex items-center gap-1.5">
+            className="px-4 py-2 bg-foreground text-white text-xs font-medium rounded-lg hover:bg-[#222] disabled:opacity-50 transition-colors flex items-center gap-1.5">
             {saving && <Loader2 className="w-3 h-3 animate-spin" />}
             {mode === "create" ? "Save template" : "Update template"}
           </button>
@@ -180,7 +180,7 @@ function TemplateForm({
 function F({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="space-y-1">
-      <p className="text-xs font-medium text-[#525252]">{label}</p>
+      <p className="text-xs font-medium text-muted-strong">{label}</p>
       {children}
     </div>
   );
@@ -239,7 +239,7 @@ export default function TemplatesTab() {
           onTabChange={(i) => setCategoryFilter(categories[i])}
         />
         <button onClick={() => { setEditing(null); setFormMode("create"); }}
-          className="ml-auto flex items-center gap-1.5 px-3 py-2 bg-[#F44444] text-white text-xs font-medium rounded-lg hover:bg-[#D22] transition-colors">
+          className="ml-auto flex items-center gap-1.5 px-3 py-2 bg-accent-strong text-white text-xs font-medium rounded-lg hover:bg-accent-strong-hover transition-colors">
           <Plus className="w-3.5 h-3.5" />
           New template
         </button>
@@ -247,50 +247,50 @@ export default function TemplatesTab() {
 
       {loading ? (
         <div className="flex items-center justify-center h-48">
-          <Loader2 className="w-5 h-5 text-[#F44444] animate-spin" />
+          <Loader2 className="w-5 h-5 text-accent animate-spin" />
         </div>
       ) : filtered.length === 0 ? (
         <div className="flex flex-col items-center justify-center h-48 text-center">
-          <p className="text-sm text-[#525252]">No templates</p>
-          <p className="text-xs text-[#a3a3a3] mt-1">Create a reusable template to speed up broadcasts</p>
+          <p className="text-sm text-muted-strong">No templates</p>
+          <p className="text-xs text-muted mt-1">Create a reusable template to speed up broadcasts</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {filtered.map(t => (
-            <div key={t.id} className="bg-white border border-[#e5e5e5] rounded-xl p-4 flex flex-col gap-3">
+            <div key={t.id} className="bg-background border border-border rounded-2xl p-4 flex flex-col gap-3">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <p className="text-sm font-medium text-[#0a0a0a] truncate">{t.name}</p>
-                  <p className="text-xs text-[#a3a3a3] mt-0.5">{t.category}</p>
+                  <p className="text-sm font-medium text-foreground truncate">{t.name}</p>
+                  <p className="text-xs text-muted mt-0.5">{t.category}</p>
                 </div>
                 <div className="flex gap-1 flex-shrink-0">
                   <button onClick={() => { setEditing(t); setFormMode("edit"); }}
-                    className="p-1.5 rounded-lg text-[#737373] hover:text-[#0a0a0a] hover:bg-[#f5f5f5] transition-colors">
+                    className="p-1.5 rounded-lg text-muted hover:text-foreground hover:bg-card transition-colors">
                     <Pencil className="w-3.5 h-3.5" />
                   </button>
                   <button onClick={() => handleDelete(t.id)} disabled={deleting === t.id}
-                    className="p-1.5 rounded-lg text-[#737373] hover:text-[#DC2626] hover:bg-[#FEE2E2] transition-colors disabled:opacity-40">
+                    className="p-1.5 rounded-lg text-muted hover:text-[#DC2626] hover:bg-[#FEE2E2] transition-colors disabled:opacity-40">
                     {deleting === t.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
                   </button>
                 </div>
               </div>
 
               <div className="flex-1 min-w-0">
-                <p className="text-xs text-[#525252] truncate">{t.subject}</p>
+                <p className="text-xs text-muted-strong truncate">{t.subject}</p>
                 {t.previewText && (
-                  <p className="text-[11px] text-[#a3a3a3] mt-0.5 truncate">{t.previewText}</p>
+                  <p className="text-[11px] text-muted mt-0.5 truncate">{t.previewText}</p>
                 )}
               </div>
 
               <div className="flex items-center justify-between">
                 <div className="flex gap-1">
                   {t.channels.map(ch => (
-                    <span key={ch} className="px-2 py-0.5 bg-[#f5f5f5] text-[#525252] text-[10px] rounded-full capitalize">
+                    <span key={ch} className="px-2 py-0.5 bg-card text-muted-strong text-[10px] rounded-full capitalize">
                       {ch}
                     </span>
                   ))}
                 </div>
-                <p className="text-[11px] text-[#a3a3a3]">{fmtDate(t.updatedAt)}</p>
+                <p className="text-[11px] text-muted">{fmtDate(t.updatedAt)}</p>
               </div>
             </div>
           ))}
@@ -310,7 +310,7 @@ export default function TemplatesTab() {
 
       <AnimatePresence>
         {toast && (
-          <motion.div className="fixed bottom-6 left-1/2 -translate-x-1/2 bg-[#0a0a0a] text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg z-50"
+          <motion.div className="fixed bottom-6 left-1/2 -translate-x-1/2 bg-foreground text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg z-50"
             initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 8 }}
             transition={{ type: "spring", stiffness: 500, damping: 40 }}>
             {toast}

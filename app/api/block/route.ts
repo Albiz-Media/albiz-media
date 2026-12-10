@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { recountFollowCountsSafe } from "@/lib/follow-counts";
 import { prisma } from "@/lib/prisma";
 import { getAuthUser, unauthorized } from "@/app/lib/auth";
 import { blobStorageService } from "@/lib/blob-storage";
@@ -40,6 +41,7 @@ export async function POST(request: NextRequest) {
     // Also unfollow in both directions
     await prisma.$executeRaw`DELETE FROM "UserFollow" WHERE "followerId" = ${blockerId} AND "followingId" = ${blockedId}`;
     await prisma.$executeRaw`DELETE FROM "UserFollow" WHERE "followerId" = ${blockedId} AND "followingId" = ${blockerId}`;
+    await recountFollowCountsSafe([blockerId, blockedId]);
 
     return NextResponse.json({ success: true });
   } catch (err: any) {

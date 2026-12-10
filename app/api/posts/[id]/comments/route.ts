@@ -6,6 +6,7 @@ import { sendPushToUser } from "@/lib/fcm-send";
 import { rateLimit } from "@/lib/rate-limit";
 import { checkCommentAbuse } from "@/lib/abuse-detection";
 import { blobStorageService } from "@/lib/blob-storage";
+import { publishToUser } from "@/lib/realtime-publish";
 
 // Get comments for a post — supports cursor-based pagination.
 // Two shapes, same endpoint:
@@ -168,6 +169,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
             VALUES ('COMMENT', ${userId}, ${ownerId}, NOW(), 'TODAY', true, ${postPreview}, ${postImage})
             ON CONFLICT (type, "userId", "recipientId", "postId") DO UPDATE SET time = NOW(), unread = true, "postPreview" = ${postPreview}
           `;
+          publishToUser(ownerId, "notification:new", {});
         }
 
         const commenter = await prisma.user.findUnique({
@@ -235,7 +237,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
                       VALUES ('MENTION', ${userId}, ${mUser.id}, NOW(), 'TODAY', true, ${contentSnippet.substring(0, 50)}, ${postId}, 'mentioned you in a comment')
                       ON CONFLICT (type, "userId", "recipientId", "postId") DO UPDATE SET time = NOW(), unread = true
                     `.catch(() => {});
-                    
+                    publishToUser(mUser.id, "notification:new", {});
+
                     sendPushToUser(mUser.id, {
                       title: `${commenter.name} mentioned you`,
                       body: contentSnippet,
@@ -255,13 +258,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       console.error("Error creating comment notification:", notifErr);
     }
 
-    // Increment post comment count
-    const rows = await prisma.$queryRaw<any[]>`SELECT comments FROM "Post" WHERE id = ${postId} LIMIT 1`;
-    if (rows.length) {
-      const current = parseCount(rows[0].comments);
-      const formatted = formatCount(current + 1);
-      await prisma.$executeRaw`UPDATE "Post" SET comments = ${formatted} WHERE id = ${postId}`;
-    }
+    // Update the post's comment count from the real number of comments
+    // (authoritative; replies count, as before) — both the display string and the integer.
+    await bumpCommentCount(postId, 1);
 
     // Fetch the newly created comment with user info
     const newComment = await prisma.$queryRaw<any[]>`
@@ -291,8 +290,8 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
     const { commentId } = await request.json();
     if (!commentId) return NextResponse.json({ error: "Missing commentId" }, { status: 400 });
 
-    const owned = await prisma.$queryRaw<{ id: number }[]>`
-      SELECT id FROM "PostComment" WHERE id = ${commentId} AND "userId" = ${authUser.id}
+    const owned = await prisma.$queryRaw<{ id: number; postId: number }[]>`
+      SELECT id, "postId" FROM "PostComment" WHERE id = ${commentId} AND "userId" = ${authUser.id}
     `;
     if (!owned.length) {
       return NextResponse.json({ success: false, error: "Comment not found" }, { status: 404 });
@@ -308,13 +307,8 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
 
     await prisma.$executeRaw`DELETE FROM "PostComment" WHERE id = ${commentId} AND "userId" = ${authUser.id}`;
 
-    // Decrement post comment count
-    const rows = await prisma.$queryRaw<any[]>`SELECT comments FROM "Post" WHERE id = ${postId} LIMIT 1`;
-    if (rows.length) {
-      const current = parseCount(rows[0].comments);
-      const formatted = formatCount(Math.max(0, current - removedCount));
-      await prisma.$executeRaw`UPDATE "Post" SET comments = ${formatted} WHERE id = ${postId}`;
-    }
+    // Update the post's comment count from the real number of comments left
+    await bumpCommentCount(owned[0].postId, -removedCount); // the comment's own post, not the URL id
 
     return NextResponse.json({ success: true, removedCount });
   } catch (err: any) {
@@ -334,4 +328,16 @@ function formatCount(n: number): string {
   if (n >= 1_000_000) return (n / 1_000_000).toFixed(1).replace(/\.0$/, "") + "M";
   if (n >= 1_000) return (n / 1_000).toFixed(1).replace(/\.0$/, "") + "k";
   return String(Math.max(0, n));
+}
+
+/** Atomic comment-counter change (no COUNT(*) scan); nightly reconcile repairs drift. */
+async function bumpCommentCount(postId: number, delta: number) {
+  try {
+    const rows = await prisma.$queryRaw<{ n: number }[]>`
+      UPDATE "Post" SET "commentsCount" = GREATEST(0, "commentsCount" + ${delta}) WHERE id = ${postId} RETURNING "commentsCount" AS n`;
+    const n = rows[0]?.n ?? 0;
+    await prisma.$executeRaw`UPDATE "Post" SET comments = ${formatCount(n)} WHERE id = ${postId}`;
+  } catch (err) {
+    console.error("[comments] count update failed:", err);
+  }
 }

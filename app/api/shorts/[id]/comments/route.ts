@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { bumpShortCounter } from "@/lib/counters";
 import { prisma } from "@/lib/prisma";
 import { getAuthUser, unauthorized } from "@/app/lib/auth";
 import { rateLimit } from "@/lib/rate-limit";
@@ -89,15 +90,6 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   }
 }
 
-async function recountComments(shortId: number): Promise<number> {
-  const rows = await prisma.$queryRaw<{ count: bigint }[]>`
-    SELECT COUNT(*)::bigint AS count FROM "ShortComment" WHERE "shortId" = ${shortId}
-  `;
-  const count = Number(rows[0]?.count ?? 0);
-  await prisma.$executeRaw`UPDATE "Short" SET comments = ${count} WHERE id = ${shortId}`.catch(() => {});
-  return count;
-}
-
 // Add a comment
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const authUser = await getAuthUser(request);
@@ -152,7 +144,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       VALUES (${shortId}, ${userId}, ${text.trim()}, ${parentId}, NOW())
     `;
 
-    const totalComments = await recountComments(shortId);
+    const totalComments = await bumpShortCounter(shortId, "comments", 1);
 
     const newComment = await prisma.$queryRaw<any[]>`
       SELECT c.id, c.text, c."userId", c."createdAt", c."parentId",
@@ -190,16 +182,20 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
     const { commentId } = await request.json();
     if (!commentId) return NextResponse.json({ error: "Missing commentId" }, { status: 400 });
 
-    const owned = await prisma.$queryRaw<{ id: number }[]>`
-      SELECT id FROM "ShortComment" WHERE id = ${commentId} AND "userId" = ${authUser.id}
+    const owned = await prisma.$queryRaw<{ id: number; shortId: number }[]>`
+      SELECT id, "shortId" FROM "ShortComment" WHERE id = ${commentId} AND "userId" = ${authUser.id}
     `;
     if (!owned.length) {
       return NextResponse.json({ success: false, error: "Comment not found" }, { status: 404 });
     }
 
-    await prisma.$executeRaw`DELETE FROM "ShortComment" WHERE id = ${commentId} AND "userId" = ${authUser.id}`;
+    // Replies cascade with their parent, so count them before deleting.
+    const replyRows = await prisma.$queryRaw<{ count: bigint }[]>`
+      SELECT COUNT(*)::bigint AS count FROM "ShortComment" WHERE "parentId" = ${commentId}
+    `;
+    const removed = await prisma.$executeRaw`DELETE FROM "ShortComment" WHERE id = ${commentId} AND "userId" = ${authUser.id}`;
 
-    const totalComments = await recountComments(shortId);
+    const totalComments = await bumpShortCounter(owned[0].shortId, "comments", removed > 0 ? -(1 + Number(replyRows[0]?.count ?? 0)) : 0);
 
     return NextResponse.json({ success: true, totalComments });
   } catch (err: any) {

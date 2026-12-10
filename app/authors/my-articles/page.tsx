@@ -176,12 +176,12 @@ export default function MyArticlesPage() {
     <div className="p-6 lg:p-8 max-w-[1400px]">
       {/* Header */}
       <div className="flex items-center justify-between mb-5">
-        <p className="text-xs text-[#a3a3a3]">
+        <p className="text-xs text-muted">
           {articles.length} articles · {published.length} published
         </p>
         <button
           onClick={() => router.push("/authors/create")}
-          className="flex items-center gap-2 px-4 py-2 rounded-full bg-[#F44444] text-white text-sm font-medium hover:bg-[#d64d3c] transition-colors"
+          className="flex items-center gap-2 px-4 py-2 rounded-full bg-accent-strong text-white text-sm font-medium hover:bg-accent-strong-hover transition-colors"
         >
           <PenLine className="w-3.5 h-3.5" />
           Write article
@@ -196,13 +196,13 @@ export default function MyArticlesPage() {
             onClick={() => setTab(i)}
             className={`px-4 py-1.5 rounded-full text-sm font-medium transition-colors ${
               tab === i
-                ? "bg-[#F44444] text-white"
-                : "text-[#737373] hover:text-[#0a0a0a] hover:bg-[#f5f5f5]"
+                ? "bg-accent-strong text-white"
+                : "text-muted hover:text-foreground hover:bg-card"
             }`}
           >
             {t}
             {i === 0 && queue.length > 0 && (
-              <span className={`ml-1.5 text-[10px] ${tab === 0 ? "text-white/70" : "text-[#a3a3a3]"}`}>
+              <span className={`ml-1.5 text-[10px] ${tab === 0 ? "text-white/70" : "text-muted"}`}>
                 {queue.length}
               </span>
             )}
@@ -212,13 +212,13 @@ export default function MyArticlesPage() {
 
       {loading ? (
         <div className="flex justify-center py-16">
-          <Loader2 className="w-5 h-5 text-[#a3a3a3] animate-spin" />
+          <Loader2 className="w-5 h-5 text-muted animate-spin" />
         </div>
       ) : tab === 0 ? (
         // ── Queue Tab ──
         <div>
           {/* Workflow diagram */}
-          <div className="rounded-xl border border-[#e5e5e5] bg-white p-4 mb-4">
+          <div className="rounded-xl border border-border bg-background p-4 mb-4">
             <div className="flex items-center gap-1">
               {WORKFLOW.map((step, i, arr) => (
                 <div key={step.key} className="flex items-center gap-1 flex-1">
@@ -229,15 +229,15 @@ export default function MyArticlesPage() {
                     >
                       {i + 1}
                     </div>
-                    <span className="text-[10px] text-[#737373] mt-1 text-center">{step.label}</span>
+                    <span className="text-[10px] text-muted mt-1 text-center">{step.label}</span>
                   </div>
                   {i < arr.length - 1 && (
-                    <ChevronRight className="w-4 h-4 text-[#d5d5d5] flex-shrink-0 mt-[-14px]" />
+                    <ChevronRight className="w-4 h-4 text-muted flex-shrink-0 mt-[-14px]" />
                   )}
                 </div>
               ))}
             </div>
-            <p className="text-[10px] text-[#a3a3a3] text-center mt-2">
+            <p className="text-[10px] text-muted text-center mt-2">
               Articles you submit flow through this pipeline. Admins review and publish approved articles.
             </p>
           </div>
@@ -250,8 +250,8 @@ export default function MyArticlesPage() {
                 onClick={() => setQueueFilter(i)}
                 className={`px-3 py-1 rounded-full text-xs font-medium transition-colors ${
                   queueFilter === i
-                    ? "bg-[#0a0a0a] text-white"
-                    : "text-[#737373] border border-[#e5e5e5] hover:border-[#d5d5d5] hover:text-[#0a0a0a]"
+                    ? "bg-foreground text-white"
+                    : "text-muted border border-border hover:border-border-strong hover:text-foreground"
                 }`}
               >
                 {f}{queueCounts[i] > 0 ? ` (${queueCounts[i]})` : ""}
@@ -261,14 +261,14 @@ export default function MyArticlesPage() {
 
           {/* Queue empty */}
           {filteredQueue.length === 0 ? (
-            <div className="rounded-xl border border-[#e5e5e5] bg-white px-5 py-14 text-center">
-              <p className="text-sm font-medium text-[#0a0a0a] mb-1">Queue is empty</p>
-              <p className="text-xs text-[#a3a3a3] mb-5">
+            <div className="rounded-xl border border-border bg-background px-5 py-14 text-center">
+              <p className="text-sm font-medium text-foreground mb-1">Queue is empty</p>
+              <p className="text-xs text-muted mb-5">
                 Articles you save or submit for review will appear here.
               </p>
               <button
                 onClick={() => router.push("/authors/create")}
-                className="text-sm text-[#F44444] font-medium hover:text-[#d64d3c] transition-colors"
+                className="text-sm text-accent font-medium hover:text-accent-hover transition-colors"
               >
                 Write your first article
               </button>
@@ -276,24 +276,24 @@ export default function MyArticlesPage() {
           ) : (
             <div className="space-y-2">
               {filteredQueue.map((article, idx) => (
-                <div key={article.id} className="rounded-xl border border-[#e5e5e5] bg-white p-4 hover:border-[#d5d5d5] transition-colors">
+                <div key={article.id} className="rounded-xl border border-border bg-background p-4 hover:border-border-strong transition-colors">
                   <div className="flex items-start gap-4">
                     {article.image && (
-                      <div className="w-20 h-14 rounded-lg overflow-hidden flex-shrink-0 hidden sm:block bg-[#f5f5f5]">
+                      <div className="w-20 h-14 rounded-lg overflow-hidden flex-shrink-0 hidden sm:block bg-card">
                         <Image src={article.image} alt={article.title ?? ""} width={80} height={56} sizes="80px" quality={80} priority={idx < 4} className="object-cover w-full h-full" />
                       </div>
                     )}
 
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 mb-1 flex-wrap">
-                        <p className="text-sm font-medium text-[#0a0a0a] truncate">{article.title}</p>
+                        <p className="text-sm font-medium text-foreground truncate">{article.title}</p>
                         <StatusBadge status={article.status} />
                       </div>
-                      <div className="flex items-center gap-2 text-xs text-[#737373] mb-2 flex-wrap">
+                      <div className="flex items-center gap-2 text-xs text-muted mb-2 flex-wrap">
                         <span>{article.date}</span>
                         {article.articleContent?.paragraphs?.[0] && (
                           <>
-                            <span className="text-[#e5e5e5]">·</span>
+                            <span className="text-border">·</span>
                             <span>
                               {Math.max(1, Math.ceil(
                                 article.articleContent.paragraphs[0].replace(/<[^>]*>/g, " ").trim().split(/\s+/).filter(Boolean).length / 200
@@ -314,37 +314,37 @@ export default function MyArticlesPage() {
                                 key={n.id}
                                 className={`px-3 py-2 rounded-lg border flex items-start gap-2 transition-all ${
                                   isResolved
-                                    ? "border-[#e5e5e5] bg-[#fafafa] opacity-60"
+                                    ? "border-border bg-surface-raised opacity-60"
                                     : n.priority === "major"
-                                      ? "border-[#FFD4D4] bg-[#FFF5F5] border-l-2 border-l-[#F44444]"
+                                      ? "border-[#FFD4D4] bg-[#FFF5F5] border-l-2 border-l-accent"
                                       : "border-[#FFD4D4] bg-[#FFF5F5]"
                                 }`}
                               >
-                                <AlertCircle className="w-3 h-3 text-[#F44444] flex-shrink-0 mt-0.5" />
+                                <AlertCircle className="w-3 h-3 text-accent flex-shrink-0 mt-0.5" />
                                 <div className="flex-1 min-w-0">
                                   <div className="flex items-center gap-1.5 mb-0.5 flex-wrap">
-                                    <span className="text-[10px] font-medium text-[#F44444]">{n.editor.name}</span>
+                                    <span className="text-[10px] font-medium text-accent">{n.editor.name}</span>
                                     <span
-                                      className="text-[9px] font-semibold px-1.5 py-0.5 rounded"
+                                      className="text-[11px] font-semibold px-1.5 py-0.5 rounded"
                                       style={{ background: nt.bg, color: nt.color }}
                                     >
                                       {nt.label}
                                     </span>
                                     {n.priority === "major" && (
-                                      <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-[#FFF5F5] text-[#F44444]">Major</span>
+                                      <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-[#FFF5F5] text-accent">Major</span>
                                     )}
                                     {isResolved && (
-                                      <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-[#F0FDF4] text-[#16a34a]">Resolved</span>
+                                      <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-[#F0FDF4] text-[#16a34a]">Resolved</span>
                                     )}
                                   </div>
-                                  <p className={`text-xs text-[#F44444] leading-relaxed ${isResolved ? "line-through opacity-70" : ""}`}>{n.note}</p>
+                                  <p className={`text-xs text-accent leading-relaxed ${isResolved ? "line-through opacity-70" : ""}`}>{n.note}</p>
                                 </div>
                                 <button
                                   onClick={() => resolveNote(article.id, n.id, !isResolved)}
                                   disabled={resolvingNote === n.id}
                                   className={`flex-shrink-0 text-[10px] font-medium px-2 py-0.5 rounded-md transition-colors self-start ${
                                     isResolved
-                                      ? "text-[#a3a3a3] hover:text-[#525252]"
+                                      ? "text-muted hover:text-muted-strong"
                                       : "text-[#16a34a] bg-[#F0FDF4] hover:bg-[#dcfce7]"
                                   }`}
                                 >
@@ -360,8 +360,8 @@ export default function MyArticlesPage() {
                       )}
                       {article.status === "revision_requested" && (!article.editorNotes || article.editorNotes.length === 0) && (
                         <div className="px-3 py-2 rounded-lg bg-[#FFF5F5] border border-[#FFD4D4] mb-2 flex items-start gap-2">
-                          <AlertCircle className="w-3.5 h-3.5 text-[#F44444] flex-shrink-0 mt-0.5" />
-                          <p className="text-xs text-[#F44444]">Revision requested — open the article to review and resubmit.</p>
+                          <AlertCircle className="w-3.5 h-3.5 text-accent flex-shrink-0 mt-0.5" />
+                          <p className="text-xs text-accent">Revision requested — open the article to review and resubmit.</p>
                         </div>
                       )}
                     </div>
@@ -382,17 +382,17 @@ export default function MyArticlesPage() {
                           </button>
                           <button
                             onClick={() => router.push(`/authors/create?edit=${article.id}`)}
-                            className="px-3 py-1.5 text-xs font-medium rounded-full border border-[#e5e5e5] text-[#525252] hover:bg-[#fafafa] transition-colors"
+                            className="px-3 py-1.5 text-xs font-medium rounded-full border border-border text-muted-strong hover:bg-surface-raised transition-colors"
                           >
                             Edit
                           </button>
                         </>
                       )}
                       {article.status === "submitted" && (
-                        <span className="text-xs text-[#a3a3a3]">Awaiting review…</span>
+                        <span className="text-xs text-muted">Awaiting review…</span>
                       )}
                       {article.status === "under_review" && (
-                        <span className="text-xs text-[#a3a3a3]">Under review…</span>
+                        <span className="text-xs text-muted">Under review…</span>
                       )}
                       {article.status === "revision_requested" && (
                         <button
@@ -415,13 +415,13 @@ export default function MyArticlesPage() {
                           <button
                             onClick={() => handleDelete(article.id)}
                             disabled={deleting === article.id}
-                            className="px-2.5 py-1 rounded-lg bg-[#F44444] text-white text-xs font-medium hover:bg-[#d64d3c] transition-colors disabled:opacity-50"
+                            className="px-2.5 py-1 rounded-lg bg-accent-strong text-white text-xs font-medium hover:bg-accent-strong-hover transition-colors disabled:opacity-50"
                           >
                             {deleting === article.id ? <Loader2 className="w-3 h-3 animate-spin" /> : "Delete"}
                           </button>
                           <button
                             onClick={() => setDeleteConfirm(null)}
-                            className="px-2.5 py-1 rounded-lg border border-[#e5e5e5] text-[#525252] text-xs hover:bg-[#fafafa] transition-colors"
+                            className="px-2.5 py-1 rounded-lg border border-border text-muted-strong text-xs hover:bg-surface-raised transition-colors"
                           >
                             Cancel
                           </button>
@@ -429,7 +429,7 @@ export default function MyArticlesPage() {
                       ) : (
                         <button
                           onClick={() => setDeleteConfirm(article.id)}
-                          className="p-1.5 rounded-lg text-[#d0d0d0] hover:text-[#F44444] hover:bg-[#FFF5F5] transition-colors"
+                          className="p-1.5 rounded-lg text-[#d0d0d0] hover:text-accent hover:bg-[#FFF5F5] transition-colors"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -445,14 +445,14 @@ export default function MyArticlesPage() {
         // ── Published Tab ──
         <div>
           {published.length === 0 ? (
-            <div className="rounded-xl border border-[#e5e5e5] bg-white px-5 py-14 text-center">
-              <p className="text-sm font-medium text-[#0a0a0a] mb-1">No published articles yet</p>
-              <p className="text-xs text-[#a3a3a3] mb-5">
+            <div className="rounded-xl border border-border bg-background px-5 py-14 text-center">
+              <p className="text-sm font-medium text-foreground mb-1">No published articles yet</p>
+              <p className="text-xs text-muted mb-5">
                 Once an article is approved and published, it will appear here.
               </p>
               <button
                 onClick={() => router.push("/authors/create")}
-                className="text-sm text-[#F44444] font-medium hover:text-[#d64d3c] transition-colors"
+                className="text-sm text-accent font-medium hover:text-accent-hover transition-colors"
               >
                 Write your first article
               </button>
@@ -460,7 +460,7 @@ export default function MyArticlesPage() {
           ) : (
             <div className="space-y-2">
               {published.map((article, idx) => (
-                <div key={article.id} className="rounded-xl border border-[#e5e5e5] bg-white hover:border-[#d5d5d5] transition-colors">
+                <div key={article.id} className="rounded-xl border border-border bg-background hover:border-border-strong transition-colors">
                   <div className="flex items-center gap-4 p-3.5">
                     <button
                       type="button"
@@ -468,22 +468,22 @@ export default function MyArticlesPage() {
                       className="flex items-center gap-4 flex-1 min-w-0 text-left hover:opacity-80 transition-opacity"
                     >
                       {article.image && (
-                        <div className="w-24 h-16 rounded-lg overflow-hidden flex-shrink-0 hidden sm:block bg-[#f5f5f5]">
+                        <div className="w-24 h-16 rounded-lg overflow-hidden flex-shrink-0 hidden sm:block bg-card">
                           <Image src={article.image} alt={article.title ?? ""} width={96} height={64} sizes="96px" quality={80} priority={idx < 5} className="object-cover w-full h-full" />
                         </div>
                       )}
                       <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium text-[#0a0a0a] truncate mb-1">{article.title}</p>
-                        <div className="flex items-center gap-2 text-xs text-[#a3a3a3]">
+                        <p className="text-sm font-medium text-foreground truncate mb-1">{article.title}</p>
+                        <div className="flex items-center gap-2 text-xs text-muted">
                           <span>{article.date}</span>
                           {article.stats?.views !== "0" && (
                             <>
-                              <span className="text-[#e5e5e5]">·</span>
+                              <span className="text-border">·</span>
                               <span>{article.stats?.views} views</span>
                             </>
                           )}
                           {article.tags?.slice(0, 2).map(tag => (
-                            <span key={tag} className="text-[10px] px-1.5 py-0.5 rounded bg-[#f5f5f5] text-[#737373]">{tag}</span>
+                            <span key={tag} className="text-[10px] px-1.5 py-0.5 rounded bg-card text-muted">{tag}</span>
                           ))}
                         </div>
                       </div>
@@ -496,14 +496,14 @@ export default function MyArticlesPage() {
                         href={`/article/${article.id}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="p-1.5 rounded-lg text-[#a3a3a3] hover:text-[#525252] hover:bg-[#f5f5f5] transition-colors"
+                        className="p-1.5 rounded-lg text-muted hover:text-muted-strong hover:bg-card transition-colors"
                         title="View live"
                       >
                         <Eye className="w-3.5 h-3.5" />
                       </a>
                       <button
                         onClick={() => router.push(`/authors/create?edit=${article.id}`)}
-                        className="px-2.5 py-1.5 rounded-lg text-xs font-medium text-[#525252] hover:bg-[#f5f5f5] transition-colors"
+                        className="px-2.5 py-1.5 rounded-lg text-xs font-medium text-muted-strong hover:bg-card transition-colors"
                       >
                         Edit
                       </button>
@@ -513,13 +513,13 @@ export default function MyArticlesPage() {
                           <button
                             onClick={() => handleDelete(article.id)}
                             disabled={deleting === article.id}
-                            className="px-2.5 py-1 rounded-lg bg-[#F44444] text-white text-xs font-medium hover:bg-[#d64d3c] transition-colors disabled:opacity-50"
+                            className="px-2.5 py-1 rounded-lg bg-accent-strong text-white text-xs font-medium hover:bg-accent-strong-hover transition-colors disabled:opacity-50"
                           >
                             {deleting === article.id ? <Loader2 className="w-3 h-3 animate-spin" /> : "Delete"}
                           </button>
                           <button
                             onClick={() => setDeleteConfirm(null)}
-                            className="px-2.5 py-1 rounded-lg border border-[#e5e5e5] text-[#525252] text-xs hover:bg-[#fafafa] transition-colors"
+                            className="px-2.5 py-1 rounded-lg border border-border text-muted-strong text-xs hover:bg-surface-raised transition-colors"
                           >
                             Cancel
                           </button>
@@ -527,7 +527,7 @@ export default function MyArticlesPage() {
                       ) : (
                         <button
                           onClick={() => setDeleteConfirm(article.id)}
-                          className="p-1.5 rounded-lg text-[#d0d0d0] hover:text-[#F44444] hover:bg-[#FFF5F5] transition-colors"
+                          className="p-1.5 rounded-lg text-[#d0d0d0] hover:text-accent hover:bg-[#FFF5F5] transition-colors"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>

@@ -19,6 +19,43 @@ function verifyMetaSignature(body: string, signature: string, secret: string): b
   try { return crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expected)); } catch { return false; }
 }
 
+/**
+ * True only if the request was signed with one of the platform's secrets.
+ * Fails closed: with no secret configured, nothing is accepted.
+ */
+function isSignedByPlatform(platform: string, request: NextRequest, rawBody: string): boolean {
+  const isTwitter = platform === "twitter";
+  const header = isTwitter ? "x-twitter-webhooks-signature" : "x-hub-signature-256";
+  const verify = isTwitter ? verifyTwitterSignature : verifyMetaSignature;
+
+  // Instagram deliveries are signed with the Instagram or the Meta app secret,
+  // depending on how the app is set up on Meta's side.
+  const names = isTwitter
+    ? ["TWITTER_CLIENT_SECRET"]
+    : platform === "instagram"
+      ? ["INSTAGRAM_APP_SECRET", "META_APP_SECRET"]
+      : ["META_APP_SECRET"];
+
+  const secrets = names.map(name => process.env[name]).filter((s): s is string => !!s);
+  const signature = request.headers.get(header);
+
+  if (secrets.length === 0) {
+    console.warn(`[social/webhook/${platform}] refused: ${names.join(" / ")} is not set`);
+    return false;
+  }
+  if (!signature) {
+    console.warn(`[social/webhook/${platform}] refused: no ${header} header`);
+    return false;
+  }
+  if (!secrets.some(secret => verify(rawBody, signature, secret))) {
+    console.warn(`[social/webhook/${platform}] refused: signature does not match ${names.join(" / ")}`);
+    return false;
+  }
+  return true;
+}
+
+const SIGNED_PLATFORMS = ["whatsapp", "instagram", "facebook", "messenger", "twitter"];
+
 // Shared logic is now imported from @/lib/social-sync
 
 // GET — Meta/Twitter challenge verification
@@ -34,8 +71,8 @@ export async function GET(
     const mode = searchParams.get("hub.mode");
     const token = searchParams.get("hub.verify_token");
     const challenge = searchParams.get("hub.challenge");
-    const verifyToken = process.env.META_WEBHOOK_VERIFY_TOKEN ?? "albiz_webhook_verify";
-    if (mode === "subscribe" && token === verifyToken && challenge) {
+    const verifyToken = process.env.META_WEBHOOK_VERIFY_TOKEN;
+    if (mode === "subscribe" && verifyToken && token === verifyToken && challenge) {
       return new NextResponse(challenge, { status: 200 });
     }
     return new NextResponse("Forbidden", { status: 403 });
@@ -45,7 +82,8 @@ export async function GET(
   if (platform === "twitter") {
     const crcToken = searchParams.get("crc_token");
     if (!crcToken) return new NextResponse("Missing crc_token", { status: 400 });
-    const secret = process.env.TWITTER_CLIENT_SECRET ?? "";
+    const secret = process.env.TWITTER_CLIENT_SECRET;
+    if (!secret) return new NextResponse("Forbidden", { status: 403 });
     const hash = crypto.createHmac("sha256", secret).update(crcToken).digest("base64");
     return NextResponse.json({ response_token: `sha256=${hash}` });
   }
@@ -61,17 +99,14 @@ export async function POST(
   const { platform } = await params;
   const rawBody = await request.text();
 
+  // Nothing is read or saved until the sender is proven to be the platform.
+  // For hand testing, sign requests with scripts/send-test-webhook.mjs.
+  if (SIGNED_PLATFORMS.includes(platform) && !isSignedByPlatform(platform, request, rawBody)) {
+    return new NextResponse("Signature mismatch", { status: 401 });
+  }
+
   // WhatsApp Business Platform webhook — same Meta signature, different payload shape
   if (platform === "whatsapp") {
-    // Temporarily disabled for manual testing
-    /*
-    const sig = request.headers.get("x-hub-signature-256") ?? "";
-    const secret = process.env.META_APP_SECRET ?? "";
-    if (secret && !verifyMetaSignature(rawBody, sig, secret)) {
-      return new NextResponse("Signature mismatch", { status: 401 });
-    }
-    */
-
     try {
       const data = JSON.parse(rawBody);
       for (const entry of (data.entry ?? [])) {
@@ -290,17 +325,8 @@ export async function POST(
     return new NextResponse("EVENT_RECEIVED", { status: 200 });
   }
 
-  // Verify Twitter signature
+  // ── X / Twitter DM webhook ────────────────────────────────────────────────
   if (platform === "twitter") {
-    // Temporarily disabled for manual testing
-    /*
-    const sig = request.headers.get("x-twitter-webhooks-signature") ?? "";
-    const secret = process.env.TWITTER_CLIENT_SECRET ?? "";
-    if (secret && !verifyTwitterSignature(rawBody, sig, secret)) {
-      return new NextResponse("Signature mismatch", { status: 401 });
-    }
-    */
-
     try {
       const data = JSON.parse(rawBody);
       for (const event of (data.direct_message_events ?? [])) {

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState, useEffect } from "react";
 import Image from "next/image";
@@ -277,20 +277,20 @@ export default function AdminContent() {
   };
 
   return (
-    <div className="p-6 lg:p-8 max-w-[1200px]">
+    <div className="p-6 lg:p-10 max-w-[1280px]">
       <div className="flex items-center justify-between mb-4">
-        <h1 className="text-xl font-semibold text-[#0a0a0a]">Content Manager</h1>
-        <span className="text-sm text-[#737373]">{allItems.length} items</span>
+        <h1 className="text-[28px] font-bold tracking-tight text-foreground">Content Manager</h1>
+        <span className="text-sm text-muted">{allItems.length} items</span>
       </div>
 
       <div className="relative mb-4">
-        <Search className="w-4 h-4 text-[#737373] absolute left-3 top-1/2 -translate-y-1/2" />
+        <Search className="w-4 h-4 text-muted absolute left-3 top-1/2 -translate-y-1/2" />
         <input
           type="text"
           placeholder="Search content..."
           value={searchQuery}
           onChange={e => setSearchQuery(e.target.value)}
-          className="w-full pl-9 pr-4 py-2.5 rounded-xl bg-white border border-[#e5e5e5] text-sm outline-none focus:ring-2 focus:ring-[#F44444]/20 transition-all"
+          className="w-full pl-9 pr-4 py-2.5 rounded-xl bg-background border border-border text-sm outline-none focus:ring-2 focus:ring-accent/20 transition-all"
         />
       </div>
 
@@ -302,22 +302,22 @@ export default function AdminContent() {
         {loading ? (
           <>
             {Array.from({ length: 5 }).map((_, i) => (
-              <div key={i} className="rounded-xl border border-[#e5e5e5] bg-white animate-pulse">
+              <div key={i} className="rounded-2xl border border-border bg-background animate-pulse">
                 <div className="flex">
-                  <div className="w-32 sm:w-40 flex-shrink-0 hidden sm:block h-28 bg-[#ebebeb] rounded-l-xl" />
+                  <div className="w-32 sm:w-40 flex-shrink-0 hidden sm:block h-28 bg-card-hover rounded-l-xl" />
                   <div className="flex-1 p-4 space-y-3">
                     <div className="flex items-start justify-between gap-2">
                       <div className="space-y-1.5 flex-1">
-                        <div className="h-3.5 bg-[#ebebeb] rounded" style={{ width: `${40 + (i % 3) * 20}%` }} />
-                        <div className="h-3 bg-[#ebebeb] rounded w-56" />
+                        <div className="h-3.5 bg-card-hover rounded" style={{ width: `${40 + (i % 3) * 20}%` }} />
+                        <div className="h-3 bg-card-hover rounded w-56" />
                       </div>
-                      <div className="w-6 h-6 bg-[#ebebeb] rounded-lg flex-shrink-0" />
+                      <div className="w-6 h-6 bg-card-hover rounded-lg flex-shrink-0" />
                     </div>
                     <div className="flex items-center gap-2">
-                      <div className="w-6 h-6 rounded-full bg-[#ebebeb]" />
-                      <div className="h-3 bg-[#ebebeb] rounded w-28" />
-                      <div className="h-4 w-14 bg-[#ebebeb] rounded-full ml-auto" />
-                      <div className="h-4 w-16 bg-[#ebebeb] rounded-full" />
+                      <div className="w-6 h-6 rounded-full bg-card-hover" />
+                      <div className="h-3 bg-card-hover rounded w-28" />
+                      <div className="h-4 w-14 bg-card-hover rounded-full ml-auto" />
+                      <div className="h-4 w-16 bg-card-hover rounded-full" />
                     </div>
                   </div>
                 </div>
@@ -325,12 +325,12 @@ export default function AdminContent() {
             ))}
           </>
         ) : filtered.length === 0 ? (
-          <div className="rounded-xl border border-[#e5e5e5] bg-white px-5 py-12 text-center">
-            <p className="text-sm text-[#737373]">No content found.</p>
+          <div className="rounded-2xl border border-border bg-background px-5 py-12 text-center">
+            <p className="text-sm text-muted">No content found.</p>
           </div>
         ) : (
           filtered.map(post => (
-            <div key={post.id} className="rounded-xl border border-[#e5e5e5] bg-white hover:border-[#d5d5d5] transition-colors">
+            <div key={`${post.type}-${post.id}`} className="rounded-2xl border border-border bg-background hover:border-border-strong transition-colors">
               <div className="flex">
                 {post.image && (
                   <div className="w-32 sm:w-40 flex-shrink-0 hidden sm:block overflow-hidden rounded-l-xl">
@@ -340,56 +340,56 @@ export default function AdminContent() {
                 <div className="flex-1 p-4 min-w-0">
                   <div className="flex items-center gap-2 mb-2">
                     <UserAvatar src={post.avatar} alt={post.userName} size={28} />
-                    <span className="text-xs font-medium text-[#0a0a0a]">{post.userName}</span>
-                    <span className="text-xs text-[#a3a3a3]">{post.date}</span>
+                    <span className="text-xs font-medium text-foreground">{post.userName}</span>
+                    <span className="text-xs text-muted">{post.date}</span>
                     <div className="flex-1" />
                     <div className="flex items-center gap-1.5">
                       {post.pinned && <StatusBadge status="featured" />}
                       <StatusBadge status={post.status} />
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#f5f5f5] text-[#525252]">{post.type}</span>
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-card text-muted-strong">{post.type}</span>
                     </div>
                   </div>
 
-                  {post.title && <h3 className="font-medium text-sm text-[#0a0a0a] mb-1 line-clamp-1">{post.title}</h3>}
-                  <p className="text-xs text-[#737373] line-clamp-1 mb-2">{post.content}</p>
+                  {post.title && <h3 className="font-medium text-sm text-foreground mb-1 line-clamp-1">{post.title}</h3>}
+                  <p className="text-xs text-muted line-clamp-1 mb-2">{post.content}</p>
 
                   {post.flagged && post.flagReason && (
                     <div className="px-3 py-2 rounded-lg bg-[#FFF5F5] border border-[#FFD4D4] mb-2">
-                      <span className="text-xs text-[#F44444]">Flag: {post.flagReason}</span>
+                      <span className="text-xs text-accent">Flag: {post.flagReason}</span>
                     </div>
                   )}
 
-                  <div className="flex items-center gap-4 text-xs text-[#737373]">
+                  <div className="flex items-center gap-4 text-xs text-muted">
                     <span>{post.views} views</span>
                     <span>{post.likes} likes</span>
                     <span>{post.comments} {post.type === "SHORT" ? "shares" : "comments"}</span>
                     <div className="flex-1" />
                     {!post._isShort && (
-                      <button onClick={() => toggleFeature(post.id)} className={`p-1.5 rounded-lg transition-colors ${post.featured ? "text-[#F44444]" : "text-[#a3a3a3] hover:text-[#F44444]"}`}>
+                      <button onClick={() => toggleFeature(post.id)} className={`p-1.5 rounded-lg transition-colors ${post.featured ? "text-accent" : "text-muted hover:text-accent"}`}>
                         <Star className={`w-4 h-4 ${post.featured ? "fill-current" : ""}`} />
                       </button>
                     )}
                     {!post._isShort && (
-                      <button onClick={() => togglePin(post.id)} className={`p-1.5 rounded-lg transition-colors ${post.pinned ? "text-[#F44444]" : "text-[#a3a3a3] hover:text-[#F44444]"}`}>
+                      <button onClick={() => togglePin(post.id)} className={`p-1.5 rounded-lg transition-colors ${post.pinned ? "text-accent" : "text-muted hover:text-accent"}`}>
                         <Pin className={`w-4 h-4 ${post.pinned ? "fill-current" : ""}`} />
                       </button>
                     )}
                     <div className="relative">
-                      <button onClick={() => setMenuOpen(menuOpen === post.id ? null : post.id)} className="p-1.5 hover:bg-[#f5f5f5] rounded-lg">
-                        <MoreVertical className="w-4 h-4 text-[#737373]" />
+                      <button onClick={() => setMenuOpen(menuOpen === post.id ? null : post.id)} className="p-1.5 hover:bg-card rounded-lg">
+                        <MoreVertical className="w-4 h-4 text-muted" />
                       </button>
                       {menuOpen === post.id && (
-                        <div className="absolute right-0 top-full mt-1 w-40 bg-white rounded-xl shadow-[0_4px_20px_rgba(0,0,0,0.12)] border border-[#e5e5e5] py-1 z-30">
+                        <div className="absolute right-0 top-full mt-1 w-40 bg-background rounded-xl shadow-[0_4px_20px_rgba(0,0,0,0.12)] border border-border py-1 z-30">
                           {post.type === "ARTICLE" && post.status === "approved" && (
-                            <button onClick={() => publishApproved(post.id)} className="w-full text-left px-4 py-2 text-sm text-[#0EA5E9] hover:bg-[#fafafa]">Publish</button>
+                            <button onClick={() => publishApproved(post.id)} className="w-full text-left px-4 py-2 text-sm text-[#0EA5E9] hover:bg-surface-raised">Publish</button>
                           )}
                           {post.type === "ARTICLE" && (
-                            <button onClick={() => initiateReassign(post)} className="w-full text-left px-4 py-2 text-sm text-[#525252] hover:bg-[#fafafa]">Reassign</button>
+                            <button onClick={() => initiateReassign(post)} className="w-full text-left px-4 py-2 text-sm text-muted-strong hover:bg-surface-raised">Reassign</button>
                           )}
                           {post.flagged && (
-                            <button onClick={() => dismissFlag(post.id)} className="w-full text-left px-4 py-2 text-sm text-[#22c55e] hover:bg-[#fafafa]">Dismiss Flag</button>
+                            <button onClick={() => dismissFlag(post.id)} className="w-full text-left px-4 py-2 text-sm text-[#22c55e] hover:bg-surface-raised">Dismiss Flag</button>
                           )}
-                          <button onClick={() => initiateRemoval(post.id)} className="w-full text-left px-4 py-2 text-sm text-[#F44444] hover:bg-[#fafafa]">Remove</button>
+                          <button onClick={() => initiateRemoval(post.id)} className="w-full text-left px-4 py-2 text-sm text-accent hover:bg-surface-raised">Remove</button>
                         </div>
                       )}
                     </div>
@@ -408,7 +408,7 @@ export default function AdminContent() {
         title="Reassign editor"
       >
         <div className="space-y-4">
-          <p className="text-sm text-[#737373]">
+          <p className="text-sm text-muted">
             {editorOptions.length === 0
               ? "No editors cover this article's section."
               : "Choose a new editor for this article. Select none to unassign."}
@@ -419,10 +419,10 @@ export default function AdminContent() {
                 <button
                   key={e.id}
                   onClick={() => setSelectedEditorId(selectedEditorId === String(e.id) ? "" : String(e.id))}
-                  className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl border text-sm transition-colors ${selectedEditorId === String(e.id) ? "border-[#0a0a0a] bg-[#fafafa] text-[#0a0a0a]" : "border-[#e5e5e5] text-[#525252] hover:border-[#d4d4d4]"}`}
+                  className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl border text-sm transition-colors ${selectedEditorId === String(e.id) ? "border-foreground bg-surface-raised text-foreground" : "border-border text-muted-strong hover:border-border-strong"}`}
                 >
                   <span className="font-medium">{e.name}</span>
-                  <span className="text-[#a3a3a3] text-xs">@{e.handle}</span>
+                  <span className="text-muted text-xs">@{e.handle}</span>
                 </button>
               ))}
             </div>
@@ -430,14 +430,14 @@ export default function AdminContent() {
           <div className="flex gap-3 pt-1">
             <button
               onClick={() => setReassignPost(null)}
-              className="flex-1 px-4 py-2 rounded-xl border border-[#e5e5e5] text-sm font-medium hover:bg-[#f5f5f5] transition-colors"
+              className="flex-1 px-4 py-2 rounded-xl border border-border text-sm font-medium hover:bg-card transition-colors"
             >
               Cancel
             </button>
             <button
               onClick={confirmReassign}
               disabled={isReassigning}
-              className="flex-1 px-4 py-2 rounded-xl bg-[#0a0a0a] text-white text-sm font-medium hover:bg-[#1a1a1a] transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
+              className="flex-1 px-4 py-2 rounded-xl bg-foreground text-white text-sm font-medium hover:bg-[#1a1a1a] transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
             >
               {isReassigning && <Loader2 className="w-4 h-4 animate-spin" />}
               {selectedEditorId ? "Reassign" : "Unassign"}
@@ -453,11 +453,11 @@ export default function AdminContent() {
         title="Remove Content"
       >
         <div className="space-y-4">
-          <p className="text-sm text-[#737373]">
+          <p className="text-sm text-muted">
             Select a reason for removing this post. The author will be notified.
           </p>
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-[#0a0a0a]">Removal Reason</label>
+            <label className="text-xs font-semibold text-foreground">Removal Reason</label>
             <Dropdown
               value={removalReason}
               onChange={setRemovalReason}
@@ -468,14 +468,14 @@ export default function AdminContent() {
           <div className="flex gap-3 pt-2">
             <button
               onClick={() => setRemovalId(null)}
-              className="flex-1 px-4 py-2 rounded-xl border border-[#e5e5e5] text-sm font-medium hover:bg-[#f5f5f5] transition-colors"
+              className="flex-1 px-4 py-2 rounded-xl border border-border text-sm font-medium hover:bg-card transition-colors"
             >
               Cancel
             </button>
             <button
               onClick={confirmRemoval}
               disabled={isDeleting}
-              className="flex-1 px-4 py-2 rounded-xl bg-[#F44444] text-white text-sm font-medium hover:bg-[#d64d3c] transition-colors shadow-sm flex items-center justify-center gap-2"
+              className="flex-1 px-4 py-2 rounded-xl bg-accent-strong text-white text-sm font-medium hover:bg-accent-strong-hover transition-colors shadow-sm flex items-center justify-center gap-2"
             >
               {isDeleting ? (
                 <>

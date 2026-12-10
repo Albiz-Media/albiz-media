@@ -97,8 +97,8 @@ export default function PublicProfile({
     if (!tab) return <PublicPosts user={user} posts={posts} />;
 
     return (
-      <div className="bg-white rounded-xl p-5 border border-[#e5e5e5]">
-        <p className="text-sm text-[#262626] leading-relaxed whitespace-pre-wrap">
+      <div className="bg-background rounded-xl p-5 border border-border">
+        <p className="text-[15px] text-body leading-relaxed whitespace-pre-wrap">
           {tab.content}
         </p>
       </div>
@@ -106,7 +106,7 @@ export default function PublicProfile({
   }
 
   return (
-    <div className="min-h-screen" style={{ background: "#f6f6f6" }}>
+    <div className="h-screen overflow-y-auto" style={{ background: "#f6f6f6" }}>
       <PublicHero
         user={user}
         displayLocation={displayLocation}
@@ -115,7 +115,7 @@ export default function PublicProfile({
 
       {/* Tab strip */}
       <div
-        className="border-b sticky top-0 z-20 bg-white"
+        className="border-b sticky top-0 z-20 bg-background"
         style={{ borderColor: "#e5e5e5" }}
       >
         <div

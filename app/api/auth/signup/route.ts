@@ -1,3 +1,5 @@
+import { hashResetToken } from "@/lib/reset-token";
+import { validateNewPassword } from "@/lib/password-breach";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { hashPassword, generateToken } from "@/app/lib/auth-crypto";
@@ -25,9 +27,6 @@ export async function POST(request: NextRequest) {
     if (!name?.trim() || !email || !password?.trim()) {
       return NextResponse.json({ error: "All fields are required" }, { status: 400 });
     }
-    if (password.length < 6) {
-      return NextResponse.json({ error: "Password must be at least 6 characters" }, { status: 400 });
-    }
 
     const existing = await prisma.user.findUnique({ where: { email } });
     if (existing) {
@@ -48,6 +47,11 @@ export async function POST(request: NextRequest) {
     const taken = await prisma.user.findUnique({ where: { handle: finalHandle } });
     if (taken) finalHandle = `${finalHandle}${Date.now() % 10000}`;
 
+    const passwordProblem = await validateNewPassword(password);
+    if (passwordProblem) {
+      return NextResponse.json({ error: passwordProblem }, { status: 400 });
+    }
+
     const hashed = await hashPassword(password);
     const token = generateToken();
     const expiry = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24h
@@ -60,7 +64,7 @@ export async function POST(request: NextRequest) {
         password: hashed,
         title: "",
         avatar: "",
-        verificationToken: token,
+        verificationToken: hashResetToken(token), // only the email holds the code
         verificationTokenExpiry: expiry,
       },
       select: { id: true },

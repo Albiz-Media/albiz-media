@@ -1,7 +1,8 @@
 // Shared translation service — the single place every content type (Post,
 // Article/News, Comment, Story) goes through to get text translated.
-// Backed by the NIA translation pipeline (Claude Haiku via OpenAI-compatible
-// chat completions API), matching the architecture used in NIA Forms.
+// Backed by the Nia AI gateway (Claude Haiku via its OpenAI-compatible
+// chat completions API — see lib/nia-client.ts), matching the architecture
+// used in NIA Forms.
 //
 // Two production concerns are handled here, once, instead of per-caller:
 //   1. Source language is NEVER hardcoded — the model auto-detects it on every
@@ -11,8 +12,15 @@
 //      being mangled via system prompt instructions (the model is instructed
 //      to preserve them verbatim).
 
-const NIA_BASE_URL = process.env.NIA_BASE_URL ?? "https://nia.naslabs.ai/api/v1";
-const NIA_MODEL = process.env.NIA_TRANSLATE_MODEL ?? "anthropic/claude-haiku-4-5";
+import { niaChatCompletion } from "@/lib/nia-client";
+
+// Haiku previously ran this to save cost, but it's a small model with much
+// less training data for mid/lower-resource languages — exactly where
+// translation quality visibly suffered (e.g. Malayalam). Sonnet is already
+// the bar this app holds itself to elsewhere (see app/api/author/ai/route.ts);
+// matching it here trades a bit of per-call cost/latency for translations
+// that are actually usable in those languages, not just technically correct.
+const NIA_MODEL = process.env.NIA_TRANSLATE_MODEL ?? "anthropic/claude-sonnet-4-6";
 
 export interface TranslateBatchResult {
   /** Same length/order as the input `texts`. Echoes the originals back when `ok` is false. */
@@ -89,7 +97,7 @@ function buildSystemPrompt(targetLang: string): string {
     "4. Preserve ALL @mentions, #hashtags, URLs, and email addresses EXACTLY as they appear — do NOT translate, transliterate, or modify them.",
     "5. Preserve ALL HTML tags and attributes exactly. Only translate the visible text content between tags.",
     "6. Keep Arabic numerals for numbers, dates, and units.",
-    "7. Use natural, conversational phrasing appropriate for social media content.",
+    "7. Translate for meaning, not word-for-word. Use the phrasing a native speaker would actually write for social media — natural idiom, word order, and tone for the target language — never a literal/stilted rendering of the source sentence structure.",
     "8. Also return a \"detectedLanguage\" field with the ISO 639-1 code of the source language you detected.",
     "",
     "Output format (raw JSON only, no markdown fences):",
@@ -113,40 +121,20 @@ export async function translateBatch(
   if (items.length === 0) return { translations: [], detectedSourceLanguage: null, ok: true };
 
   const texts = items.map((i) => i.text);
-  const apiKey = process.env.NIA_API_KEY;
-  if (!apiKey) {
-    console.error("[translation-service] NIA_API_KEY is not set — falling back to original content");
-    return { translations: texts, detectedSourceLanguage: null, ok: false };
-  }
 
   try {
     const payload = items.map((item, i) => ({ id: i, text: item.text }));
 
-    const res = await fetch(`${NIA_BASE_URL}/chat/completions`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: NIA_MODEL,
-        temperature: 0.2,
-        max_tokens: 4000,
-        messages: [
-          { role: "system", content: buildSystemPrompt(targetLanguage) },
-          { role: "user", content: JSON.stringify(payload) },
-        ],
-      }),
-      signal: AbortSignal.timeout(45_000),
+    const content = await niaChatCompletion({
+      model: NIA_MODEL,
+      temperature: 0.2,
+      maxTokens: 4000,
+      timeoutMs: 45_000,
+      messages: [
+        { role: "system", content: buildSystemPrompt(targetLanguage) },
+        { role: "user", content: JSON.stringify(payload) },
+      ],
     });
-
-    if (!res.ok) {
-      console.error("[translation-service] NIA request failed:", res.status, await res.text().catch(() => ""));
-      return { translations: texts, detectedSourceLanguage: null, ok: false };
-    }
-
-    const data = await res.json();
-    const content: string = data?.choices?.[0]?.message?.content ?? "";
 
     // Strip markdown code fences if the model wrapped the JSON
     const cleaned = content.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();

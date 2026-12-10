@@ -1,9 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
-import Anthropic from "@anthropic-ai/sdk";
 import { getAuthUser, unauthorized } from "@/app/lib/auth";
 import { rateLimit } from "@/lib/rate-limit";
+import { niaChatCompletion, NiaError } from "@/lib/nia-client";
 
-const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
+// Routed through the Nia gateway (see lib/nia-client.ts) rather than calling
+// Anthropic directly, so this feature shares the same NIA_API_KEY as
+// translation instead of needing its own ANTHROPIC_API_KEY.
+const MODEL = "anthropic/claude-sonnet-4-6";
 
 export async function POST(req: NextRequest) {
   const user = await getAuthUser(req);
@@ -17,8 +20,8 @@ export async function POST(req: NextRequest) {
     });
   }
 
-  if (!process.env.ANTHROPIC_API_KEY) {
-    return NextResponse.json({ error: "AI not configured — add ANTHROPIC_API_KEY to .env" }, { status: 503 });
+  if (!process.env.NIA_API_KEY) {
+    return NextResponse.json({ error: "AI not configured — add NIA_API_KEY to .env" }, { status: 503 });
   }
 
   const { action, title, content, selectedText, tone } = await req.json();
@@ -73,18 +76,22 @@ Title: ${title}`;
       return NextResponse.json({ error: "Unknown action" }, { status: 400 });
     }
 
-    const message = await client.messages.create({
-      model: "claude-sonnet-4-6",
-      max_tokens: 512,
+    const text = (await niaChatCompletion({
+      model: MODEL,
+      maxTokens: 512,
       messages: [{ role: "user", content: prompt }],
-    });
+    })).trim();
 
-    const text =
-      message.content[0].type === "text" ? message.content[0].text.trim() : "";
+    // Models often wrap a requested JSON array in a markdown code fence
+    // (```json ... ```) even when told not to. Strip it before parsing so
+    // that case hits JSON.parse below instead of falling through to the
+    // line-splitting fallback, which would otherwise turn the fence markers
+    // and the array itself into bogus individual items.
+    const unfenced = text.replace(/^```[a-z]*\s*\n?([\s\S]*?)\n?```$/i, "$1").trim();
 
     if (action === "generate-outline") {
       try {
-        const parsed = JSON.parse(text);
+        const parsed = JSON.parse(unfenced);
         return NextResponse.json({ result: Array.isArray(parsed) ? parsed : [] });
       } catch {
         return NextResponse.json({ result: [] });
@@ -93,7 +100,7 @@ Title: ${title}`;
 
     if (action === "suggest-titles" || action === "suggest-tags") {
       try {
-        const parsed = JSON.parse(text);
+        const parsed = JSON.parse(unfenced);
         return NextResponse.json({ result: Array.isArray(parsed) ? parsed : [] });
       } catch {
         const lines = text
@@ -108,11 +115,12 @@ Title: ${title}`;
     return NextResponse.json({ result: text });
   } catch (err: any) {
     console.error("[AI route error]", err);
-    const msg = err?.error?.message ?? err?.message ?? "AI request failed";
-    const isBalance = msg.toLowerCase().includes("credit balance");
-    return NextResponse.json(
-      { error: isBalance ? "Add billing at console.anthropic.com to use AI features." : "AI request failed" },
-      { status: 500 }
-    );
+    if (err instanceof NiaError && (err.code === "insufficient_credits" || err.status === 402)) {
+      return NextResponse.json(
+        { error: "Add Gateway Credits in the Nia dashboard to use AI features." },
+        { status: 500 }
+      );
+    }
+    return NextResponse.json({ error: "AI request failed" }, { status: 500 });
   }
 }

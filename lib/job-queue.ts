@@ -10,6 +10,12 @@ export type JobType =
   | "cleanup-expired-stories"
   | "cleanup-notifications"
   | "prune-email-logs"
+  | "prune-feed-sessions"
+  | "reconcile-counters"
+  | "prune-behaviour-events"
+  | "rollup-rec-metrics"
+  | "recompute-affinity"
+  | "recompute-content-stats"
   | "publish-scheduled-article"
   | "publish-scheduled-short"
   | "send-scheduled-alert"
@@ -41,6 +47,12 @@ export interface JobPayloads {
   "cleanup-expired-stories": Record<string, never>;
   "cleanup-notifications": { keepPerRecipient?: number };
   "prune-email-logs": { retentionDays?: number };
+  "prune-feed-sessions": { retentionDays?: number };
+  "reconcile-counters": Record<string, never>;
+  "prune-behaviour-events": Record<string, never>;
+  "rollup-rec-metrics": { date?: string };
+  "recompute-affinity": Record<string, never>;
+  "recompute-content-stats": Record<string, never>;
   "publish-scheduled-article": { postId: number; scheduleJobId: string };
   "publish-scheduled-short": { shortId: number; scheduleJobId: string };
   "send-scheduled-alert": { alertId: string };
@@ -73,11 +85,17 @@ const JOB_CONFIGS: Record<JobType, { maxAttempts: number; priority: number }> = 
   "cleanup-expired-stories":      { maxAttempts: 2, priority: 2  },
   "cleanup-notifications":        { maxAttempts: 2, priority: 2  },
   "prune-email-logs":             { maxAttempts: 2, priority: 1  },
+  "prune-feed-sessions":          { maxAttempts: 2, priority: 1  },
+  "reconcile-counters":           { maxAttempts: 2, priority: 1  },
+  "prune-behaviour-events":       { maxAttempts: 2, priority: 1  },
+  "rollup-rec-metrics":           { maxAttempts: 2, priority: 1  },
+  "recompute-affinity":           { maxAttempts: 2, priority: 1  },
+  "recompute-content-stats":      { maxAttempts: 2, priority: 1  },
   "publish-scheduled-article":    { maxAttempts: 3, priority: 10 },
   "publish-scheduled-short":      { maxAttempts: 3, priority: 10 },
   "send-scheduled-alert":         { maxAttempts: 3, priority: 7  },
-  "send-campaign-email":          { maxAttempts: 3, priority: 5  },
-  "send-campaign-push":           { maxAttempts: 2, priority: 5  },
+  "send-campaign-email":          { maxAttempts: 3, priority: 4  },
+  "send-campaign-push":           { maxAttempts: 2, priority: 4  },
   "recompute-trending":           { maxAttempts: 2, priority: 3  },
   "generate-short-thumbnail":     { maxAttempts: 3, priority: 4  },
   "domain-provision-ssl":         { maxAttempts: 30, priority: 6 },
@@ -92,10 +110,10 @@ function backoffMs(attempt: number): number {
 
 // ── Core queue operations ──────────────────────────────────────────────────────
 
-// Module-level in-flight guard: prevents a second enqueue call for the same
-// (type, key) from being issued before the first DB write completes. This
-// protects against double-enqueue within a single invocation (e.g. a cron
-// handler that calls enqueue concurrently). Idempotency across separate
+// Module-level in-flight guard: prevents a second enqueue call with the same
+// idempotencyKey from being issued before the first DB write completes. Calls
+// without a key are never skipped: two emails or pushes queued at the same
+// moment are different jobs. Idempotency across separate
 // serverless invocations is handled by callers via isTrendingRecomputeDue etc.
 const _inFlightKeys = new Set<string>();
 
@@ -104,12 +122,12 @@ export async function enqueue<T extends JobType>(
   payload: JobPayloads[T],
   opts?: { scheduledAt?: Date; priority?: number; idempotencyKey?: string }
 ): Promise<string> {
-  const inFlightKey = opts?.idempotencyKey ?? type;
-  if (_inFlightKeys.has(inFlightKey)) {
+  const inFlightKey = opts?.idempotencyKey;
+  if (inFlightKey && _inFlightKeys.has(inFlightKey)) {
     // A concurrent enqueue for the same key is already in progress; skip.
     return "";
   }
-  _inFlightKeys.add(inFlightKey);
+  if (inFlightKey) _inFlightKeys.add(inFlightKey);
   try {
     const cfg = JOB_CONFIGS[type];
     const job = await prisma.job.create({
@@ -124,7 +142,7 @@ export async function enqueue<T extends JobType>(
     });
     return job.id;
   } finally {
-    _inFlightKeys.delete(inFlightKey);
+    if (inFlightKey) _inFlightKeys.delete(inFlightKey);
   }
 }
 

@@ -710,7 +710,7 @@ export default function AudienceGlobeInner({
           }}
         >
           <span className="font-semibold text-white">{selected.name}</span>
-          <span className="text-[#F44444] font-medium">{selected.count} followers</span>
+          <span className="text-accent font-medium">{selected.count} followers</span>
           <span className="text-[#777]">{selected.pct}%</span>
           <button
             onClick={() => handleSelect(null)}

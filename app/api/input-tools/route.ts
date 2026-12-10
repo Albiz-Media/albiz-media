@@ -1,4 +1,10 @@
-export async function GET(req: Request) {
+import { fetchWithTimeout, QUICK_TIMEOUT_MS } from "@/lib/fetch-timeout";
+import type { NextRequest } from "next/server";
+import { guardSignedIn } from "@/lib/api-guard";
+export async function GET(req: NextRequest) {
+  const refused = await guardSignedIn(req, "input-tools", 240);
+  if (refused) return refused;
+
   const { searchParams } = new URL(req.url);
   const text = searchParams.get("text") ?? "";
   const itc = searchParams.get("itc") ?? "";
@@ -6,7 +12,7 @@ export async function GET(req: Request) {
   if (!text || !itc) return Response.json([]);
 
   try {
-    const res = await fetch(
+    const res = await fetchWithTimeout(
       `https://inputtools.google.com/request?text=${encodeURIComponent(text)}&itc=${encodeURIComponent(itc)}&num=5&cp=0&cs=1&ie=utf-8&oe=utf-8`,
       {
         headers: {
@@ -14,8 +20,7 @@ export async function GET(req: Request) {
           "Accept": "application/json, text/plain, */*",
           "Referer": "https://www.google.com/",
         },
-      }
-    );
+      }, QUICK_TIMEOUT_MS);
     if (!res.ok) return Response.json([]);
     const data = await res.json();
     return Response.json(data);

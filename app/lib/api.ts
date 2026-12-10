@@ -1,6 +1,11 @@
 // Centralized API fetch module — all Supabase data flows through here
 
+import { track, trackerEnabled } from "./tracker";
+
 const BASE = "/api";
+
+// Start the one-off "is batch tracking on?" probe as early as possible (browser only; no effect on the server).
+if (typeof window !== "undefined") void trackerEnabled();
 
 async function get<T>(path: string): Promise<T> {
   const res = await fetch(`${BASE}${path}`);
@@ -36,6 +41,25 @@ async function post<T>(path: string, data: any): Promise<T> {
     throw new Error(`API ${path}: ${res.status}`);
   }
   return res.json();
+}
+
+// UX-38: follow/unfollow/like/save all used to be written as
+// `fetch(...).then(r => r.json())`, with no status check. A 429 from the
+// follow rate limiter, a 401, or a 500 therefore RESOLVED, so every optimistic
+// rollback written against them was dead code and the UI kept showing an
+// action that never happened. These now reject, carrying the server's own
+// message and status so callers can roll back and say something useful.
+async function readMutation<T>(res: Response, path: string): Promise<T> {
+  const body = await res.json().catch(() => null);
+  if (!res.ok) {
+    const message =
+      (body && typeof body === "object" && (body.error || body.message)) ||
+      `API ${path}: ${res.status}`;
+    const error = new Error(String(message)) as Error & { status?: number };
+    error.status = res.status;
+    throw error;
+  }
+  return body as T;
 }
 
 export const api = {
@@ -100,9 +124,6 @@ export const api = {
       body: JSON.stringify({ storyId, action, userId }),
     }).then(r => r.json()),
 
-  // Users
-  getUsers: () => get<any[]>("/users"),
-
   // Posts
   getPosts: (opts?: { status?: "all" | "drafts"; userId?: number }) => {
     const params = new URLSearchParams();
@@ -112,8 +133,16 @@ export const api = {
     return get<any[]>(`/posts${qs ? `?${qs}` : ""}`);
   },
 
+  // Published posts by id, requested in the groups of 100 the server accepts
+  getPostsByIds: async (ids: number[]) => {
+    const groups: number[][] = [];
+    for (let i = 0; i < ids.length; i += 100) groups.push(ids.slice(i, i + 100));
+    const results = await Promise.all(groups.map((group) => get<any[]>(`/posts?ids=${group.join(",")}`)));
+    return results.flatMap((r) => (Array.isArray(r) ? r : [])).sort((a, b) => b.id - a.id);
+  },
+
   // Trending
-  getTrending: () => get<{ source: string; topics: any[] }>("/trending"),
+  getTrending:() => get<{ source: string; topics: any[] }>("/trending"),
 
   // Circle
   getCircleMembers: (mode?: "explore" | "suggested") =>
@@ -265,7 +294,15 @@ export const api = {
         try {
           resolve(JSON.parse(xhr.responseText));
         } catch {
-          reject(new Error("Invalid upload response"));
+          // A non-JSON body here means something in front of the app (e.g. a
+          // reverse proxy's own body-size limit) rejected the request before
+          // it ever reached our route handler — surface a clear reason
+          // instead of a raw parse error.
+          resolve({
+            error: xhr.status === 413
+              ? "That file is too large to upload."
+              : "Upload failed. Please try again.",
+          });
         }
       };
       xhr.onerror = () => reject(new Error("Network error"));
@@ -315,28 +352,28 @@ export const api = {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ postId, collectionId }),
-    }).then(r => r.json()),
+    }).then(r => readMutation<any>(r, "/user/saved")),
 
   unsavePost: (postId: number) =>
     fetch(`${BASE}/user/saved`, {
       method: "DELETE",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ postId }),
-    }).then(r => r.json()),
+    }).then(r => readMutation<any>(r, "/user/saved")),
 
   saveShort: (shortId: number, collectionId?: number) =>
     fetch(`${BASE}/user/saved`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ shortId, collectionId }),
-    }).then(r => r.json()),
+    }).then(r => readMutation<any>(r, "/user/saved")),
 
   unsaveShort: (shortId: number) =>
     fetch(`${BASE}/user/saved`, {
       method: "DELETE",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ shortId }),
-    }).then(r => r.json()),
+    }).then(r => readMutation<any>(r, "/user/saved")),
 
   likeShort: (shortId: number, action: "like" | "unlike") =>
     fetch(`${BASE}/shorts/${shortId}/like`, {
@@ -520,7 +557,7 @@ export const api = {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ followerId, followingId }),
-    }).then(r => r.json()),
+    }).then(r => readMutation<any>(r, "/follow")),
 
   unfollow: (followerId: number, followingId: number) =>
     fetch(`${BASE}/follow?followingId=${followingId}`, {
@@ -528,7 +565,7 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       // Keep body for backward compatibility just in case, but rely on query param
       body: JSON.stringify({ followerId, followingId }),
-    }).then(r => r.json()),
+    }).then(r => readMutation<any>(r, "/follow")),
 
   // Domain
   getDomain: (userId: number) =>
@@ -667,15 +704,21 @@ export const api = {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action, userId }),
-    }).then(r => r.json()),
+    }).then(r => readMutation<any>(r, `/posts/${postId}/like`)),
 
   // Notifications
-  markNotificationsRead: (ids?: number[], userId?: number) =>
-    fetch(`${BASE}/notifications`, {
+  markNotificationsRead: async (ids?: number[], userId?: number) => {
+    const response = await fetch(`${BASE}/notifications`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(ids ? { ids, userId } : { action: "mark_all_read", userId }),
-    }).then(r => r.json()),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || data?.success === false) {
+      throw new Error(data?.error || `Could not update notifications (${response.status})`);
+    }
+    return data;
+  },
 
   // Admin
   adminUpdateUser: (userId: number, action: "ban" | "unban" | "promote_circle" | "verify") =>
@@ -738,9 +781,14 @@ export const api = {
     ),
 
   // X-Algorithm feed (server-side ranked) — all 6 tab modes
-  getFeed: (mode: "for-you" | "local" | "trending" | "following" | "news" | "ai" | "technology" = "for-you", cursor: string | number = 0, limit = 20) =>
-    get<{ posts: any[]; nextCursor: string | number; hasMore: boolean; total: number }>(
-      `/feed?mode=${mode}&cursor=${cursor}&limit=${limit}`
+  getFeed: (mode: "for-you" | "local" | "trending" | "following" | "news" | "ai" | "technology" = "for-you", cursor: string | number = 0, limit = 20, requestKey?: string) =>
+    get<{ posts: any[]; nextCursor: string | number; hasMore: boolean; total: number; feedV2?: boolean }>(
+      `/feed?mode=${mode}&cursor=${cursor}&limit=${limit}${requestKey ? `&rk=${encodeURIComponent(requestKey)}` : ""}`
+    ),
+
+  searchPosts: (q: string, offset = 0, limit = 20) =>
+    get<{ posts: any[]; hasMore: boolean; total: number }>(
+      `/search/posts?q=${encodeURIComponent(q)}&offset=${offset}&limit=${limit}`
     ),
 
   // Record post impression — returns { ok, views? } where views is the new count string
@@ -751,11 +799,25 @@ export const api = {
     dwellSeconds?: number,
     position?: number
   ) =>
+    // When batch tracking is on, queue the event; otherwise (or for any other action) use
+    // the legacy endpoint, unchanged.
+    (action === "view" || action === "dwell" || action === "scroll_past") && track({
+      type: action === "view" ? "post_impression" : action === "dwell" ? "post_dwell" : "post_scroll_past",
+      postId, position, seconds: dwellSeconds, surface: "home",
+    }) ? Promise.resolve({ ok: true }) :
     fetch(`${BASE}/posts/${postId}/impression`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action, userId, dwellSeconds, position }),
     }).then(r => r.json()).catch(() => ({ ok: true })),
+
+  // "Show fewer from this author" (only offered while batch tracking is on)
+  showFewerFromAuthor: (authorId: number) =>
+    fetch(`${BASE}/rec/feedback`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ kind: "author", key: authorId }),
+    }).then(r => r.ok).catch(() => false),
 
   // Negative signal: not interested in a post
   notInterested: (postId: number) =>

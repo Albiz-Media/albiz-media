@@ -73,31 +73,31 @@ function ArticleRow({ article }: { article: Article }) {
   return (
     <Link
       href={`/editor/review/${article.id}`}
-      className="flex items-center gap-4 px-5 py-4 rounded-xl border border-[#f0f0f0] bg-white hover:border-[#e5e5e5] hover:shadow-sm transition-all"
+      className="flex items-center gap-4 px-5 py-4 rounded-xl border border-subtle bg-background hover:border-border hover:shadow-sm transition-all"
     >
       {article.image && (
         <img src={article.image} alt="" className="w-14 h-10 rounded-lg object-cover flex-shrink-0" />
       )}
       <div className="flex-1 min-w-0">
-        <p className="text-sm font-medium text-[#0a0a0a] truncate">{article.title ?? "Untitled"}</p>
+        <p className="text-sm font-medium text-foreground truncate">{article.title ?? "Untitled"}</p>
         <div className="flex items-center gap-2 mt-0.5 flex-wrap">
           <div className="flex items-center gap-1">
-            <div className="w-4 h-4 rounded-full bg-[#f0f0f0] overflow-hidden flex-shrink-0">
+            <div className="w-4 h-4 rounded-full bg-subtle overflow-hidden flex-shrink-0">
               {article.user.avatar ? <img src={article.user.avatar} alt="" className="w-full h-full object-cover" /> : null}
             </div>
-            <span className="text-xs text-[#737373]">{article.user.name}</span>
+            <span className="text-xs text-muted">{article.user.name}</span>
           </div>
           {article.section && (
-            <span className="flex items-center gap-1 text-xs text-[#737373]">
+            <span className="flex items-center gap-1 text-xs text-muted">
               <span className="w-1.5 h-1.5 rounded-full" style={{ background: article.section.color }} />
               {article.section.name}
             </span>
           )}
           {article.wordCount > 0 && (
-            <span className="text-xs text-[#a3a3a3]">{article.wordCount.toLocaleString()} words</span>
+            <span className="text-xs text-muted">{article.wordCount.toLocaleString()} words</span>
           )}
           {article.unresolvedNotes > 0 && (
-            <span className="text-xs text-[#F44444]">{article.unresolvedNotes} open note{article.unresolvedNotes > 1 ? "s" : ""}</span>
+            <span className="text-xs text-accent">{article.unresolvedNotes} open note{article.unresolvedNotes > 1 ? "s" : ""}</span>
           )}
         </div>
       </div>
@@ -105,7 +105,7 @@ function ArticleRow({ article }: { article: Article }) {
         <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full" style={{ background: sc.bg, color: sc.text }}>
           {STATUS_LABELS[article.status] ?? article.status}
         </span>
-        <span className="text-[10px] text-[#a3a3a3]">{timeAgo(article.createdAt)}</span>
+        <span className="text-[10px] text-muted">{timeAgo(article.createdAt)}</span>
       </div>
     </Link>
   );
@@ -169,7 +169,7 @@ export default function EditorQueue() {
               key={f.value}
               onClick={() => setFilter(f.value)}
               className={`px-3 py-1.5 rounded-full text-xs font-medium transition-colors cursor-pointer ${
-                filter === f.value ? "bg-[#0a0a0a] text-white" : "bg-[#f5f5f5] text-[#525252] hover:bg-[#ebebeb]"
+                filter === f.value ? "bg-foreground text-white" : "bg-card text-muted-strong hover:bg-card-hover"
               }`}
             >
               {f.label}
@@ -177,31 +177,31 @@ export default function EditorQueue() {
           ))}
         </div>
         {total !== null && (
-          <span className="text-xs text-[#a3a3a3]">{total} {total === 1 ? "article" : "articles"}</span>
+          <span className="text-xs text-muted">{total} {total === 1 ? "article" : "articles"}</span>
         )}
       </div>
 
       <div className="flex items-center gap-2 mb-6 flex-wrap">
         <div className="relative flex-1 min-w-[200px]">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#a3a3a3]" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted" />
           <input
             value={search}
             onChange={e => setSearch(e.target.value)}
             placeholder="Search title or author…"
-            className="w-full pl-9 pr-3 py-2 text-sm rounded-lg bg-[#fafafa] border border-[#e5e5e5] outline-none focus:border-[#0EA5E9] focus:ring-2 focus:ring-[#0EA5E9]/10 transition-all"
+            className="w-full pl-9 pr-3 py-2 text-sm rounded-lg bg-surface-raised border border-border outline-none focus:border-[#0EA5E9] focus:ring-2 focus:ring-[#0EA5E9]/10 transition-all"
           />
         </div>
         <select
           value={sort}
           onChange={e => setSort(e.target.value)}
-          className="px-3 py-2 text-sm rounded-lg bg-white border border-[#e5e5e5] text-[#525252] outline-none focus:border-[#0EA5E9] cursor-pointer"
+          className="px-3 py-2 text-sm rounded-lg bg-background border border-border text-muted-strong outline-none focus:border-[#0EA5E9] cursor-pointer"
         >
           {SORTS.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
         </select>
         <select
           value={group}
           onChange={e => setGroup(e.target.value)}
-          className="px-3 py-2 text-sm rounded-lg bg-white border border-[#e5e5e5] text-[#525252] outline-none focus:border-[#0EA5E9] cursor-pointer"
+          className="px-3 py-2 text-sm rounded-lg bg-background border border-border text-muted-strong outline-none focus:border-[#0EA5E9] cursor-pointer"
         >
           {GROUPS.map(g => <option key={g.value} value={g.value}>{g.label}</option>)}
         </select>
@@ -210,21 +210,21 @@ export default function EditorQueue() {
       {loading ? (
         <div className="space-y-2">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="h-20 rounded-xl bg-[#f5f5f5] animate-pulse" />
+            <div key={i} className="h-20 rounded-xl bg-card animate-pulse" />
           ))}
         </div>
       ) : visible.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-20 text-center">
-          <InboxIcon className="w-8 h-8 text-[#d4d4d4] mb-3" />
-          <p className="text-sm text-[#a3a3a3]">{search.trim() ? "No articles match your search" : "No articles in this view"}</p>
+          <InboxIcon className="w-8 h-8 text-muted mb-3" />
+          <p className="text-sm text-muted">{search.trim() ? "No articles match your search" : "No articles in this view"}</p>
         </div>
       ) : grouped ? (
         <div className="space-y-6">
           {grouped.map(([key, items]) => (
             <div key={key}>
               <div className="flex items-center gap-2 mb-2">
-                <p className="text-xs font-semibold text-[#525252]">{key}</p>
-                <span className="text-[10px] text-[#a3a3a3]">{items.length}</span>
+                <p className="text-xs font-semibold text-muted-strong">{key}</p>
+                <span className="text-[10px] text-muted">{items.length}</span>
               </div>
               <div className="space-y-2">
                 {items.map(a => <ArticleRow key={a.id} article={a} />)}

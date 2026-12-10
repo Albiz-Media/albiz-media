@@ -19,7 +19,7 @@ const UPLOAD_ATTEMPTS = parseInt(process.env.AZURE_UPLOAD_ATTEMPTS || "3", 10);
 const UPLOAD_BACKOFF_SECONDS = parseInt(process.env.AZURE_UPLOAD_BACKOFF_SECONDS || "2", 10);
 const SAS_EXPIRY_HOURS = parseInt(process.env.AZURE_SAS_EXPIRY_HOURS || "720", 10);
 const SAS_CACHE_HOURS = parseInt(process.env.AZURE_SAS_CACHE_HOURS || "24", 10);
-const MAX_FILE_SIZE = parseInt(process.env.AZURE_MAX_FILE_SIZE || String(10 * 1024 * 1024), 10); // 10 MB
+const MAX_FILE_SIZE = parseInt(process.env.AZURE_MAX_FILE_SIZE || String(30 * 1024 * 1024), 10); // 30 MB
 const MAX_VIDEO_FILE_SIZE = parseInt(process.env.AZURE_MAX_VIDEO_FILE_SIZE || String(100 * 1024 * 1024), 10); // 100 MB
 
 // ---------------------------------------------------------------------------

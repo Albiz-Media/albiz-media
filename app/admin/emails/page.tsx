@@ -62,26 +62,26 @@ export default function AdminEmailsPage() {
   if (loading) {
     return (
       <div className="flex h-screen overflow-hidden animate-pulse">
-        <div className="w-64 flex-shrink-0 border-r border-[#e5e5e5] bg-white flex flex-col">
-          <div className="px-5 py-5 border-b border-[#e5e5e5] space-y-1.5">
-            <div className="h-3.5 bg-[#ebebeb] rounded w-28" />
-            <div className="h-3 bg-[#ebebeb] rounded w-44" />
+        <div className="w-64 flex-shrink-0 border-r border-border bg-background flex flex-col">
+          <div className="px-5 py-5 border-b border-border space-y-1.5">
+            <div className="h-3.5 bg-card-hover rounded w-28" />
+            <div className="h-3 bg-card-hover rounded w-44" />
           </div>
           <div className="py-2 space-y-px">
             {Array.from({ length: 6 }).map((_, i) => (
               <div key={i} className="px-5 py-3.5 space-y-1">
-                <div className="h-3.5 bg-[#ebebeb] rounded" style={{ width: `${45 + (i % 3) * 15}%` }} />
-                <div className="h-3 bg-[#ebebeb] rounded w-32" />
+                <div className="h-3.5 bg-card-hover rounded" style={{ width: `${45 + (i % 3) * 15}%` }} />
+                <div className="h-3 bg-card-hover rounded w-32" />
               </div>
             ))}
           </div>
         </div>
         <div className="flex-1 p-6 space-y-4">
-          <div className="h-5 bg-[#ebebeb] rounded w-48" />
-          <div className="h-48 bg-[#ebebeb] rounded-xl" />
+          <div className="h-5 bg-card-hover rounded w-48" />
+          <div className="h-48 bg-card-hover rounded-xl" />
           <div className="space-y-2">
             {Array.from({ length: 3 }).map((_, i) => (
-              <div key={i} className="h-3.5 bg-[#ebebeb] rounded" style={{ width: `${60 + i * 10}%` }} />
+              <div key={i} className="h-3.5 bg-card-hover rounded" style={{ width: `${60 + i * 10}%` }} />
             ))}
           </div>
         </div>
@@ -92,10 +92,10 @@ export default function AdminEmailsPage() {
   return (
     <div className="flex h-screen overflow-hidden">
       {/* Template list */}
-      <div className="w-64 flex-shrink-0 border-r border-[#e5e5e5] bg-white flex flex-col">
-        <div className="px-5 py-5 border-b border-[#e5e5e5]">
-          <p className="text-sm font-semibold text-[#0a0a0a]">Email templates</p>
-          <p className="text-xs text-[#737373] mt-0.5">Sent from support@tecnots.com</p>
+      <div className="w-64 flex-shrink-0 border-r border-border bg-background flex flex-col">
+        <div className="px-5 py-5 border-b border-border">
+          <p className="text-sm font-semibold text-foreground">Email templates</p>
+          <p className="text-xs text-muted mt-0.5">Sent from support@tecnots.com</p>
         </div>
         <nav className="flex-1 overflow-y-auto py-2">
           {templates.map(t => (
@@ -104,12 +104,12 @@ export default function AdminEmailsPage() {
               onClick={() => { setSelected(t); setSendStatus("idle"); setSendError(""); }}
               className={`w-full text-left px-5 py-3.5 transition-colors ${
                 selected?.id === t.id
-                  ? "bg-[#fafafa] border-l-2 border-[#F44444]"
-                  : "border-l-2 border-transparent hover:bg-[#fafafa]"
+                  ? "bg-surface-raised border-l-2 border-accent"
+                  : "border-l-2 border-transparent hover:bg-surface-raised"
               }`}
             >
-              <p className={`text-sm font-medium ${selected?.id === t.id ? "text-[#0a0a0a]" : "text-[#262626]"}`}>{t.name}</p>
-              <p className="text-xs text-[#737373] mt-0.5 truncate">{t.description}</p>
+              <p className={`text-sm font-medium ${selected?.id === t.id ? "text-foreground" : "text-body"}`}>{t.name}</p>
+              <p className="text-xs text-muted mt-0.5 truncate">{t.description}</p>
             </button>
           ))}
         </nav>
@@ -119,10 +119,10 @@ export default function AdminEmailsPage() {
       {selected && (
         <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
           {/* Header bar */}
-          <div className="px-6 py-4 border-b border-[#e5e5e5] bg-white flex items-center justify-between gap-4 flex-shrink-0">
+          <div className="px-6 py-4 border-b border-border bg-background flex items-center justify-between gap-4 flex-shrink-0">
             <div className="min-w-0">
-              <p className="text-sm font-semibold text-[#0a0a0a] truncate">{selected.name}</p>
-              <p className="text-xs text-[#737373] truncate">Subject: {selected.subject}</p>
+              <p className="text-sm font-semibold text-foreground truncate">{selected.name}</p>
+              <p className="text-xs text-muted truncate">Subject: {selected.subject}</p>
             </div>
             <div className="flex items-center gap-2 flex-shrink-0">
               <input
@@ -131,12 +131,12 @@ export default function AdminEmailsPage() {
                 onChange={e => { setTestEmail(e.target.value); setSendStatus("idle"); setSendError(""); }}
                 placeholder="Send test to…"
                 onKeyDown={e => { if (e.key === "Enter") handleSendTest(); }}
-                className="px-3 py-1.5 rounded-lg bg-[#fafafa] border border-[#e5e5e5] text-sm outline-none focus:border-[#F44444] focus:ring-1 focus:ring-[#F44444]/20 transition-all w-52 placeholder:text-[#a3a3a3]"
+                className="px-3 py-1.5 rounded-lg bg-surface-raised border border-border text-sm outline-none focus:border-accent focus:ring-1 focus:ring-accent/20 transition-all w-52 placeholder:text-muted"
               />
               <button
                 onClick={handleSendTest}
                 disabled={sending || !testEmail.trim()}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#F44444] text-white text-sm font-medium hover:bg-[#d64d3c] transition-colors disabled:opacity-40 cursor-pointer"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-accent-strong text-white text-sm font-medium hover:bg-accent-strong-hover transition-colors disabled:opacity-40 cursor-pointer"
               >
                 {sending ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -151,8 +151,8 @@ export default function AdminEmailsPage() {
           </div>
 
           {sendStatus === "error" && (
-            <div className="px-6 py-2 bg-[#FFF0F0] border-b border-[#fecaca]">
-              <p className="text-xs text-[#F44444]">{sendError}</p>
+            <div className="px-6 py-2 bg-[#FFF0F0] border-b border-accent-tint-border">
+              <p className="text-xs text-accent">{sendError}</p>
             </div>
           )}
 

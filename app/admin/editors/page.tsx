@@ -172,22 +172,22 @@ function EditorAnalyticsTab() {
 
       {loading ? (
         <div className="space-y-4">
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             {Array.from({ length: 8 }).map((_, i) => (
-              <div key={i} className="rounded-xl border border-[#e5e5e5] bg-white p-4 animate-pulse">
-                <div className="h-3 bg-[#ebebeb] rounded w-20 mb-3" />
-                <div className="h-7 bg-[#ebebeb] rounded w-14" />
+              <div key={i} className="rounded-2xl border border-border bg-background p-4 animate-pulse">
+                <div className="h-3 bg-card-hover rounded w-20 mb-3" />
+                <div className="h-7 bg-card-hover rounded w-14" />
               </div>
             ))}
           </div>
-          <div className="rounded-xl border border-[#e5e5e5] bg-white h-52 animate-pulse" />
+          <div className="rounded-2xl border border-border bg-background h-52 animate-pulse" />
         </div>
       ) : (
         <>
           {/* KPI cards */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             {[
-              { label: "Pending review",  value: kpis.pendingReview ?? 0,  color: (kpis.pendingReview ?? 0) > 10 ? "#D97706" : "#0a0a0a" },
+              { label: "Pending review", value: kpis.pendingReview ?? 0,  color: (kpis.pendingReview ?? 0) > 10 ? "#D97706" : "#0a0a0a" },
               { label: "In review",       value: kpis.inReview ?? 0,        color: "#0a0a0a" },
               { label: "Approved",        value: kpis.approved ?? 0,        color: "#22c55e" },
               { label: "Revisions sent",  value: kpis.revisions ?? 0,       color: "#F59E0B" },
@@ -201,9 +201,9 @@ function EditorAnalyticsTab() {
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ type: "spring", stiffness: 400, damping: 35 }}
-                className="rounded-xl border border-[#e5e5e5] bg-white p-4"
+                className="rounded-2xl border border-border bg-background p-4"
               >
-                <p className="text-xs text-[#a3a3a3] mb-1.5">{card.label}</p>
+                <p className="text-xs text-muted mb-1.5">{card.label}</p>
                 <p className="text-2xl font-semibold tabular-nums" style={{ color: card.color }}>
                   {card.value}
                 </p>
@@ -213,10 +213,10 @@ function EditorAnalyticsTab() {
 
           {/* Daily activity + action breakdown */}
           <div className="grid grid-cols-1 lg:grid-cols-[1fr_260px] gap-4">
-            <div className="rounded-xl border border-[#e5e5e5] bg-white">
+            <div className="rounded-2xl border border-border bg-background">
               <div className="px-5 pt-5 pb-3">
-                <p className="text-sm font-semibold text-[#0a0a0a]">Review activity</p>
-                <p className="text-xs text-[#a3a3a3] mt-0.5">Approvals, revisions and publications per day</p>
+                <p className="text-sm font-semibold text-foreground">Review activity</p>
+                <p className="text-xs text-muted mt-0.5">Approvals, revisions and publications per day</p>
               </div>
               <ResponsiveContainer width="100%" height={200}>
                 <AreaChart data={data?.dailyActivity ?? []} margin={{ top: 4, right: 20, bottom: 0, left: 4 }}>
@@ -259,10 +259,10 @@ function EditorAnalyticsTab() {
             </div>
 
             {/* Action breakdown bars */}
-            <div className="rounded-xl border border-[#e5e5e5] bg-white p-5">
-              <p className="text-sm font-semibold text-[#0a0a0a] mb-4">Action breakdown</p>
+            <div className="rounded-2xl border border-border bg-background p-5">
+              <p className="text-sm font-semibold text-foreground mb-4">Action breakdown</p>
               {(data?.actionBreakdown ?? []).filter((ab: any) => ab.action !== "note_added").length === 0 ? (
-                <p className="text-xs text-[#a3a3a3] text-center py-6">No activity in this period</p>
+                <p className="text-xs text-muted text-center py-6">No activity in this period</p>
               ) : (
                 <div className="space-y-3.5">
                   {(data?.actionBreakdown ?? [])
@@ -270,10 +270,10 @@ function EditorAnalyticsTab() {
                     .map((ab: any) => (
                       <div key={ab.action}>
                         <div className="flex items-center justify-between mb-1">
-                          <span className="text-xs text-[#525252]">{ACTION_LABELS[ab.action] ?? ab.action}</span>
-                          <span className="text-xs font-semibold text-[#0a0a0a] tabular-nums">{ab.count}</span>
+                          <span className="text-xs text-muted-strong">{ACTION_LABELS[ab.action] ?? ab.action}</span>
+                          <span className="text-xs font-semibold text-foreground tabular-nums">{ab.count}</span>
                         </div>
-                        <div className="h-1.5 rounded-full bg-[#f5f5f5] overflow-hidden">
+                        <div className="h-1.5 rounded-full bg-card overflow-hidden">
                           <motion.div
                             className="h-full rounded-full"
                             style={{ backgroundColor: ACTION_COLORS[ab.action] ?? "#a3a3a3" }}
@@ -292,39 +292,39 @@ function EditorAnalyticsTab() {
 
           {/* Editor leaderboard + recent activity */}
           <div className="grid grid-cols-1 lg:grid-cols-[1fr_300px] gap-4">
-            <div className="rounded-xl border border-[#e5e5e5] bg-white overflow-hidden">
-              <div className="px-5 py-3.5 border-b border-[#f5f5f5]">
-                <p className="text-sm font-semibold text-[#0a0a0a]">Editor output</p>
+            <div className="rounded-2xl border border-border bg-background overflow-hidden">
+              <div className="px-5 py-3.5 border-b border-card">
+                <p className="text-sm font-semibold text-foreground">Editor output</p>
               </div>
               {(data?.editorLeaderboard ?? []).length === 0 ? (
-                <p className="text-xs text-[#a3a3a3] text-center py-10">No editor activity in this period</p>
+                <p className="text-xs text-muted text-center py-10">No editor activity in this period</p>
               ) : (
                 <>
-                  <div className="grid grid-cols-[1fr_56px_56px_56px_56px] px-5 py-2 border-b border-[#f5f5f5]">
-                    <span className="text-[10px] font-semibold text-[#a3a3a3] uppercase tracking-wider">Editor</span>
-                    <span className="text-[10px] font-semibold text-[#a3a3a3] uppercase tracking-wider text-right">Appr</span>
-                    <span className="text-[10px] font-semibold text-[#a3a3a3] uppercase tracking-wider text-right hidden sm:block">Rev</span>
-                    <span className="text-[10px] font-semibold text-[#a3a3a3] uppercase tracking-wider text-right hidden sm:block">Pub</span>
-                    <span className="text-[10px] font-semibold text-[#a3a3a3] uppercase tracking-wider text-right">Total</span>
+                  <div className="grid grid-cols-[1fr_56px_56px_56px_56px] px-5 py-2 border-b border-card">
+                    <span className="text-[10px] font-semibold text-muted uppercase tracking-wider">Editor</span>
+                    <span className="text-[10px] font-semibold text-muted uppercase tracking-wider text-right">Appr</span>
+                    <span className="text-[10px] font-semibold text-muted uppercase tracking-wider text-right hidden sm:block">Rev</span>
+                    <span className="text-[10px] font-semibold text-muted uppercase tracking-wider text-right hidden sm:block">Pub</span>
+                    <span className="text-[10px] font-semibold text-muted uppercase tracking-wider text-right">Total</span>
                   </div>
                   {(data?.editorLeaderboard ?? []).map((e: any, i: number) => (
                     <div
                       key={e.editorId}
                       className={`grid grid-cols-[1fr_56px_56px_56px_56px] items-center px-5 py-3 ${
-                        i < (data.editorLeaderboard.length - 1) ? "border-b border-[#f5f5f5]" : ""
+                        i < (data.editorLeaderboard.length - 1) ? "border-b border-card" : ""
                       }`}
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
                         <Avatar src={e.avatar} name={e.name} size={28} />
                         <div className="min-w-0">
-                          <p className="text-xs font-medium text-[#0a0a0a] truncate">{e.name}</p>
-                          <p className="text-[10px] text-[#a3a3a3]">@{e.handle}</p>
+                          <p className="text-xs font-medium text-foreground truncate">{e.name}</p>
+                          <p className="text-[10px] text-muted">@{e.handle}</p>
                         </div>
                       </div>
                       <span className="text-xs font-semibold text-[#22c55e] tabular-nums text-right">{e.approved}</span>
                       <span className="text-xs font-semibold text-[#F59E0B] tabular-nums text-right hidden sm:block">{e.revisions}</span>
                       <span className="text-xs font-semibold text-[#3B82F6] tabular-nums text-right hidden sm:block">{e.published}</span>
-                      <span className="text-xs font-semibold text-[#0a0a0a] tabular-nums text-right">{e.total}</span>
+                      <span className="text-xs font-semibold text-foreground tabular-nums text-right">{e.total}</span>
                     </div>
                   ))}
                 </>
@@ -332,14 +332,14 @@ function EditorAnalyticsTab() {
             </div>
 
             {/* Recent activity feed */}
-            <div className="rounded-xl border border-[#e5e5e5] bg-white overflow-hidden">
-              <div className="px-5 py-3.5 border-b border-[#f5f5f5]">
-                <p className="text-sm font-semibold text-[#0a0a0a]">Recent activity</p>
+            <div className="rounded-2xl border border-border bg-background overflow-hidden">
+              <div className="px-5 py-3.5 border-b border-card">
+                <p className="text-sm font-semibold text-foreground">Recent activity</p>
               </div>
               {(data?.recentActivity ?? []).length === 0 ? (
-                <p className="text-xs text-[#a3a3a3] text-center py-10">No recent activity</p>
+                <p className="text-xs text-muted text-center py-10">No recent activity</p>
               ) : (
-                <div className="divide-y divide-[#f5f5f5]">
+                <div className="divide-y divide-card">
                   {(data?.recentActivity ?? []).map((item: any) => (
                     <div key={item.id} className="flex items-start gap-3 px-4 py-3">
                       <div
@@ -347,16 +347,16 @@ function EditorAnalyticsTab() {
                         style={{ backgroundColor: ACTION_COLORS[item.action] ?? "#a3a3a3" }}
                       />
                       <div className="flex-1 min-w-0">
-                        <p className="text-xs text-[#0a0a0a] truncate">
+                        <p className="text-xs text-foreground truncate">
                           <span className="font-medium">{item.editorName}</span>
                           {" "}
                           <span style={{ color: ACTION_COLORS[item.action] ?? "#a3a3a3" }}>
                             {ACTION_LABELS[item.action] ?? item.action}
                           </span>
                         </p>
-                        <p className="text-[10px] text-[#a3a3a3] truncate mt-0.5">{item.postTitle}</p>
+                        <p className="text-[10px] text-muted truncate mt-0.5">{item.postTitle}</p>
                       </div>
-                      <span className="text-[10px] text-[#a3a3a3] flex-shrink-0 tabular-nums">
+                      <span className="text-[10px] text-muted flex-shrink-0 tabular-nums">
                         {timeAgoAnalytics(item.createdAt)}
                       </span>
                     </div>
@@ -368,22 +368,22 @@ function EditorAnalyticsTab() {
 
           {/* Oldest pending articles */}
           {(data?.oldestPending ?? []).length > 0 && (
-            <div className="rounded-xl border border-[#e5e5e5] bg-white overflow-hidden">
-              <div className="px-5 py-3.5 border-b border-[#f5f5f5] flex items-center justify-between">
-                <p className="text-sm font-semibold text-[#0a0a0a]">Oldest pending</p>
-                <span className="text-xs text-[#a3a3a3]">{data.oldestPending.length} waiting</span>
+            <div className="rounded-2xl border border-border bg-background overflow-hidden">
+              <div className="px-5 py-3.5 border-b border-card flex items-center justify-between">
+                <p className="text-sm font-semibold text-foreground">Oldest pending</p>
+                <span className="text-xs text-muted">{data.oldestPending.length} waiting</span>
               </div>
               <div>
                 {data.oldestPending.map((item: any, i: number) => (
                   <div
                     key={item.id}
                     className={`flex items-center gap-4 px-5 py-3 ${
-                      i < data.oldestPending.length - 1 ? "border-b border-[#f5f5f5]" : ""
+                      i < data.oldestPending.length - 1 ? "border-b border-card" : ""
                     }`}
                   >
                     <div className="flex-1 min-w-0">
-                      <p className="text-xs font-medium text-[#0a0a0a] truncate">{item.title}</p>
-                      <p className="text-[10px] text-[#a3a3a3] mt-0.5">
+                      <p className="text-xs font-medium text-foreground truncate">{item.title}</p>
+                      <p className="text-[10px] text-muted mt-0.5">
                         by {item.authorName}{item.sectionName ? ` · ${item.sectionName}` : ""}
                       </p>
                     </div>
@@ -717,23 +717,23 @@ export default function AdminEditorsPage() {
     }));
 
   return (
-    <div className="p-6 lg:p-8 max-w-[1400px]">
+    <div className="p-6 lg:p-10 max-w-[1400px]">
       {/* Stats bar */}
       {!loading && (
         <div className="flex items-center gap-3 mb-5 flex-wrap">
-          <div className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white border border-[#e5e5e5]">
-            <span className="text-sm font-semibold text-[#0a0a0a]">{editors.length}</span>
-            <span className="text-xs text-[#a3a3a3]">editors</span>
+          <div className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-background border border-border">
+            <span className="text-sm font-semibold text-foreground">{editors.length}</span>
+            <span className="text-xs text-muted">editors</span>
           </div>
-          <div className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white border border-[#e5e5e5]">
-            <span className="text-sm font-semibold text-[#0a0a0a]">{totalAssigned}</span>
-            <span className="text-xs text-[#a3a3a3]">in review</span>
+          <div className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-background border border-border">
+            <span className="text-sm font-semibold text-foreground">{totalAssigned}</span>
+            <span className="text-xs text-muted">in review</span>
           </div>
-          <div className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white border border-[#e5e5e5]">
-            <span className={`text-sm font-semibold ${uncoveredSections.length > 0 ? "text-[#D97706]" : "text-[#0a0a0a]"}`}>
+          <div className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-background border border-border">
+            <span className={`text-sm font-semibold ${uncoveredSections.length > 0 ? "text-[#D97706]" : "text-foreground"}`}>
               {uncoveredSections.length}
             </span>
-            <span className="text-xs text-[#a3a3a3]">uncovered</span>
+            <span className="text-xs text-muted">uncovered</span>
           </div>
         </div>
       )}
@@ -742,19 +742,19 @@ export default function AdminEditorsPage() {
       <div className="flex items-center gap-3 mb-4">
         {mainTab === "editors" && (
           <div className="relative flex-1 max-w-xs">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#a3a3a3]" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted" />
             <input
               value={search}
               onChange={e => setSearch(e.target.value)}
               placeholder="Search editors…"
-              className="w-full pl-9 pr-3.5 py-2 rounded-xl bg-white border border-[#e5e5e5] text-sm text-[#0a0a0a] placeholder:text-[#a3a3a3] outline-none focus:border-[#d4d4d4] transition-colors"
+              className="w-full pl-9 pr-3.5 py-2 rounded-xl bg-background border border-border text-sm text-foreground placeholder:text-muted outline-none focus:border-border-strong transition-colors"
             />
           </div>
         )}
         <div className="flex-1 min-w-0" />
         <button
           onClick={() => { setShowInvite(true); setInviteError(null); setInviteSent(false); }}
-          className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#F44444] text-white text-sm font-medium hover:bg-[#E03333] transition-colors flex-shrink-0"
+          className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-accent-strong text-white text-sm font-medium hover:bg-accent-strong-hover transition-colors flex-shrink-0"
         >
           <UserPlus className="w-3.5 h-3.5" />
           Invite
@@ -773,47 +773,47 @@ export default function AdminEditorsPage() {
       {/* Editors list */}
       {mainTab === "editors" && (
         loading ? (
-          <div className="rounded-xl border border-[#e5e5e5] bg-white overflow-hidden">
+          <div className="rounded-2xl border border-border bg-background overflow-hidden">
             {Array.from({ length: 5 }).map((_, i) => (
-              <div key={i} className={`flex items-center gap-4 px-5 py-4 animate-pulse ${i < 4 ? "border-b border-[#f5f5f5]" : ""}`}>
-                <div className="w-10 h-10 rounded-full bg-[#ebebeb] flex-shrink-0" />
+              <div key={i} className={`flex items-center gap-4 px-5 py-4 animate-pulse ${i < 4 ? "border-b border-card" : ""}`}>
+                <div className="w-10 h-10 rounded-full bg-card-hover flex-shrink-0" />
                 <div className="flex-1 space-y-1.5">
-                  <div className="h-3.5 bg-[#ebebeb] rounded" style={{ width: `${35 + (i % 3) * 12}%` }} />
-                  <div className="h-3 bg-[#ebebeb] rounded w-40" />
+                  <div className="h-3.5 bg-card-hover rounded" style={{ width: `${35 + (i % 3) * 12}%` }} />
+                  <div className="h-3 bg-card-hover rounded w-40" />
                 </div>
-                <div className="h-5 w-20 bg-[#ebebeb] rounded-full" />
+                <div className="h-5 w-20 bg-card-hover rounded-full" />
               </div>
             ))}
           </div>
         ) : filtered.length === 0 ? (
-          <div className="rounded-xl border border-[#e5e5e5] bg-white px-5 py-12 text-center">
-            <p className="text-sm text-[#a3a3a3]">
+          <div className="rounded-2xl border border-border bg-background px-5 py-12 text-center">
+            <p className="text-sm text-muted">
               {searchQ ? "No editors match your search." : "No editors yet. Use Invite to add editors."}
             </p>
           </div>
         ) : (
-          <div className="rounded-xl border border-[#e5e5e5] bg-white overflow-hidden">
+          <div className="rounded-2xl border border-border bg-background overflow-hidden">
             {filtered.map((editor, i) => (
               <div
                 key={editor.id}
                 onClick={() => selectEditor(editor)}
-                className={`flex items-center gap-4 px-5 py-4 cursor-pointer hover:bg-[#fafafa] transition-colors ${i < filtered.length - 1 ? "border-b border-[#f5f5f5]" : ""} ${selected?.id === editor.id ? "bg-[#fafafa]" : ""}`}
+                className={`flex items-center gap-4 px-5 py-4 cursor-pointer hover:bg-surface-raised transition-colors ${i < filtered.length - 1 ? "border-b border-card" : ""} ${selected?.id === editor.id ? "bg-surface-raised" : ""}`}
               >
                 <div className="flex-shrink-0">
-                  <Avatar src={editor.avatar} name={editor.name} size={40} className="ring-1 ring-[#e5e5e5]" />
+                  <Avatar src={editor.avatar} name={editor.name} size={40} className="ring-1 ring-border" />
                 </div>
 
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 mb-0.5 flex-wrap">
-                    <span className="text-sm font-semibold text-[#0a0a0a]">{editor.name}</span>
+                    <span className="text-sm font-semibold text-foreground">{editor.name}</span>
                     {editor.verified && <span className="text-[10px] font-semibold text-[#22c55e] bg-[#F0FDF4] px-1.5 py-0.5 rounded-full">Verified</span>}
-                    {editor.banned && <span className="text-[10px] font-semibold text-[#F44444] bg-[#FFF0F0] px-1.5 py-0.5 rounded-full">Banned</span>}
+                    {editor.banned && <span className="text-[10px] font-semibold text-accent bg-[#FFF0F0] px-1.5 py-0.5 rounded-full">Banned</span>}
                   </div>
-                  <div className="flex items-center gap-2 text-xs text-[#a3a3a3] flex-wrap">
+                  <div className="flex items-center gap-2 text-xs text-muted flex-wrap">
                     <span>@{editor.handle}</span>
                     {editor.assignments.length > 0 && (
                       <>
-                        <span className="text-[#e5e5e5]">·</span>
+                        <span className="text-border">·</span>
                         <span className="flex items-center gap-1.5">
                           {editor.assignments.slice(0, 4).map(a => (
                             <span key={a.sectionId} className="inline-block w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ backgroundColor: a.section.color }} title={a.section.name} />
@@ -831,14 +831,14 @@ export default function AdminEditorsPage() {
                 {editor.activeAssignedCount > 0 && (
                   <div className="hidden sm:flex flex-col items-center flex-shrink-0 w-12">
                     <div className="flex items-center gap-1">
-                      <FileText className="w-3.5 h-3.5 text-[#a3a3a3]" />
-                      <span className="text-sm font-semibold text-[#0a0a0a]">{editor.activeAssignedCount}</span>
+                      <FileText className="w-3.5 h-3.5 text-muted" />
+                      <span className="text-sm font-semibold text-foreground">{editor.activeAssignedCount}</span>
                     </div>
-                    <span className="text-[10px] text-[#a3a3a3]">in queue</span>
+                    <span className="text-[10px] text-muted">in queue</span>
                   </div>
                 )}
 
-                <ChevronRight className="w-3.5 h-3.5 text-[#d4d4d4] flex-shrink-0" />
+                <ChevronRight className="w-3.5 h-3.5 text-muted flex-shrink-0" />
               </div>
             ))}
           </div>
@@ -848,28 +848,28 @@ export default function AdminEditorsPage() {
       {/* Coverage view */}
       {mainTab === "coverage" && (
         loading ? (
-          <div className="rounded-xl border border-[#e5e5e5] bg-white overflow-hidden">
+          <div className="rounded-2xl border border-border bg-background overflow-hidden">
             {Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className={`px-5 py-4 animate-pulse ${i < 3 ? "border-b border-[#f5f5f5]" : ""}`}>
-                <div className="h-3.5 bg-[#ebebeb] rounded w-32 mb-3" />
+              <div key={i} className={`px-5 py-4 animate-pulse ${i < 3 ? "border-b border-card" : ""}`}>
+                <div className="h-3.5 bg-card-hover rounded w-32 mb-3" />
                 <div className="flex gap-2">
-                  <div className="h-7 w-20 bg-[#ebebeb] rounded-lg" />
-                  <div className="h-7 w-24 bg-[#ebebeb] rounded-lg" />
+                  <div className="h-7 w-20 bg-card-hover rounded-lg" />
+                  <div className="h-7 w-24 bg-card-hover rounded-lg" />
                 </div>
               </div>
             ))}
           </div>
         ) : coverageData.length === 0 ? (
-          <div className="rounded-xl border border-[#e5e5e5] bg-white px-5 py-12 text-center">
-            <p className="text-sm text-[#a3a3a3]">No sections configured.</p>
+          <div className="rounded-2xl border border-border bg-background px-5 py-12 text-center">
+            <p className="text-sm text-muted">No sections configured.</p>
           </div>
         ) : (
-          <div className="rounded-xl border border-[#e5e5e5] bg-white overflow-hidden">
+          <div className="rounded-2xl border border-border bg-background overflow-hidden">
             {coverageData.map(({ section, sectionEditors }, i) => (
-              <div key={section.id} className={`px-5 py-4 ${i < coverageData.length - 1 ? "border-b border-[#f5f5f5]" : ""}`}>
+              <div key={section.id} className={`px-5 py-4 ${i < coverageData.length - 1 ? "border-b border-card" : ""}`}>
                 <div className="flex items-center gap-2 mb-2.5">
                   <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: section.color }} />
-                  <span className="text-sm font-medium text-[#0a0a0a]">{section.name}</span>
+                  <span className="text-sm font-medium text-foreground">{section.name}</span>
                   {sectionEditors.length === 0 && (
                     <span className="ml-auto text-[10px] font-medium text-[#D97706] bg-[#FFF9EC] px-1.5 py-0.5 rounded-full">No editor</span>
                   )}
@@ -882,17 +882,17 @@ export default function AdminEditorsPage() {
                         <button
                           key={e.id}
                           onClick={() => selectEditor(e)}
-                          className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-[#fafafa] border border-[#f0f0f0] hover:border-[#d4d4d4] transition-colors text-xs text-[#0a0a0a]"
+                          className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-surface-raised border border-subtle hover:border-border-strong transition-colors text-xs text-foreground"
                         >
                           <Avatar src={e.avatar} name={e.name} size={16} />
                           {e.name}
-                          {assignment?.canPublish && <span className="text-[9px] text-[#22c55e] font-semibold ml-0.5">pub</span>}
+                          {assignment?.canPublish && <span className="text-[11px] text-[#22c55e] font-semibold ml-0.5">pub</span>}
                         </button>
                       );
                     })}
                   </div>
                 ) : (
-                  <p className="text-xs text-[#a3a3a3]">Articles submitted here have no reviewer.</p>
+                  <p className="text-xs text-muted">Articles submitted here have no reviewer.</p>
                 )}
               </div>
             ))}
@@ -904,26 +904,26 @@ export default function AdminEditorsPage() {
       {mainTab === "sections" && (
         <div className="space-y-3">
           {/* Create new section */}
-          <div className="rounded-xl border border-[#e5e5e5] bg-white p-4 space-y-3">
-            <p className="text-xs font-semibold text-[#a3a3a3] uppercase tracking-wide">New section</p>
+          <div className="rounded-2xl border border-border bg-background p-4 space-y-3">
+            <p className="text-xs font-semibold text-muted uppercase tracking-wide">New section</p>
             <div className="flex gap-2">
               <input
                 value={newSectionName}
                 onChange={e => setNewSectionName(e.target.value)}
                 onKeyDown={e => e.key === "Enter" && handleCreateSection()}
                 placeholder="Section name"
-                className="flex-1 px-3.5 py-2 rounded-xl bg-[#fafafa] border border-[#e5e5e5] text-sm text-[#0a0a0a] placeholder:text-[#a3a3a3] outline-none focus:border-[#d4d4d4] transition-colors"
+                className="flex-1 px-3.5 py-2 rounded-xl bg-surface-raised border border-border text-sm text-foreground placeholder:text-muted outline-none focus:border-border-strong transition-colors"
               />
               <input
                 type="color"
                 value={newSectionColor}
                 onChange={e => setNewSectionColor(e.target.value)}
-                className="w-10 h-10 rounded-lg border border-[#e5e5e5] cursor-pointer bg-[#fafafa] p-1"
+                className="w-10 h-10 rounded-lg border border-border cursor-pointer bg-surface-raised p-1"
               />
               <button
                 onClick={handleCreateSection}
                 disabled={!newSectionName.trim() || addingSection}
-                className="px-4 py-2 rounded-xl bg-[#0a0a0a] text-white text-sm font-medium hover:bg-[#1a1a1a] transition-colors disabled:opacity-40 flex items-center gap-1.5"
+                className="px-4 py-2 rounded-xl bg-foreground text-white text-sm font-medium hover:bg-[#1a1a1a] transition-colors disabled:opacity-40 flex items-center gap-1.5"
               >
                 {addingSection ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />}
                 Add
@@ -932,38 +932,38 @@ export default function AdminEditorsPage() {
           </div>
 
           {/* Section list */}
-          <div className="rounded-xl border border-[#e5e5e5] bg-white overflow-hidden">
+          <div className="rounded-2xl border border-border bg-background overflow-hidden">
             {allSections.length === 0 ? (
               <div className="px-5 py-10 text-center">
-                <p className="text-sm text-[#a3a3a3]">No sections yet.</p>
+                <p className="text-sm text-muted">No sections yet.</p>
               </div>
             ) : (
               allSections.map((section, i) => (
-                <div key={section.id} className={`px-5 py-3.5 flex items-center gap-3 ${i < allSections.length - 1 ? "border-b border-[#f5f5f5]" : ""}`}>
+                <div key={section.id} className={`px-5 py-3.5 flex items-center gap-3 ${i < allSections.length - 1 ? "border-b border-card" : ""}`}>
                   {editingSection?.id === section.id ? (
                     <>
                       <input
                         value={editingSection.name}
                         onChange={e => setEditingSection(s => s ? { ...s, name: e.target.value } : s)}
-                        className="flex-1 px-3 py-1.5 rounded-lg bg-[#fafafa] border border-[#e5e5e5] text-sm text-[#0a0a0a] outline-none focus:border-[#d4d4d4] transition-colors"
+                        className="flex-1 px-3 py-1.5 rounded-lg bg-surface-raised border border-border text-sm text-foreground outline-none focus:border-border-strong transition-colors"
                       />
                       <input
                         type="color"
                         value={editingSection.color}
                         onChange={e => setEditingSection(s => s ? { ...s, color: e.target.value } : s)}
-                        className="w-8 h-8 rounded-lg border border-[#e5e5e5] cursor-pointer bg-[#fafafa] p-0.5"
+                        className="w-8 h-8 rounded-lg border border-border cursor-pointer bg-surface-raised p-0.5"
                       />
-                      <button onClick={handleUpdateSection} disabled={addingSection} className="text-xs text-white bg-[#0a0a0a] px-3 py-1.5 rounded-lg hover:bg-[#1a1a1a] transition-colors disabled:opacity-40">Save</button>
-                      <button onClick={() => setEditingSection(null)} className="text-xs text-[#737373] px-2 py-1.5 transition-colors hover:text-[#0a0a0a]">Cancel</button>
+                      <button onClick={handleUpdateSection} disabled={addingSection} className="text-xs text-white bg-foreground px-3 py-1.5 rounded-lg hover:bg-[#1a1a1a] transition-colors disabled:opacity-40">Save</button>
+                      <button onClick={() => setEditingSection(null)} className="text-xs text-muted px-2 py-1.5 transition-colors hover:text-foreground">Cancel</button>
                     </>
                   ) : (
                     <>
                       <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ backgroundColor: section.color }} />
-                      <span className={`flex-1 text-sm ${section.active ? "text-[#0a0a0a]" : "text-[#a3a3a3] line-through"}`}>{section.name}</span>
+                      <span className={`flex-1 text-sm ${section.active ? "text-foreground" : "text-muted line-through"}`}>{section.name}</span>
                       {!section.active && <span className="text-[10px] font-medium text-[#D97706] bg-[#FFF9EC] px-1.5 py-0.5 rounded-full">Inactive</span>}
-                      <button onClick={() => setEditingSection({ id: section.id, name: section.name, color: section.color })} className="text-xs text-[#525252] hover:text-[#0a0a0a] px-2 py-1 transition-colors">Edit</button>
+                      <button onClick={() => setEditingSection({ id: section.id, name: section.name, color: section.color })} className="text-xs text-muted-strong hover:text-foreground px-2 py-1 transition-colors">Edit</button>
                       {section.active ? (
-                        <button onClick={() => setDeactivateConfirmId(section.id)} className="text-xs text-[#F44444] hover:text-[#cc2a2a] px-2 py-1 transition-colors">Deactivate</button>
+                        <button onClick={() => setDeactivateConfirmId(section.id)} className="text-xs text-accent hover:text-[#cc2a2a] px-2 py-1 transition-colors">Deactivate</button>
                       ) : (
                         <button onClick={() => handleReactivateSection(section.id)} className="text-xs text-[#22c55e] hover:text-[#16a34a] px-2 py-1 transition-colors">Restore</button>
                       )}
@@ -992,33 +992,33 @@ export default function AdminEditorsPage() {
               onClick={() => setSelected(null)}
             />
             <motion.div
-              className="fixed top-0 right-0 bottom-0 w-full max-w-[440px] bg-white shadow-[0_0_40px_rgba(0,0,0,0.12)] z-50 flex flex-col overflow-hidden"
+              className="fixed top-0 right-0 bottom-0 w-full max-w-[440px] bg-background shadow-[0_0_40px_rgba(0,0,0,0.12)] z-50 flex flex-col overflow-hidden"
               initial={{ x: "100%" }}
               animate={{ x: 0 }}
               exit={{ x: "100%" }}
               transition={{ type: "spring", stiffness: 400, damping: 40 }}
             >
               {/* Header */}
-              <div className="px-6 pt-6 pb-0 border-b border-[#f5f5f5] flex-shrink-0">
+              <div className="px-6 pt-6 pb-0 border-b border-card flex-shrink-0">
                 <div className="flex items-start justify-between mb-4">
                   <div className="flex items-center gap-3">
-                    <Avatar src={selected.avatar} name={selected.name} size={56} className="ring-1 ring-[#e5e5e5]" />
+                    <Avatar src={selected.avatar} name={selected.name} size={56} className="ring-1 ring-border" />
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-base font-semibold text-[#0a0a0a]">{selected.name}</span>
+                        <span className="text-base font-semibold text-foreground">{selected.name}</span>
                         {selected.verified && <span className="text-[10px] font-semibold text-[#22c55e] bg-[#F0FDF4] px-1.5 py-0.5 rounded-full">Verified</span>}
-                        {selected.banned && <span className="text-[10px] font-semibold text-[#F44444] bg-[#FFF0F0] px-1.5 py-0.5 rounded-full">Banned</span>}
+                        {selected.banned && <span className="text-[10px] font-semibold text-accent bg-[#FFF0F0] px-1.5 py-0.5 rounded-full">Banned</span>}
                       </div>
-                      <p className="text-xs text-[#a3a3a3] mt-0.5">@{selected.handle}</p>
-                      {selected.title && <p className="text-xs text-[#737373] mt-0.5">{selected.title}</p>}
+                      <p className="text-xs text-muted mt-0.5">@{selected.handle}</p>
+                      {selected.title && <p className="text-xs text-muted mt-0.5">{selected.title}</p>}
                     </div>
                   </div>
-                  <button onClick={() => setSelected(null)} className="p-1.5 rounded-lg hover:bg-[#f5f5f5] transition-colors flex-shrink-0 ml-2">
-                    <X className="w-4 h-4 text-[#737373]" />
+                  <button onClick={() => setSelected(null)} className="p-1.5 rounded-lg hover:bg-card transition-colors flex-shrink-0 ml-2">
+                    <X className="w-4 h-4 text-muted" />
                   </button>
                 </div>
 
-                <div className="flex items-center gap-4 text-xs text-[#737373] mb-3">
+                <div className="flex items-center gap-4 text-xs text-muted mb-3">
                   <span className="flex items-center gap-1.5">
                     <FileText className="w-3.5 h-3.5" />
                     {selected.activeAssignedCount} in queue
@@ -1041,8 +1041,8 @@ export default function AdminEditorsPage() {
                       onClick={() => handleDetailTab(tab)}
                       className={`px-3 py-2.5 text-xs font-medium capitalize transition-colors border-b-2 ${
                         detailTab === tab
-                          ? "border-[#0a0a0a] text-[#0a0a0a]"
-                          : "border-transparent text-[#737373] hover:text-[#0a0a0a]"
+                          ? "border-foreground text-foreground"
+                          : "border-transparent text-muted hover:text-foreground"
                       }`}
                     >
                       {tab}
@@ -1057,36 +1057,36 @@ export default function AdminEditorsPage() {
                 {/* Details tab */}
                 {detailTab === "details" && (
                   <>
-                    <div className="px-6 py-4 border-b border-[#f5f5f5]">
+                    <div className="px-6 py-4 border-b border-card">
                       <div className="space-y-2.5">
                         <div className="flex items-start gap-3 text-sm">
-                          <span className="text-[#a3a3a3] text-xs w-14 flex-shrink-0 pt-0.5">Email</span>
-                          <span className="text-[#0a0a0a] break-all">{selected.email}</span>
+                          <span className="text-muted text-xs w-14 flex-shrink-0 pt-0.5">Email</span>
+                          <span className="text-foreground break-all">{selected.email}</span>
                         </div>
                         {selected.location && (
                           <div className="flex items-center gap-3 text-sm">
-                            <span className="text-[#a3a3a3] text-xs w-14 flex-shrink-0">Location</span>
-                            <span className="text-[#525252]">{selected.location}</span>
+                            <span className="text-muted text-xs w-14 flex-shrink-0">Location</span>
+                            <span className="text-muted-strong">{selected.location}</span>
                           </div>
                         )}
                         {selected.website && (
                           <div className="flex items-center gap-3 text-sm">
-                            <span className="text-[#a3a3a3] text-xs w-14 flex-shrink-0">Website</span>
-                            <a href={selected.website} target="_blank" rel="noopener noreferrer" className="text-[#F44444] hover:underline truncate" onClick={e => e.stopPropagation()}>
+                            <span className="text-muted text-xs w-14 flex-shrink-0">Website</span>
+                            <a href={selected.website} target="_blank" rel="noopener noreferrer" className="text-accent hover:underline truncate" onClick={e => e.stopPropagation()}>
                               {selected.website.replace(/^https?:\/\//, "")}
                             </a>
                           </div>
                         )}
                       </div>
-                      {selected.bio && <p className="text-xs text-[#525252] mt-3 leading-relaxed">{selected.bio}</p>}
+                      {selected.bio && <p className="text-xs text-muted-strong mt-3 leading-relaxed">{selected.bio}</p>}
                     </div>
 
-                    <div className="px-6 py-4 border-b border-[#f5f5f5]">
+                    <div className="px-6 py-4 border-b border-card">
                       <div className="flex items-center justify-between mb-3">
-                        <p className="text-[10px] font-semibold text-[#a3a3a3] uppercase tracking-wide">Sections</p>
+                        <p className="text-[10px] font-semibold text-muted uppercase tracking-wide">Sections</p>
                         <button
                           onClick={() => { setShowAddSection(v => !v); setAddingSectionId(null); setAddCanPublish(false); }}
-                          className="flex items-center gap-1 text-xs text-[#525252] hover:text-[#0a0a0a] transition-colors"
+                          className="flex items-center gap-1 text-xs text-muted-strong hover:text-foreground transition-colors"
                         >
                           <Plus className="w-3 h-3" />
                           Add
@@ -1094,25 +1094,25 @@ export default function AdminEditorsPage() {
                       </div>
 
                       {selected.assignments.length === 0 && !showAddSection && (
-                        <p className="text-xs text-[#a3a3a3]">No sections assigned.</p>
+                        <p className="text-xs text-muted">No sections assigned.</p>
                       )}
 
                       <div className="space-y-1">
                         {selected.assignments.map(a => (
                           <div key={a.sectionId} className="flex items-center gap-2.5 py-1.5">
                             <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: a.section.color }} />
-                            <span className="text-sm text-[#0a0a0a] flex-1 min-w-0 truncate">{a.section.name}</span>
+                            <span className="text-sm text-foreground flex-1 min-w-0 truncate">{a.section.name}</span>
                             <div className="flex items-center gap-1.5 flex-shrink-0">
-                              <span className="text-[10px] text-[#a3a3a3]">publish</span>
+                              <span className="text-[10px] text-muted">publish</span>
                               <button
                                 type="button"
                                 onClick={() => handleToggleCanPublish(selected.id, a.sectionId, !a.canPublish)}
-                                className={`relative w-7 h-4 rounded-full transition-colors cursor-pointer ${a.canPublish ? "bg-[#22c55e]" : "bg-[#e5e5e5]"}`}
+                                className={`relative w-7 h-4 rounded-full transition-colors cursor-pointer ${a.canPublish ? "bg-[#22c55e]" : "bg-border"}`}
                               >
-                                <span className={`absolute top-0.5 w-3 h-3 bg-white rounded-full shadow transition-all ${a.canPublish ? "left-3.5" : "left-0.5"}`} />
+                                <span className={`absolute top-0.5 w-3 h-3 bg-background rounded-full shadow transition-all ${a.canPublish ? "left-3.5" : "left-0.5"}`} />
                               </button>
                             </div>
-                            <button onClick={() => handleRemoveSection(selected.id, a.sectionId)} className="p-0.5 rounded text-[#d4d4d4] hover:text-[#F44444] transition-colors flex-shrink-0">
+                            <button onClick={() => handleRemoveSection(selected.id, a.sectionId)} className="p-0.5 rounded text-muted hover:text-accent transition-colors flex-shrink-0">
                               <X className="w-3 h-3" />
                             </button>
                           </div>
@@ -1132,7 +1132,7 @@ export default function AdminEditorsPage() {
                               <select
                                 value={addingSectionId ?? ""}
                                 onChange={e => setAddingSectionId(Number(e.target.value) || null)}
-                                className="w-full px-3 py-2 rounded-lg bg-[#fafafa] border border-[#e5e5e5] text-sm text-[#0a0a0a] outline-none focus:border-[#d4d4d4] transition-colors"
+                                className="w-full px-3 py-2 rounded-lg bg-surface-raised border border-border text-sm text-foreground outline-none focus:border-border-strong transition-colors"
                               >
                                 <option value="">Pick a section…</option>
                                 {allSections.filter(s => !selected.assignments.some(a => a.sectionId === s.id)).map(s => (
@@ -1141,17 +1141,17 @@ export default function AdminEditorsPage() {
                               </select>
                               <div className="flex items-center justify-between">
                                 <div className="flex items-center gap-2">
-                                  <button type="button" onClick={() => setAddCanPublish(v => !v)} className={`relative w-7 h-4 rounded-full transition-colors cursor-pointer ${addCanPublish ? "bg-[#22c55e]" : "bg-[#e5e5e5]"}`}>
-                                    <span className={`absolute top-0.5 w-3 h-3 bg-white rounded-full shadow transition-all ${addCanPublish ? "left-3.5" : "left-0.5"}`} />
+                                  <button type="button" onClick={() => setAddCanPublish(v => !v)} className={`relative w-7 h-4 rounded-full transition-colors cursor-pointer ${addCanPublish ? "bg-[#22c55e]" : "bg-border"}`}>
+                                    <span className={`absolute top-0.5 w-3 h-3 bg-background rounded-full shadow transition-all ${addCanPublish ? "left-3.5" : "left-0.5"}`} />
                                   </button>
-                                  <span className="text-xs text-[#525252]">Can publish</span>
+                                  <span className="text-xs text-muted-strong">Can publish</span>
                                 </div>
                                 <div className="flex items-center gap-2">
-                                  <button onClick={() => { setShowAddSection(false); setAddingSectionId(null); }} className="text-xs text-[#737373] hover:text-[#0a0a0a] px-2 py-1 transition-colors">Cancel</button>
+                                  <button onClick={() => { setShowAddSection(false); setAddingSectionId(null); }} className="text-xs text-muted hover:text-foreground px-2 py-1 transition-colors">Cancel</button>
                                   <button
                                     onClick={() => handleAddSection(selected.id)}
                                     disabled={!addingSectionId || addingSectionLoading}
-                                    className="text-xs text-white bg-[#0a0a0a] hover:bg-[#1a1a1a] px-3 py-1 rounded-lg transition-colors disabled:opacity-40 flex items-center gap-1.5"
+                                    className="text-xs text-white bg-foreground hover:bg-[#1a1a1a] px-3 py-1 rounded-lg transition-colors disabled:opacity-40 flex items-center gap-1.5"
                                   >
                                     {addingSectionLoading && <Loader2 className="w-3 h-3 animate-spin" />}
                                     Assign
@@ -1164,11 +1164,11 @@ export default function AdminEditorsPage() {
                       </AnimatePresence>
                     </div>
 
-                    <div className="px-6 py-4 border-b border-[#f5f5f5] space-y-4">
-                      <p className="text-[10px] font-semibold text-[#a3a3a3] uppercase tracking-wide">Permissions</p>
+                    <div className="px-6 py-4 border-b border-card space-y-4">
+                      <p className="text-[10px] font-semibold text-muted uppercase tracking-wide">Permissions</p>
                       <div className="flex items-center justify-between">
-                        <span className="text-sm text-[#0a0a0a]">Role</span>
-                        {changing ? <Loader2 className="w-4 h-4 animate-spin text-[#a3a3a3]" /> : (
+                        <span className="text-sm text-foreground">Role</span>
+                        {changing ? <Loader2 className="w-4 h-4 animate-spin text-muted" /> : (
                           <div className="w-40">
                             <Dropdown
                               value="EDITOR"
@@ -1176,7 +1176,7 @@ export default function AdminEditorsPage() {
                               options={[
                                 { value: "EDITOR", label: "Editor", description: "Editor", badge: { label: "Editor", className: "bg-sky-500/10 text-sky-600 border border-sky-500/20" } },
                                 { value: "AUTHOR", label: "Author", description: "Author", badge: { label: "Author", className: "bg-purple-500/10 text-purple-600 border border-purple-500/20" } },
-                                { value: "CIRCLE", label: "Circle", description: "Circle", badge: { label: "Circle", className: "bg-red-500/10 text-[#F44444] border border-red-500/20" } },
+                                { value: "CIRCLE", label: "Circle", description: "Circle", badge: { label: "Circle", className: "bg-red-500/10 text-accent border border-red-500/20" } },
                                 { value: "ADMIN", label: "Admin", description: "Admin", badge: { label: "Admin", className: "bg-card text-foreground border border-border" } },
                                 { value: "NORMAL", label: "Normal", description: "Normal", badge: { label: "Normal", className: "bg-card text-muted border border-border" } },
                               ]}
@@ -1186,15 +1186,15 @@ export default function AdminEditorsPage() {
                       </div>
                       <div className="flex items-center justify-between">
                         <div>
-                          <p className="text-sm text-[#0a0a0a]">Banned</p>
-                          <p className="text-xs text-[#a3a3a3]">Restrict platform access</p>
+                          <p className="text-sm text-foreground">Banned</p>
+                          <p className="text-xs text-muted">Restrict platform access</p>
                         </div>
                         <button
                           type="button"
                           onClick={() => handleBanToggle(selected.id, !selected.banned)}
-                          className={`relative w-9 h-5 rounded-full transition-colors cursor-pointer flex-shrink-0 ${selected.banned ? "bg-[#F44444]" : "bg-[#e5e5e5]"}`}
+                          className={`relative w-9 h-5 rounded-full transition-colors cursor-pointer flex-shrink-0 ${selected.banned ? "bg-accent" : "bg-border"}`}
                         >
-                          <span className={`absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-all ${selected.banned ? "left-4" : "left-0.5"}`} />
+                          <span className={`absolute top-0.5 w-4 h-4 bg-background rounded-full shadow transition-all ${selected.banned ? "left-4" : "left-0.5"}`} />
                         </button>
                       </div>
                     </div>
@@ -1204,16 +1204,16 @@ export default function AdminEditorsPage() {
                         href={`/author/${selected.handle}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border border-[#e5e5e5] text-sm text-[#0a0a0a] hover:bg-[#fafafa] transition-colors"
+                        className="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border border-border text-sm text-foreground hover:bg-surface-raised transition-colors"
                         onClick={e => e.stopPropagation()}
                       >
-                        <ExternalLink className="w-3.5 h-3.5 text-[#737373]" />
+                        <ExternalLink className="w-3.5 h-3.5 text-muted" />
                         View public profile
                       </a>
                       <button
                         onClick={() => setDeleteConfirm(selected.id)}
                         disabled={deleting}
-                        className="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border border-[#F44444]/20 text-sm text-[#F44444] hover:bg-[#FFF0F0] transition-colors disabled:opacity-50"
+                        className="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border border-accent/20 text-sm text-accent hover:bg-[#FFF0F0] transition-colors disabled:opacity-50"
                       >
                         {deleting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
                         Delete editor
@@ -1228,31 +1228,31 @@ export default function AdminEditorsPage() {
                     {loadingDetail ? (
                       <div className="space-y-3 pt-2">
                         {Array.from({ length: 4 }).map((_, i) => (
-                          <div key={i} className="h-12 bg-[#f5f5f5] rounded-xl animate-pulse" />
+                          <div key={i} className="h-12 bg-card rounded-xl animate-pulse" />
                         ))}
                       </div>
                     ) : editorPosts.length === 0 ? (
-                      <p className="text-sm text-[#a3a3a3] text-center py-8">No posts assigned.</p>
+                      <p className="text-sm text-muted text-center py-8">No posts assigned.</p>
                     ) : (
                       <div>
                         {editorPosts.map((post, i) => (
-                          <div key={post.id} className={`flex items-center gap-3 py-3 ${i < editorPosts.length - 1 ? "border-b border-[#f5f5f5]" : ""}`}>
+                          <div key={post.id} className={`flex items-center gap-3 py-3 ${i < editorPosts.length - 1 ? "border-b border-card" : ""}`}>
                             <div className="flex-1 min-w-0">
-                              <p className="text-sm text-[#0a0a0a] truncate">{post.title || "Untitled"}</p>
+                              <p className="text-sm text-foreground truncate">{post.title || "Untitled"}</p>
                               <div className="flex items-center gap-2 mt-0.5">
                                 {post.section && (
-                                  <span className="flex items-center gap-1 text-xs text-[#737373]">
+                                  <span className="flex items-center gap-1 text-xs text-muted">
                                     <span className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ backgroundColor: post.section.color }} />
                                     {post.section.name}
                                   </span>
                                 )}
-                                <span className="text-[10px] text-[#a3a3a3]">{formatDate(post.createdAt)}</span>
+                                <span className="text-[10px] text-muted">{formatDate(post.createdAt)}</span>
                               </div>
                             </div>
                             <span className={`text-[10px] font-medium px-1.5 py-0.5 rounded-full flex-shrink-0 ${
                               post.status === "published" ? "bg-[#F0FDF4] text-[#22c55e]" :
                               post.status === "pending" ? "bg-[#FFF9EC] text-[#D97706]" :
-                              "bg-[#f5f5f5] text-[#737373]"
+                              "bg-card text-muted"
                             }`}>
                               {post.status}
                             </span>
@@ -1269,23 +1269,23 @@ export default function AdminEditorsPage() {
                     {loadingDetail ? (
                       <div className="space-y-3 pt-2">
                         {Array.from({ length: 5 }).map((_, i) => (
-                          <div key={i} className="h-10 bg-[#f5f5f5] rounded-xl animate-pulse" />
+                          <div key={i} className="h-10 bg-card rounded-xl animate-pulse" />
                         ))}
                       </div>
                     ) : editorActivity.length === 0 ? (
-                      <p className="text-sm text-[#a3a3a3] text-center py-8">No activity yet.</p>
+                      <p className="text-sm text-muted text-center py-8">No activity yet.</p>
                     ) : (
                       <div>
                         {editorActivity.map((item, i) => (
-                          <div key={item.id} className={`flex items-start gap-3 py-3 ${i < editorActivity.length - 1 ? "border-b border-[#f5f5f5]" : ""}`}>
-                            <span className="w-1.5 h-1.5 rounded-full bg-[#d4d4d4] flex-shrink-0 mt-1.5" />
+                          <div key={item.id} className={`flex items-start gap-3 py-3 ${i < editorActivity.length - 1 ? "border-b border-card" : ""}`}>
+                            <span className="w-1.5 h-1.5 rounded-full bg-border-strong flex-shrink-0 mt-1.5" />
                             <div className="flex-1 min-w-0">
-                              <p className="text-sm text-[#0a0a0a] capitalize">{formatAction(item.action)}</p>
+                              <p className="text-sm text-foreground capitalize">{formatAction(item.action)}</p>
                               {item.post?.title && (
-                                <p className="text-xs text-[#737373] truncate mt-0.5">{item.post.title}</p>
+                                <p className="text-xs text-muted truncate mt-0.5">{item.post.title}</p>
                               )}
                             </div>
-                            <span className="text-[10px] text-[#a3a3a3] flex-shrink-0 mt-0.5">{timeAgo(item.createdAt)}</span>
+                            <span className="text-[10px] text-muted flex-shrink-0 mt-0.5">{timeAgo(item.createdAt)}</span>
                           </div>
                         ))}
                       </div>
@@ -1304,50 +1304,50 @@ export default function AdminEditorsPage() {
         {showInvite && (
           <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50 px-4">
             <motion.div
-              className="bg-white rounded-2xl shadow-[0_8px_32px_rgba(0,0,0,0.12)] w-full max-w-md p-6 max-h-[90vh] overflow-y-auto"
+              className="bg-background rounded-2xl shadow-[0_8px_32px_rgba(0,0,0,0.12)] w-full max-w-md p-6 max-h-[90vh] overflow-y-auto"
               initial={{ scale: 0.96, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.96, opacity: 0 }}
               transition={{ type: "spring", stiffness: 400, damping: 35 }}
             >
               <div className="flex items-center justify-between mb-5">
-                <p className="text-sm font-semibold text-[#0a0a0a]">Invite editor</p>
-                <button onClick={() => setShowInvite(false)} className="p-1.5 rounded-lg hover:bg-[#f5f5f5] transition-colors">
-                  <X className="w-4 h-4 text-[#737373]" />
+                <p className="text-sm font-semibold text-foreground">Invite editor</p>
+                <button onClick={() => setShowInvite(false)} className="p-1.5 rounded-lg hover:bg-card transition-colors">
+                  <X className="w-4 h-4 text-muted" />
                 </button>
               </div>
 
               {inviteSent ? (
                 <div className="py-8 text-center">
-                  <p className="text-sm font-medium text-[#0a0a0a]">Invite sent</p>
-                  <p className="text-xs text-[#a3a3a3] mt-1">They'll receive an email to join as an Editor.</p>
+                  <p className="text-sm font-medium text-foreground">Invite sent</p>
+                  <p className="text-xs text-muted mt-1">They'll receive an email to join as an Editor.</p>
                 </div>
               ) : (
                 <div className="space-y-4">
                   <div>
-                    <label className="text-xs font-medium text-[#525252] block mb-1.5">Email <span className="text-[#F44444]">*</span></label>
+                    <label className="text-xs font-medium text-muted-strong block mb-1.5">Email <span className="text-accent">*</span></label>
                     <input
                       type="email"
                       value={inviteEmail}
                       onChange={e => setInviteEmail(e.target.value)}
                       placeholder="editor@example.com"
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#fafafa] border border-[#e5e5e5] text-sm outline-none focus:border-[#d4d4d4] transition-all"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-surface-raised border border-border text-sm outline-none focus:border-border-strong transition-all"
                       autoFocus
                     />
                   </div>
                   <div>
-                    <label className="text-xs font-medium text-[#525252] block mb-1.5">Name <span className="text-[#c0c0c0] font-normal">· optional</span></label>
+                    <label className="text-xs font-medium text-muted-strong block mb-1.5">Name <span className="text-muted font-normal">· optional</span></label>
                     <input
                       type="text"
                       value={inviteName}
                       onChange={e => setInviteName(e.target.value)}
                       placeholder="Editor's name"
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#fafafa] border border-[#e5e5e5] text-sm outline-none focus:border-[#d4d4d4] transition-all"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-surface-raised border border-border text-sm outline-none focus:border-border-strong transition-all"
                     />
                   </div>
 
                   <div>
-                    <label className="text-xs font-medium text-[#525252] block mb-1.5">Sections <span className="text-[#F44444]">*</span></label>
+                    <label className="text-xs font-medium text-muted-strong block mb-1.5">Sections <span className="text-accent">*</span></label>
                     <div className="flex flex-wrap gap-1.5">
                       {allSections.map(s => {
                         const active = inviteSectionIds.includes(s.id);
@@ -1357,7 +1357,7 @@ export default function AdminEditorsPage() {
                             type="button"
                             onClick={() => setInviteSectionIds(prev => prev.includes(s.id) ? prev.filter(x => x !== s.id) : [...prev, s.id])}
                             className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs transition-all border ${
-                              active ? "bg-[#0a0a0a] text-white border-[#0a0a0a]" : "bg-[#fafafa] text-[#525252] border-[#e5e5e5] hover:border-[#d4d4d4]"
+                              active ? "bg-foreground text-white border-foreground" : "bg-surface-raised text-muted-strong border-border hover:border-border-strong"
                             }`}
                           >
                             <span className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ backgroundColor: active ? "white" : s.color }} />
@@ -1370,39 +1370,39 @@ export default function AdminEditorsPage() {
 
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-sm text-[#0a0a0a]">Can publish</p>
-                      <p className="text-xs text-[#a3a3a3]">Allow publishing in assigned sections</p>
+                      <p className="text-sm text-foreground">Can publish</p>
+                      <p className="text-xs text-muted">Allow publishing in assigned sections</p>
                     </div>
                     <button
                       type="button"
                       onClick={() => setInviteCanPublish(v => !v)}
-                      className={`relative w-9 h-5 rounded-full transition-colors cursor-pointer flex-shrink-0 ${inviteCanPublish ? "bg-[#22c55e]" : "bg-[#e5e5e5]"}`}
+                      className={`relative w-9 h-5 rounded-full transition-colors cursor-pointer flex-shrink-0 ${inviteCanPublish ? "bg-[#22c55e]" : "bg-border"}`}
                     >
-                      <span className={`absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-all ${inviteCanPublish ? "left-4" : "left-0.5"}`} />
+                      <span className={`absolute top-0.5 w-4 h-4 bg-background rounded-full shadow transition-all ${inviteCanPublish ? "left-4" : "left-0.5"}`} />
                     </button>
                   </div>
 
                   <div>
-                    <label className="text-xs font-medium text-[#525252] block mb-1.5">Personal note <span className="text-[#c0c0c0] font-normal">· optional</span></label>
+                    <label className="text-xs font-medium text-muted-strong block mb-1.5">Personal note <span className="text-muted font-normal">· optional</span></label>
                     <textarea
                       value={inviteNote}
                       onChange={e => setInviteNote(e.target.value)}
                       placeholder="Add a personal message to the invite email…"
                       rows={2}
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#fafafa] border border-[#e5e5e5] text-sm outline-none focus:border-[#d4d4d4] transition-all resize-none"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-surface-raised border border-border text-sm outline-none focus:border-border-strong transition-all resize-none"
                     />
                   </div>
 
-                  {inviteError && <p className="text-xs text-[#F44444]">{inviteError}</p>}
+                  {inviteError && <p className="text-xs text-accent">{inviteError}</p>}
 
                   <div className="flex gap-2 pt-1">
-                    <button onClick={() => setShowInvite(false)} className="flex-1 py-2.5 rounded-xl border border-[#e5e5e5] text-sm text-[#737373] hover:bg-[#fafafa] transition-colors">
+                    <button onClick={() => setShowInvite(false)} className="flex-1 py-2.5 rounded-xl border border-border text-sm text-muted hover:bg-surface-raised transition-colors">
                       Cancel
                     </button>
                     <button
                       onClick={sendInvite}
                       disabled={sendingInvite || !inviteEmail.trim() || inviteSectionIds.length === 0}
-                      className="flex-1 py-2.5 rounded-xl bg-[#F44444] text-white text-sm font-medium hover:bg-[#E03333] transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
+                      className="flex-1 py-2.5 rounded-xl bg-accent-strong text-white text-sm font-medium hover:bg-accent-strong-hover transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
                     >
                       {sendingInvite && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                       Send invite

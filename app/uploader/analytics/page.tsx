@@ -76,18 +76,18 @@ export default function UploaderAnalyticsPage() {
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div>
-          <p className="text-xl font-semibold text-[#0a0a0a]">Analytics</p>
-          <p className="text-sm text-[#737373] mt-0.5">Your shorts performance</p>
+          <p className="text-xl font-semibold text-foreground">Analytics</p>
+          <p className="text-sm text-muted mt-0.5">Your shorts performance</p>
         </div>
-        <div className="flex items-center gap-1 bg-[#f5f5f5] rounded-xl p-1">
+        <div className="flex items-center gap-1 bg-card rounded-xl p-1">
           {PERIODS.map(p => (
             <button
               key={p.value}
               onClick={() => setPeriod(p.value)}
               className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
                 period === p.value
-                  ? "bg-white text-[#0a0a0a] shadow-sm"
-                  : "text-[#737373] hover:text-[#0a0a0a]"
+                  ? "bg-background text-foreground shadow-sm"
+                  : "text-muted hover:text-foreground"
               }`}
             >
               {p.label}
@@ -98,20 +98,20 @@ export default function UploaderAnalyticsPage() {
 
       {loading && !data ? (
         <div className="flex items-center justify-center py-32">
-          <Loader2 className="w-5 h-5 text-[#a3a3a3] animate-spin" />
+          <Loader2 className="w-5 h-5 text-muted animate-spin" />
         </div>
       ) : (
         <div className="space-y-6">
           {/* KPI cards */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             {kpiCards.map(card => (
-              <div key={card.label} className="bg-white border border-[#f0f0f0] rounded-xl p-4">
+              <div key={card.label} className="bg-background border border-subtle rounded-xl p-4">
                 <div className="flex items-center justify-between mb-3">
-                  <p className="text-xs text-[#737373]">{card.label}</p>
+                  <p className="text-xs text-muted">{card.label}</p>
                   <card.icon className="w-3.5 h-3.5" style={{ color: card.color }} />
                 </div>
-                <p className="text-2xl font-bold text-[#0a0a0a]">{card.value}</p>
-                <p className="text-[11px] text-[#a3a3a3] mt-1">{card.sub}</p>
+                <p className="text-2xl font-bold text-foreground">{card.value}</p>
+                <p className="text-[11px] text-muted mt-1">{card.sub}</p>
               </div>
             ))}
           </div>
@@ -123,14 +123,14 @@ export default function UploaderAnalyticsPage() {
               { label: "Total shares",  value: fmt(k?.totalShares ?? 0), icon: Share2,      color: "#8b5cf6" },
               { label: "Approval rate", value: `${k?.approvalRate ?? 0}%`, icon: TrendingUp, color: "#22c55e" },
             ].map(s => (
-              <div key={s.label} className="bg-white border border-[#f0f0f0] rounded-xl p-4 flex items-center gap-3">
+              <div key={s.label} className="bg-background border border-subtle rounded-xl p-4 flex items-center gap-3">
                 <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0"
                   style={{ background: `${s.color}18` }}>
                   <s.icon className="w-5 h-5" style={{ color: s.color }} />
                 </div>
                 <div>
-                  <p className="text-xl font-bold text-[#0a0a0a]">{s.value}</p>
-                  <p className="text-[11px] text-[#737373]">{s.label}</p>
+                  <p className="text-xl font-bold text-foreground">{s.value}</p>
+                  <p className="text-[11px] text-muted">{s.label}</p>
                 </div>
               </div>
             ))}
@@ -138,18 +138,18 @@ export default function UploaderAnalyticsPage() {
 
           {/* Chart + status breakdown */}
           <div className="grid grid-cols-[1fr_220px] gap-4">
-            <div className="bg-white border border-[#f0f0f0] rounded-xl p-5">
+            <div className="bg-background border border-subtle rounded-xl p-5">
               <div className="flex items-center justify-between mb-4">
-                <p className="text-sm font-semibold text-[#0a0a0a]">
+                <p className="text-sm font-semibold text-foreground">
                   {chartMode === "views" ? "Views over time" : "Shorts created"}
                 </p>
-                <div className="flex items-center gap-1 bg-[#f5f5f5] border border-[#f0f0f0] rounded-lg p-0.5">
+                <div className="flex items-center gap-1 bg-card border border-subtle rounded-lg p-0.5">
                   {(["views", "created"] as const).map(m => (
                     <button
                       key={m}
                       onClick={() => setChartMode(m)}
                       className={`px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors capitalize ${
-                        chartMode === m ? "bg-white text-[#0a0a0a] font-semibold shadow-sm" : "text-[#737373] hover:text-[#0a0a0a]"
+                        chartMode === m ? "bg-background text-foreground font-semibold shadow-sm" : "text-muted hover:text-foreground"
                       }`}
                     >
                       {m}
@@ -185,8 +185,8 @@ export default function UploaderAnalyticsPage() {
             </div>
 
             {/* Status breakdown */}
-            <div className="bg-white border border-[#f0f0f0] rounded-xl p-5">
-              <p className="text-sm font-semibold text-[#0a0a0a] mb-4">Status breakdown</p>
+            <div className="bg-background border border-subtle rounded-xl p-5">
+              <p className="text-sm font-semibold text-foreground mb-4">Status breakdown</p>
               <div className="space-y-3">
                 {data?.statusBreakdown.map(s => {
                   const total = Math.max(data.kpis.total, 1);
@@ -194,10 +194,10 @@ export default function UploaderAnalyticsPage() {
                   return (
                     <div key={s.status}>
                       <div className="flex items-center justify-between mb-1">
-                        <span className="text-xs text-[#737373]">{s.status}</span>
+                        <span className="text-xs text-muted">{s.status}</span>
                         <span className="text-xs font-medium tabular-nums" style={{ color: s.color }}>{s.count}</span>
                       </div>
-                      <div className="h-1.5 rounded-full bg-[#f0f0f0] overflow-hidden">
+                      <div className="h-1.5 rounded-full bg-subtle overflow-hidden">
                         <div
                           className="h-full rounded-full transition-all duration-500"
                           style={{ width: `${pct}%`, background: s.color }}
@@ -212,39 +212,39 @@ export default function UploaderAnalyticsPage() {
 
           {/* Top shorts */}
           {(data?.topShorts?.length ?? 0) > 0 && (
-            <div className="bg-white border border-[#f0f0f0] rounded-xl overflow-hidden">
-              <div className="px-5 py-4 border-b border-[#f0f0f0]">
-                <p className="text-sm font-semibold text-[#0a0a0a]">Top shorts by views</p>
+            <div className="bg-background border border-subtle rounded-xl overflow-hidden">
+              <div className="px-5 py-4 border-b border-subtle">
+                <p className="text-sm font-semibold text-foreground">Top shorts by views</p>
               </div>
-              <div className="divide-y divide-[#f0f0f0]">
+              <div className="divide-y divide-subtle">
                 {data!.topShorts.map((s, i) => (
-                  <div key={s.id} className="px-5 py-3 flex items-center gap-3 hover:bg-[#fafafa] transition-colors">
-                    <span className="text-xs text-[#a3a3a3] w-4 tabular-nums flex-shrink-0">{i + 1}</span>
-                    <div className="w-8 h-11 rounded-lg overflow-hidden bg-[#f5f5f5] border border-[#f0f0f0] flex-shrink-0">
+                  <div key={s.id} className="px-5 py-3 flex items-center gap-3 hover:bg-surface-raised transition-colors">
+                    <span className="text-xs text-muted w-4 tabular-nums flex-shrink-0">{i + 1}</span>
+                    <div className="w-8 h-11 rounded-lg overflow-hidden bg-card border border-subtle flex-shrink-0">
                       {s.thumbnailUrl ? (
                         <img src={s.thumbnailUrl} alt={s.title} className="w-full h-full object-cover" />
                       ) : (
                         <div className="w-full h-full flex items-center justify-center">
-                          <Video className="w-3 h-3 text-[#a3a3a3]" />
+                          <Video className="w-3 h-3 text-muted" />
                         </div>
                       )}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm text-[#0a0a0a] truncate">{s.title}</p>
+                      <p className="text-sm text-foreground truncate">{s.title}</p>
                       <div className="flex items-center gap-3 mt-0.5">
-                        <span className="flex items-center gap-1 text-[11px] text-[#a3a3a3]">
+                        <span className="flex items-center gap-1 text-[11px] text-muted">
                           <Eye className="w-3 h-3" />{fmt(s.views)}
                         </span>
-                        <span className="flex items-center gap-1 text-[11px] text-[#a3a3a3]">
+                        <span className="flex items-center gap-1 text-[11px] text-muted">
                           <Heart className="w-3 h-3" />{fmt(s.likes)}
                         </span>
-                        <span className="flex items-center gap-1 text-[11px] text-[#a3a3a3]">
+                        <span className="flex items-center gap-1 text-[11px] text-muted">
                           <Share2 className="w-3 h-3" />{fmt(s.shares)}
                         </span>
                       </div>
                     </div>
                     <span
-                      className="text-[10px] font-semibold px-2 py-0.5 rounded-full border border-[#f0f0f0] flex-shrink-0 bg-[#f5f5f5]"
+                      className="text-[10px] font-semibold px-2 py-0.5 rounded-full border border-subtle flex-shrink-0 bg-card"
                       style={{
                         color: STATUS_COLORS[s.status.charAt(0).toUpperCase() + s.status.slice(1)] ?? "#737373",
                       }}
@@ -258,9 +258,9 @@ export default function UploaderAnalyticsPage() {
           )}
 
           {(data?.topShorts?.length ?? 0) === 0 && !loading && (
-            <div className="bg-white border border-[#f0f0f0] rounded-xl p-12 text-center">
-              <Video className="w-8 h-8 text-[#d4d4d4] mx-auto mb-3" />
-              <p className="text-sm text-[#a3a3a3]">No shorts yet. Upload your first short to see analytics.</p>
+            <div className="bg-background border border-subtle rounded-xl p-12 text-center">
+              <Video className="w-8 h-8 text-muted mx-auto mb-3" />
+              <p className="text-sm text-muted">No shorts yet. Upload your first short to see analytics.</p>
             </div>
           )}
         </div>

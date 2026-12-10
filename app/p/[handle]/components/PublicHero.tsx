@@ -25,7 +25,7 @@ export default function PublicHero({
   });
 
   return (
-    <div className="bg-white" style={{ borderBottom: "1px solid #ebebeb" }}>
+    <div className="bg-background" style={{ borderBottom: "1px solid #ebebeb" }}>
       {/* Cover */}
       <div
         className="relative w-full"
@@ -50,7 +50,7 @@ export default function PublicHero({
             src={user.avatar}
             name={user.name}
             size={80}
-            className="border-[3px] border-white shadow-[0_0_0_1px_#e5e5e5]"
+            className="border-[3px] border-background shadow-[0_0_0_1px_#e5e5e5]"
           />
         </div>
 
@@ -65,7 +65,7 @@ export default function PublicHero({
             </h1>
             {user.verified && (
               <span
-                className="inline-flex items-center justify-center w-4 h-4 rounded-full text-white text-[9px] font-bold flex-shrink-0"
+                className="inline-flex items-center justify-center w-4 h-4 rounded-full text-white text-[11px] font-bold flex-shrink-0"
                 style={{ background: "#F44444" }}
                 aria-label="Verified"
               >

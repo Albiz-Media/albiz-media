@@ -112,26 +112,26 @@ function ShortRow({ short, active, onClick }: { short: Short; active: boolean; o
   return (
     <button
       onClick={onClick}
-      className={`w-full text-left flex items-center gap-3 px-4 py-3 border-b border-[#f0f0f0] transition-colors ${
-        active ? "bg-[#fafafa]" : "hover:bg-[#fafafa]"
+      className={`w-full text-left flex items-center gap-3 px-4 py-3 border-b border-subtle transition-colors ${
+        active ? "bg-surface-raised" : "hover:bg-surface-raised"
       }`}
     >
-      <div className="w-10 h-14 rounded-lg bg-[#f5f5f5] flex-shrink-0 overflow-hidden">
+      <div className="w-10 h-14 rounded-lg bg-card flex-shrink-0 overflow-hidden">
         {short.thumbnailUrl
           ? <img src={short.thumbnailUrl} alt={short.title} className="w-full h-full object-cover" />
           : <div className="w-full h-full flex items-center justify-center">
-              <Video className="w-4 h-4 text-[#c0c0c0]" />
+              <Video className="w-4 h-4 text-muted" />
             </div>
         }
       </div>
       <div className="flex-1 min-w-0">
-        <p className="text-sm text-[#0a0a0a] font-medium truncate">{short.title}</p>
-        <p className="text-xs text-[#a3a3a3] truncate">@{short.user.handle}</p>
-        <p className="text-[10px] text-[#c0c0c0] mt-0.5">{fmtDate(short.createdAt)}</p>
+        <p className="text-sm text-foreground font-medium truncate">{short.title}</p>
+        <p className="text-xs text-muted truncate">@{short.user.handle}</p>
+        <p className="text-[10px] text-muted mt-0.5">{fmtDate(short.createdAt)}</p>
       </div>
       <div className="flex flex-col items-end gap-1.5 flex-shrink-0">
         <StatusBadge status={short.status} />
-        <ChevronRight className="w-3.5 h-3.5 text-[#d4d4d4]" />
+        <ChevronRight className="w-3.5 h-3.5 text-muted" />
       </div>
     </button>
   );
@@ -174,7 +174,7 @@ function ModerationDetail({
 
   return (
     <div className="h-full overflow-y-auto">
-      <div className="bg-[#0a0a0a]">
+      <div className="bg-foreground">
         <video
           key={short.videoUrl}
           src={short.videoUrl}
@@ -189,56 +189,56 @@ function ModerationDetail({
       <div className="p-5 space-y-4">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="text-base font-semibold text-[#0a0a0a] leading-snug">{short.title}</p>
+            <p className="text-base font-semibold text-foreground leading-snug">{short.title}</p>
             {short.description && (
-              <p className="text-sm text-[#737373] mt-1 leading-relaxed">{short.description}</p>
+              <p className="text-sm text-muted mt-1 leading-relaxed">{short.description}</p>
             )}
           </div>
           <StatusBadge status={short.status} />
         </div>
 
-        <div className="flex items-center gap-2.5 py-3 border-y border-[#f0f0f0]">
+        <div className="flex items-center gap-2.5 py-3 border-y border-subtle">
           <Avatar src={short.user.avatar} name={short.user.name} size={32} />
           <div>
-            <p className="text-sm font-medium text-[#0a0a0a]">{short.user.name}</p>
-            <p className="text-xs text-[#a3a3a3]">@{short.user.handle}</p>
+            <p className="text-sm font-medium text-foreground">{short.user.name}</p>
+            <p className="text-xs text-muted">@{short.user.handle}</p>
           </div>
         </div>
 
         <div className="grid grid-cols-3 gap-3">
-          <div className="text-center py-2 rounded-lg bg-[#fafafa]">
-            <p className="text-lg font-semibold text-[#0a0a0a]">{short.views.toLocaleString()}</p>
-            <p className="text-[10px] text-[#a3a3a3]">Views</p>
+          <div className="text-center py-2 rounded-lg bg-surface-raised">
+            <p className="text-lg font-semibold text-foreground">{short.views.toLocaleString()}</p>
+            <p className="text-[10px] text-muted">Views</p>
           </div>
-          <div className="text-center py-2 rounded-lg bg-[#fafafa]">
-            <p className="text-lg font-semibold text-[#0a0a0a]">{short.likes.toLocaleString()}</p>
-            <p className="text-[10px] text-[#a3a3a3]">Likes</p>
+          <div className="text-center py-2 rounded-lg bg-surface-raised">
+            <p className="text-lg font-semibold text-foreground">{short.likes.toLocaleString()}</p>
+            <p className="text-[10px] text-muted">Likes</p>
           </div>
-          <div className="text-center py-2 rounded-lg bg-[#fafafa]">
-            <p className="text-lg font-semibold text-[#0a0a0a]">{short.shares.toLocaleString()}</p>
-            <p className="text-[10px] text-[#a3a3a3]">Shares</p>
+          <div className="text-center py-2 rounded-lg bg-surface-raised">
+            <p className="text-lg font-semibold text-foreground">{short.shares.toLocaleString()}</p>
+            <p className="text-[10px] text-muted">Shares</p>
           </div>
         </div>
 
-        <div className="text-xs text-[#a3a3a3] space-y-1">
+        <div className="text-xs text-muted space-y-1">
           <div className="flex justify-between">
             <span>Format</span>
-            <span className="capitalize text-[#525252]">{short.format}</span>
+            <span className="capitalize text-muted-strong">{short.format}</span>
           </div>
           <div className="flex justify-between">
             <span>Submitted</span>
-            <span className="text-[#525252]">{fmtDate(short.createdAt)}</span>
+            <span className="text-muted-strong">{fmtDate(short.createdAt)}</span>
           </div>
           {short.publishedAt && (
             <div className="flex justify-between">
               <span>Published</span>
-              <span className="text-[#525252]">{fmtDate(short.publishedAt)}</span>
+              <span className="text-muted-strong">{fmtDate(short.publishedAt)}</span>
             </div>
           )}
         </div>
 
         {short.rejectionNote && (
-          <div className="px-3 py-2.5 rounded-xl bg-[#FEF2F2] border border-[#FCA5A5]/30">
+          <div className="px-3 py-2.5 rounded-xl bg-accent-tint border border-[#FCA5A5]/30">
             <p className="text-[10px] font-semibold text-[#DC2626] mb-1">Previous rejection note</p>
             <p className="text-xs text-[#991B1B]">{short.rejectionNote}</p>
           </div>
@@ -247,12 +247,12 @@ function ModerationDetail({
         {/* Reviewer assignment is advisory (any admin can still act on any
             short) — this exists for queue triage and accountability, not as
             an access gate. Previously no assignment concept existed at all. */}
-        <div className="flex items-center justify-between px-3 py-2.5 rounded-xl bg-[#fafafa] border border-[#f0f0f0]">
-          <div className="text-xs text-[#525252]">
+        <div className="flex items-center justify-between px-3 py-2.5 rounded-xl bg-surface-raised border border-subtle">
+          <div className="text-xs text-muted-strong">
             {short.assignedAdmin ? (
-              <span>Claimed by <strong className="text-[#0a0a0a]">{claimedByMe ? "you" : short.assignedAdmin.name}</strong></span>
+              <span>Claimed by <strong className="text-foreground">{claimedByMe ? "you" : short.assignedAdmin.name}</strong></span>
             ) : (
-              <span className="text-[#a3a3a3]">Unclaimed</span>
+              <span className="text-muted">Unclaimed</span>
             )}
           </div>
           <button
@@ -274,25 +274,25 @@ function ModerationDetail({
               className="overflow-hidden"
             >
               <div className="space-y-2">
-                <label className="text-xs font-medium text-[#525252]">Rejection reason</label>
+                <label className="text-xs font-medium text-muted-strong">Rejection reason</label>
                 <textarea
                   value={rejectNote}
                   onChange={e => setRejectNote(e.target.value)}
                   placeholder="Tell the creator what needs to change…"
                   rows={3}
-                  className="w-full px-3 py-2.5 rounded-xl bg-[#fafafa] border border-[#e5e5e5] text-sm outline-none focus:border-[#F44444] focus:ring-1 focus:ring-[#F44444]/20 transition-all resize-none"
+                  className="w-full px-3 py-2.5 rounded-xl bg-surface-raised border border-border text-sm outline-none focus:border-accent focus:ring-1 focus:ring-accent/20 transition-all resize-none"
                 />
                 <div className="flex gap-2">
                   <button
                     onClick={() => { setShowRejectInput(false); setRejectNote(""); }}
-                    className="flex-1 py-2 rounded-lg border border-[#e5e5e5] text-sm text-[#525252] hover:bg-[#fafafa] transition-colors"
+                    className="flex-1 py-2 rounded-lg border border-border text-sm text-muted-strong hover:bg-surface-raised transition-colors"
                   >
                     Cancel
                   </button>
                   <button
                     onClick={handleReject}
                     disabled={!rejectNote.trim() || loading}
-                    className="flex-1 py-2 rounded-lg bg-[#DC2626] text-white text-sm font-medium hover:bg-[#b91c1c] transition-colors disabled:opacity-40 flex items-center justify-center gap-1.5"
+                    className="flex-1 py-2 rounded-lg bg-[#DC2626] text-white text-sm font-medium hover:bg-accent-on-tint transition-colors disabled:opacity-40 flex items-center justify-center gap-1.5"
                   >
                     {loading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                     Confirm rejection
@@ -313,18 +313,18 @@ function ModerationDetail({
               className="overflow-hidden"
             >
               <div className="space-y-2">
-                <label className="text-xs font-medium text-[#525252]">Publish at</label>
+                <label className="text-xs font-medium text-muted-strong">Publish at</label>
                 <input
                   type="datetime-local"
                   value={publishAt}
                   onChange={e => setPublishAt(e.target.value)}
                   min={new Date(Date.now() + 60_000).toISOString().slice(0, 16)}
-                  className="w-full px-3 py-2.5 rounded-xl bg-[#fafafa] border border-[#e5e5e5] text-sm outline-none focus:border-[#7C3AED] focus:ring-1 focus:ring-[#7C3AED]/20 transition-all"
+                  className="w-full px-3 py-2.5 rounded-xl bg-surface-raised border border-border text-sm outline-none focus:border-[#7C3AED] focus:ring-1 focus:ring-[#7C3AED]/20 transition-all"
                 />
                 <div className="flex gap-2">
                   <button
                     onClick={() => { setShowScheduleInput(false); setPublishAt(""); }}
-                    className="flex-1 py-2 rounded-lg border border-[#e5e5e5] text-sm text-[#525252] hover:bg-[#fafafa] transition-colors"
+                    className="flex-1 py-2 rounded-lg border border-border text-sm text-muted-strong hover:bg-surface-raised transition-colors"
                   >
                     Cancel
                   </button>
@@ -357,7 +357,7 @@ function ModerationDetail({
                 <button
                   onClick={() => setShowRejectInput(true)}
                   disabled={loading}
-                  className="w-full py-2.5 rounded-xl bg-[#FEF2F2] text-[#DC2626] text-sm font-medium hover:bg-[#FEE2E2] transition-colors disabled:opacity-40 flex items-center justify-center gap-2"
+                  className="w-full py-2.5 rounded-xl bg-accent-tint text-[#DC2626] text-sm font-medium hover:bg-[#FEE2E2] transition-colors disabled:opacity-40 flex items-center justify-center gap-2"
                 >
                   <XCircle className="w-4 h-4" />
                   Reject
@@ -385,7 +385,7 @@ function ModerationDetail({
                 <button
                   onClick={() => setShowRejectInput(true)}
                   disabled={loading}
-                  className="w-full py-2.5 rounded-xl bg-[#FEF2F2] text-[#DC2626] text-sm font-medium hover:bg-[#FEE2E2] transition-colors disabled:opacity-40"
+                  className="w-full py-2.5 rounded-xl bg-accent-tint text-[#DC2626] text-sm font-medium hover:bg-[#FEE2E2] transition-colors disabled:opacity-40"
                 >
                   Reject
                 </button>
@@ -396,7 +396,7 @@ function ModerationDetail({
                 <button
                   onClick={() => onAction("unschedule")}
                   disabled={loading}
-                  className="w-full py-2.5 rounded-xl border border-[#e5e5e5] text-[#525252] text-sm hover:bg-[#fafafa] transition-colors disabled:opacity-40 flex items-center justify-center gap-2"
+                  className="w-full py-2.5 rounded-xl border border-border text-muted-strong text-sm hover:bg-surface-raised transition-colors disabled:opacity-40 flex items-center justify-center gap-2"
                 >
                   {loading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                   Cancel schedule
@@ -404,7 +404,7 @@ function ModerationDetail({
                 <button
                   onClick={() => setShowRejectInput(true)}
                   disabled={loading}
-                  className="w-full py-2.5 rounded-xl bg-[#FEF2F2] text-[#DC2626] text-sm font-medium hover:bg-[#FEE2E2] transition-colors disabled:opacity-40"
+                  className="w-full py-2.5 rounded-xl bg-accent-tint text-[#DC2626] text-sm font-medium hover:bg-[#FEE2E2] transition-colors disabled:opacity-40"
                 >
                   Reject
                 </button>
@@ -414,7 +414,7 @@ function ModerationDetail({
               <button
                 onClick={() => setShowRejectInput(true)}
                 disabled={loading}
-                className="w-full py-2.5 rounded-xl border border-[#e5e5e5] text-[#525252] text-sm hover:bg-[#fafafa] transition-colors disabled:opacity-40"
+                className="w-full py-2.5 rounded-xl border border-border text-muted-strong text-sm hover:bg-surface-raised transition-colors disabled:opacity-40"
               >
                 Unpublish &amp; reject
               </button>
@@ -447,23 +447,23 @@ function UploaderDetail({
   return (
     <div className="h-full overflow-y-auto">
       {/* Header */}
-      <div className="px-6 pt-6 pb-5 border-b border-[#f5f5f5]">
+      <div className="px-6 pt-6 pb-5 border-b border-card">
         <div className="flex items-center gap-3 mb-4">
-          <Avatar src={uploader.avatar} name={uploader.name} size={56} className="ring-1 ring-[#e5e5e5]" />
+          <Avatar src={uploader.avatar} name={uploader.name} size={56} className="ring-1 ring-border" />
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-base font-semibold text-[#0a0a0a]">{uploader.name}</span>
+              <span className="text-base font-semibold text-foreground">{uploader.name}</span>
               {uploader.verified && (
                 <span className="text-[10px] font-semibold text-[#22c55e] bg-[#F0FDF4] px-1.5 py-0.5 rounded-full">Verified</span>
               )}
               {banned && (
-                <span className="text-[10px] font-semibold text-[#F44444] bg-[#FFF0F0] px-1.5 py-0.5 rounded-full">Banned</span>
+                <span className="text-[10px] font-semibold text-accent bg-[#FFF0F0] px-1.5 py-0.5 rounded-full">Banned</span>
               )}
             </div>
-            <p className="text-xs text-[#a3a3a3] mt-0.5">@{uploader.handle}</p>
+            <p className="text-xs text-muted mt-0.5">@{uploader.handle}</p>
           </div>
         </div>
-        <div className="flex items-center gap-4 text-xs text-[#737373]">
+        <div className="flex items-center gap-4 text-xs text-muted">
           <span className="flex items-center gap-1.5">
             <Calendar className="w-3.5 h-3.5" />
             Joined {fmtDate(uploader.joinDate)}
@@ -472,46 +472,46 @@ function UploaderDetail({
       </div>
 
       {/* Profile */}
-      <div className="px-6 py-4 border-b border-[#f5f5f5] space-y-2.5">
+      <div className="px-6 py-4 border-b border-card space-y-2.5">
         <div className="flex items-start gap-3 text-sm">
-          <span className="text-[#a3a3a3] text-xs w-14 flex-shrink-0 pt-0.5">Email</span>
-          <span className="text-[#0a0a0a] break-all">{uploader.email}</span>
+          <span className="text-muted text-xs w-14 flex-shrink-0 pt-0.5">Email</span>
+          <span className="text-foreground break-all">{uploader.email}</span>
         </div>
         <div className="flex items-start gap-3 text-sm">
-          <span className="text-[#a3a3a3] text-xs w-14 flex-shrink-0 pt-0.5">Followers</span>
-          <span className="text-[#0a0a0a]">{Number(uploader.followers).toLocaleString()}</span>
+          <span className="text-muted text-xs w-14 flex-shrink-0 pt-0.5">Followers</span>
+          <span className="text-foreground">{Number(uploader.followers).toLocaleString()}</span>
         </div>
       </div>
 
       {/* Permissions */}
-      <div className="px-6 py-4 border-b border-[#f5f5f5] space-y-4">
-        <p className="text-[10px] font-semibold text-[#a3a3a3] uppercase tracking-wide">Permissions</p>
+      <div className="px-6 py-4 border-b border-card space-y-4">
+        <p className="text-[10px] font-semibold text-muted uppercase tracking-wide">Permissions</p>
         <div className="flex items-center justify-between">
           <div>
-            <p className="text-sm text-[#0a0a0a]">Can upload</p>
-            <p className="text-xs text-[#a3a3a3]">Allow submitting videos</p>
+            <p className="text-sm text-foreground">Can upload</p>
+            <p className="text-xs text-muted">Allow submitting videos</p>
           </div>
           <button
             type="button"
             disabled={actionLoading}
             onClick={() => onCanPostToggle(uploader.id, !canPost)}
-            className={`relative w-9 h-5 rounded-full transition-colors cursor-pointer flex-shrink-0 disabled:opacity-50 ${canPost ? "bg-[#F44444]" : "bg-[#e5e5e5]"}`}
+            className={`relative w-9 h-5 rounded-full transition-colors cursor-pointer flex-shrink-0 disabled:opacity-50 ${canPost ? "bg-accent" : "bg-border"}`}
           >
-            <span className={`absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-all ${canPost ? "left-4" : "left-0.5"}`} />
+            <span className={`absolute top-0.5 w-4 h-4 bg-background rounded-full shadow transition-all ${canPost ? "left-4" : "left-0.5"}`} />
           </button>
         </div>
         <div className="flex items-center justify-between">
           <div>
-            <p className="text-sm text-[#0a0a0a]">Banned</p>
-            <p className="text-xs text-[#a3a3a3]">Restrict platform access</p>
+            <p className="text-sm text-foreground">Banned</p>
+            <p className="text-xs text-muted">Restrict platform access</p>
           </div>
           <button
             type="button"
             disabled={actionLoading}
             onClick={() => onBanToggle(uploader.id, !banned)}
-            className={`relative w-9 h-5 rounded-full transition-colors cursor-pointer flex-shrink-0 disabled:opacity-50 ${banned ? "bg-[#F44444]" : "bg-[#e5e5e5]"}`}
+            className={`relative w-9 h-5 rounded-full transition-colors cursor-pointer flex-shrink-0 disabled:opacity-50 ${banned ? "bg-accent" : "bg-border"}`}
           >
-            <span className={`absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-all ${banned ? "left-4" : "left-0.5"}`} />
+            <span className={`absolute top-0.5 w-4 h-4 bg-background rounded-full shadow transition-all ${banned ? "left-4" : "left-0.5"}`} />
           </button>
         </div>
       </div>
@@ -522,15 +522,15 @@ function UploaderDetail({
           href={`/${uploader.handle}`}
           target="_blank"
           rel="noopener noreferrer"
-          className="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border border-[#e5e5e5] text-sm text-[#0a0a0a] hover:bg-[#fafafa] transition-colors"
+          className="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border border-border text-sm text-foreground hover:bg-surface-raised transition-colors"
         >
-          <ExternalLink className="w-3.5 h-3.5 text-[#737373]" />
+          <ExternalLink className="w-3.5 h-3.5 text-muted" />
           View public profile
         </a>
         <button
           onClick={() => onDelete(uploader.id)}
           disabled={actionLoading}
-          className="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border border-[#F44444]/20 text-sm text-[#F44444] hover:bg-[#FFF0F0] transition-colors disabled:opacity-50"
+          className="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border border-accent/20 text-sm text-accent hover:bg-[#FFF0F0] transition-colors disabled:opacity-50"
         >
           {actionLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
           Delete uploader
@@ -715,30 +715,30 @@ export default function AdminUploadersPage() {
   return (
     <div className="h-full flex flex-col">
       {/* Header */}
-      <div className="px-6 py-4 border-b border-[#f0f0f0] flex-shrink-0 space-y-3">
+      <div className="px-6 py-4 border-b border-subtle flex-shrink-0 space-y-3">
         <div className="flex items-center justify-between">
           <AdminPillTabs tabs={MAIN_TABS} activeTab={mainTab} onTabChange={i => { setMainTab(i); setSelectedShort(null); setSelectedUploader(null); }} />
           {mainTab === 2 && stats && (
-            <div className="flex items-center gap-4 text-xs text-[#a3a3a3]">
+            <div className="flex items-center gap-4 text-xs text-muted">
               <span><span className="font-semibold text-[#D97706]">{stats.in_review}</span> in review</span>
               <span><span className="font-semibold text-[#16A34A]">{stats.approved}</span> approved</span>
               <span><span className="font-semibold text-[#2563EB]">{stats.published}</span> published</span>
             </div>
           )}
           {mainTab === 0 && (
-            <p className="text-xs text-[#a3a3a3]">{uploaders.length} uploaders</p>
+            <p className="text-xs text-muted">{uploaders.length} uploaders</p>
           )}
         </div>
 
         {mainTab === 0 && (
           <div className="relative w-64">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#c0c0c0]" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted" />
             <input
               type="text"
               value={uploaderSearch}
               onChange={e => setUploaderSearch(e.target.value)}
               placeholder="Search uploaders…"
-              className="w-full pl-9 pr-3 py-2 rounded-lg bg-[#fafafa] border border-[#e5e5e5] text-sm outline-none focus:border-[#F44444] focus:ring-1 focus:ring-[#F44444]/20 transition-all"
+              className="w-full pl-9 pr-3 py-2 rounded-lg bg-surface-raised border border-border text-sm outline-none focus:border-accent focus:ring-1 focus:ring-accent/20 transition-all"
             />
           </div>
         )}
@@ -747,13 +747,13 @@ export default function AdminUploadersPage() {
           <div className="flex items-center justify-between gap-4">
             <AdminPillTabs tabs={MOD_TABS} activeTab={modTab} onTabChange={handleModTabChange} />
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#c0c0c0]" />
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted" />
               <input
                 type="text"
                 value={modSearch}
                 onChange={e => handleModSearch(e.target.value)}
                 placeholder="Search videos…"
-                className="pl-9 pr-3 py-2 rounded-lg bg-[#fafafa] border border-[#e5e5e5] text-sm outline-none focus:border-[#F44444] focus:ring-1 focus:ring-[#F44444]/20 transition-all w-52"
+                className="pl-9 pr-3 py-2 rounded-lg bg-surface-raised border border-border text-sm outline-none focus:border-accent focus:ring-1 focus:ring-accent/20 transition-all w-52"
               />
             </div>
           </div>
@@ -766,35 +766,38 @@ export default function AdminUploadersPage() {
         {/* ── Uploaders tab ─────────────────────────────────────────────────── */}
         {mainTab === 0 && (
           <>
-            <div className={`flex-shrink-0 border-r border-[#f0f0f0] overflow-y-auto ${selectedUploader ? "w-80" : "w-full"}`}>
+            <div className={`flex-shrink-0 border-r border-subtle overflow-y-auto ${selectedUploader ? "w-80" : "w-full"}`}>
               {uploaderLoading ? (
                 <div className="p-6 space-y-3">
                   {Array.from({ length: 8 }).map((_, i) => (
-                    <div key={i} className="h-16 rounded-xl bg-[#f5f5f5] animate-pulse" />
+                    <div key={i} className="h-16 rounded-xl bg-card animate-pulse" />
                   ))}
                 </div>
               ) : filteredUploaders.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-20">
-                  <Upload className="w-8 h-8 text-[#e5e5e5] mb-3" />
-                  <p className="text-sm text-[#a3a3a3]">{uploaderSearch ? "No uploaders match your search." : "No uploaders yet."}</p>
+                  <Upload className="w-8 h-8 text-border mb-3" />
+                  <p className="text-sm text-muted">{uploaderSearch ? "No uploaders match your search." : "No uploaders yet."}</p>
                 </div>
               ) : (
                 filteredUploaders.map((u, i) => {
                   const banned = u.status === "banned" || u.banned;
                   return (
-                    <button
+                    <div
                       key={u.id}
+                      role="button"
+                      tabIndex={0}
                       onClick={() => setSelectedUploader(selectedUploader?.id === u.id ? null : u)}
-                      className={`w-full text-left flex items-center gap-3 px-5 py-3.5 border-b border-[#f0f0f0] transition-colors ${selectedUploader?.id === u.id ? "bg-[#fafafa]" : "hover:bg-[#fafafa]"}`}
+                      onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setSelectedUploader(selectedUploader?.id === u.id ? null : u); } }}
+                      className={`w-full text-left flex items-center gap-3 px-5 py-3.5 border-b border-subtle transition-colors cursor-pointer ${selectedUploader?.id === u.id ? "bg-surface-raised" : "hover:bg-surface-raised"}`}
                     >
-                      <Avatar src={u.avatar} name={u.name} size={36} className="ring-1 ring-[#e5e5e5]" />
+                      <Avatar src={u.avatar} name={u.name} size={36} className="ring-1 ring-border" />
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-1.5">
-                          <span className="text-sm font-medium text-[#0a0a0a] truncate">{u.name}</span>
+                          <span className="text-sm font-medium text-foreground truncate">{u.name}</span>
                           {u.verified && <span className="text-[10px] font-semibold text-[#22c55e] bg-[#F0FDF4] px-1.5 py-0.5 rounded-full flex-shrink-0">Verified</span>}
-                          {banned && <span className="text-[10px] font-semibold text-[#F44444] bg-[#FFF0F0] px-1.5 py-0.5 rounded-full flex-shrink-0">Banned</span>}
+                          {banned && <span className="text-[10px] font-semibold text-accent bg-[#FFF0F0] px-1.5 py-0.5 rounded-full flex-shrink-0">Banned</span>}
                         </div>
-                        <p className="text-xs text-[#a3a3a3]">@{u.handle}</p>
+                        <p className="text-xs text-muted">@{u.handle}</p>
                       </div>
                       <div className="flex items-center gap-3 flex-shrink-0">
                         <div
@@ -803,15 +806,15 @@ export default function AdminUploadersPage() {
                         >
                           <button
                             type="button"
-                            className={`relative w-8 h-4 rounded-full transition-colors cursor-pointer ${u.canPost ? "bg-[#F44444]" : "bg-[#e5e5e5]"}`}
+                            className={`relative w-8 h-4 rounded-full transition-colors cursor-pointer ${u.canPost ? "bg-accent" : "bg-border"}`}
                           >
-                            <span className={`absolute top-0.5 w-3 h-3 bg-white rounded-full shadow transition-all ${u.canPost ? "left-4" : "left-0.5"}`} />
+                            <span className={`absolute top-0.5 w-3 h-3 bg-background rounded-full shadow transition-all ${u.canPost ? "left-4" : "left-0.5"}`} />
                           </button>
-                          <span className="text-[9px] text-[#c0c0c0]">upload</span>
+                          <span className="text-[11px] text-muted">upload</span>
                         </div>
-                        <ChevronRight className="w-3.5 h-3.5 text-[#d4d4d4]" />
+                        <ChevronRight className="w-3.5 h-3.5 text-muted" />
                       </div>
-                    </button>
+                    </div>
                   );
                 })
               )}
@@ -825,15 +828,15 @@ export default function AdminUploadersPage() {
                   animate={{ opacity: 1, x: 0 }}
                   exit={{ opacity: 0, x: 20 }}
                   transition={{ type: "spring", stiffness: 400, damping: 35, duration: 0.15 }}
-                  className="flex-1 min-w-0 flex flex-col border-l border-[#f0f0f0]"
+                  className="flex-1 min-w-0 flex flex-col border-l border-subtle"
                 >
-                  <div className="px-5 py-3 border-b border-[#f0f0f0] flex items-center justify-between flex-shrink-0">
-                    <p className="text-sm font-medium text-[#0a0a0a] truncate mr-4">{selectedUploader.name}</p>
+                  <div className="px-5 py-3 border-b border-subtle flex items-center justify-between flex-shrink-0">
+                    <p className="text-sm font-medium text-foreground truncate mr-4">{selectedUploader.name}</p>
                     <button
                       onClick={() => setSelectedUploader(null)}
-                      className="p-1.5 rounded-lg hover:bg-[#f5f5f5] transition-colors flex-shrink-0"
+                      className="p-1.5 rounded-lg hover:bg-card transition-colors flex-shrink-0"
                     >
-                      <X className="w-4 h-4 text-[#737373]" />
+                      <X className="w-4 h-4 text-muted" />
                     </button>
                   </div>
                   <div className="flex-1 overflow-hidden">
@@ -861,7 +864,7 @@ export default function AdminUploadersPage() {
                   key={r.label}
                   onClick={() => setAnalyticsDays(r.days)}
                   className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
-                    analyticsDays === r.days ? "bg-[#F44444] text-white" : "text-[#737373] hover:text-[#0a0a0a]"
+                    analyticsDays === r.days ? "bg-accent-strong text-white" : "text-muted hover:text-foreground"
                   }`}
                 >
                   {r.label}
@@ -871,7 +874,7 @@ export default function AdminUploadersPage() {
 
             {analyticsLoading && !analyticsData ? (
               <div className="py-20 flex items-center justify-center">
-                <Loader2 className="w-5 h-5 animate-spin text-[#a3a3a3]" />
+                <Loader2 className="w-5 h-5 animate-spin text-muted" />
               </div>
             ) : (
               <>
@@ -883,20 +886,20 @@ export default function AdminUploadersPage() {
                     { label: "Total likes",      value: fmtU(ukpis.totalLikes ?? 0),    sub: null },
                     { label: "Approval rate",    value: `${ukpis.approvalRate ?? 0}%`,  sub: `${ukpis.published ?? 0} published` },
                   ].map(s => (
-                    <div key={s.label} className="rounded-xl border border-[#e5e5e5] bg-white p-4">
-                      <p className="text-xs text-[#737373] mb-1">{s.label}</p>
-                      <p className="text-2xl font-bold text-[#0a0a0a]">{s.value}</p>
-                      {s.sub && <p className="text-xs text-[#a3a3a3] mt-1">{s.sub}</p>}
+                    <div key={s.label} className="rounded-2xl border border-border bg-background p-4">
+                      <p className="text-xs text-muted mb-1">{s.label}</p>
+                      <p className="text-2xl font-bold text-foreground">{s.value}</p>
+                      {s.sub && <p className="text-xs text-muted mt-1">{s.sub}</p>}
                     </div>
                   ))}
                 </div>
 
                 {/* Uploads over time + status breakdown */}
                 <div className="grid grid-cols-1 lg:grid-cols-[1fr_220px] gap-4">
-                  <div className="rounded-xl border border-[#e5e5e5] bg-white">
+                  <div className="rounded-2xl border border-border bg-background">
                     <div className="px-5 pt-5 pb-3">
-                      <p className="text-sm font-semibold text-[#0a0a0a]">Uploads over time</p>
-                      <p className="text-xs text-[#a3a3a3] mt-0.5">Videos submitted per day</p>
+                      <p className="text-sm font-semibold text-foreground">Uploads over time</p>
+                      <p className="text-xs text-muted mt-0.5">Videos submitted per day</p>
                     </div>
                     <ResponsiveContainer width="100%" height={200}>
                       <AreaChart data={analyticsData?.dailySeries ?? []} margin={{ top: 4, right: 20, bottom: 0, left: 4 }}>
@@ -921,10 +924,10 @@ export default function AdminUploadersPage() {
                   </div>
 
                   {/* Status breakdown */}
-                  <div className="rounded-xl border border-[#e5e5e5] bg-white p-5">
-                    <p className="text-sm font-semibold text-[#0a0a0a] mb-4">Status breakdown</p>
+                  <div className="rounded-2xl border border-border bg-background p-5">
+                    <p className="text-sm font-semibold text-foreground mb-4">Status breakdown</p>
                     {(analyticsData?.statusBreakdown ?? []).length === 0 ? (
-                      <p className="text-xs text-[#a3a3a3] text-center py-6">No videos yet</p>
+                      <p className="text-xs text-muted text-center py-6">No videos yet</p>
                     ) : (
                       <div className="space-y-3">
                         {(analyticsData?.statusBreakdown ?? []).map((s: any) => {
@@ -933,10 +936,10 @@ export default function AdminUploadersPage() {
                           return (
                             <div key={s.status}>
                               <div className="flex items-center justify-between mb-1">
-                                <span className="text-xs text-[#525252]">{s.status}</span>
+                                <span className="text-xs text-muted-strong">{s.status}</span>
                                 <span className="text-xs font-medium tabular-nums" style={{ color: s.color }}>{s.count}</span>
                               </div>
-                              <div className="h-1.5 rounded-full bg-[#f5f5f5] overflow-hidden">
+                              <div className="h-1.5 rounded-full bg-card overflow-hidden">
                                 <div className="h-full rounded-full transition-all duration-500" style={{ width: `${pct}%`, background: s.color }} />
                               </div>
                             </div>
@@ -949,26 +952,26 @@ export default function AdminUploadersPage() {
 
                 {/* Top uploaders */}
                 {(analyticsData?.topUploaders ?? []).length > 0 && (
-                  <div className="rounded-xl border border-[#e5e5e5] bg-white overflow-hidden">
-                    <div className="px-5 py-3.5 border-b border-[#f5f5f5]">
-                      <p className="text-sm font-semibold text-[#0a0a0a]">Top uploaders by video count</p>
+                  <div className="rounded-2xl border border-border bg-background overflow-hidden">
+                    <div className="px-5 py-3.5 border-b border-card">
+                      <p className="text-sm font-semibold text-foreground">Top uploaders by video count</p>
                     </div>
                     {(analyticsData?.topUploaders ?? []).map((u: any, i: number) => (
-                      <div key={u.id} className={`flex items-center gap-3 px-5 py-3 ${i < (analyticsData.topUploaders.length - 1) ? "border-b border-[#f5f5f5]" : ""} hover:bg-[#fafafa] transition-colors`}>
-                        <span className="text-xs text-[#c0c0c0] w-5 text-right flex-shrink-0">{i + 1}</span>
-                        <Avatar src={u.avatar} name={u.name} size={32} className="ring-1 ring-[#e5e5e5]" />
+                      <div key={u.id} className={`flex items-center gap-3 px-5 py-3 ${i < (analyticsData.topUploaders.length - 1) ? "border-b border-card" : ""} hover:bg-surface-raised transition-colors`}>
+                        <span className="text-xs text-muted w-5 text-right flex-shrink-0">{i + 1}</span>
+                        <Avatar src={u.avatar} name={u.name} size={32} className="ring-1 ring-border" />
                         <div className="flex-1 min-w-0">
-                          <p className="text-sm font-medium text-[#0a0a0a] truncate">{u.name}</p>
-                          <p className="text-xs text-[#a3a3a3]">@{u.handle}</p>
+                          <p className="text-sm font-medium text-foreground truncate">{u.name}</p>
+                          <p className="text-xs text-muted">@{u.handle}</p>
                         </div>
                         <div className="flex items-center gap-4 flex-shrink-0 text-right">
                           <div>
-                            <p className="text-sm font-semibold text-[#0a0a0a]">{fmtU(u.shortCount)}</p>
-                            <p className="text-[10px] text-[#a3a3a3]">videos</p>
+                            <p className="text-sm font-semibold text-foreground">{fmtU(u.shortCount)}</p>
+                            <p className="text-[10px] text-muted">videos</p>
                           </div>
                           <div className="hidden sm:block">
-                            <p className="text-sm font-semibold text-[#0a0a0a]">{fmtU(u.totalViews)}</p>
-                            <p className="text-[10px] text-[#a3a3a3]">views</p>
+                            <p className="text-sm font-semibold text-foreground">{fmtU(u.totalViews)}</p>
+                            <p className="text-[10px] text-muted">views</p>
                           </div>
                         </div>
                       </div>
@@ -983,17 +986,17 @@ export default function AdminUploadersPage() {
         {/* ── Moderation tab ────────────────────────────────────────────────── */}
         {mainTab === 2 && (
           <>
-            <div className={`flex-shrink-0 border-r border-[#f0f0f0] overflow-y-auto ${selectedShort ? "w-80" : "w-full"}`}>
+            <div className={`flex-shrink-0 border-r border-subtle overflow-y-auto ${selectedShort ? "w-80" : "w-full"}`}>
               {modLoading ? (
                 <div className="p-6 space-y-3">
                   {Array.from({ length: 6 }).map((_, i) => (
-                    <div key={i} className="h-20 rounded-xl bg-[#f5f5f5] animate-pulse" />
+                    <div key={i} className="h-20 rounded-xl bg-card animate-pulse" />
                   ))}
                 </div>
               ) : shorts.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-20">
-                  <Video className="w-8 h-8 text-[#e5e5e5] mb-3" />
-                  <p className="text-sm text-[#a3a3a3]">No videos found</p>
+                  <Video className="w-8 h-8 text-border mb-3" />
+                  <p className="text-sm text-muted">No videos found</p>
                 </div>
               ) : (
                 <>
@@ -1006,13 +1009,13 @@ export default function AdminUploadersPage() {
                     />
                   ))}
                   {modPages > 1 && (
-                    <div className="flex items-center justify-between px-4 py-3 border-t border-[#f0f0f0]">
-                      <span className="text-xs text-[#a3a3a3]">Page {modPage} of {modPages}</span>
+                    <div className="flex items-center justify-between px-4 py-3 border-t border-subtle">
+                      <span className="text-xs text-muted">Page {modPage} of {modPages}</span>
                       <div className="flex gap-2">
                         <button onClick={() => loadShorts(modPage - 1)} disabled={modPage === 1}
-                          className="px-2.5 py-1 rounded-lg border border-[#e5e5e5] text-xs text-[#525252] hover:bg-[#fafafa] disabled:opacity-40">Previous</button>
+                          className="px-2.5 py-1 rounded-lg border border-border text-xs text-muted-strong hover:bg-surface-raised disabled:opacity-40">Previous</button>
                         <button onClick={() => loadShorts(modPage + 1)} disabled={modPage === modPages}
-                          className="px-2.5 py-1 rounded-lg border border-[#e5e5e5] text-xs text-[#525252] hover:bg-[#fafafa] disabled:opacity-40">Next</button>
+                          className="px-2.5 py-1 rounded-lg border border-border text-xs text-muted-strong hover:bg-surface-raised disabled:opacity-40">Next</button>
                       </div>
                     </div>
                   )}
@@ -1030,14 +1033,14 @@ export default function AdminUploadersPage() {
                   transition={{ type: "spring", stiffness: 400, damping: 35, duration: 0.15 }}
                   className="flex-1 min-w-0 flex flex-col"
                 >
-                  <div className="px-5 py-3 border-b border-[#f0f0f0] flex items-center justify-between flex-shrink-0">
-                    <p className="text-sm font-medium text-[#0a0a0a] truncate mr-4">{selectedShort.title}</p>
-                    <button onClick={() => setSelectedShort(null)} className="p-1.5 rounded-lg hover:bg-[#f5f5f5] transition-colors flex-shrink-0">
-                      <X className="w-4 h-4 text-[#737373]" />
+                  <div className="px-5 py-3 border-b border-subtle flex items-center justify-between flex-shrink-0">
+                    <p className="text-sm font-medium text-foreground truncate mr-4">{selectedShort.title}</p>
+                    <button onClick={() => setSelectedShort(null)} className="p-1.5 rounded-lg hover:bg-card transition-colors flex-shrink-0">
+                      <X className="w-4 h-4 text-muted" />
                     </button>
                   </div>
                   {actionError && (
-                    <div className="mx-5 mt-3 px-3 py-2 rounded-xl bg-[#FEF2F2] border border-[#FCA5A5]/30">
+                    <div className="mx-5 mt-3 px-3 py-2 rounded-xl bg-accent-tint border border-[#FCA5A5]/30">
                       <p className="text-xs text-[#DC2626]">{actionError}</p>
                     </div>
                   )}

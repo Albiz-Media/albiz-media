@@ -1,9 +1,24 @@
+import { refreshArticleMedia } from "@/lib/article-media";
+import { buildExcludedAuthorIds } from "@/lib/eligibility";
+import { isRecFlagEnabled } from "@/lib/rec-flags";
+import { rateLimit } from "@/lib/rate-limit";
+import { variantForSession } from "@/lib/rec-experiments";
+import { getRecConfig, configVersionOf } from "@/lib/rec-config";
+import { computeScoreV2 } from "@/app/lib/algorithm/scorerV2";
+import { loadContextV2 } from "@/lib/rank-v2-loader";
+import {
+  parseCursor, encodeSessionCursor, isCursorFresh, slicePage, createFirstSession, createContinuation,
+  getSession, getChainItemIds, getEligiblePostIds, getRecentSessionItemIds,
+  MAX_ITEMS_PER_SESSION, MAX_SNAPSHOTS_PER_CHAIN, type FeedSessionRow,
+} from "@/lib/feed-session";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAuthUser } from "@/app/lib/auth";
 import { applyPreScoringFilters } from "@/app/lib/algorithm/filters";
 import { UserContext } from "@/app/lib/algorithm/scorer";
 import { computeScore, RankingContext } from "@/app/lib/algorithm/computeScore";
+import { mixHome, followedShareFor } from "@/lib/home-mix";
+import { topicsForTags } from "@/app/lib/algorithm/taxonomy";
 import { applyDiversityAdjustment, interleaveBySource } from "@/app/lib/algorithm/diversity";
 import { getRankingCandidates, mapRow, CandidatePost } from "@/app/lib/algorithm/candidates";
 import { passesGeoFilter } from "@/app/lib/algorithm/geo";
@@ -256,6 +271,130 @@ function applyExplorationJitter<T extends { score: number }>(scored: T[]): T[] {
   });
 }
 
+// ── paged feed (flag `feed_session_v2`) ─────────────────────────────────────
+// Ranks once per session, stores the ordered ids, and later pages slice that
+// snapshot instead of re-ranking a shrinking list. Returns null to make the
+// caller use the classic path (rate limited); throws are caught by the caller
+// and also fall back to the classic path.
+
+type RankedItem = { post: CandidatePost; score: number; reason?: string };
+
+async function loadPostsByIds(ids: number[]): Promise<Map<number, CandidatePost>> {
+  if (ids.length === 0) return new Map();
+  const rows = await prisma.$queryRaw<any[]>`
+    SELECT
+      p.id, p."userId", p.type, p.content, p.title, p.description,
+      p.date, p.time, p.image, p.tags, p.views, p.likes, p.comments, p.shares,
+      COALESCE(p."likesCount", 0) AS "likesCount", COALESCE(p."commentsCount", 0) AS "commentsCount",
+      COALESCE(p."sharesCount", 0) AS "sharesCount", COALESCE(p."viewsCount", 0) AS "viewsCount",
+      COALESCE(p."createdAt", NOW()) AS "createdAt", p."countryCode", p."contentScope", p.slug
+    FROM "Post" p
+    WHERE p.id = ANY(${ids}::int[])
+  `;
+  return new Map(rows.map(r => [r.id, mapRow(r, "out-of-network")]));
+}
+
+async function serveFeedV2(a: {
+  userId: number;
+  mode: string;
+  rawCursor: string;
+  limit: number;
+  requestKey: string | null;
+  rank: (isFirst: boolean, excludeIds: Set<number>, tierSeen?: boolean) => Promise<RankedItem[]>;
+  algoVersion?: string;
+  configVersion?: string;
+}): Promise<NextResponse | null> {
+  const { userId, mode, limit, rank } = a;
+  const surface = "home";
+
+  const rl = await rateLimit(`feed-session:${userId}`, 30, 60 * 1000);
+  if (!rl.allowed) return null;
+
+  const parsed = parseCursor(a.rawCursor);
+  let session: FeedSessionRow | null = null;
+  let offset = 0;
+  let recovered = false;
+  const memory = new Map<number, CandidatePost>(); // posts already in hand from ranking
+
+  if (parsed.kind === "session" && isCursorFresh(parsed.cursor.t)) {
+    session = await getSession(parsed.cursor.c, parsed.cursor.s, userId);
+    offset = parsed.cursor.o;
+    if (!session || session.mode !== mode) { session = null; offset = 0; recovered = true; }
+  } else if (parsed.kind !== "none") {
+    recovered = true; // legacy offset cursor or an expired session cursor
+  }
+
+  const buildLog = (items: RankedItem[]) => ({
+    top: items.slice(0, 20).map(s => ({ id: s.post.id, score: Math.round(s.score * 1000) / 1000, source: s.post.source, reason: s.reason })),
+    r: Object.fromEntries(items.slice(0, MAX_ITEMS_PER_SESSION).filter(s => s.reason).map(s => [s.post.id, s.reason])),
+    cu: (items as any).caughtUpId ?? null,
+  });
+
+  if (!session) {
+    const recent = await getRecentSessionItemIds(userId, mode, surface);
+    let diverse = await rank(true, recovered ? recent : new Set(), true);
+    // Recovery must never leave an empty feed: if excluding recent posts removed everything, use the full pool.
+    if (recovered && diverse.length === 0 && recent.size > 0) diverse = await rank(true, new Set(), true);
+    if (!recovered && recent.size > 0) {
+      // Mild demotion of recently served posts, never enough to empty the page.
+      const fresh = diverse.filter(s => !recent.has(s.post.id));
+      if (fresh.length >= limit) diverse = [...fresh, ...diverse.filter(s => recent.has(s.post.id))];
+    }
+    diverse.forEach(s => memory.set(s.post.id, s.post));
+    session = await createFirstSession({
+      userId, mode, surface, algoVersion: a.algoVersion ?? "v1", configVersion: a.configVersion ?? "v1",
+      variant: await variantForSession(userId, surface),
+      itemIds: diverse.map(s => s.post.id),
+      log: buildLog(diverse),
+      requestKey: recovered ? null : a.requestKey,
+    });
+    offset = 0;
+  }
+
+  const eligible = await getEligiblePostIds(session.itemIds.slice(offset), userId);
+  const slice = slicePage(session.itemIds, offset, limit, eligible);
+
+  let nextCursor: string;
+  let hasMore: boolean;
+  const now = Math.floor(Date.now() / 1000);
+  if (!slice.exhausted) {
+    nextCursor = encodeSessionCursor({ c: session.chainId, s: session.seq, o: slice.nextOffset, t: now });
+    hasMore = true;
+  } else {
+    let next: FeedSessionRow | null = null;
+    if (session.seq < MAX_SNAPSHOTS_PER_CHAIN) {
+      const exclude = await getChainItemIds(session.chainId, session.seq);
+      const more = await rank(false, exclude, true);
+      const fresh = more.filter(s => !exclude.has(s.post.id));
+      if (fresh.length > 0) {
+        fresh.forEach(s => memory.set(s.post.id, s.post));
+        next = await createContinuation(session, fresh.map(s => s.post.id), buildLog(fresh));
+      }
+    }
+    hasMore = !!next;
+    nextCursor = encodeSessionCursor(
+      next ? { c: next.chainId, s: next.seq, o: 0, t: now }
+           : { c: session.chainId, s: session.seq, o: session.itemIds.length, t: now }
+    );
+  }
+
+  const missing = slice.ids.filter(id => !memory.has(id));
+  const loaded = await loadPostsByIds(missing);
+  const pagePosts = slice.ids.map(id => memory.get(id) ?? loaded.get(id)).filter((p): p is CandidatePost => !!p);
+
+  const reasons = ((session.log as any)?.r ?? {}) as Record<string, string>;
+  const enriched = await enrichWithUsers(pagePosts, p => reasons[String(p.id)]);
+  const base = (session.seq - 1) * MAX_ITEMS_PER_SESSION;
+  const cu = (session.log as any)?.cu ?? null;
+  const posts = enriched.map((p: any) => ({ ...p, position: base + session!.itemIds.indexOf(p.id) + 1, ...(cu != null && p.id === cu ? { caughtUpBefore: true } : {}) }));
+
+  return NextResponse.json({
+    posts, nextCursor, hasMore, total: session.itemIds.length,
+    feedV2: true,
+    ...(recovered ? { session: "recovered" } : {}),
+  });
+}
+
 // ── main handler ──────────────────────────────────────────────────────────────
 
 export async function GET(req: NextRequest) {
@@ -268,6 +407,20 @@ export async function GET(req: NextRequest) {
 
   const authUser = await getAuthUser(req);
   const userId   = authUser?.id || 0;
+
+  // ── Single post (post detail view) ────────────────────────────────────────
+  // Same eligibility as the feed: published, not flagged, author not banned, blocked or muted.
+  const singleId = Number(searchParams.get("postId"));
+  if (Number.isInteger(singleId) && singleId > 0) {
+    try {
+      const ok = await getEligiblePostIds([singleId], userId);
+      const found = ok.has(singleId) ? await loadPostsByIds([singleId]) : new Map<number, CandidatePost>();
+      return NextResponse.json({ posts: await enrichWithUsers([...found.values()]) });
+    } catch (err: any) {
+      console.error("[feed single post]", err?.message);
+      return NextResponse.json({ error: "Could not load post" }, { status: 500 });
+    }
+  }
 
   // ── Anonymous path ────────────────────────────────────────────────────────
   if (!userId) {
@@ -443,6 +596,10 @@ export async function GET(req: NextRequest) {
         total:      diverse.length,
       });
       res.headers.set("Cache-Control", "public, s-maxage=60, stale-while-revalidate=300");
+      // The anonymous feed is ranked and geo-filtered by the visitor's country
+      // (x-vercel-ip-country). Without Vary, the CDN would serve one country's
+      // feed (incl. LOCAL/REGIONAL-scoped posts) to visitors in other countries.
+      res.headers.set("Vary", "x-vercel-ip-country");
       return res;
     } catch (err: any) {
       console.error("Anonymous feed error:", err?.message);
@@ -469,73 +626,139 @@ export async function GET(req: NextRequest) {
     });
   }
 
-  const candidates = await getRankingCandidates(cfg, userId, followingIds, userTags, seenIds, userCountryCode);
+  // Ranking v2 for the home "for-you" feed (plan 7.1): off by default; any failure uses v1.
+  const useRankV2 = mode === "for-you" && await isRecFlagEnabled("ranking_v2_home").catch(() => false);
+  const recCfg = useRankV2 ? await getRecConfig() : null;
+  const rankVersions = useRankV2 && recCfg ? { algoVersion: "v2", configVersion: configVersionOf(recCfg) } : {};
 
-  const outOfNetworkIds = candidates.filter(p => p.source === "out-of-network").map(p => p.id);
-  const socialProof     = await getSocialProof(outOfNetworkIds, followingIds);
+  // The ranking pipeline, unchanged, as a function so the paged (v2) path can
+  // reuse it. isFirst = first page of a session (jitter + trending injection).
+  const rank = async (isFirst: boolean, excludeIds: Set<number>, tierSeen = false) => {
+    const allCandidates = await getRankingCandidates(cfg, userId, followingIds, userTags, tierSeen ? new Set<number>() : seenIds, userCountryCode);
+    // Ids to leave out (already served in this session chain). Empty for the classic path.
+    const candidates = excludeIds.size > 0 ? allCandidates.filter(p => !excludeIds.has(p.id)) : allCandidates;
 
-  const userCtx = await getUserContext(userId, followingIds, userTags, socialProof, userCountryCode, cfg.pool.localMode, seenIds);
+    const outOfNetworkIds = candidates.filter(p => p.source === "out-of-network").map(p => p.id);
+    const socialProof     = await getSocialProof(outOfNetworkIds, followingIds);
 
-  const authorUserIds = [...new Set(candidates.map(p => p.userId))];
-  const authorUsers   = await prisma.$queryRaw<any[]>`
-    SELECT id, verified, "isPremium", role, followers FROM "User"
-    WHERE id = ANY(${authorUserIds}::int[])
-      AND banned = false AND "deactivatedAt" IS NULL
-  `.catch(() => []);
-  (userCtx as any).userMap = new Map(authorUsers.map((u: any) => [u.id, u]));
+    const userCtx = await getUserContext(userId, followingIds, userTags, socialProof, userCountryCode, cfg.pool.localMode, seenIds);
 
-  const seenFilter = mode === "for-you" ? new Set<number>() : seenIds;
+    const authorUserIds = [...new Set(candidates.map(p => p.userId))];
+    const authorUsers   = await prisma.$queryRaw<any[]>`
+      SELECT id, verified, "isPremium", role, followers FROM "User"
+      WHERE id = ANY(${authorUserIds}::int[])
+        AND banned = false AND "deactivatedAt" IS NULL
+    `.catch(() => []);
+    (userCtx as any).userMap = new Map(authorUsers.map((u: any) => [u.id, u]));
 
-  let filtered = applyPreScoringFilters(candidates, {
-    seenPostIds:    seenFilter,
-    blockedUserIds: blockedIds,
-    mutedUserIds:   mutedIds,
-    currentUserId:  userId,
-    maxAgeHours:    cfg.maxAgeHours,
-  });
+    // tierSeen (paged path): seen posts stay in the pool and sink via the scorer's seen penalty.
+    const seenFilter = mode === "for-you" || tierSeen ? new Set<number>() : seenIds;
 
-  if (filtered.length === 0 && candidates.length > 0) {
-    filtered = applyPreScoringFilters(candidates, {
-      seenPostIds:    new Set(),
+    let filtered = applyPreScoringFilters(candidates, {
+      seenPostIds:    seenFilter,
       blockedUserIds: blockedIds,
       mutedUserIds:   mutedIds,
       currentUserId:  userId,
       maxAgeHours:    cfg.maxAgeHours,
     });
-  }
 
-  filtered = filtered.filter(p => passesGeoFilter(p, userCountryCode));
+    if (filtered.length === 0 && candidates.length > 0) {
+      filtered = applyPreScoringFilters(candidates, {
+        seenPostIds:    new Set(),
+        blockedUserIds: blockedIds,
+        mutedUserIds:   mutedIds,
+        currentUserId:  userId,
+        maxAgeHours:    cfg.maxAgeHours,
+      });
+    }
 
-  const trendingFeatures = cfg.useTrendingSignals
-    ? await extractTrendingFeatures(filtered.map(p => p.id))
-    : undefined;
-  const rankingCtx: RankingContext = { userContext: userCtx, trendingFeatures };
-  let scored = filtered.map(p => computeScore(p, rankingCtx, mode));
+    filtered = filtered.filter(p => passesGeoFilter(p, userCountryCode));
 
-  scored.sort((a, b) => b.score - a.score || b.post.id - a.post.id);
-  if (mode !== "trending" && cursor === 0) {
-    scored = applyExplorationJitter(scored);
+    const trendingFeatures = cfg.useTrendingSignals
+      ? await extractTrendingFeatures(filtered.map(p => p.id))
+      : undefined;
+    const rankingCtx: RankingContext = { userContext: userCtx, trendingFeatures };
+    let scored = filtered.map(p => computeScore(p, rankingCtx, mode));
+    let ctx2: Awaited<ReturnType<typeof loadContextV2>> | null = null;
+    if (useRankV2 && recCfg) {
+      try {
+        const c2 = await loadContextV2({
+          userId, postIds: filtered.map(p => p.id), followingIds: new Set(followingIds), userTags, userCountryCode,
+          localMode: cfg.pool.localMode, seenPostIds: new Set(seenIds), authors: (userCtx as any).userMap,
+        });
+        ctx2 = c2;
+        scored = filtered.map(p => { const r = computeScoreV2(p, c2, recCfg); return { post: p, score: r.score, reason: r.reason }; });
+      } catch (err: any) {
+        ctx2 = null;
+        console.error("[feed ranking v2] using v1:", err?.message); // scored stays as v1
+      }
+    }
+
     scored.sort((a, b) => b.score - a.score || b.post.id - a.post.id);
-  }
+    if (mode !== "trending" && isFirst) {
+      scored = applyExplorationJitter(scored);
+      scored.sort((a, b) => b.score - a.score || b.post.id - a.post.id);
+    }
 
-  const diverse = cfg.skipDiversity
-    ? scored
-    : applyDiversityAdjustment(interleaveBySource(scored));
+    let diverse = cfg.skipDiversity
+      ? scored
+      : applyDiversityAdjustment(interleaveBySource(scored));
 
-  if (cfg.trendingInjection && cursor === 0) {
-    const excludeSet = new Set([userId, ...followingIds]);
-    const injection  = await getTrendingInjection(excludeSet, seenIds);
-    const alreadyInFeed = diverse.some(s => s.post.id === injection?.id);
-    if (injection && !alreadyInFeed && passesGeoFilter(injection, userCountryCode)) {
-      const injFeatures = trendingFeatures?.has(injection.id)
-        ? trendingFeatures
-        : await extractTrendingFeatures([injection.id]);
-      const injScore  = computeScore(injection, { userContext: userCtx, trendingFeatures: injFeatures }, "trending");
-      injScore.reason = "Trending right now";
-      const pos = Math.min(TRENDING_INJECTION_POSITION - 1, diverse.length);
-      diverse.splice(pos, 0, injScore);
+    // Home mix (plan 7.2): v2 only. Any failure keeps the classic diversity/interleave result above.
+    let caughtUpId: number | null = null;
+    if (ctx2 && useRankV2) {
+      try {
+        const fSet = new Set<number>(followingIds);
+        const [eng] = await prisma.$queryRaw<{ f: number; o: number }[]>`
+          SELECT COUNT(*) FILTER (WHERE p."userId" = ANY(${followingIds}::int[]))::int AS f,
+                 COUNT(*) FILTER (WHERE NOT (p."userId" = ANY(${followingIds}::int[])))::int AS o
+          FROM "PostEngagement" pe JOIN "Post" p ON p.id = pe."postId"
+          WHERE pe."userId" = ${userId} AND pe.action IN ('like','comment') AND pe."createdAt" > NOW() - INTERVAL '30 days'`.catch(() => [{ f: 0, o: 0 }]);
+        const exploreIds = new Set<number>();
+        for (const sp of scored) {
+          const st = ctx2.stats.get(sp.post.id);
+          const ageH = (Date.now() - new Date(sp.post.createdAt).getTime()) / 3_600_000;
+          const topicMatch = topicsForTags(sp.post.tags ?? [], 2).some(t => (ctx2!.topicAff.get(t.topicId)?.longScore ?? 0) + (ctx2!.topicAff.get(t.topicId)?.shortScore ?? 0) > 0 || ctx2!.declaredTopics.has(t.topicId));
+          if ((st?.impressions ?? 0) < 100 && ageH < 48 && topicMatch && !fSet.has(sp.post.userId)) exploreIds.add(sp.post.id);
+        }
+        const mixed = mixHome(diverse as any[], { followingIds: fSet, seenIds, followedShare: followedShareFor(eng?.f ?? 0, eng?.o ?? 0), exploreIds });
+        diverse = mixed.items as typeof diverse;
+        caughtUpId = mixed.caughtUpId;
+      } catch (err: any) {
+        console.error("[home mix] using default order:", err?.message);
+      }
+    }
+
+    if (cfg.trendingInjection && isFirst) {
+      // Blocked (either direction) and muted authors must never be injected either.
+      const excludeSet = buildExcludedAuthorIds(userId, followingIds, blockedIds, mutedIds);
+      const injection  = await getTrendingInjection(excludeSet, seenIds);
+      const alreadyInFeed = diverse.some(s => s.post.id === injection?.id);
+      if (injection && !alreadyInFeed && passesGeoFilter(injection, userCountryCode)) {
+        const injFeatures = trendingFeatures?.has(injection.id)
+          ? trendingFeatures
+          : await extractTrendingFeatures([injection.id]);
+        const injScore  = computeScore(injection, { userContext: userCtx, trendingFeatures: injFeatures }, "trending");
+        injScore.reason = "Trending right now";
+        const pos = Math.min(TRENDING_INJECTION_POSITION - 1, diverse.length);
+        diverse.splice(pos, 0, injScore);
+      }
+    }
+    (diverse as any).caughtUpId = caughtUpId;
+    return diverse;
+  };
+
+  if (await isRecFlagEnabled("feed_session_v2")) {
+    try {
+      const v2 = await serveFeedV2({ userId, mode, rawCursor, limit, requestKey: searchParams.get("rk"), rank, ...rankVersions });
+      if (v2) return v2;
+    } catch (err: any) {
+      // Any problem in the paged path falls back to the classic path below.
+      console.error("[feed v2] falling back to classic path:", err?.message);
     }
   }
+
+  const diverse = await rank(cursor === 0, new Set());
 
   const page = diverse.slice(cursor, cursor + limit);
 
@@ -595,7 +818,7 @@ async function enrichWithUsers(posts: any[], getReason?: (p: any) => string | un
     countryCode:  post.countryCode ?? null,
     contentScope: post.contentScope ?? "GLOBAL",
     stats: { views: post.views, likes: post.likes, comments: post.comments, shares: post.shares },
-    articleContent: articleMap.has(post.id) ? { paragraphs: articleMap.get(post.id) } : undefined,
+    articleContent: articleMap.has(post.id) ? { paragraphs: refreshArticleMedia(articleMap.get(post.id)) } : undefined,
     user: userMap.get(post.userId) ?? null,
   }));
 }

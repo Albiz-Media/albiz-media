@@ -37,10 +37,10 @@ function Toggle({ checked, onChange }: { checked: boolean; onChange: (v: boolean
     <button
       type="button"
       onClick={() => onChange(!checked)}
-      className={`relative w-9 h-5 rounded-full transition-colors cursor-pointer flex-shrink-0 ${checked ? "bg-[#F44444]" : "bg-[#e5e5e5]"}`}
+      className={`relative w-9 h-5 rounded-full transition-colors cursor-pointer flex-shrink-0 ${checked ? "bg-accent" : "bg-border"}`}
     >
       <span
-        className={`absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform duration-200 ${checked ? "translate-x-4" : "translate-x-0"}`}
+        className={`absolute top-0.5 left-0.5 w-4 h-4 bg-background rounded-full shadow transition-transform duration-200 ${checked ? "translate-x-4" : "translate-x-0"}`}
       />
     </button>
   );
@@ -48,10 +48,10 @@ function Toggle({ checked, onChange }: { checked: boolean; onChange: (v: boolean
 
 function F({ label, description, children }: { label: string; description?: string; children: React.ReactNode }) {
   return (
-    <div className="flex items-center justify-between gap-6 py-4 border-b border-[#f5f5f5] last:border-0">
+    <div className="flex items-center justify-between gap-6 py-4 border-b border-card last:border-0">
       <div className="min-w-0">
-        <p className="text-sm text-[#0a0a0a]">{label}</p>
-        {description && <p className="text-xs text-[#737373] mt-0.5">{description}</p>}
+        <p className="text-sm text-foreground">{label}</p>
+        {description && <p className="text-xs text-muted mt-0.5">{description}</p>}
       </div>
       <div className="flex-shrink-0 flex justify-end w-64">{children}</div>
     </div>
@@ -112,7 +112,7 @@ export default function SettingsTab() {
 
   if (loading || !settings) return (
     <div className="flex items-center justify-center h-64">
-      <Loader2 className="w-5 h-5 text-[#F44444] animate-spin" />
+      <Loader2 className="w-5 h-5 text-accent animate-spin" />
     </div>
   );
 
@@ -123,9 +123,9 @@ export default function SettingsTab() {
       )}
 
       {/* Sender */}
-      <div className="bg-white border border-[#e5e5e5] rounded-xl overflow-hidden mb-4">
-        <div className="px-5 py-3 border-b border-[#f0f0f0]">
-          <p className="text-xs font-semibold text-[#525252] uppercase tracking-wide">Sender</p>
+      <div className="bg-background border border-border rounded-2xl overflow-hidden mb-4">
+        <div className="px-5 py-3 border-b border-subtle">
+          <p className="text-xs font-semibold text-muted-strong uppercase tracking-wide">Sender</p>
         </div>
         <div className="px-5">
           <F label="Sender name" description="Displayed as the sender in recipients' inboxes">
@@ -144,9 +144,9 @@ export default function SettingsTab() {
       </div>
 
       {/* Delivery */}
-      <div className="bg-white border border-[#e5e5e5] rounded-xl overflow-hidden mb-4">
-        <div className="px-5 py-3 border-b border-[#f0f0f0]">
-          <p className="text-xs font-semibold text-[#525252] uppercase tracking-wide">Delivery</p>
+      <div className="bg-background border border-border rounded-2xl overflow-hidden mb-4">
+        <div className="px-5 py-3 border-b border-subtle">
+          <p className="text-xs font-semibold text-muted-strong uppercase tracking-wide">Delivery</p>
         </div>
         <div className="px-5">
           <F label="Default audience" description="Pre-selected audience type on new broadcasts">
@@ -165,9 +165,9 @@ export default function SettingsTab() {
       </div>
 
       {/* Tracking */}
-      <div className="bg-white border border-[#e5e5e5] rounded-xl overflow-hidden mb-4">
-        <div className="px-5 py-3 border-b border-[#f0f0f0]">
-          <p className="text-xs font-semibold text-[#525252] uppercase tracking-wide">Tracking</p>
+      <div className="bg-background border border-border rounded-2xl overflow-hidden mb-4">
+        <div className="px-5 py-3 border-b border-subtle">
+          <p className="text-xs font-semibold text-muted-strong uppercase tracking-wide">Tracking</p>
         </div>
         <div className="px-5">
           <F label="Track opens" description="Embed a 1×1 pixel to detect email opens">
@@ -180,9 +180,9 @@ export default function SettingsTab() {
       </div>
 
       {/* Footer */}
-      <div className="bg-white border border-[#e5e5e5] rounded-xl overflow-hidden mb-6">
-        <div className="px-5 py-3 border-b border-[#f0f0f0]">
-          <p className="text-xs font-semibold text-[#525252] uppercase tracking-wide">Footer</p>
+      <div className="bg-background border border-border rounded-2xl overflow-hidden mb-6">
+        <div className="px-5 py-3 border-b border-subtle">
+          <p className="text-xs font-semibold text-muted-strong uppercase tracking-wide">Footer</p>
         </div>
         <div className="px-5">
           <F label="Unsubscribe footer" description="Append unsubscribe link to every email">
@@ -199,12 +199,12 @@ export default function SettingsTab() {
 
       <div className="flex items-center gap-3">
         <button onClick={save} disabled={saving}
-          className="flex items-center gap-1.5 px-5 py-2.5 bg-[#F44444] text-white text-xs font-medium rounded-lg hover:bg-[#d64d3c] disabled:opacity-50 transition-colors">
+          className="flex items-center gap-1.5 px-5 py-2.5 bg-accent-strong text-white text-xs font-medium rounded-lg hover:bg-accent-strong-hover disabled:opacity-50 transition-colors">
           {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : saved ? <Check className="w-3.5 h-3.5" /> : null}
           {saved ? "Saved" : "Save changes"}
         </button>
         {settings.updatedAt && (
-          <p className="text-xs text-[#a3a3a3]">
+          <p className="text-xs text-muted">
             Last updated {new Date(settings.updatedAt).toLocaleDateString("en-US", {
               month: "short", day: "numeric", year: "numeric",
             })}

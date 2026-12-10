@@ -2,10 +2,24 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAuthUser, unauthorized } from "@/app/lib/auth";
 import { blobStorageService } from "@/lib/blob-storage";
+import { rateLimit } from "@/lib/rate-limit";
+import { publishToUser } from "@/lib/realtime-publish";
 
 export async function GET(request: NextRequest) {
   const authUser = await getAuthUser(request);
-  if (!authUser) return NextResponse.json([]);
+  // ?count=unread answers the nav badge with a number instead of the list
+  const countOnly = request.nextUrl.searchParams.get("count") === "unread";
+  if (!authUser) return NextResponse.json(countOnly ? { unread: 0 } : []);
+
+  // RT-5: the client polls this every 30s; 60/min gives generous headroom
+  // over that while still bounding a client that ignores the poll cadence.
+  const pollLimit = await rateLimit(`notifications-poll:${authUser.id}`, 60, 60_000);
+  if (!pollLimit.allowed) {
+    return NextResponse.json(pollLimit.error, {
+      status: 429,
+      headers: { "Retry-After": String(Math.ceil((pollLimit.resetAt - Date.now()) / 1000)) },
+    });
+  }
 
   const recipientId = authUser.id;
 
@@ -20,6 +34,7 @@ export async function GET(request: NextRequest) {
     orderBy: { id: 'desc' },
     take: take * FETCH_MULTIPLIER,
     skip: page * take,
+    ...(countOnly ? { select: { id: true, type: true, postId: true, unread: true } } : {}),
   });
 
   // Group by (type, postId) for types that generate actor floods.
@@ -43,10 +58,29 @@ export async function GET(request: NextRequest) {
     .sort((a, b) => b.notif.id - a.notif.id)
     .slice(0, take);
 
+  // Same grouping as the list, so the badge matches the unread rows on screen
+  if (countOnly) {
+    return NextResponse.json({ unread: grouped.filter(({ notif }) => notif.unread).length });
+  }
+
+  // Send each sender's details with the notification, so the screen does not
+  // need the member list. Only what the row shows is read.
+  const senderIds = [...new Set(grouped.map(({ notif: n }) => n.userId).filter((id) => typeof id === "number"))];
+  const senders = senderIds.length
+    ? await prisma.user.findMany({
+        where: { id: { in: senderIds } },
+        select: { id: true, name: true, handle: true, avatar: true, verified: true, hasStory: true, role: true },
+      })
+    : [];
+  const senderById = new Map(
+    senders.map((u) => [u.id, { ...u, avatar: blobStorageService.resolveMediaUrl(u.avatar) }]),
+  );
+
   const transformed = grouped.map(({ notif: n, count }) => ({
     id: n.id,
     type: n.type.toLowerCase(),
     userId: n.userId,
+    user: senderById.get(n.userId) ?? null,
     time: n.time,
     group: n.group,
     unread: n.unread,
@@ -72,10 +106,16 @@ export async function PATCH(request: NextRequest) {
       await prisma.$executeRaw`UPDATE "Notification" SET unread = false WHERE "recipientId" = ${userId} AND unread = true`;
     } else if (body.ids?.length) {
       const ids = body.ids as number[];
-      await prisma.$executeRaw`UPDATE "Notification" SET unread = false WHERE id = ANY(${ids}::int[])`;
+      // Scoped to the caller's own notifications — a raw id list must never
+      // let a user flip another user's notification state.
+      await prisma.$executeRaw`UPDATE "Notification" SET unread = false WHERE id = ANY(${ids}::int[]) AND "recipientId" = ${userId}`;
     } else {
       return NextResponse.json({ error: "Provide action or ids" }, { status: 400 });
     }
+
+    // Realtime nudge so this user's other open tabs/devices clear their
+    // badge immediately instead of waiting for their next poll tick.
+    publishToUser(userId, "notification:read", {});
 
     return NextResponse.json({ success: true });
   } catch (err: any) {

@@ -116,7 +116,16 @@ export async function POST(request: NextRequest) {
         );
       }
     } else if (isDocument) {
-      if (!ALLOWED_DOCUMENT_MIME_TYPES.includes(mime) || !ALLOWED_DOCUMENT_EXTENSIONS.includes(ext)) {
+      // Browsers/OSes are unreliable about reporting a document's MIME type
+      // (Windows in particular often reports "application/octet-stream" or
+      // an empty type for PDFs/Office files depending on file-type
+      // registration) — unlike images/videos, which are consistently
+      // sniffed correctly. The extension is the trustworthy signal here, so
+      // only reject when the reported MIME clearly points to a different,
+      // unrelated category (catches a mislabeled file without rejecting a
+      // legitimate document just because its MIME came back generic/blank).
+      const mimeIsGenericOrDocument = !mime || mime === "application/octet-stream" || ALLOWED_DOCUMENT_MIME_TYPES.includes(mime);
+      if (!mimeIsGenericOrDocument || !ALLOWED_DOCUMENT_EXTENSIONS.includes(ext)) {
         return NextResponse.json(
           { error: "Unsupported document format. Use PDF, DOC, DOCX, XLS, XLSX, PPT, PPTX, TXT, CSV, ZIP, or RAR." },
           { status: 400 },
@@ -135,8 +144,9 @@ export async function POST(request: NextRequest) {
     const maxSize = isVideo ? MAX_VIDEO_UPLOAD_SIZE : MAX_UPLOAD_SIZE;
     if (file.size > maxSize) {
       const maxMB = Math.round(maxSize / (1024 * 1024));
+      const actualMB = (file.size / (1024 * 1024)).toFixed(1);
       return NextResponse.json(
-        { error: `File too large. Maximum size is ${maxMB}MB.` },
+        { error: `"${file.name}" is ${actualMB}MB — the maximum allowed size is ${maxMB}MB. Try a smaller file or compress it first.` },
         { status: 400 },
       );
     }

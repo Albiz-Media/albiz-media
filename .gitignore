@@ -12,6 +12,10 @@
 
 # testing
 /coverage
+/playwright-report/
+/test-results/
+# captured login sessions — real auth cookies, never commit
+/e2e/.auth/
 
 # next.js
 /.next/
@@ -46,6 +50,9 @@ docs/
 plans/
 *.md
 !README.md
+!docs/
+!docs/application-phases.md
+!docs/deploy/*.md
 audit-result.json
 TASK_AUDIT.md
 platform_connection_guide.md

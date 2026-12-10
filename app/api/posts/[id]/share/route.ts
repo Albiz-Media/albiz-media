@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { getAuthUser } from "@/app/lib/auth";
 
 function parseStat(s: string): number {
   if (!s) return 0;
@@ -24,12 +25,12 @@ export async function POST(
     const postId = Number(id);
     if (!postId) return NextResponse.json({ error: "Invalid post ID" }, { status: 400 });
 
-    // Try to get userId from request body (optional — shares can be anonymous)
-    let userId: number | null = null;
-    try {
-      const body = await request.json();
-      if (body?.userId) userId = Number(body.userId);
-    } catch {}
+    // Shares may be anonymous (public article pages), so no sign-in is required.
+    // Identity comes ONLY from the verified session: a userId in the request
+    // body is ignored (it used to be trusted, letting callers forge shares as
+    // any user). Old clients that still send body.userId keep working.
+    const authUser = await getAuthUser(request).catch(() => null);
+    const userId: number | null = authUser?.id ?? null;
 
     const rows = await prisma.$queryRaw<{ shares: string }[]>`
       SELECT shares FROM "Post" WHERE id = ${postId} LIMIT 1
@@ -40,6 +41,18 @@ export async function POST(
     const newCount = parseStat(rows[0].shares) + 1;
     const formatted = formatStat(newCount);
     await prisma.$executeRaw`UPDATE "Post" SET shares = ${formatted} WHERE id = ${postId}`;
+
+    // Ranking counter: signed-in shares only (anonymous shares count publicly but
+    // not toward ranking/trending). A first signed-in share keeps the history
+    // already displayed, so existing posts do not lose ranking signal.
+    if (userId) {
+      const before = parseStat(rows[0].shares);
+      await prisma.$executeRaw`
+        UPDATE "Post"
+        SET "sharesCount" = CASE WHEN "sharesCount" = 0 THEN ${before} + 1 ELSE "sharesCount" + 1 END
+        WHERE id = ${postId}
+      `;
+    }
 
     // Record a timestamped share event for analytics
     await prisma.postShareEvent.create({

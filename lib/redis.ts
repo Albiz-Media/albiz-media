@@ -1,7 +1,15 @@
 import Redis from "ioredis";
 
+// RT-4 fix: `connectionFailed` used to be a permanent latch — once any
+// connection error fired, getRedis() returned null forever (only a process
+// restart cleared it), even though the failed client had already been
+// discarded. RETRY_COOLDOWN_MS bounds that: after a failure, we wait this
+// long and then let getRedis() build a fresh client and try again.
+const RETRY_COOLDOWN_MS = 10_000;
+
 let client: Redis | null = null;
 let connectionFailed = false;
+let retryAfter = 0;
 
 function createRedisClient(): Redis | null {
   const url = process.env.REDIS_URL;
@@ -19,10 +27,12 @@ function createRedisClient(): Redis | null {
       console.warn("[redis] connection error — falling back to in-memory stores:", err.message);
     }
     connectionFailed = true;
+    retryAfter = Date.now() + RETRY_COOLDOWN_MS;
   });
 
   instance.on("connect", () => {
     connectionFailed = false;
+    retryAfter = 0;
     console.log("[redis] connected");
   });
 
@@ -30,12 +40,20 @@ function createRedisClient(): Redis | null {
 }
 
 export function getRedis(): Redis | null {
-  if (connectionFailed) return null;
+  if (connectionFailed) {
+    if (Date.now() < retryAfter) return null;
+    // Cooldown elapsed — drop the stale client and try again from scratch.
+    client?.disconnect();
+    client = null;
+    connectionFailed = false;
+  }
+
   if (!client) {
     client = createRedisClient();
     if (client) {
       client.connect().catch(() => {
         connectionFailed = true;
+        retryAfter = Date.now() + RETRY_COOLDOWN_MS;
         client = null;
       });
     }

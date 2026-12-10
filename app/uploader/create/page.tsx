@@ -213,7 +213,7 @@ export default function CreateShortPage() {
   if (loadingEdit) {
     return (
       <div className="h-full flex items-center justify-center">
-        <Loader2 className="w-5 h-5 text-[#a3a3a3] animate-spin" />
+        <Loader2 className="w-5 h-5 text-muted animate-spin" />
       </div>
     );
   }
@@ -226,7 +226,7 @@ export default function CreateShortPage() {
     <div className="p-6 lg:p-8 max-w-[1200px]">
       <div className="flex items-center justify-between mb-8">
         <div>
-          <p className="text-lg font-semibold text-[#0a0a0a]">
+          <p className="text-lg font-semibold text-foreground">
             {isEditing ? "Edit short" : "New short"}
           </p>
           {isRejected && (
@@ -241,9 +241,9 @@ export default function CreateShortPage() {
       <div className="space-y-6">
         {/* Video Upload */}
         <div>
-          <label className="text-xs font-medium text-[#737373] block mb-2">Video</label>
+          <label className="text-xs font-medium text-muted block mb-2">Video</label>
           {form.videoUrl ? (
-            <div className="relative rounded-xl overflow-hidden bg-white border border-[#f0f0f0]">
+            <div className="relative rounded-xl overflow-hidden bg-background border border-subtle">
               <video
                 src={form.videoUrl}
                 controls
@@ -252,36 +252,36 @@ export default function CreateShortPage() {
               />
               <button
                 onClick={() => { setForm(f => ({ ...f, videoUrl: "" })); if (videoRef.current) videoRef.current.value = ""; }}
-                className="absolute top-2 right-2 w-7 h-7 rounded-full bg-white/90 border border-[#f0f0f0] flex items-center justify-center hover:bg-white transition-colors shadow-sm"
+                className="absolute top-2 right-2 w-7 h-7 rounded-full bg-white/90 border border-subtle flex items-center justify-center hover:bg-background transition-colors shadow-sm"
                 disabled={anySaving}
               >
-                <X className="w-3.5 h-3.5 text-[#0a0a0a]" />
+                <X className="w-3.5 h-3.5 text-foreground" />
               </button>
             </div>
           ) : (
             <label
               className={`flex flex-col items-center justify-center h-52 rounded-xl border-2 border-dashed transition-colors cursor-pointer ${
                 videoUploading
-                  ? "border-[#e5e5e5] bg-white"
-                  : "border-[#f0f0f0] bg-[#f5f5f5] hover:border-[#e5e5e5] hover:bg-white"
+                  ? "border-border bg-background"
+                  : "border-subtle bg-card hover:border-border hover:bg-background"
               }`}
             >
               {videoUploading ? (
                 <div className="flex flex-col items-center gap-3">
-                  <Loader2 className="w-6 h-6 text-[#a3a3a3] animate-spin" />
-                  <div className="w-32 h-1 rounded-full bg-[#f0f0f0] overflow-hidden">
+                  <Loader2 className="w-6 h-6 text-muted animate-spin" />
+                  <div className="w-32 h-1 rounded-full bg-subtle overflow-hidden">
                     <div
-                      className="h-full bg-[#F44444] rounded-full transition-all duration-300"
+                      className="h-full bg-accent rounded-full transition-all duration-300"
                       style={{ width: `${videoProgress}%` }}
                     />
                   </div>
-                  <p className="text-xs text-[#a3a3a3]">Uploading…</p>
+                  <p className="text-xs text-muted">Uploading…</p>
                 </div>
               ) : (
                 <>
-                  <Upload className="w-6 h-6 text-[#a3a3a3] mb-2" />
-                  <p className="text-sm text-[#737373]">Click to upload video</p>
-                  <p className="text-xs text-[#a3a3a3] mt-1">MP4, MOV, WebM</p>
+                  <Upload className="w-6 h-6 text-muted mb-2" />
+                  <p className="text-sm text-muted">Click to upload video</p>
+                  <p className="text-xs text-muted mt-1">MP4, MOV, WebM</p>
                 </>
               )}
               <input
@@ -298,27 +298,27 @@ export default function CreateShortPage() {
 
         {/* Thumbnail */}
         <div>
-          <label className="text-xs font-medium text-[#737373] block mb-2">
-            Thumbnail <span className="text-[#a3a3a3] font-normal">optional</span>
+          <label className="text-xs font-medium text-muted block mb-2">
+            Thumbnail <span className="text-muted font-normal">optional</span>
           </label>
           {form.thumbnailUrl ? (
-            <div className="relative w-24 h-36 rounded-xl overflow-hidden bg-white border border-[#f0f0f0]">
+            <div className="relative w-24 h-36 rounded-xl overflow-hidden bg-background border border-subtle">
               <img src={form.thumbnailUrl} alt="thumbnail" className="w-full h-full object-cover" />
               <button
                 onClick={() => { setForm(f => ({ ...f, thumbnailUrl: "" })); if (thumbRef.current) thumbRef.current.value = ""; }}
-                className="absolute top-1 right-1 w-5 h-5 rounded-full bg-white/90 border border-[#f0f0f0] flex items-center justify-center shadow-sm"
+                className="absolute top-1 right-1 w-5 h-5 rounded-full bg-white/90 border border-subtle flex items-center justify-center shadow-sm"
                 disabled={anySaving}
               >
-                <X className="w-2.5 h-2.5 text-[#0a0a0a]" />
+                <X className="w-2.5 h-2.5 text-foreground" />
               </button>
             </div>
           ) : (
-            <label className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-white border border-[#f0f0f0] hover:border-[#e5e5e5] cursor-pointer transition-colors">
+            <label className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-background border border-subtle hover:border-border cursor-pointer transition-colors">
               {thumbUploading
-                ? <Loader2 className="w-3.5 h-3.5 text-[#a3a3a3] animate-spin" />
-                : <ImageIcon className="w-3.5 h-3.5 text-[#a3a3a3]" />
+                ? <Loader2 className="w-3.5 h-3.5 text-muted animate-spin" />
+                : <ImageIcon className="w-3.5 h-3.5 text-muted" />
               }
-              <span className="text-xs text-[#737373]">
+              <span className="text-xs text-muted">
                 {thumbUploading ? "Uploading…" : "Add thumbnail"}
               </span>
               <input
@@ -335,23 +335,23 @@ export default function CreateShortPage() {
 
         {/* Title */}
         <div>
-          <label className="text-xs font-medium text-[#737373] block mb-2">Title</label>
+          <label className="text-xs font-medium text-muted block mb-2">Title</label>
           <input
             type="text"
             value={form.title}
             onChange={e => setForm(f => ({ ...f, title: e.target.value.slice(0, 200) }))}
             placeholder="Give your short a title"
             maxLength={200}
-            className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#f0f0f0] text-sm text-[#0a0a0a] placeholder-[#a3a3a3] outline-none focus:border-[#e5e5e5] focus:ring-1 focus:ring-[#F44444]/20 transition-all"
+            className="w-full px-3.5 py-2.5 rounded-xl bg-background border border-subtle text-sm text-foreground placeholder-[#a3a3a3] outline-none focus:border-border focus:ring-1 focus:ring-accent/20 transition-all"
             disabled={anySaving}
           />
-          <p className="text-[10px] text-[#a3a3a3] mt-1 text-right">{form.title.length}/200</p>
+          <p className="text-[10px] text-muted mt-1 text-right">{form.title.length}/200</p>
         </div>
 
         {/* Description */}
         <div>
-          <label className="text-xs font-medium text-[#737373] block mb-2">
-            Description <span className="text-[#a3a3a3] font-normal">optional</span>
+          <label className="text-xs font-medium text-muted block mb-2">
+            Description <span className="text-muted font-normal">optional</span>
           </label>
           <textarea
             value={form.description}
@@ -359,10 +359,10 @@ export default function CreateShortPage() {
             placeholder="What's this short about?"
             rows={3}
             maxLength={1000}
-            className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#f0f0f0] text-sm text-[#0a0a0a] placeholder-[#a3a3a3] outline-none focus:border-[#e5e5e5] focus:ring-1 focus:ring-[#F44444]/20 transition-all resize-none"
+            className="w-full px-3.5 py-2.5 rounded-xl bg-background border border-subtle text-sm text-foreground placeholder-[#a3a3a3] outline-none focus:border-border focus:ring-1 focus:ring-accent/20 transition-all resize-none"
             disabled={anySaving}
           />
-          <p className="text-[10px] text-[#a3a3a3] mt-1 text-right">{form.description.length}/1000</p>
+          <p className="text-[10px] text-muted mt-1 text-right">{form.description.length}/1000</p>
         </div>
 
         {/* Error */}
@@ -378,7 +378,7 @@ export default function CreateShortPage() {
           <button
             onClick={handleSaveDraft}
             disabled={anySaving}
-            className="px-4 py-2.5 rounded-xl bg-white border border-[#f0f0f0] text-sm text-[#0a0a0a] hover:border-[#e5e5e5] hover:text-[#0a0a0a] transition-all disabled:opacity-40 flex items-center gap-2"
+            className="px-4 py-2.5 rounded-xl bg-background border border-subtle text-sm text-foreground hover:border-border hover:text-foreground transition-all disabled:opacity-40 flex items-center gap-2"
           >
             {saving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
             Save draft
@@ -386,7 +386,7 @@ export default function CreateShortPage() {
           <button
             onClick={handleSubmit}
             disabled={anySaving}
-            className="flex-1 px-4 py-2.5 rounded-xl bg-[#F44444] text-white text-sm font-medium hover:bg-[#d64d3c] transition-colors disabled:opacity-40 flex items-center justify-center gap-2"
+            className="flex-1 px-4 py-2.5 rounded-xl bg-accent-strong text-white text-sm font-medium hover:bg-accent-strong-hover transition-colors disabled:opacity-40 flex items-center justify-center gap-2"
           >
             {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
             {isRejected ? "Resubmit for review" : "Submit for review"}

@@ -3,6 +3,8 @@ import { prisma } from "@/lib/prisma";
 import { getAuthUser, unauthorized } from "@/app/lib/auth";
 import { blobStorageService } from "@/lib/blob-storage";
 import { messagePreview } from "@/lib/message-preview";
+import { rateLimit } from "@/lib/rate-limit";
+import { publishToUser, getOnlineUserIds } from "@/lib/realtime-publish";
 
 const TYPING_TIMEOUT_MS = 3000;
 
@@ -13,6 +15,17 @@ const MESSAGE_PAGE_SIZE = 50;
 export async function GET(req: NextRequest) {
   const authUser = await getAuthUser(req);
   if (!authUser) return unauthorized();
+
+  // RT-5: the client polls this every 1.5s (open conversation) / 5s (idle);
+  // 180/min gives ample headroom over that even across several open tabs,
+  // while still bounding a client that ignores the normal poll cadence.
+  const pollLimit = await rateLimit(`conversations-poll:${authUser.id}`, 180, 60_000);
+  if (!pollLimit.allowed) {
+    return NextResponse.json(pollLimit.error, {
+      status: 429,
+      headers: { "Retry-After": String(Math.ceil((pollLimit.resetAt - Date.now()) / 1000)) },
+    });
+  }
 
   const { searchParams } = req.nextUrl;
   const userId = authUser.id;
@@ -72,6 +85,17 @@ export async function GET(req: NextRequest) {
     return bMax - aMax;
   });
 
+  // True online presence (docs/websocket-architecture-comparison.md §12
+  // Phase 4): sourced from the realtime server's own live connection state,
+  // not the lastSeenAt timestamp. `null` means "unknown" (flag off, or the
+  // realtime server didn't answer in time) — callers must fall back to the
+  // timestamp heuristic in that case, never treat null as offline.
+  const otherUserIds = Array.from(new Set(conversations.map((c) => c.userId)));
+  const onlineUserIds = await getOnlineUserIds(otherUserIds);
+  for (const conv of conversations) {
+    (conv as Record<string, unknown>).otherUserOnline = onlineUserIds ? onlineUserIds.has(conv.userId) : null;
+  }
+
   const now = Date.now();
 
   // Delivery receipts: when the recipient fetches, every still-"sent" message
@@ -107,10 +131,26 @@ export async function GET(req: NextRequest) {
       }),
     ]);
     const deliveredSet = new Set(allUndeliveredIds);
+    // Which original senders just had a message flip to "delivered", and in
+    // which of their own conversation views — used only to poke them below.
+    const deliveredForSender = new Map<number, Set<number>>();
     for (const conv of conversations) {
       for (const msg of conv.messages) {
-        if (deliveredSet.has(msg.id)) (msg as Record<string, unknown>).status = "delivered";
+        if (deliveredSet.has(msg.id)) {
+          (msg as Record<string, unknown>).status = "delivered";
+          const senderId = conv.userId;
+          let set = deliveredForSender.get(senderId);
+          if (!set) { set = new Set(); deliveredForSender.set(senderId, set); }
+          set.add(conv.id);
+        }
       }
+    }
+    // Realtime delivery is a pure latency optimization: it just tells the
+    // original sender "go re-poll now" rather than mirroring the status
+    // change itself, so the existing poll/merge/decrypt path (already
+    // audited) remains the only thing that ever touches message state.
+    for (const [senderId, conversationIds] of deliveredForSender) {
+      publishToUser(senderId, "message:delivered", { conversationIds: Array.from(conversationIds) });
     }
   }
 
@@ -304,13 +344,24 @@ export async function POST(req: NextRequest) {
       return { senderConvo, recipientConvo, senderMsg };
     });
 
+    // Realtime delivery (docs/websocket-architecture-comparison.md §12 Phase 3):
+    // a pure latency optimization on top of the transaction above, which has
+    // already committed either way. This only pokes each side to re-poll
+    // immediately — the existing poll/decrypt/merge path is still what
+    // actually updates message state, so no new data path is introduced.
+    publishToUser(toUserId, "message:new", { conversationId: recipientConvo.id });
+    publishToUser(senderId, "message:new", { conversationId: senderConvo.id });
+
     // Push notification — respects user push.messages pref
     try {
       const recipientUser = await prisma.user.findUnique({
         where: { id: toUserId },
         select: { name: true, avatar: true, notificationPrefs: true },
       });
-      const pushEnabled = (recipientUser?.notificationPrefs as any)?.push?.messages ?? true;
+      // Muting a conversation only silences its bell/push notifications — the
+      // message itself still lands and still counts toward unread, same as
+      // the global push.messages preference it's combined with here.
+      const pushEnabled = ((recipientUser?.notificationPrefs as any)?.push?.messages ?? true) && !recipientConvo.muted;
       if (pushEnabled) {
         await prisma.$executeRaw`
           INSERT INTO "Notification" (type, "userId", "recipientId", time, "group", unread, "postPreview", "postImage")
@@ -318,6 +369,9 @@ export async function POST(req: NextRequest) {
           ON CONFLICT (type, "userId", "recipientId", "postId")
           DO UPDATE SET time = NOW(), unread = true, "postPreview" = ${notifPreview}
         `;
+        // Bell-notification badge, separate from the message:new chat event
+        // published after the transaction above.
+        publishToUser(toUserId, "notification:new", {});
 
         const sender = await prisma.user.findUnique({ where: { id: senderId }, select: { name: true, avatar: true } });
         if (sender) {
@@ -404,6 +458,17 @@ export async function PATCH(req: NextRequest) {
       }),
     ] : []),
   ]);
+
+  // Realtime delivery: poke the original sender to re-poll now (read receipt),
+  // same latency-only pattern as message:new/delivered above. Also poke the
+  // READER's own other tabs/devices — this used to only notify the other
+  // party, so marking a conversation read on one tab/device never cleared
+  // the unread badge or conversation-list state on this same user's other
+  // open sessions until their next slow fallback poll.
+  if (otherConvo) {
+    publishToUser(conv.userId, "message:read", { conversationId: otherConvo.id });
+  }
+  publishToUser(currentUserId, "message:read", { conversationId });
 
   return NextResponse.json({ ok: true });
 }

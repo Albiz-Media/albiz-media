@@ -45,6 +45,12 @@ export function useContentTranslation(
   const [state, setState] = useState<"idle" | "loading" | "done">("idle");
   const [translated, setTranslated] = useState<Record<string, string> | null>(null);
   const [showTranslated, setShowTranslated] = useState(false);
+  // Tracks which language `translated` actually holds. Needed now that the
+  // target language can change from one tap to the next (the inline picker,
+  // not just the fixed Settings preference) — without this, picking a new
+  // language would show the previous language's cached result instead of
+  // fetching a fresh translation.
+  const translatedLangRef = useRef<string | null>(null);
 
   // Components like the Story viewer keep a single hook instance alive
   // across different content (swapping `story` internally instead of
@@ -58,9 +64,17 @@ export function useContentTranslation(
     setState("idle");
     setTranslated(null);
     setShowTranslated(false);
+    translatedLangRef.current = null;
   }, [requestKey]);
 
+  // Only a language explicitly selected in Settings counts — restored after
+  // a brief experiment with an always-visible button + browser-language
+  // fallback, which showed Translate on content the reader never asked to
+  // see translated. `needsLanguage` stays false whenever `isTranslatable` is
+  // true below, so TranslateControl's inline picker is simply never reached;
+  // left in place rather than ripped out since it's inert and harmless.
   const userLang = typeof window !== "undefined" ? localStorage.getItem("albiz-lang") ?? "en" : "en";
+  const needsLanguage = userLang === "en";
   const hasContent =
     !!fields.title?.trim() ||
     !!fields.description?.trim() ||
@@ -68,8 +82,11 @@ export function useContentTranslation(
     !!fields.paragraphs?.some((p) => fieldText(p).trim());
   const isTranslatable = hasContent && userLang !== "en";
 
-  const handleTranslate = useCallback(async () => {
-    if (translated) {
+  const handleTranslate = useCallback(async (langCode?: string) => {
+    const target = langCode ?? userLang;
+    if (target === "en") return; // caller must supply a language when `needsLanguage` is true
+
+    if (translated && translatedLangRef.current === target) {
       setShowTranslated(true);
       return;
     }
@@ -93,7 +110,7 @@ export function useContentTranslation(
       const res = await fetch("/api/translate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ contentType, contentId, fields: wireFields, htmlFields, targetLanguage: userLang }),
+        body: JSON.stringify({ contentType, contentId, fields: wireFields, htmlFields, targetLanguage: target }),
       });
       if (thisRequestKey !== currentKeyRef.current) return; // stale — content moved on while this was in flight
       if (!res.ok) throw new Error("Translate request failed");
@@ -106,6 +123,11 @@ export function useContentTranslation(
         setState("idle");
         return;
       }
+      // Picking a language inline makes it the standing preference too —
+      // the next tap anywhere in the app, and the Settings picker, pick up
+      // the same choice instead of only ever offering the browser default.
+      if (langCode && typeof window !== "undefined") localStorage.setItem("albiz-lang", langCode);
+      translatedLangRef.current = target;
       setTranslated(data.translations ?? {});
       setShowTranslated(true);
       setState("done");
@@ -120,5 +142,5 @@ export function useContentTranslation(
   // original-language content should never be forced into RTL layout.
   const isRtl = showTranslated && isRtlLanguage(userLang);
 
-  return { state, translated, showTranslated, isTranslatable, handleTranslate, toggleOriginal, isRtl };
+  return { state, translated, showTranslated, isTranslatable, needsLanguage, handleTranslate, toggleOriginal, isRtl };
 }

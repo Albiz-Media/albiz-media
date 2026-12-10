@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, { useState, useEffect, useCallback } from "react";
 import { LayoutList, Table2, LayoutGrid, X, ExternalLink, ZoomIn, ZoomOut, Loader2 } from "lucide-react";
@@ -68,12 +68,12 @@ function PaginationBar({ page, total, limit, onPrev, onNext }: {
   const start = (page - 1) * limit + 1;
   const end = Math.min(page * limit, total);
   return (
-    <div className="flex items-center justify-between mt-3 pt-3 border-t border-[#f0f0f0]">
-      <span className="text-xs text-[#a3a3a3]">{start}–{end} of {total}</span>
+    <div className="flex items-center justify-between mt-3 pt-3 border-t border-subtle">
+      <span className="text-xs text-muted">{start}–{end} of {total}</span>
       <div className="flex items-center gap-2">
-        <button onClick={onPrev} disabled={page === 1} className="px-3 py-1 rounded-lg border border-[#e5e5e5] text-xs text-[#525252] disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[#fafafa] transition-colors">Previous</button>
-        <span className="text-xs text-[#a3a3a3]">{page} / {pages}</span>
-        <button onClick={onNext} disabled={page >= pages} className="px-3 py-1 rounded-lg border border-[#e5e5e5] text-xs text-[#525252] disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[#fafafa] transition-colors">Next</button>
+        <button onClick={onPrev} disabled={page === 1} className="px-3 py-1 rounded-lg border border-border text-xs text-muted-strong disabled:opacity-40 disabled:cursor-not-allowed hover:bg-surface-raised transition-colors">Previous</button>
+        <span className="text-xs text-muted">{page} / {pages}</span>
+        <button onClick={onNext} disabled={page >= pages} className="px-3 py-1 rounded-lg border border-border text-xs text-muted-strong disabled:opacity-40 disabled:cursor-not-allowed hover:bg-surface-raised transition-colors">Next</button>
       </div>
     </div>
   );
@@ -375,11 +375,11 @@ export default function AdminApprovals() {
   // ─── Render ───────────────────────────────────────────────────────────────────
 
   return (
-    <div className="p-6 lg:p-8 max-w-[1200px]">
+    <div className="p-6 lg:p-10 max-w-[1280px]">
       <div className="flex items-center gap-3 mb-4">
-        <h1 className="text-xl font-semibold text-[#0a0a0a]">Approvals</h1>
+        <h1 className="text-[28px] font-bold tracking-tight text-foreground">Approvals</h1>
         {pendingCount > 0 && (
-          <span className="px-2.5 py-0.5 rounded-full bg-[#F44444] text-white text-xs font-semibold">{pendingCount}</span>
+          <span className="px-2.5 py-0.5 rounded-full bg-accent-strong text-white text-xs font-semibold">{pendingCount}</span>
         )}
       </div>
 
@@ -388,7 +388,7 @@ export default function AdminApprovals() {
       </div>
 
       {actionError && (
-        <div className="mb-3 px-3 py-2 rounded-lg border border-[#FFD4D4] bg-[#FFF9F9] text-xs text-[#F44444]">
+        <div className="mb-3 px-3 py-2 rounded-lg border border-[#FFD4D4] bg-[#FFF9F9] text-xs text-accent">
           {actionError}
         </div>
       )}
@@ -398,9 +398,9 @@ export default function AdminApprovals() {
         <>
           <div className="mb-6 flex items-center justify-between gap-3">
             <AdminPillTabs tabs={circleSubTabs} activeTab={circleActiveSubTab} onTabChange={setCircleActiveSubTab} />
-            <div className="flex items-center gap-1 border border-[#e5e5e5] rounded-lg p-1 shrink-0">
+            <div className="flex items-center gap-1 border border-border rounded-lg p-1 shrink-0">
               {([{ mode: "list", Icon: LayoutList }, { mode: "table", Icon: Table2 }, { mode: "card", Icon: LayoutGrid }] as const).map(({ mode, Icon }) => (
-                <button key={mode} onClick={() => changeViewMode(mode)} className={`p-1.5 rounded-md transition-colors ${viewMode === mode ? "bg-[#f5f5f5] text-[#0a0a0a]" : "text-[#a3a3a3] hover:text-[#525252]"}`}>
+                <button key={mode} onClick={() => changeViewMode(mode)} className={`p-1.5 rounded-md transition-colors ${viewMode === mode ? "bg-card text-foreground" : "text-muted hover:text-muted-strong"}`}>
                   <Icon size={15} strokeWidth={1.8} />
                 </button>
               ))}
@@ -410,20 +410,20 @@ export default function AdminApprovals() {
           {circleLoading ? (
             <div className="space-y-2">
               {Array.from({ length: 4 }).map((_, i) => (
-                <div key={i} className="rounded-xl border border-[#e5e5e5] bg-white p-5 animate-pulse">
+                <div key={i} className="rounded-2xl border border-border bg-background p-5 animate-pulse">
                   <div className="flex items-start gap-4">
-                    <div className="w-12 h-12 rounded-full bg-[#ebebeb]" />
+                    <div className="w-12 h-12 rounded-full bg-card-hover" />
                     <div className="flex-1 space-y-2.5">
-                      <div className="h-3.5 bg-[#ebebeb] rounded w-32" />
-                      <div className="grid grid-cols-2 gap-2">{Array.from({ length: 4 }).map((_, j) => <div key={j} className="h-3 bg-[#ebebeb] rounded" />)}</div>
+                      <div className="h-3.5 bg-card-hover rounded w-32" />
+                      <div className="grid grid-cols-2 gap-2">{Array.from({ length: 4 }).map((_, j) => <div key={j} className="h-3 bg-card-hover rounded" />)}</div>
                     </div>
                   </div>
                 </div>
               ))}
             </div>
           ) : circleRequests.length === 0 ? (
-            <div className="rounded-xl border border-[#e5e5e5] bg-white px-5 py-12 text-center">
-              <p className="text-sm text-[#737373]">No {circleSubTabs[circleActiveSubTab].toLowerCase()} Circle requests.</p>
+            <div className="rounded-2xl border border-border bg-background px-5 py-12 text-center">
+              <p className="text-sm text-muted">No {circleSubTabs[circleActiveSubTab].toLowerCase()} Circle requests.</p>
             </div>
           ) : viewMode === "list" ? (
             <>
@@ -431,45 +431,45 @@ export default function AdminApprovals() {
                 {circleRequests.map(req => {
                   const isExpanded = expandedRequests.has(req.id);
                   return (
-                    <div key={req.id} className="rounded-xl border border-[#e5e5e5] bg-white p-5 hover:border-[#d5d5d5] transition-colors">
+                    <div key={req.id} className="rounded-2xl border border-border bg-background p-5 hover:border-border-strong transition-colors">
                       <div className="flex items-start gap-4">
                         <UserAvatar src={req.user.avatar} alt={req.user.name} size={48} />
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2 mb-1">
-                            <span className="font-semibold text-sm text-[#0a0a0a]">{req.fullName}</span>
-                            <span className="text-xs text-[#737373]">@{req.user.handle}</span>
-                            <span className="text-xs text-[#737373]">· {req.user.email}</span>
+                            <span className="font-semibold text-sm text-foreground">{req.fullName}</span>
+                            <span className="text-xs text-muted">@{req.user.handle}</span>
+                            <span className="text-xs text-muted">· {req.user.email}</span>
                           </div>
                           <div className="grid grid-cols-2 gap-x-4 gap-y-1 mb-3">
-                            <div><span className="text-xs text-[#a3a3a3]">Title:</span><span className="text-xs text-[#0a0a0a] ml-1">{req.professionalTitle}</span></div>
-                            <div><span className="text-xs text-[#a3a3a3]">Country:</span><span className="text-xs text-[#0a0a0a] ml-1">{req.country}</span></div>
-                            <div><span className="text-xs text-[#a3a3a3]">District:</span><span className="text-xs text-[#0a0a0a] ml-1">{req.district}</span></div>
-                            <div><span className="text-xs text-[#a3a3a3]">City:</span><span className="text-xs text-[#0a0a0a] ml-1">{req.city}</span></div>
-                            {req.pincode && <div><span className="text-xs text-[#a3a3a3]">Pincode:</span><span className="text-xs text-[#0a0a0a] ml-1">{req.pincode}</span></div>}
-                            {req.company && <div><span className="text-xs text-[#a3a3a3]">Company:</span><span className="text-xs text-[#0a0a0a] ml-1">{req.company}</span></div>}
+                            <div><span className="text-xs text-muted">Title:</span><span className="text-xs text-foreground ml-1">{req.professionalTitle}</span></div>
+                            <div><span className="text-xs text-muted">Country:</span><span className="text-xs text-foreground ml-1">{req.country}</span></div>
+                            <div><span className="text-xs text-muted">District:</span><span className="text-xs text-foreground ml-1">{req.district}</span></div>
+                            <div><span className="text-xs text-muted">City:</span><span className="text-xs text-foreground ml-1">{req.city}</span></div>
+                            {req.pincode && <div><span className="text-xs text-muted">Pincode:</span><span className="text-xs text-foreground ml-1">{req.pincode}</span></div>}
+                            {req.company && <div><span className="text-xs text-muted">Company:</span><span className="text-xs text-foreground ml-1">{req.company}</span></div>}
                           </div>
                           {isExpanded && (
                             <>
                               <div className="grid grid-cols-2 gap-x-4 gap-y-1 mb-3">
-                                {req.website && <div><span className="text-xs text-[#a3a3a3]">Website:</span><a href={req.website} target="_blank" rel="noopener noreferrer" className="text-xs text-[#F44444] ml-1 hover:underline">{req.website}</a></div>}
-                                {req.linkedin && <div><span className="text-xs text-[#a3a3a3]">LinkedIn:</span><a href={req.linkedin} target="_blank" rel="noopener noreferrer" className="text-xs text-[#F44444] ml-1 hover:underline">Profile</a></div>}
-                                <div><span className="text-xs text-[#a3a3a3]">Type:</span><span className="text-xs text-[#0a0a0a] ml-1">{req.accountType === "INDIVIDUAL" ? "Individual" : "Company"}</span></div>
+                                {req.website && <div><span className="text-xs text-muted">Website:</span><a href={req.website} target="_blank" rel="noopener noreferrer" className="text-xs text-accent ml-1 hover:underline">{req.website}</a></div>}
+                                {req.linkedin && <div><span className="text-xs text-muted">LinkedIn:</span><a href={req.linkedin} target="_blank" rel="noopener noreferrer" className="text-xs text-accent ml-1 hover:underline">Profile</a></div>}
+                                <div><span className="text-xs text-muted">Type:</span><span className="text-xs text-foreground ml-1">{req.accountType === "INDIVIDUAL" ? "Individual" : "Company"}</span></div>
                               </div>
                               {req.registrations && req.registrations.length > 0 && (
                                 <div className="mb-3">
-                                  <span className="text-xs text-[#a3a3a3] block mb-2">Documents:</span>
+                                  <span className="text-xs text-muted block mb-2">Documents:</span>
                                   <div className="space-y-2">
                                     {req.registrations.map((reg, regIdx) => (
-                                      <div key={reg.id} className="p-3 rounded-lg bg-[#fafafa] border border-[#e5e5e5]">
+                                      <div key={reg.id} className="p-3 rounded-lg bg-surface-raised border border-border">
                                         <div className="flex items-center justify-between mb-2">
-                                          <span className="text-xs font-medium text-[#0a0a0a]">Document {regIdx + 1}</span>
-                                          <span className="text-xs text-[#a3a3a3]">{reg.registrationType.replace(/_/g, " ")}</span>
+                                          <span className="text-xs font-medium text-foreground">Document {regIdx + 1}</span>
+                                          <span className="text-xs text-muted">{reg.registrationType.replace(/_/g, " ")}</span>
                                         </div>
-                                        <div className="mb-2"><span className="text-xs text-[#a3a3a3]">Number:</span><span className="text-xs text-[#0a0a0a] ml-1">{reg.registrationNumber}</span></div>
+                                        <div className="mb-2"><span className="text-xs text-muted">Number:</span><span className="text-xs text-foreground ml-1">{reg.registrationNumber}</span></div>
                                         {reg.documents && reg.documents.length > 0 && (
                                           <div className="flex items-center gap-1 flex-wrap">
                                             {reg.documents.map((doc, docIdx) => (
-                                              <button key={doc.id} onClick={e => { e.stopPropagation(); setDocModal({ open: true, url: doc.documentUrl, title: (reg.documents?.length ?? 0) > 1 ? `Document ${docIdx + 1}` : "Document" }); }} className="px-2 py-1 rounded-md border border-[#e5e5e5] text-[#F44444] text-xs font-medium hover:bg-[#fafafa] transition-colors">
+                                              <button key={doc.id} onClick={e => { e.stopPropagation(); setDocModal({ open: true, url: doc.documentUrl, title: (reg.documents?.length ?? 0) > 1 ? `Document ${docIdx + 1}` : "Document" }); }} className="px-2 py-1 rounded-md border border-border text-accent text-xs font-medium hover:bg-surface-raised transition-colors">
                                                 {(reg.documents?.length ?? 0) > 1 ? `Doc ${docIdx + 1}` : "View Document"}
                                               </button>
                                             ))}
@@ -480,25 +480,25 @@ export default function AdminApprovals() {
                                   </div>
                                 </div>
                               )}
-                              {req.bio && <div className="mb-3"><span className="text-xs text-[#a3a3a3] block mb-1">Bio:</span><p className="text-xs text-[#525252]">{req.bio}</p></div>}
-                              <div className="mb-3"><span className="text-xs text-[#a3a3a3] block mb-1">Reason:</span><p className="text-sm text-[#525252]">{req.reason}</p></div>
+                              {req.bio && <div className="mb-3"><span className="text-xs text-muted block mb-1">Bio:</span><p className="text-xs text-muted-strong">{req.bio}</p></div>}
+                              <div className="mb-3"><span className="text-xs text-muted block mb-1">Reason:</span><p className="text-sm text-muted-strong">{req.reason}</p></div>
                             </>
                           )}
                           <div className="flex items-center gap-2">
                             {req.status === "PENDING" && (
                               <>
-                                <button onClick={() => openApproveModal(req.id, req.fullName)} className="px-4 py-1.5 rounded-full bg-[#F44444] text-white text-xs font-medium hover:bg-[#d64d3c] transition-colors">Approve</button>
-                                <button onClick={() => openDeclineModal(req.id, req.fullName)} className="px-4 py-1.5 rounded-full border border-[#e5e5e5] text-[#525252] text-xs font-medium hover:bg-[#fafafa] transition-colors">Decline</button>
+                                <button onClick={() => openApproveModal(req.id, req.fullName)} className="px-4 py-1.5 rounded-full bg-accent-strong text-white text-xs font-medium hover:bg-accent-strong-hover transition-colors">Approve</button>
+                                <button onClick={() => openDeclineModal(req.id, req.fullName)} className="px-4 py-1.5 rounded-full border border-border text-muted-strong text-xs font-medium hover:bg-surface-raised transition-colors">Decline</button>
                               </>
                             )}
-                            <button onClick={() => toggleExpand(req.id)} className="px-4 py-1.5 rounded-full border border-[#e5e5e5] text-[#525252] text-xs font-medium hover:bg-[#fafafa] transition-colors">
+                            <button onClick={() => toggleExpand(req.id)} className="px-4 py-1.5 rounded-full border border-border text-muted-strong text-xs font-medium hover:bg-surface-raised transition-colors">
                               {isExpanded ? "View Less" : "View All"}
                             </button>
                           </div>
                         </div>
                         <div className="text-right flex-shrink-0">
-                          <span className="text-xs text-[#a3a3a3] block">{new Date(req.createdAt).toLocaleDateString()}</span>
-                          <span className="text-xs text-[#a3a3a3] block">{new Date(req.createdAt).toLocaleTimeString()}</span>
+                          <span className="text-xs text-muted block">{new Date(req.createdAt).toLocaleDateString()}</span>
+                          <span className="text-xs text-muted block">{new Date(req.createdAt).toLocaleTimeString()}</span>
                         </div>
                       </div>
                     </div>
@@ -509,63 +509,63 @@ export default function AdminApprovals() {
             </>
           ) : viewMode === "table" ? (
             <>
-              <div className="rounded-xl border border-[#e5e5e5] bg-white overflow-hidden">
+              <div className="rounded-2xl border border-border bg-background overflow-hidden">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="border-b border-[#e5e5e5]">
-                      <th className="text-left px-4 py-3 text-xs font-medium text-[#a3a3a3] w-[220px]">User</th>
-                      <th className="text-left px-4 py-3 text-xs font-medium text-[#a3a3a3]">Title</th>
-                      <th className="text-left px-4 py-3 text-xs font-medium text-[#a3a3a3]">Location</th>
-                      <th className="text-left px-4 py-3 text-xs font-medium text-[#a3a3a3]">Type</th>
-                      <th className="text-left px-4 py-3 text-xs font-medium text-[#a3a3a3]">Date</th>
-                      {circleActiveSubTab === 0 && <th className="text-right px-4 py-3 text-xs font-medium text-[#a3a3a3]">Actions</th>}
+                    <tr className="border-b border-border">
+                      <th className="text-left px-4 py-3 text-xs font-medium text-muted w-[220px]">User</th>
+                      <th className="text-left px-4 py-3 text-xs font-medium text-muted">Title</th>
+                      <th className="text-left px-4 py-3 text-xs font-medium text-muted">Location</th>
+                      <th className="text-left px-4 py-3 text-xs font-medium text-muted">Type</th>
+                      <th className="text-left px-4 py-3 text-xs font-medium text-muted">Date</th>
+                      {circleActiveSubTab === 0 && <th className="text-right px-4 py-3 text-xs font-medium text-muted">Actions</th>}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#f0f0f0]">
+                  <tbody className="divide-y divide-subtle">
                     {circleRequests.map(req => {
                       const isExpanded = expandedRequests.has(req.id);
                       return (
                         <React.Fragment key={req.id}>
-                          <tr className="hover:bg-[#fafafa] transition-colors cursor-pointer" onClick={() => toggleExpand(req.id)}>
-                            <td className="px-4 py-3"><div className="flex items-center gap-2.5"><UserAvatar src={req.user.avatar} alt={req.user.name} size={32} /><div className="min-w-0"><p className="text-xs font-medium text-[#0a0a0a] truncate">{req.fullName}</p><p className="text-xs text-[#a3a3a3] truncate">@{req.user.handle}</p></div></div></td>
-                            <td className="px-4 py-3"><span className="text-xs text-[#525252]">{req.professionalTitle}</span></td>
-                            <td className="px-4 py-3"><span className="text-xs text-[#525252]">{[req.city, req.country].filter(Boolean).join(", ")}</span></td>
-                            <td className="px-4 py-3"><span className="text-xs text-[#525252]">{req.accountType === "INDIVIDUAL" ? "Individual" : "Company"}</span></td>
-                            <td className="px-4 py-3"><span className="text-xs text-[#a3a3a3]">{new Date(req.createdAt).toLocaleDateString()}</span></td>
+                          <tr className="hover:bg-surface-raised transition-colors cursor-pointer" onClick={() => toggleExpand(req.id)}>
+                            <td className="px-4 py-3"><div className="flex items-center gap-2.5"><UserAvatar src={req.user.avatar} alt={req.user.name} size={32} /><div className="min-w-0"><p className="text-xs font-medium text-foreground truncate">{req.fullName}</p><p className="text-xs text-muted truncate">@{req.user.handle}</p></div></div></td>
+                            <td className="px-4 py-3"><span className="text-xs text-muted-strong">{req.professionalTitle}</span></td>
+                            <td className="px-4 py-3"><span className="text-xs text-muted-strong">{[req.city, req.country].filter(Boolean).join(", ")}</span></td>
+                            <td className="px-4 py-3"><span className="text-xs text-muted-strong">{req.accountType === "INDIVIDUAL" ? "Individual" : "Company"}</span></td>
+                            <td className="px-4 py-3"><span className="text-xs text-muted">{new Date(req.createdAt).toLocaleDateString()}</span></td>
                             {circleActiveSubTab === 0 && (
                               <td className="px-4 py-3">
                                 <div className="flex items-center justify-end gap-2" onClick={e => e.stopPropagation()}>
-                                  <button onClick={() => openApproveModal(req.id, req.fullName)} className="px-3 py-1 rounded-full bg-[#F44444] text-white text-xs font-medium hover:bg-[#d64d3c] transition-colors">Approve</button>
-                                  <button onClick={() => openDeclineModal(req.id, req.fullName)} className="px-3 py-1 rounded-full border border-[#e5e5e5] text-[#525252] text-xs font-medium hover:bg-[#fafafa] transition-colors">Decline</button>
+                                  <button onClick={() => openApproveModal(req.id, req.fullName)} className="px-3 py-1 rounded-full bg-accent-strong text-white text-xs font-medium hover:bg-accent-strong-hover transition-colors">Approve</button>
+                                  <button onClick={() => openDeclineModal(req.id, req.fullName)} className="px-3 py-1 rounded-full border border-border text-muted-strong text-xs font-medium hover:bg-surface-raised transition-colors">Decline</button>
                                 </div>
                               </td>
                             )}
                           </tr>
                           {isExpanded && (
-                            <tr className="bg-[#fafafa]">
-                              <td colSpan={circleActiveSubTab === 0 ? 6 : 5} className="px-4 py-4 border-b border-[#f0f0f0]">
+                            <tr className="bg-surface-raised">
+                              <td colSpan={circleActiveSubTab === 0 ? 6 : 5} className="px-4 py-4 border-b border-subtle">
                                 <div className="grid grid-cols-3 gap-x-8 gap-y-3 mb-4">
-                                  {req.user.email && <div><p className="text-xs text-[#a3a3a3] mb-0.5">Email</p><p className="text-xs text-[#0a0a0a]">{req.user.email}</p></div>}
-                                  {req.district && <div><p className="text-xs text-[#a3a3a3] mb-0.5">District</p><p className="text-xs text-[#0a0a0a]">{req.district}</p></div>}
-                                  {req.pincode && <div><p className="text-xs text-[#a3a3a3] mb-0.5">Pincode</p><p className="text-xs text-[#0a0a0a]">{req.pincode}</p></div>}
-                                  {req.company && <div><p className="text-xs text-[#a3a3a3] mb-0.5">Company</p><p className="text-xs text-[#0a0a0a]">{req.company}</p></div>}
-                                  {req.website && <div><p className="text-xs text-[#a3a3a3] mb-0.5">Website</p><a href={req.website} target="_blank" rel="noopener noreferrer" className="text-xs text-[#F44444] hover:underline">{req.website}</a></div>}
-                                  {req.linkedin && <div><p className="text-xs text-[#a3a3a3] mb-0.5">LinkedIn</p><a href={req.linkedin} target="_blank" rel="noopener noreferrer" className="text-xs text-[#F44444] hover:underline">View Profile</a></div>}
+                                  {req.user.email && <div><p className="text-xs text-muted mb-0.5">Email</p><p className="text-xs text-foreground">{req.user.email}</p></div>}
+                                  {req.district && <div><p className="text-xs text-muted mb-0.5">District</p><p className="text-xs text-foreground">{req.district}</p></div>}
+                                  {req.pincode && <div><p className="text-xs text-muted mb-0.5">Pincode</p><p className="text-xs text-foreground">{req.pincode}</p></div>}
+                                  {req.company && <div><p className="text-xs text-muted mb-0.5">Company</p><p className="text-xs text-foreground">{req.company}</p></div>}
+                                  {req.website && <div><p className="text-xs text-muted mb-0.5">Website</p><a href={req.website} target="_blank" rel="noopener noreferrer" className="text-xs text-accent hover:underline">{req.website}</a></div>}
+                                  {req.linkedin && <div><p className="text-xs text-muted mb-0.5">LinkedIn</p><a href={req.linkedin} target="_blank" rel="noopener noreferrer" className="text-xs text-accent hover:underline">View Profile</a></div>}
                                 </div>
-                                {req.bio && <div className="mb-4"><p className="text-xs text-[#a3a3a3] mb-1">Bio</p><p className="text-xs text-[#525252] leading-relaxed">{req.bio}</p></div>}
-                                {req.reason && <div className="mb-4"><p className="text-xs text-[#a3a3a3] mb-1">Reason for Upgrade</p><p className="text-xs text-[#525252] leading-relaxed">{req.reason}</p></div>}
+                                {req.bio && <div className="mb-4"><p className="text-xs text-muted mb-1">Bio</p><p className="text-xs text-muted-strong leading-relaxed">{req.bio}</p></div>}
+                                {req.reason && <div className="mb-4"><p className="text-xs text-muted mb-1">Reason for Upgrade</p><p className="text-xs text-muted-strong leading-relaxed">{req.reason}</p></div>}
                                 {req.registrations && req.registrations.length > 0 && (
                                   <div>
-                                    <p className="text-xs text-[#a3a3a3] mb-2">Documents</p>
+                                    <p className="text-xs text-muted mb-2">Documents</p>
                                     <div className="space-y-2">
                                       {req.registrations.map((reg, regIdx) => (
-                                        <div key={reg.id} className="p-3 rounded-lg bg-white border border-[#e5e5e5]">
-                                          <div className="flex items-center justify-between mb-1.5"><span className="text-xs font-medium text-[#0a0a0a]">Document {regIdx + 1}</span><span className="text-xs text-[#a3a3a3]">{reg.registrationType.replace(/_/g, " ")}</span></div>
-                                          <p className="text-xs text-[#525252] mb-2">#{reg.registrationNumber}</p>
+                                        <div key={reg.id} className="p-3 rounded-lg bg-background border border-border">
+                                          <div className="flex items-center justify-between mb-1.5"><span className="text-xs font-medium text-foreground">Document {regIdx + 1}</span><span className="text-xs text-muted">{reg.registrationType.replace(/_/g, " ")}</span></div>
+                                          <p className="text-xs text-muted-strong mb-2">#{reg.registrationNumber}</p>
                                           {reg.documents && reg.documents.length > 0 && (
                                             <div className="flex items-center gap-1.5 flex-wrap">
                                               {reg.documents.map((doc, docIdx) => (
-                                                <button key={doc.id} onClick={e => { e.stopPropagation(); setDocModal({ open: true, url: doc.documentUrl, title: (reg.documents?.length ?? 0) > 1 ? `Document ${docIdx + 1}` : "Document" }); }} className="px-2.5 py-1 rounded-md border border-[#e5e5e5] text-[#F44444] text-xs font-medium hover:bg-[#fafafa] transition-colors">
+                                                <button key={doc.id} onClick={e => { e.stopPropagation(); setDocModal({ open: true, url: doc.documentUrl, title: (reg.documents?.length ?? 0) > 1 ? `Document ${docIdx + 1}` : "Document" }); }} className="px-2.5 py-1 rounded-md border border-border text-accent text-xs font-medium hover:bg-surface-raised transition-colors">
                                                   {(reg.documents?.length ?? 0) > 1 ? `Doc ${docIdx + 1}` : "View Document"}
                                                 </button>
                                               ))}
@@ -589,44 +589,44 @@ export default function AdminApprovals() {
             </>
           ) : (
             <>
-              <div className="grid grid-cols-2 xl:grid-cols-3 gap-3 items-start">
+              <div className="grid grid-cols-2 xl:grid-cols-3 gap-4 items-start">
                 {circleRequests.map(req => {
                   const isExpanded = expandedRequests.has(req.id);
                   return (
-                    <div key={req.id} className="rounded-xl border border-[#e5e5e5] bg-white p-4 flex flex-col gap-3 hover:border-[#d5d5d5] transition-colors">
+                    <div key={req.id} className="rounded-2xl border border-border bg-background p-4 flex flex-col gap-3 hover:border-border-strong transition-colors">
                       <div className="flex items-start gap-3">
                         <UserAvatar src={req.user.avatar} alt={req.user.name} size={40} />
                         <div className="min-w-0 flex-1">
-                          <p className="font-semibold text-sm text-[#0a0a0a] truncate">{req.fullName}</p>
-                          <p className="text-xs text-[#737373] truncate">@{req.user.handle}</p>
-                          <p className="text-xs text-[#a3a3a3] truncate">{req.user.email}</p>
+                          <p className="font-semibold text-sm text-foreground truncate">{req.fullName}</p>
+                          <p className="text-xs text-muted truncate">@{req.user.handle}</p>
+                          <p className="text-xs text-muted truncate">{req.user.email}</p>
                         </div>
                       </div>
                       <div className="space-y-1.5">
-                        <div><span className="text-xs text-[#a3a3a3]">Title</span><p className="text-xs text-[#0a0a0a] truncate">{req.professionalTitle}</p></div>
+                        <div><span className="text-xs text-muted">Title</span><p className="text-xs text-foreground truncate">{req.professionalTitle}</p></div>
                         <div className="flex gap-4">
-                          <div><span className="text-xs text-[#a3a3a3]">Country</span><p className="text-xs text-[#0a0a0a]">{req.country}</p></div>
-                          <div><span className="text-xs text-[#a3a3a3]">City</span><p className="text-xs text-[#0a0a0a]">{req.city}</p></div>
+                          <div><span className="text-xs text-muted">Country</span><p className="text-xs text-foreground">{req.country}</p></div>
+                          <div><span className="text-xs text-muted">City</span><p className="text-xs text-foreground">{req.city}</p></div>
                         </div>
-                        <div><span className="text-xs text-[#a3a3a3]">Type</span><p className="text-xs text-[#0a0a0a]">{req.accountType === "INDIVIDUAL" ? "Individual" : "Company"}</p></div>
+                        <div><span className="text-xs text-muted">Type</span><p className="text-xs text-foreground">{req.accountType === "INDIVIDUAL" ? "Individual" : "Company"}</p></div>
                       </div>
                       {isExpanded && (
-                        <div className="space-y-3 border-t border-[#f0f0f0] pt-3">
-                          {req.district && <div><span className="text-xs text-[#a3a3a3]">District</span><p className="text-xs text-[#0a0a0a]">{req.district}</p></div>}
-                          {req.company && <div><span className="text-xs text-[#a3a3a3]">Company</span><p className="text-xs text-[#0a0a0a]">{req.company}</p></div>}
-                          {req.website && <div><span className="text-xs text-[#a3a3a3]">Website</span><a href={req.website} target="_blank" rel="noopener noreferrer" className="text-xs text-[#F44444] block hover:underline truncate">{req.website}</a></div>}
-                          {req.bio && <div><span className="text-xs text-[#a3a3a3]">Bio</span><p className="text-xs text-[#525252] leading-relaxed mt-0.5">{req.bio}</p></div>}
-                          {req.reason && <div><span className="text-xs text-[#a3a3a3]">Reason</span><p className="text-xs text-[#525252] leading-relaxed mt-0.5">{req.reason}</p></div>}
+                        <div className="space-y-3 border-t border-subtle pt-3">
+                          {req.district && <div><span className="text-xs text-muted">District</span><p className="text-xs text-foreground">{req.district}</p></div>}
+                          {req.company && <div><span className="text-xs text-muted">Company</span><p className="text-xs text-foreground">{req.company}</p></div>}
+                          {req.website && <div><span className="text-xs text-muted">Website</span><a href={req.website} target="_blank" rel="noopener noreferrer" className="text-xs text-accent block hover:underline truncate">{req.website}</a></div>}
+                          {req.bio && <div><span className="text-xs text-muted">Bio</span><p className="text-xs text-muted-strong leading-relaxed mt-0.5">{req.bio}</p></div>}
+                          {req.reason && <div><span className="text-xs text-muted">Reason</span><p className="text-xs text-muted-strong leading-relaxed mt-0.5">{req.reason}</p></div>}
                         </div>
                       )}
-                      <div className="flex items-center gap-2 mt-auto pt-1 border-t border-[#f0f0f0]">
+                      <div className="flex items-center gap-2 mt-auto pt-1 border-t border-subtle">
                         {req.status === "PENDING" && (
                           <>
-                            <button onClick={() => openApproveModal(req.id, req.fullName)} className="flex-1 py-1.5 rounded-full bg-[#F44444] text-white text-xs font-medium hover:bg-[#d64d3c] transition-colors">Approve</button>
-                            <button onClick={() => openDeclineModal(req.id, req.fullName)} className="py-1.5 px-3 rounded-full border border-[#e5e5e5] text-[#525252] text-xs font-medium hover:bg-[#fafafa] transition-colors">Decline</button>
+                            <button onClick={() => openApproveModal(req.id, req.fullName)} className="flex-1 py-1.5 rounded-full bg-accent-strong text-white text-xs font-medium hover:bg-accent-strong-hover transition-colors">Approve</button>
+                            <button onClick={() => openDeclineModal(req.id, req.fullName)} className="py-1.5 px-3 rounded-full border border-border text-muted-strong text-xs font-medium hover:bg-surface-raised transition-colors">Decline</button>
                           </>
                         )}
-                        <button onClick={() => toggleExpand(req.id)} className="py-1.5 px-3 rounded-full border border-[#e5e5e5] text-[#525252] text-xs font-medium hover:bg-[#fafafa] transition-colors">
+                        <button onClick={() => toggleExpand(req.id)} className="py-1.5 px-3 rounded-full border border-border text-muted-strong text-xs font-medium hover:bg-surface-raised transition-colors">
                           {isExpanded ? "View Less" : "View All"}
                         </button>
                       </div>
@@ -650,58 +650,58 @@ export default function AdminApprovals() {
           {verifyLoading ? (
             <div className="space-y-2">
               {Array.from({ length: 3 }).map((_, i) => (
-                <div key={i} className="rounded-xl border border-[#e5e5e5] bg-white p-4 animate-pulse">
+                <div key={i} className="rounded-2xl border border-border bg-background p-4 animate-pulse">
                   <div className="flex items-center gap-3">
-                    <div className="w-11 h-11 rounded-full bg-[#ebebeb]" />
+                    <div className="w-11 h-11 rounded-full bg-card-hover" />
                     <div className="flex-1 space-y-2">
-                      <div className="h-3.5 bg-[#ebebeb] rounded w-32" />
-                      <div className="h-3 bg-[#ebebeb] rounded w-48" />
+                      <div className="h-3.5 bg-card-hover rounded w-32" />
+                      <div className="h-3 bg-card-hover rounded w-48" />
                     </div>
                   </div>
                 </div>
               ))}
             </div>
           ) : verifyRequests.length === 0 ? (
-            <div className="rounded-xl border border-[#e5e5e5] bg-white px-5 py-12 text-center">
-              <p className="text-sm text-[#737373]">No {verifySubTabs[verifySubTab].toLowerCase()} verification requests.</p>
+            <div className="rounded-2xl border border-border bg-background px-5 py-12 text-center">
+              <p className="text-sm text-muted">No {verifySubTabs[verifySubTab].toLowerCase()} verification requests.</p>
             </div>
           ) : (
             <>
               <div className="space-y-2">
                 {verifyRequests.map(req => (
-                  <div key={req.id} className="rounded-xl border border-[#e5e5e5] bg-white p-4 hover:border-[#d5d5d5] transition-colors">
+                  <div key={req.id} className="rounded-2xl border border-border bg-background p-4 hover:border-border-strong transition-colors">
                     <div className="flex items-start gap-3">
                       <UserAvatar src={req.user.avatar} alt={req.user.name} size={44} />
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 mb-0.5">
-                          <span className="font-medium text-sm text-[#0a0a0a]">{req.user.name}</span>
-                          <span className="text-xs text-[#737373]">@{req.user.handle}</span>
+                          <span className="font-medium text-sm text-foreground">{req.user.name}</span>
+                          <span className="text-xs text-muted">@{req.user.handle}</span>
                           {req.user.verified && (
                             <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-[#3B82F6]/10 text-[#3B82F6]">Verified</span>
                           )}
                         </div>
-                        <span className="text-xs text-[#737373] block mb-1">
+                        <span className="text-xs text-muted block mb-1">
                           {req.user.email} · {req.user.followers} followers
                           {req.user.joinedDate ? ` · Joined ${req.user.joinedDate}` : ""}
                         </span>
                         {req.reason && (
-                          <p className="text-xs text-[#525252] mb-3 leading-relaxed">{req.reason}</p>
+                          <p className="text-xs text-muted-strong mb-3 leading-relaxed">{req.reason}</p>
                         )}
                         {req.reviewNote && req.status !== "PENDING" && (
-                          <p className="text-xs text-[#737373] mb-2 italic">{req.reviewNote}</p>
+                          <p className="text-xs text-muted mb-2 italic">{req.reviewNote}</p>
                         )}
                         {req.status === "PENDING" && (
                           <div className="flex items-center gap-2">
-                            <button onClick={() => approveVerification(req.id)} className="px-4 py-1.5 rounded-full bg-[#F44444] text-white text-xs font-medium hover:bg-[#d64d3c] transition-colors">Verify</button>
-                            <button onClick={() => openRejectVerifyModal(req.id, req.user.name)} className="px-4 py-1.5 rounded-full border border-[#e5e5e5] text-[#525252] text-xs font-medium hover:bg-[#fafafa] transition-colors">Decline</button>
+                            <button onClick={() => approveVerification(req.id)} className="px-4 py-1.5 rounded-full bg-accent-strong text-white text-xs font-medium hover:bg-accent-strong-hover transition-colors">Verify</button>
+                            <button onClick={() => openRejectVerifyModal(req.id, req.user.name)} className="px-4 py-1.5 rounded-full border border-border text-muted-strong text-xs font-medium hover:bg-surface-raised transition-colors">Decline</button>
                           </div>
                         )}
                         {req.status === "APPROVED" && <span className="text-xs text-[#22c55e] font-medium">Approved</span>}
-                        {req.status === "REJECTED" && <span className="text-xs text-[#F44444] font-medium">Declined</span>}
+                        {req.status === "REJECTED" && <span className="text-xs text-accent font-medium">Declined</span>}
                       </div>
                       <div className="text-right flex-shrink-0">
-                        <span className="text-xs text-[#a3a3a3] block">{new Date(req.createdAt).toLocaleDateString()}</span>
-                        <span className="text-xs text-[#a3a3a3] block">{new Date(req.createdAt).toLocaleTimeString()}</span>
+                        <span className="text-xs text-muted block">{new Date(req.createdAt).toLocaleDateString()}</span>
+                        <span className="text-xs text-muted block">{new Date(req.createdAt).toLocaleTimeString()}</span>
                       </div>
                     </div>
                   </div>
@@ -723,45 +723,45 @@ export default function AdminApprovals() {
           {flaggedLoading ? (
             <div className="space-y-2">
               {Array.from({ length: 3 }).map((_, i) => (
-                <div key={i} className="rounded-xl border border-[#e5e5e5] bg-white p-4 animate-pulse">
+                <div key={i} className="rounded-2xl border border-border bg-background p-4 animate-pulse">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-[#ebebeb]" />
+                    <div className="w-10 h-10 rounded-full bg-card-hover" />
                     <div className="flex-1 space-y-2">
-                      <div className="h-3.5 bg-[#ebebeb] rounded w-40" />
-                      <div className="h-3 bg-[#ebebeb] rounded w-56" />
-                      <div className="h-3 bg-[#ebebeb] rounded w-36" />
+                      <div className="h-3.5 bg-card-hover rounded w-40" />
+                      <div className="h-3 bg-card-hover rounded w-56" />
+                      <div className="h-3 bg-card-hover rounded w-36" />
                     </div>
                   </div>
                 </div>
               ))}
             </div>
           ) : flaggedPosts.length === 0 ? (
-            <div className="rounded-xl border border-[#e5e5e5] bg-white px-5 py-12 text-center">
-              <p className="text-sm text-[#737373]">No {flaggedSubTabs[flaggedSubTab].toLowerCase()} reports.</p>
+            <div className="rounded-2xl border border-border bg-background px-5 py-12 text-center">
+              <p className="text-sm text-muted">No {flaggedSubTabs[flaggedSubTab].toLowerCase()} reports.</p>
             </div>
           ) : (
             <>
               <div className="space-y-2">
                 {flaggedPosts.map(item => (
-                  <div key={item.postId} className="rounded-xl border border-[#e5e5e5] bg-white p-4 hover:border-[#d5d5d5] transition-colors">
+                  <div key={item.postId} className="rounded-2xl border border-border bg-background p-4 hover:border-border-strong transition-colors">
                     <div className="flex items-start gap-3">
                       <UserAvatar src={item.post?.user.avatar || ""} alt={item.post?.user.name || "Unknown"} size={40} />
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 mb-1 flex-wrap">
-                          <span className="font-medium text-sm text-[#0a0a0a]">{item.post?.user.name ?? "Unknown author"}</span>
-                          {item.post?.user.handle && <span className="text-xs text-[#737373]">@{item.post.user.handle}</span>}
-                          <span className="text-xs text-[#a3a3a3]">·</span>
-                          <span className="text-xs px-1.5 py-0.5 rounded bg-[#f5f5f5] text-[#525252]">{item.post?.type ?? "POST"}</span>
-                          <span className="ml-auto text-xs text-[#F44444] font-medium">{item.reportCount} {item.reportCount === 1 ? "report" : "reports"}</span>
+                          <span className="font-medium text-sm text-foreground">{item.post?.user.name ?? "Unknown author"}</span>
+                          {item.post?.user.handle && <span className="text-xs text-muted">@{item.post.user.handle}</span>}
+                          <span className="text-xs text-muted">·</span>
+                          <span className="text-xs px-1.5 py-0.5 rounded bg-card text-muted-strong">{item.post?.type ?? "POST"}</span>
+                          <span className="ml-auto text-xs text-accent font-medium">{item.reportCount} {item.reportCount === 1 ? "report" : "reports"}</span>
                         </div>
 
                         {(item.post?.title || item.post?.content) && (
-                          <p className="text-sm text-[#525252] mb-2 line-clamp-2">{item.post?.title || item.post?.content}</p>
+                          <p className="text-sm text-muted-strong mb-2 line-clamp-2">{item.post?.title || item.post?.content}</p>
                         )}
 
                         <div className="flex flex-wrap gap-1 mb-2">
                           {item.reasons.map(r => (
-                            <span key={r} className="text-[11px] px-1.5 py-0.5 rounded bg-[#FFF0F0] border border-[#FFD4D4] text-[#F44444]">{r}</span>
+                            <span key={r} className="text-[11px] px-1.5 py-0.5 rounded bg-[#FFF0F0] border border-[#FFD4D4] text-accent">{r}</span>
                           ))}
                         </div>
 
@@ -769,31 +769,31 @@ export default function AdminApprovals() {
                           {item.reports.slice(0, 3).map(report => (
                             <div key={report.id} className="flex items-center gap-1.5">
                               <UserAvatar src={report.reporter.avatar} alt={report.reporter.name} size={18} />
-                              <span className="text-xs text-[#737373]">@{report.reporter.handle}</span>
-                              <span className="text-xs text-[#a3a3a3]">·</span>
-                              <span className="text-xs text-[#525252]">{report.reason}</span>
+                              <span className="text-xs text-muted">@{report.reporter.handle}</span>
+                              <span className="text-xs text-muted">·</span>
+                              <span className="text-xs text-muted-strong">{report.reason}</span>
                               {report.description && (
-                                <span className="text-xs text-[#a3a3a3] truncate max-w-[160px]">— {report.description}</span>
+                                <span className="text-xs text-muted truncate max-w-[160px]">— {report.description}</span>
                               )}
                             </div>
                           ))}
                           {item.reports.length > 3 && (
-                            <p className="text-xs text-[#a3a3a3]">+{item.reports.length - 3} more</p>
+                            <p className="text-xs text-muted">+{item.reports.length - 3} more</p>
                           )}
                         </div>
 
                         {flaggedSubTab === 0 && (
                           <div className="flex items-center gap-2">
-                            <button onClick={() => openRemoveModal(item.postId, item.post?.title || item.post?.content?.slice(0, 40) || "this post")} className="px-4 py-1.5 rounded-full bg-[#F44444] text-white text-xs font-medium hover:bg-[#d64d3c] transition-colors">Remove content</button>
-                            <button onClick={() => dismissReport(item.postId)} className="px-4 py-1.5 rounded-full border border-[#e5e5e5] text-[#525252] text-xs font-medium hover:bg-[#fafafa] transition-colors">Dismiss</button>
+                            <button onClick={() => openRemoveModal(item.postId, item.post?.title || item.post?.content?.slice(0, 40) || "this post")} className="px-4 py-1.5 rounded-full bg-accent-strong text-white text-xs font-medium hover:bg-accent-strong-hover transition-colors">Remove content</button>
+                            <button onClick={() => dismissReport(item.postId)} className="px-4 py-1.5 rounded-full border border-border text-muted-strong text-xs font-medium hover:bg-surface-raised transition-colors">Dismiss</button>
                           </div>
                         )}
                         {flaggedSubTab === 1 && <span className="text-xs text-[#22c55e] font-medium">Dismissed</span>}
-                        {flaggedSubTab === 2 && <span className="text-xs text-[#F44444] font-medium">Content removed</span>}
+                        {flaggedSubTab === 2 && <span className="text-xs text-accent font-medium">Content removed</span>}
                       </div>
                       {item.latestReportedAt && (
                         <div className="text-right flex-shrink-0">
-                          <span className="text-xs text-[#a3a3a3] block">{new Date(item.latestReportedAt).toLocaleDateString()}</span>
+                          <span className="text-xs text-muted block">{new Date(item.latestReportedAt).toLocaleDateString()}</span>
                         </div>
                       )}
                     </div>
@@ -808,12 +808,12 @@ export default function AdminApprovals() {
 
       {/* ─── Circle: Approve modal ──────────────────────────────────────────── */}
       <AdminModal isOpen={approveModal.open} onClose={closeApproveModal} title="Approve request">
-        <p className="text-sm text-[#525252] mb-1">You're about to approve <span className="font-medium text-[#0a0a0a]">{approveModal.requestName}</span>'s Circle request.</p>
-        <p className="text-sm text-[#737373]">Their account will be upgraded to Circle and they'll receive a welcome email.</p>
-        {approveModal.error && <p className="mt-3 text-xs text-[#F44444]">{approveModal.error}</p>}
+        <p className="text-sm text-muted-strong mb-1">You're about to approve <span className="font-medium text-foreground">{approveModal.requestName}</span>'s Circle request.</p>
+        <p className="text-sm text-muted">Their account will be upgraded to Circle and they'll receive a welcome email.</p>
+        {approveModal.error && <p className="mt-3 text-xs text-accent">{approveModal.error}</p>}
         <div className="flex items-center justify-end gap-2 mt-6">
-          <button onClick={closeApproveModal} className="px-4 py-2 rounded-full border border-[#e5e5e5] text-sm text-[#525252] font-medium hover:bg-[#fafafa] transition-colors">Cancel</button>
-          <button onClick={submitApprove} disabled={approveModal.submitting} className="px-4 py-2 rounded-full bg-[#F44444] text-sm text-white font-medium hover:bg-[#d64d3c] transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2">
+          <button onClick={closeApproveModal} className="px-4 py-2 rounded-full border border-border text-sm text-muted-strong font-medium hover:bg-surface-raised transition-colors">Cancel</button>
+          <button onClick={submitApprove} disabled={approveModal.submitting} className="px-4 py-2 rounded-full bg-accent-strong text-sm text-white font-medium hover:bg-accent-strong-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2">
             {approveModal.submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
             {approveModal.submitting ? "Approving…" : "Approve & notify"}
           </button>
@@ -822,12 +822,12 @@ export default function AdminApprovals() {
 
       {/* ─── Circle: Decline modal ──────────────────────────────────────────── */}
       <AdminModal isOpen={declineModal.open} onClose={closeDeclineModal} title="Decline request">
-        <p className="text-sm text-[#525252] mb-4">Let <span className="font-medium text-[#0a0a0a]">{declineModal.requestName}</span> know why their request was declined.</p>
-        <textarea value={declineModal.reason} onChange={e => setDeclineModal(prev => ({ ...prev, reason: e.target.value }))} placeholder="e.g. The documents provided were incomplete or unclear." rows={4} className="w-full px-3 py-2.5 rounded-xl border border-[#e5e5e5] text-sm text-[#0a0a0a] placeholder:text-[#a3a3a3] resize-none focus:outline-none focus:border-[#d5d5d5] bg-[#fafafa]" />
-        {declineModal.error && <p className="mt-3 text-xs text-[#F44444]">{declineModal.error}</p>}
+        <p className="text-sm text-muted-strong mb-4">Let <span className="font-medium text-foreground">{declineModal.requestName}</span> know why their request was declined.</p>
+        <textarea value={declineModal.reason} onChange={e => setDeclineModal(prev => ({ ...prev, reason: e.target.value }))} placeholder="e.g. The documents provided were incomplete or unclear." rows={4} className="w-full px-3 py-2.5 rounded-xl border border-border text-sm text-foreground placeholder:text-muted resize-none focus:outline-none focus:border-border-strong bg-surface-raised" />
+        {declineModal.error && <p className="mt-3 text-xs text-accent">{declineModal.error}</p>}
         <div className="flex items-center justify-end gap-2 mt-4">
-          <button onClick={closeDeclineModal} className="px-4 py-2 rounded-full border border-[#e5e5e5] text-sm text-[#525252] font-medium hover:bg-[#fafafa] transition-colors">Cancel</button>
-          <button onClick={submitDecline} disabled={declineModal.submitting || !declineModal.reason.trim()} className="px-4 py-2 rounded-full bg-[#F44444] text-sm text-white font-medium hover:bg-[#d64d3c] transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2">
+          <button onClick={closeDeclineModal} className="px-4 py-2 rounded-full border border-border text-sm text-muted-strong font-medium hover:bg-surface-raised transition-colors">Cancel</button>
+          <button onClick={submitDecline} disabled={declineModal.submitting || !declineModal.reason.trim()} className="px-4 py-2 rounded-full bg-accent-strong text-sm text-white font-medium hover:bg-accent-strong-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2">
             {declineModal.submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
             {declineModal.submitting ? "Sending…" : "Decline & notify"}
           </button>
@@ -836,12 +836,12 @@ export default function AdminApprovals() {
 
       {/* ─── Verification: Reject modal ─────────────────────────────────────── */}
       <AdminModal isOpen={rejectVerifyModal.open} onClose={closeRejectVerifyModal} title="Decline verification">
-        <p className="text-sm text-[#525252] mb-4">Optionally explain to <span className="font-medium text-[#0a0a0a]">{rejectVerifyModal.name}</span> why their verification request was declined.</p>
-        <textarea value={rejectVerifyModal.note} onChange={e => setRejectVerifyModal(prev => ({ ...prev, note: e.target.value }))} placeholder="e.g. Your account doesn't yet meet the follower threshold for verification." rows={3} className="w-full px-3 py-2.5 rounded-xl border border-[#e5e5e5] text-sm text-[#0a0a0a] placeholder:text-[#a3a3a3] resize-none focus:outline-none focus:border-[#d5d5d5] bg-[#fafafa]" />
-        {rejectVerifyModal.error && <p className="mt-3 text-xs text-[#F44444]">{rejectVerifyModal.error}</p>}
+        <p className="text-sm text-muted-strong mb-4">Optionally explain to <span className="font-medium text-foreground">{rejectVerifyModal.name}</span> why their verification request was declined.</p>
+        <textarea value={rejectVerifyModal.note} onChange={e => setRejectVerifyModal(prev => ({ ...prev, note: e.target.value }))} placeholder="e.g. Your account doesn't yet meet the follower threshold for verification." rows={3} className="w-full px-3 py-2.5 rounded-xl border border-border text-sm text-foreground placeholder:text-muted resize-none focus:outline-none focus:border-border-strong bg-surface-raised" />
+        {rejectVerifyModal.error && <p className="mt-3 text-xs text-accent">{rejectVerifyModal.error}</p>}
         <div className="flex items-center justify-end gap-2 mt-4">
-          <button onClick={closeRejectVerifyModal} className="px-4 py-2 rounded-full border border-[#e5e5e5] text-sm text-[#525252] font-medium hover:bg-[#fafafa] transition-colors">Cancel</button>
-          <button onClick={submitRejectVerification} disabled={rejectVerifyModal.submitting} className="px-4 py-2 rounded-full bg-[#0a0a0a] text-sm text-white font-medium hover:bg-[#1a1a1a] transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2">
+          <button onClick={closeRejectVerifyModal} className="px-4 py-2 rounded-full border border-border text-sm text-muted-strong font-medium hover:bg-surface-raised transition-colors">Cancel</button>
+          <button onClick={submitRejectVerification} disabled={rejectVerifyModal.submitting} className="px-4 py-2 rounded-full bg-foreground text-sm text-white font-medium hover:bg-[#1a1a1a] transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2">
             {rejectVerifyModal.submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
             {rejectVerifyModal.submitting ? "Declining…" : "Decline"}
           </button>
@@ -850,12 +850,12 @@ export default function AdminApprovals() {
 
       {/* ─── Flagged: Remove modal ──────────────────────────────────────────── */}
       <AdminModal isOpen={removeModal.open} onClose={closeRemoveModal} title="Remove content">
-        <p className="text-sm text-[#525252] mb-4">You're about to permanently remove <span className="font-medium text-[#0a0a0a]">"{removeModal.postTitle}"</span>. The author will be notified.</p>
-        <textarea value={removeModal.reason} onChange={e => setRemoveModal(prev => ({ ...prev, reason: e.target.value }))} placeholder="e.g. Content removed for violating community guidelines on hate speech." rows={3} className="w-full px-3 py-2.5 rounded-xl border border-[#e5e5e5] text-sm text-[#0a0a0a] placeholder:text-[#a3a3a3] resize-none focus:outline-none focus:border-[#d5d5d5] bg-[#fafafa]" />
-        {removeModal.error && <p className="mt-3 text-xs text-[#F44444]">{removeModal.error}</p>}
+        <p className="text-sm text-muted-strong mb-4">You're about to permanently remove <span className="font-medium text-foreground">"{removeModal.postTitle}"</span>. The author will be notified.</p>
+        <textarea value={removeModal.reason} onChange={e => setRemoveModal(prev => ({ ...prev, reason: e.target.value }))} placeholder="e.g. Content removed for violating community guidelines on hate speech." rows={3} className="w-full px-3 py-2.5 rounded-xl border border-border text-sm text-foreground placeholder:text-muted resize-none focus:outline-none focus:border-border-strong bg-surface-raised" />
+        {removeModal.error && <p className="mt-3 text-xs text-accent">{removeModal.error}</p>}
         <div className="flex items-center justify-end gap-2 mt-4">
-          <button onClick={closeRemoveModal} className="px-4 py-2 rounded-full border border-[#e5e5e5] text-sm text-[#525252] font-medium hover:bg-[#fafafa] transition-colors">Cancel</button>
-          <button onClick={submitRemoveContent} disabled={removeModal.submitting} className="px-4 py-2 rounded-full bg-[#F44444] text-sm text-white font-medium hover:bg-[#d64d3c] transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2">
+          <button onClick={closeRemoveModal} className="px-4 py-2 rounded-full border border-border text-sm text-muted-strong font-medium hover:bg-surface-raised transition-colors">Cancel</button>
+          <button onClick={submitRemoveContent} disabled={removeModal.submitting} className="px-4 py-2 rounded-full bg-accent-strong text-sm text-white font-medium hover:bg-accent-strong-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2">
             {removeModal.submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
             {removeModal.submitting ? "Removing…" : "Remove content"}
           </button>

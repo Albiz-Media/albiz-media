@@ -2,13 +2,13 @@
 
 import Image from "next/image";
 import { useState, useRef, useContext, useEffect } from "react";
-import { X, Play, Heart, MessageCircle, Share2, Bookmark, Eye, ChevronLeft, ChevronRight, Volume2, VolumeX, ArrowUp, Loader2 } from "lucide-react";
+import { X, Play, Heart, MessageCircle, Share2, Bookmark, Eye, ChevronUp, ChevronDown, Volume2, VolumeX, ArrowUp, Loader2 } from "lucide-react";
 import { AuthContext, type InteractionContext } from "@/app/lib/contexts";
 import { VerifiedBadge, CommentThread } from "@/app/lib/shared-components";
 import { useComments, type CommentsAdapter } from "@/app/lib/useComments";
 import { api } from "@/app/lib/api";
-import { isNative, copyToClipboard } from "@/app/lib/capacitor";
-import { Toast } from "@capacitor/toast";
+import { track, newId } from "@/app/lib/tracker";
+import { isNative, copyToClipboard, showToast } from "@/app/lib/capacitor";
 import { Share as CapacitorShare } from "@capacitor/share";
 import { getUserTimezone } from "@/app/lib/format-date";
 
@@ -74,7 +74,7 @@ export function ShortCard({ short, onClick }: { short: any; onClick: () => void 
           className="object-cover group-hover:scale-105 transition-transform duration-300"
         />
       ) : (
-        <div className="absolute inset-0 bg-[#262626]" />
+        <div className="absolute inset-0 bg-body" />
       )}
 
       {/* Play overlay */}
@@ -100,7 +100,7 @@ export function ShortCard({ short, onClick }: { short: any; onClick: () => void 
               <Image src={short.creator.avatar} alt={short.creator.name} width={20} height={20} className="object-cover w-full h-full" />
             ) : (
               <div className="w-full h-full bg-[#404040] flex items-center justify-center">
-                <span className="text-white text-[8px] font-medium">{short.creator.name.charAt(0)}</span>
+                <span className="text-white text-[11px] font-medium">{short.creator.name.charAt(0)}</span>
               </div>
             )}
           </div>
@@ -168,6 +168,29 @@ export function ShortViewer({
     }
   }, [short.id]);
 
+  // Behaviour tracking (no-op unless batch tracking is on): one summary per playback with
+  // accumulated PLAYING time. Sent on a heartbeat-free basis: when the user moves on or leaves.
+  const pausedRef = useRef(false);
+  pausedRef.current = paused;
+  useEffect(() => {
+    const playbackId = newId();
+    let playingMs = 0, last = Date.now();
+    const tick = setInterval(() => {
+      const now = Date.now();
+      if (!pausedRef.current && document.visibilityState === "visible") playingMs += now - last;
+      last = now;
+    }, 500);
+    return () => {
+      clearInterval(tick);
+      const dur = Math.round((videoRef.current?.duration || 0) * 1000);
+      const ms = Math.round(playingMs);
+      if (ms < 300) return;
+      const pct = dur > 0 ? ms / dur : 0;
+      const action = pct >= 0.9 ? "complete" : ms < 2000 && pct < 0.25 ? "skip" : "watch";
+      track({ type: "video_playback", shortId: short.id, playbackId, action, watchedMs: ms, durationMs: dur, completed: pct >= 0.9 });
+    };
+  }, [short.id]);
+
   // Keep the <video> element in sync with play/pause state
   useEffect(() => {
     const v = videoRef.current;
@@ -218,10 +241,13 @@ export function ShortViewer({
     const call = next ? api.saveShort(short.id) : api.unsaveShort(short.id);
     call.then(() => {
       window.dispatchEvent(new Event("albiz-post-saved"));
-      if (isNative) Toast.show({ text: next ? "Short saved" : "Short removed from saved" });
+      showToast(next ? "Short saved" : "Short removed from saved");
     }).catch(() => {
+      // UX-38: rollback was already correct; it just never told the user, and
+      // never ran at all before the api client started rejecting.
       setSaved(!next);
       onSaveChange?.(short.id, !next);
+      showToast(next ? "Could not save this short" : "Could not remove this from saved");
     });
   };
 
@@ -267,7 +293,7 @@ export function ShortViewer({
     if (isNative) {
       try {
         await CapacitorShare.share({ title, text, url });
-        Toast.show({ text: "Short shared" });
+        showToast("Short shared");
       } catch (err) {
         console.error("Share failed:", err);
       }
@@ -292,6 +318,74 @@ export function ShortViewer({
     if (currentIndex > 0) onNavigate(allShorts[currentIndex - 1].id);
   };
 
+  // ─── UX-25: vertical paging gestures ──────────────────────────────────────
+  // The viewer's only pointer navigation was a pair of LEFT/RIGHT chevrons set
+  // against a portrait video — the defining gesture of the format was absent.
+  //
+  // These handlers deliberately drive the same goNext/goPrev the chevrons and
+  // arrow keys already use, so navigation stays owned by the parent through
+  // onNavigate and nothing about the single-short rendering model changes. In
+  // particular the per-short view guard (viewRecordedForRef) is untouched, so
+  // paging still records exactly one view per short.
+  const SWIPE_THRESHOLD = 55; // px of vertical travel before it counts as paging
+  const TAP_SLOP = 10;        // px beyond which a touch is a drag, not a tap
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+  const didSwipeRef = useRef(false);
+  const wheelLockRef = useRef(false);
+
+  const handleTouchStart = (e: React.TouchEvent) => {
+    if (commentsThread.open) return;
+    const t = e.touches[0];
+    touchStartRef.current = { x: t.clientX, y: t.clientY };
+    didSwipeRef.current = false;
+  };
+
+  const handleTouchMove = (e: React.TouchEvent) => {
+    const start = touchStartRef.current;
+    if (!start) return;
+    const t = e.touches[0];
+    if (Math.abs(t.clientY - start.y) > TAP_SLOP || Math.abs(t.clientX - start.x) > TAP_SLOP) {
+      // Marks the gesture as a drag so the tap-to-pause overlay ignores it.
+      didSwipeRef.current = true;
+    }
+  };
+
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    const start = touchStartRef.current;
+    touchStartRef.current = null;
+    if (!start || commentsThread.open) return;
+    const t = e.changedTouches[0];
+    const dy = t.clientY - start.y;
+    const dx = t.clientX - start.x;
+    // Vertical intent only. A mostly-horizontal drag is ignored outright so it
+    // can never be read as paging — and SwipeablePageContainer already bails
+    // out above z-index 50 (this overlay is z-[200]), so the page-level
+    // horizontal swipe cannot fire underneath either.
+    if (Math.abs(dy) < SWIPE_THRESHOLD || Math.abs(dy) <= Math.abs(dx)) return;
+    if (dy < 0) goNext();
+    else goPrev();
+  };
+
+  // Trackpad / mouse wheel paging for desktop, rate-limited so one flick does
+  // not skip several shorts.
+  const handleWheel = (e: React.WheelEvent) => {
+    if (commentsThread.open || wheelLockRef.current) return;
+    if (Math.abs(e.deltaY) < 20) return;
+    wheelLockRef.current = true;
+    window.setTimeout(() => { wheelLockRef.current = false; }, 450);
+    if (e.deltaY > 0) goNext();
+    else goPrev();
+  };
+
+  const handleSurfaceTap = () => {
+    // Swallow the click that ends a swipe, so paging never also toggles pause.
+    if (didSwipeRef.current) {
+      didSwipeRef.current = false;
+      return;
+    }
+    setPaused(p => !p);
+  };
+
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
@@ -304,37 +398,63 @@ export function ShortViewer({
   }, [currentIndex]);
 
   return (
-    <div className="fixed inset-0 z-[200] bg-black/95 flex items-center justify-center">
-      {/* Close button */}
-      <button onClick={onClose} className="absolute top-4 right-4 z-50 p-2 hover:bg-white/10 rounded-full transition-colors">
+    <div className="fixed inset-0 z-[200] bg-black flex items-center justify-center">
+      {/* Close button. The inset keeps it clear of a notch now that the video
+          goes full-bleed on phones (UX-25); env() is 0 elsewhere. */}
+      <button
+        onClick={onClose}
+        aria-label="Close"
+        className="absolute right-4 z-50 p-2 hover:bg-white/10 rounded-full transition-colors"
+        style={{ top: "calc(1rem + env(safe-area-inset-top, 0px))" }}
+      >
         <X className="w-6 h-6 text-white" />
       </button>
 
-      {/* Navigation buttons */}
+      {/* UX-25: navigation is vertical now, so these moved from left/right to
+          top/bottom — a sideways chevron beside a portrait video was telling
+          the user the wrong thing. Hidden on phones, where the swipe is the
+          expected affordance; kept on sm+ for mouse users alongside the wheel
+          and the arrow keys. */}
       <button
         onClick={goPrev}
         disabled={currentIndex === 0}
-        className={`absolute left-4 top-1/2 -translate-y-1/2 z-30 w-10 h-10 rounded-full flex items-center justify-center transition-all ${
+        aria-label="Previous short"
+        className={`hidden sm:flex absolute left-1/2 -translate-x-1/2 top-4 z-30 w-10 h-10 rounded-full items-center justify-center transition-all ${
           currentIndex === 0 ? "opacity-0 pointer-events-none" : "bg-white/15 hover:bg-white/25 backdrop-blur-sm"
         }`}
       >
-        <ChevronLeft className="w-5 h-5 text-white" />
+        <ChevronUp className="w-5 h-5 text-white" />
       </button>
       <button
         onClick={goNext}
         disabled={currentIndex === allShorts.length - 1}
-        className={`absolute right-4 top-1/2 -translate-y-1/2 z-30 w-10 h-10 rounded-full flex items-center justify-center transition-all ${
+        aria-label="Next short"
+        className={`hidden sm:flex absolute left-1/2 -translate-x-1/2 bottom-4 z-30 w-10 h-10 rounded-full items-center justify-center transition-all ${
           currentIndex === allShorts.length - 1 ? "opacity-0 pointer-events-none" : "bg-white/15 hover:bg-white/25 backdrop-blur-sm"
         }`}
       >
-        <ChevronRight className="w-5 h-5 text-white" />
+        <ChevronDown className="w-5 h-5 text-white" />
       </button>
 
-      {/* Video container */}
-      <div className="relative w-full max-w-sm aspect-[9/16] rounded-xl overflow-hidden">
+      {/* Video container.
+          UX-25: this was `w-full max-w-sm aspect-[9/16] rounded-xl` at every
+          width, so on a phone the video sat letterboxed inside a black field
+          instead of filling the screen. It now fills the viewport below sm and
+          keeps exactly the previous framed presentation from sm upwards, where
+          a full-bleed 9:16 on a desktop monitor would make no sense.
+          touch-action: none keeps the browser from competing with the swipe;
+          nothing inside this box scrolls (the comments sheet is a sibling). */}
+      <div
+        className="relative w-full h-full sm:w-auto sm:h-[min(92vh,900px)] sm:aspect-[9/16] sm:rounded-2xl overflow-hidden sm:shadow-2xl sm:shadow-black/50"
+        style={{ touchAction: "none" }}
+        onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
+        onTouchEnd={handleTouchEnd}
+        onWheel={handleWheel}
+      >
         {/* Progress bar */}
         <div className="absolute top-0 left-0 right-0 z-30 h-0.5 bg-white/20">
-          <div className="h-full bg-white transition-all duration-100 ease-linear" style={{ width: `${progress}%` }} />
+          <div className="h-full bg-background transition-all duration-100 ease-linear" style={{ width: `${progress}%` }} />
         </div>
 
         {/* Video */}
@@ -361,9 +481,11 @@ export function ShortViewer({
           <div className="absolute inset-0 bg-[#1a1a1a]" />
         )}
 
-        {/* Tap to pause/play */}
+        {/* Tap to pause/play. Goes through handleSurfaceTap so that the click
+            which ends a swipe does not also toggle playback (UX-25). */}
         <button
-          onClick={() => setPaused(p => !p)}
+          onClick={handleSurfaceTap}
+          aria-label={paused ? "Play" : "Pause"}
           className="absolute inset-0 z-10"
         >
           {paused && (
@@ -375,8 +497,11 @@ export function ShortViewer({
           )}
         </button>
 
-        {/* Top controls */}
-        <div className="absolute top-4 left-0 right-0 z-20 flex items-center justify-between px-4">
+        {/* Top controls — safe-area inset for the same reason as the close button. */}
+        <div
+          className="absolute left-0 right-0 z-20 flex items-center justify-between px-4 pr-14"
+          style={{ top: "calc(1rem + env(safe-area-inset-top, 0px))" }}
+        >
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-full overflow-hidden ring-2 ring-white/50">
               {short.creator.avatar ? (
@@ -409,7 +534,7 @@ export function ShortViewer({
             onClick={(e) => { e.stopPropagation(); handleInteraction(toggleLike, "like"); }}
             className="flex flex-col items-center gap-1"
           >
-            <Heart className={`w-7 h-7 ${liked ? "text-[#F44444] fill-[#F44444]" : "text-white"}`} />
+            <Heart className={`w-7 h-7 ${liked ? "text-accent fill-accent" : "text-white"}`} />
             <span className="text-white text-[10px]">{formatCount(short.likes)}</span>
           </button>
           <button
@@ -429,12 +554,15 @@ export function ShortViewer({
             onClick={(e) => { e.stopPropagation(); handleInteraction(toggleSave, "save"); }}
             className="flex flex-col items-center gap-1"
           >
-            <Bookmark className={`w-6 h-6 ${saved ? "text-[#F44444] fill-[#F44444]" : "text-white"}`} />
+            <Bookmark className={`w-6 h-6 ${saved ? "text-accent fill-accent" : "text-white"}`} />
           </button>
         </div>
 
-        {/* Bottom info */}
-        <div className="absolute bottom-0 left-0 right-14 z-20 p-4 bg-gradient-to-t from-black/70 via-black/30 to-transparent pt-20">
+        {/* Bottom info — padded past the home indicator on full-bleed phones. */}
+        <div
+          className="absolute bottom-0 left-0 right-14 z-20 p-4 bg-gradient-to-t from-black/70 via-black/30 to-transparent pt-20"
+          style={{ paddingBottom: "calc(1rem + env(safe-area-inset-bottom, 0px))" }}
+        >
           <p className="text-white text-sm font-medium leading-snug mb-2">{short.title}</p>
           <div className="flex items-center gap-2 text-white/50 text-xs">
             <span className="flex items-center gap-1"><Eye className="w-3 h-3" /> {formatCount(short.views)} views</span>
@@ -451,18 +579,18 @@ export function ShortViewer({
           onClick={commentsThread.toggleOpen}
         >
           <div
-            className="w-full max-w-sm max-h-[75vh] bg-white rounded-t-2xl flex flex-col animate-in slide-in-from-bottom duration-200"
+            className="w-full max-w-md max-h-[75vh] bg-background rounded-t-2xl flex flex-col animate-in slide-in-from-bottom duration-200"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between px-4 py-3 border-b border-[#f0f0f0] flex-shrink-0">
-              <span className="text-sm font-semibold text-[#0a0a0a]">{formatCount(commentCount)} comments</span>
-              <button onClick={commentsThread.toggleOpen} className="p-1 hover:bg-[#f5f5f5] rounded-full transition-colors">
-                <X className="w-4 h-4 text-[#737373]" />
+            <div className="flex items-center justify-between px-4 py-3 border-b border-subtle flex-shrink-0">
+              <span className="text-sm font-semibold text-foreground">{formatCount(commentCount)} comments</span>
+              <button onClick={commentsThread.toggleOpen} className="p-1 hover:bg-card rounded-full transition-colors">
+                <X className="w-4 h-4 text-muted" />
               </button>
             </div>
             <div className="flex-1 overflow-y-auto px-4 py-3 space-y-3 min-h-[120px]">
               {commentsThread.loading ? (
-                <div className="flex justify-center py-4"><Loader2 className="w-4 h-4 animate-spin text-[#a3a3a3]" /></div>
+                <div className="flex justify-center py-4"><Loader2 className="w-4 h-4 animate-spin text-muted" /></div>
               ) : commentsThread.comments.length > 0 ? (
                 <>
                   {commentsThread.comments.map((c) => (
@@ -482,7 +610,7 @@ export function ShortViewer({
                     <button
                       onClick={commentsThread.loadMore}
                       disabled={commentsThread.loadingMore}
-                      className="w-full text-xs text-[#737373] hover:text-[#0a0a0a] py-1.5 flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50"
+                      className="w-full text-xs text-muted hover:text-foreground py-1.5 flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50"
                     >
                       {commentsThread.loadingMore ? <Loader2 className="w-3 h-3 animate-spin" /> : null}
                       {commentsThread.loadingMore ? "Loading…" : "Load more comments"}
@@ -490,19 +618,19 @@ export function ShortViewer({
                   )}
                 </>
               ) : (
-                <p className="text-xs text-[#a3a3a3] text-center py-4">No comments yet</p>
+                <p className="text-xs text-muted text-center py-4">No comments yet</p>
               )}
             </div>
-            <div className="flex items-center gap-2 px-4 py-3 border-t border-[#f0f0f0] flex-shrink-0 keyboard-aware">
-              <div className="flex-1 flex items-center gap-1.5 bg-[#f5f5f5] rounded-full px-3 py-1.5">
+            <div className="flex items-center gap-2 px-4 py-3 border-t border-subtle flex-shrink-0 keyboard-aware">
+              <div className="flex-1 flex items-center gap-1.5 bg-card rounded-full px-3 py-1.5">
                 <input
                   value={commentText}
                   onChange={(e) => setCommentText(e.target.value)}
                   onKeyDown={(e) => { if (e.key === "Enter") submitComment(); }}
                   placeholder="Add a comment..."
-                  className="flex-1 bg-transparent text-xs outline-none text-[#262626] placeholder:text-[#a3a3a3]"
+                  className="flex-1 bg-transparent text-xs outline-none text-body placeholder:text-muted"
                 />
-                <button onClick={submitComment} disabled={!commentText.trim() || postingComment} className="text-[#F44444] disabled:text-[#d5d5d5] transition-colors">
+                <button onClick={submitComment} disabled={!commentText.trim() || postingComment} className="text-accent disabled:text-muted transition-colors">
                   {postingComment ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ArrowUp className="w-3.5 h-3.5" />}
                 </button>
               </div>

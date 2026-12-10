@@ -5,7 +5,7 @@ import { BellRing, X } from "lucide-react";
 import { useState, useEffect } from "react";
 
 export function PushPromptBanner() {
-  const { permission, isRegistering, requestAndRegister } = usePushNotifications(true);
+  const { permission, isRegistering, isAvailable, requestAndRegister } = usePushNotifications(true);
   const [isVisible, setIsVisible] = useState(false);
 
   useEffect(() => {
@@ -18,7 +18,7 @@ export function PushPromptBanner() {
     }
   }, [permission]);
 
-  if (!isVisible) return null;
+  if (!isAvailable || !isVisible) return null;
 
   const handleDismiss = () => {
     sessionStorage.setItem("push_banner_dismissed", "true");
@@ -37,7 +37,7 @@ export function PushPromptBanner() {
         <button
           onClick={() => requestAndRegister()}
           disabled={isRegistering}
-          className="flex-1 sm:flex-none bg-accent text-accent-foreground px-4 py-1.5 rounded-full text-xs font-bold hover:bg-accent-hover transition-colors whitespace-nowrap disabled:opacity-50"
+          className="flex-1 sm:flex-none bg-accent-strong text-accent-foreground px-4 py-1.5 rounded-full text-xs font-bold hover:bg-accent-strong-hover transition-colors whitespace-nowrap disabled:opacity-50"
         >
           {isRegistering ? "Enabling..." : "Enable"}
         </button>

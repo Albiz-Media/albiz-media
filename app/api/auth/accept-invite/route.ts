@@ -1,3 +1,4 @@
+import { validateNewPassword } from "@/lib/password-breach";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { hashPassword } from "@/app/lib/auth-crypto";
@@ -82,9 +83,6 @@ export async function POST(request: Request) {
     if (!name?.trim() || !password) {
       return NextResponse.json({ error: "Name and password are required" }, { status: 400 });
     }
-    if (password.length < 6) {
-      return NextResponse.json({ error: "Password must be at least 6 characters" }, { status: 400 });
-    }
 
     const finalName = name.trim();
 
@@ -105,6 +103,11 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: "That username is taken" }, { status: 400 });
       }
       handle = `${handle}${Date.now() % 10000}`;
+    }
+
+    const passwordProblem = await validateNewPassword(password);
+    if (passwordProblem) {
+      return NextResponse.json({ error: passwordProblem }, { status: 400 });
     }
 
     const hashed = await hashPassword(password);

@@ -16,16 +16,117 @@ import { quickSnapshot } from "@/app/lib/data";
 
 import { Avatar } from "@/app/components/Avatar";
 
-import { Circle, Check, Bookmark, Search, FolderPlus, ChevronLeft, ChevronRight, ChevronDown, Plus, X, ArrowUp, Loader2 } from "lucide-react";
+import { Circle, Check, Bookmark, Search, FolderPlus, ChevronLeft, ChevronRight, ChevronDown, Plus, X, ArrowUp, Loader2, LinkIcon, MessageCircle, Share2, Briefcase, Send } from "lucide-react";
 
 import { api } from "@/app/lib/api";
-import { isNative } from "@/app/lib/capacitor";
-import { Toast } from "@capacitor/toast";
+import { showToast, copyToClipboard } from "@/app/lib/capacitor";
 import { formatDate } from "@/app/lib/format-date";
 import { useContentTranslation } from "@/app/lib/useContentTranslation";
 import type { CommentItem } from "@/app/lib/useComments";
 
 
+
+interface LocaleLanguage { code: string; name: string; nativeName: string }
+
+// Module-level cache: the language list is static per server/session, so
+// every TranslateControl instance on a page (one per post/comment/story)
+// shares a single fetch instead of each firing its own on first open.
+let localeLanguagesCache: LocaleLanguage[] | null = null;
+let localeLanguagesPromise: Promise<LocaleLanguage[]> | null = null;
+
+function loadLocaleLanguages(): Promise<LocaleLanguage[]> {
+  if (localeLanguagesCache) return Promise.resolve(localeLanguagesCache);
+  if (!localeLanguagesPromise) {
+    localeLanguagesPromise = fetch("/api/locale?type=languages")
+      .then(r => r.json())
+      .then((data: LocaleLanguage[]) => { localeLanguagesCache = data; return data; })
+      .catch(() => []);
+  }
+  return localeLanguagesPromise;
+}
+
+// Shared "Translate" affordance behind every Post/Article/Comment/Story
+// translation action (useContentTranslation). Always visible once there is
+// translatable content — no Settings trip required first. When the hook
+// can't infer a target language from Settings or the browser (`needsLanguage`),
+// tapping it opens a small inline picker instead of translating straight away;
+// whatever is picked there becomes the standing preference for next time too.
+export function TranslateControl({
+  needsLanguage,
+  showTranslated,
+  state,
+  handleTranslate,
+  toggleOriginal,
+  className = "text-xs text-muted hover:text-muted-strong transition-colors",
+  variant = "light",
+}: {
+  needsLanguage: boolean;
+  showTranslated: boolean;
+  state: "idle" | "loading" | "done";
+  handleTranslate: (langCode?: string) => void;
+  toggleOriginal: () => void;
+  className?: string;
+  variant?: "light" | "dark";
+}) {
+  const [open, setOpen] = useState(false);
+  const [languages, setLanguages] = useState<LocaleLanguage[]>(localeLanguagesCache ?? []);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open || languages.length > 0) return;
+    loadLocaleLanguages().then(setLanguages);
+  }, [open, languages.length]);
+
+  useEffect(() => {
+    if (!open) return;
+    const handle = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false); };
+    document.addEventListener("mousedown", handle);
+    return () => document.removeEventListener("mousedown", handle);
+  }, [open]);
+
+  if (showTranslated) {
+    return <button onClick={toggleOriginal} className={className}>Show original</button>;
+  }
+
+  const dark = variant === "dark";
+
+  return (
+    <div ref={ref} className="relative inline-block">
+      <button
+        type="button"
+        onClick={() => (needsLanguage ? setOpen(v => !v) : handleTranslate())}
+        disabled={state === "loading"}
+        className={className}
+      >
+        {state === "loading" ? "Translating…" : "Translate"}
+      </button>
+      {open && (
+        <div
+          className={`absolute z-30 bottom-full mb-1 left-0 w-48 max-h-56 overflow-y-auto rounded-xl border shadow-[0_4px_20px_rgba(0,0,0,0.12)] ${
+            dark ? "bg-[#1a1a1a] border-white/10" : "bg-background border-border"
+          }`}
+        >
+          {languages.length === 0 ? (
+            <div className={`px-3 py-2.5 text-xs ${dark ? "text-white/60" : "text-muted"}`}>Loading…</div>
+          ) : (
+            languages.map(lang => (
+              <button
+                key={lang.code}
+                type="button"
+                onMouseDown={() => { setOpen(false); handleTranslate(lang.code); }}
+                className={`w-full text-left px-3 py-2 text-xs transition-colors ${
+                  dark ? "text-white/90 hover:bg-white/10" : "text-foreground hover:bg-surface-raised"
+                }`}
+              >
+                {lang.name}
+              </button>
+            ))
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
 
 // Single row in a comment list — used by both the feed's PostCard and the
 // profile page's ProfilePostCard, which previously each kept their own
@@ -47,7 +148,7 @@ export function CommentRow({
   onReply?: (commentId: number) => void;
   isReply?: boolean;
 }) {
-  const { translated, showTranslated, isTranslatable, state, handleTranslate, toggleOriginal, isRtl } = useContentTranslation(
+  const { translated, showTranslated, isTranslatable, needsLanguage, state, handleTranslate, toggleOriginal, isRtl } = useContentTranslation(
     "comment",
     comment.id,
     { content: comment.text }
@@ -56,36 +157,37 @@ export function CommentRow({
 
   return (
     <div className={`flex items-start gap-2 group/comment ${isReply ? "ml-8" : ""}`}>
-      <Avatar src={comment.avatar} name={comment.name} alt={comment.name} size={isReply ? 20 : 24} className="ring-1 ring-[#e5e5e5]" />
+      <Avatar src={comment.avatar} name={comment.name} alt={comment.name} size={isReply ? 20 : 24} className="ring-1 ring-border" />
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-1.5">
-          <span className="text-xs font-medium text-[#0a0a0a]">{comment.name}</span>
+          <span className="text-xs font-medium text-foreground">{comment.name}</span>
           {comment.verified && <VerifiedBadge className="scale-75" />}
-          <span className="text-[10px] text-[#a3a3a3]">{formatDate(comment.createdAt, userTz)}</span>
+          <span className="text-[10px] text-muted">{formatDate(comment.createdAt, userTz)}</span>
           {comment.userId === currentUserId && (
             <button
               onClick={() => onDelete(comment.id)}
-              className="opacity-0 group-hover/comment:opacity-100 transition-opacity ml-auto text-[#a3a3a3] hover:text-[#F44444]"
+              className="opacity-0 group-hover/comment:opacity-100 transition-opacity ml-auto text-muted hover:text-accent"
             >
               <X className="w-3 h-3" />
             </button>
           )}
         </div>
-        <p className="text-xs text-[#262626] mt-0.5" dir={isRtl ? "rtl" : undefined}>{displayText}</p>
+        <p className="text-xs text-body mt-0.5" dir={isRtl ? "rtl" : undefined}>{displayText}</p>
         <div className="flex items-center gap-3 mt-0.5">
           {isTranslatable && (
-            <button
-              onClick={showTranslated ? toggleOriginal : handleTranslate}
-              disabled={state === "loading"}
-              className="text-[10px] text-[#a3a3a3] hover:text-[#525252] transition-colors disabled:opacity-60"
-            >
-              {showTranslated ? "Show original" : state === "loading" ? "Translating…" : "Translate"}
-            </button>
+            <TranslateControl
+              needsLanguage={needsLanguage}
+              showTranslated={showTranslated}
+              state={state}
+              handleTranslate={handleTranslate}
+              toggleOriginal={toggleOriginal}
+              className="text-[10px] text-muted hover:text-muted-strong transition-colors disabled:opacity-60"
+            />
           )}
           {onReply && (
             <button
               onClick={() => onReply(comment.id)}
-              className="text-[10px] text-[#a3a3a3] hover:text-[#525252] font-medium transition-colors"
+              className="text-[10px] text-muted hover:text-muted-strong font-medium transition-colors"
             >
               Reply
             </button>
@@ -150,7 +252,7 @@ export function CommentThread({
       {(replyCount > 0 || expanded) && (
         <button
           onClick={() => onToggleReplies(comment.id)}
-          className="ml-8 mt-1 flex items-center gap-1 text-[10px] text-[#737373] hover:text-[#0a0a0a] font-medium transition-colors"
+          className="ml-8 mt-1 flex items-center gap-1 text-[10px] text-muted hover:text-foreground font-medium transition-colors"
         >
           <ChevronDown className={`w-3 h-3 transition-transform ${expanded ? "rotate-180" : ""}`} />
           {expanded ? "Hide replies" : `View ${replyCount} ${replyCount === 1 ? "reply" : "replies"}`}
@@ -160,7 +262,7 @@ export function CommentThread({
       {expanded && (
         <div className="mt-1.5 space-y-1.5">
           {replyState?.loading && replyState.items.length === 0 ? (
-            <div className="ml-8 flex items-center py-1"><Loader2 className="w-3 h-3 animate-spin text-[#a3a3a3]" /></div>
+            <div className="ml-8 flex items-center py-1"><Loader2 className="w-3 h-3 animate-spin text-muted" /></div>
           ) : (
             replyState?.items.map((reply) => (
               <CommentRow
@@ -178,7 +280,7 @@ export function CommentThread({
             <button
               onClick={() => onLoadMoreReplies(comment.id)}
               disabled={replyState.loading}
-              className="ml-8 text-[10px] text-[#737373] hover:text-[#0a0a0a] transition-colors disabled:opacity-50"
+              className="ml-8 text-[10px] text-muted hover:text-foreground transition-colors disabled:opacity-50"
             >
               {replyState.loading ? "Loading…" : "View more replies"}
             </button>
@@ -187,16 +289,16 @@ export function CommentThread({
       )}
 
       {showReplyInput && (
-        <div className="ml-8 mt-1.5 flex items-center gap-1.5 bg-[#f5f5f5] rounded-full px-3 py-1.5">
+        <div className="ml-8 mt-1.5 flex items-center gap-1.5 bg-card rounded-full px-3 py-1.5">
           <input
             value={replyText}
             onChange={(e) => setReplyText(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter") submitReply(); if (e.key === "Escape") setShowReplyInput(false); }}
             placeholder={`Reply to ${comment.name}...`}
             autoFocus
-            className="flex-1 bg-transparent text-xs outline-none text-[#262626] placeholder:text-[#a3a3a3] min-w-0"
+            className="flex-1 bg-transparent text-xs outline-none text-body placeholder:text-muted min-w-0"
           />
-          <button onClick={submitReply} disabled={!replyText.trim() || postingReply} className="text-[#F44444] disabled:text-[#d5d5d5] transition-colors flex-shrink-0">
+          <button onClick={submitReply} disabled={!replyText.trim() || postingReply} className="text-accent disabled:text-muted transition-colors flex-shrink-0">
             {postingReply ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ArrowUp className="w-3.5 h-3.5" />}
           </button>
         </div>
@@ -225,7 +327,7 @@ export function ReadButton({ onRead, postId }: { onRead: (postId: number) => voi
 
       onClick={handleReadClick}
 
-      className="px-3 py-1 bg-[#F44444] text-white text-xs font-medium rounded-full cursor-pointer hover:bg-[#d64d3c] transition-colors"
+      className="px-3 py-1 bg-accent-strong text-white text-xs font-medium rounded-full cursor-pointer hover:bg-accent-strong-hover transition-colors"
 
     >
 
@@ -323,12 +425,14 @@ export function SaveBookmarkButton({ postId, initialSaved = false, savedPostIds,
         // Notify other components that data has been unsaved
 
         window.dispatchEvent(new Event("albiz-post-saved"));
-        if (isNative) {
-          Toast.show({ text: "Post removed from saved" });
-        }
-      }).catch((error) => {
+        showToast("Post removed from saved");
+      }).catch(() => {
 
-        // Handle error silently
+        // UX-38: this used to be "handle error silently", which left the post
+        // looking unsaved while it was still saved. Put it back and say so.
+        setSaved(true);
+        onSaveChange?.(postId, true);
+        showToast("Could not remove this from saved");
 
       });
 
@@ -385,14 +489,14 @@ export function SaveBookmarkButton({ postId, initialSaved = false, savedPostIds,
       // Notify other components that data has been saved
 
       window.dispatchEvent(new Event("albiz-post-saved"));
-      if (isNative) {
-        Toast.show({ text: "Post saved" });
-      }
+      showToast("Post saved");
     }).catch((error) => {
 
       // If we get a 401 error, it means authentication failed
+      // UX-38: errors now carry the HTTP status, so match on that first — the
+      // message is the server's own text and no longer contains "401".
 
-      if (error.message && error.message.includes("401")) {
+      if (error?.status === 401 || (error.message && error.message.includes("401"))) {
 
         // Open auth modal for user to sign in
 
@@ -419,6 +523,8 @@ export function SaveBookmarkButton({ postId, initialSaved = false, savedPostIds,
         setSaved(false);
 
         onSaveChange?.(postId, false);
+
+        showToast("Could not save this post");
 
       }
 
@@ -503,9 +609,7 @@ export function SaveBookmarkButton({ postId, initialSaved = false, savedPostIds,
         // Notify other components
 
         window.dispatchEvent(new Event("albiz-post-saved"));
-        if (isNative) {
-          Toast.show({ text: "Post saved" });
-        }
+        showToast("Post saved");
       }
 
     } catch (error) {
@@ -526,8 +630,8 @@ export function SaveBookmarkButton({ postId, initialSaved = false, savedPostIds,
 
     <div className="relative" ref={popupRef}>
 
-      <button onClick={openPopup} className={`transition-all p-2 rounded-lg ${saved ? "text-[#F44444] bg-[#FFF5F5]" : "text-[#737373] hover:text-[#525252] hover:bg-[#f5f5f5]"}`}>
-        <Bookmark className={`w-4 h-4 ${saved ? "fill-[#F44444]" : ""}`} />
+      <button onClick={openPopup} className={`transition-all p-2 rounded-lg ${saved ? "text-accent bg-[#FFF5F5]" : "text-muted hover:text-muted-strong hover:bg-card"}`}>
+        <Bookmark className={`w-4 h-4 ${saved ? "fill-accent" : ""}`} />
       </button>
 
 
@@ -536,7 +640,7 @@ export function SaveBookmarkButton({ postId, initialSaved = false, savedPostIds,
 
         <div
 
-          className={`absolute right-0 sm:right-0 bg-white rounded-xl shadow-[0_4px_20px_rgba(0,0,0,0.14)] border border-[#e5e5e5] w-52 sm:w-60 z-30 overflow-hidden ${popupPosition === "top" ? "top-full mt-2" : "bottom-8"}`}
+          className={`absolute right-0 sm:right-0 bg-background rounded-xl shadow-[0_4px_20px_rgba(0,0,0,0.14)] border border-border w-52 sm:w-60 z-30 overflow-hidden ${popupPosition === "top" ? "top-full mt-2" : "bottom-8"}`}
 
           onClick={e => e.stopPropagation()}
 
@@ -546,9 +650,9 @@ export function SaveBookmarkButton({ postId, initialSaved = false, savedPostIds,
 
             <div className="p-4 flex flex-col items-center text-center gap-3">
 
-              <Bookmark className="w-8 h-8 text-[#F44444] bg-[#FFF5F5] p-1.5 rounded-full" />
+              <Bookmark className="w-8 h-8 text-accent bg-[#FFF5F5] p-1.5 rounded-full" />
 
-              <p className="text-xs text-[#262626] font-medium leading-normal">
+              <p className="text-xs text-body font-medium leading-normal">
 
                 To get this feature, sign up for an account.
 
@@ -564,7 +668,7 @@ export function SaveBookmarkButton({ postId, initialSaved = false, savedPostIds,
 
                 }}
 
-                className="w-full py-2 rounded-lg bg-[#F44444] text-white text-xs font-semibold hover:bg-[#d64d3c] transition-colors cursor-pointer"
+                className="w-full py-2 rounded-lg bg-accent-strong text-white text-xs font-semibold hover:bg-accent-strong-hover transition-colors cursor-pointer"
 
               >
 
@@ -582,13 +686,13 @@ export function SaveBookmarkButton({ postId, initialSaved = false, savedPostIds,
 
               {collections.length > 3 && (
 
-                <div className="px-3 py-2 border-b border-[#f0f0f0]">
+                <div className="px-3 py-2 border-b border-subtle">
 
-                  <div className="flex items-center gap-1.5 bg-[#f5f5f5] rounded-lg px-2 py-1">
+                  <div className="flex items-center gap-1.5 bg-card rounded-lg px-2 py-1">
 
-                    <Search className="w-3 h-3 text-[#a3a3a3]" />
+                    <Search className="w-3 h-3 text-muted" />
 
-                    <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search folders..." className="flex-1 text-xs outline-none bg-transparent text-[#0a0a0a] placeholder:text-[#c5c5c5]" autoFocus />
+                    <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search folders..." className="flex-1 text-xs outline-none bg-transparent text-foreground placeholder:text-muted" autoFocus />
 
                   </div>
 
@@ -618,9 +722,9 @@ export function SaveBookmarkButton({ postId, initialSaved = false, savedPostIds,
 
               >
 
-                <button onClick={() => saveToCollection()} className="w-full text-left px-3 py-2.5 text-xs text-[#262626] hover:bg-[#fafafa] flex items-center gap-2 transition-colors border-b border-[#f0f0f0] sticky top-0 bg-white z-10">
+                <button onClick={() => saveToCollection()} className="w-full text-left px-3 py-2.5 text-xs text-body hover:bg-surface-raised flex items-center gap-2 transition-colors border-b border-subtle sticky top-0 bg-background z-10">
 
-                  <Bookmark className="w-3.5 h-3.5 text-[#a3a3a3]" /> Quick Save
+                  <Bookmark className="w-3.5 h-3.5 text-muted" /> Quick Save
 
                 </button>
 
@@ -628,11 +732,11 @@ export function SaveBookmarkButton({ postId, initialSaved = false, savedPostIds,
 
                 {collections.filter(c => !search || c.name.toLowerCase().includes(search.toLowerCase())).map(c => (
 
-                  <button key={c.id} onClick={() => saveToCollection(c.id)} className="w-full text-left px-3 py-2.5 text-xs text-[#262626] hover:bg-[#fafafa] flex items-center justify-between transition-colors border-b border-[#f5f5f5] last:border-b-0">
+                  <button key={c.id} onClick={() => saveToCollection(c.id)} className="w-full text-left px-3 py-2.5 text-xs text-body hover:bg-surface-raised flex items-center justify-between transition-colors border-b border-card last:border-b-0">
 
                     <span className="truncate">{c.name}</span>
 
-                    <span className="text-[10px] text-[#a3a3a3] flex-shrink-0 ml-2">{c.count || 0}</span>
+                    <span className="text-[10px] text-muted flex-shrink-0 ml-2">{c.count || 0}</span>
 
                   </button>
 
@@ -642,7 +746,7 @@ export function SaveBookmarkButton({ postId, initialSaved = false, savedPostIds,
 
                 {collections.filter(c => !search || c.name.toLowerCase().includes(search.toLowerCase())).length === 0 && (
 
-                  <div className="text-center py-4 text-xs text-[#a3a3a3]">
+                  <div className="text-center py-4 text-xs text-muted">
 
                     No folders found
 
@@ -656,21 +760,21 @@ export function SaveBookmarkButton({ postId, initialSaved = false, savedPostIds,
 
               {/* Create new */}
 
-              <div className="border-t border-[#f0f0f0] px-3 py-2">
+              <div className="border-t border-subtle px-3 py-2">
 
                 {showCreate ? (
 
                   <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
 
-                    <input value={newName} onChange={e => setNewName(e.target.value)} onKeyDown={e => { if (e.key === "Enter") createAndSave(); if (e.key === "Escape") setShowCreate(false); }} placeholder="Folder name..." className="flex-1 text-xs outline-none bg-transparent text-[#0a0a0a] placeholder:text-[#c5c5c5]" autoFocus />
+                    <input value={newName} onChange={e => setNewName(e.target.value)} onKeyDown={e => { if (e.key === "Enter") createAndSave(); if (e.key === "Escape") setShowCreate(false); }} placeholder="Folder name..." className="flex-1 text-xs outline-none bg-transparent text-foreground placeholder:text-muted" autoFocus />
 
-                    <button onClick={(e) => { e.stopPropagation(); createAndSave(); }} disabled={!newName.trim() || creating} className="text-[#F44444] disabled:text-[#d5d5d5] text-xs font-medium">{creating ? "..." : "Save"}</button>
+                    <button onClick={(e) => { e.stopPropagation(); createAndSave(); }} disabled={!newName.trim() || creating} className="text-accent disabled:text-muted text-xs font-medium">{creating ? "..." : "Save"}</button>
 
                   </div>
 
                 ) : (
 
-                  <button onClick={(e) => { e.stopPropagation(); setShowCreate(true); }} className="w-full text-left text-xs text-[#F44444] font-medium flex items-center gap-1.5 hover:underline">
+                  <button onClick={(e) => { e.stopPropagation(); setShowCreate(true); }} className="w-full text-left text-xs text-accent font-medium flex items-center gap-1.5 hover:underline">
 
                     <FolderPlus className="w-3.5 h-3.5" /> New folder
 
@@ -764,7 +868,8 @@ export function Sparkline({ data, color = "#F44444", width = 80, height = 30 }: 
 
 
 
-export function SuggestedProfiles({ pathname: propPathname }: { pathname?: string } = {}) {
+// `full` is the "View all" page (/explore/suggested): the whole list, no heading, followed people stay visible.
+export function SuggestedProfiles({ pathname: propPathname, full = false }: { pathname?: string; full?: boolean } = {}) {
   const hookPathname = usePathname();
   const pathname = propPathname || hookPathname;
 
@@ -787,53 +892,59 @@ export function SuggestedProfiles({ pathname: propPathname }: { pathname?: strin
   const handleFollow = (userId: number) => {
     requireGuestAuth("follow", () => {
       toggleFollow(userId);
-      setTimeout(() => setHiddenIds(prev => new Set([...prev, userId])), 800);
+      if (!full) setTimeout(() => setHiddenIds(prev => new Set([...prev, userId])), 800);
     });
   };
 
-  const visible = suggestions.filter(u => !hiddenIds.has(u.id) && !following.has(u.id)).slice(0, 5);
+  const visible = full ? suggestions : suggestions.filter(u => !hiddenIds.has(u.id) && !following.has(u.id)).slice(0, 5);
 
-  if (!loading && visible.length === 0) return null;
+  // The sidebar copy would only repeat the page's own list.
+  if (!full && hookPathname === "/explore/suggested") return null;
+  if (!loading && visible.length === 0) {
+    return full ? <p className="py-10 text-center text-sm text-muted">No suggestions right now. Follow a few people or pick some topics and check back.</p> : null;
+  }
 
   return (
     <div className="mb-5">
-      <div className="flex items-center justify-between mb-3">
-        <span className="text-sm font-semibold text-[#0a0a0a]">Suggested Profiles</span>
-        <Link href="/explore" className="text-xs text-[#a3a3a3] hover:text-[#525252] transition-colors">View all</Link>
-      </div>
+      {!full && (
+        <div className="flex items-center justify-between mb-3">
+          <span className="text-sm font-semibold text-foreground">Suggested Profiles</span>
+          <Link href="/explore/suggested" className="text-xs text-muted hover:text-muted-strong transition-colors">View all</Link>
+        </div>
+      )}
 
       <div className="space-y-0.5">
         {loading ? (
           Array.from({ length: 6 }).map((_, i) => (
             <div key={i} className="flex items-center gap-3 py-2.5 animate-pulse">
-              <div className="w-10 h-10 rounded-full bg-[#ebebeb] flex-shrink-0" />
+              <div className="w-10 h-10 rounded-full bg-card-hover flex-shrink-0" />
               <div className="flex-1 min-w-0 space-y-1.5">
-                <div className="h-3 w-24 bg-[#ebebeb] rounded" />
-                <div className="h-2.5 w-32 bg-[#ebebeb] rounded" />
+                <div className="h-3 w-24 bg-card-hover rounded" />
+                <div className="h-2.5 w-32 bg-card-hover rounded" />
               </div>
-              <div className="h-7 w-14 bg-[#ebebeb] rounded-full flex-shrink-0" />
+              <div className="h-7 w-14 bg-card-hover rounded-full flex-shrink-0" />
             </div>
           ))
         ) : (
           visible.map(user => {
             const isFollowing = following.has(user.id);
             return (
-              <div key={user.id} className="flex items-center gap-3 py-2.5 rounded-lg hover:bg-[#fafafa] transition-colors -mx-1 px-1">
+              <div key={user.id} className="flex items-center gap-3 py-2.5 rounded-lg hover:bg-surface-raised transition-colors -mx-1 px-1">
                 <Link
                   href={`/${user.handle}?from=${encodeURIComponent(pathname || '/')}`}
                   className="flex items-center gap-3 flex-1 min-w-0"
                 >
-                  <Avatar src={user.avatar} name={user.name} alt={user.name} size={40} className={user.hasStory ? "ring-2 ring-[#F44444] ring-offset-1 ring-offset-white" : "ring-1 ring-[#e5e5e5]"} />
+                  <Avatar src={user.avatar} name={user.name} alt={user.name} size={40} className={user.hasStory ? "ring-2 ring-accent ring-offset-1 ring-offset-white" : "ring-1 ring-border"} />
 
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-1">
-                      <span className="font-medium text-sm truncate text-[#0a0a0a]">{user.name}</span>
+                      <span className="font-medium text-sm truncate text-foreground">{user.name}</span>
                       {user.verified && <VerifiedBadge className="scale-75 flex-shrink-0" />}
                     </div>
                     {user.reason ? (
-                      <span className="text-[11px] text-[#a3a3a3] truncate block">{user.reason}</span>
+                      <span className="text-[11px] text-muted truncate block">{user.reason}</span>
                     ) : (
-                      <span className="text-[11px] text-[#737373] truncate block">{user.title}</span>
+                      <span className="text-[11px] text-muted truncate block">{user.title}</span>
                     )}
                   </div>
                 </Link>
@@ -841,8 +952,8 @@ export function SuggestedProfiles({ pathname: propPathname }: { pathname?: strin
                 <button
                   onClick={() => handleFollow(user.id)}
                   className={`px-3 py-1.5 text-xs font-medium rounded-full transition-all flex-shrink-0 ${isFollowing
-                    ? "bg-[#f5f5f5] text-[#525252] border border-[#e5e5e5]"
-                    : "bg-[#F44444] text-white hover:bg-[#d64d3c]"
+                    ? "bg-card text-muted-strong border border-border"
+                    : "bg-accent-strong text-white hover:bg-accent-strong-hover"
                     }`}
                 >
                   {isFollowing ? "Following" : "Follow"}
@@ -878,6 +989,7 @@ export function RecentStories() {
   }, [storyAd]);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [dbStoryUsers, setDbStoryUsers] = useState<any[]>([]);
+  const [serverOrdered, setServerOrdered] = useState(false);
   const [isHovering, setIsHovering] = useState(false);
 
   // Handle mouse wheel horizontal scrolling
@@ -918,6 +1030,7 @@ export function RecentStories() {
           });
         }
       }
+      setServerOrdered(!!data.ordered);
       setDbStoryUsers(storyUsersList);
     }).catch(() => { });
   }, [hasActiveStory]); // re-fetch when hasActiveStory changes (after posting/deleting)
@@ -926,6 +1039,7 @@ export function RecentStories() {
   const storyUsers = dbStoryUsers
     .filter((u: any) => u.id !== currentUserId)
     .sort((a: any, b: any) => {
+      if (serverOrdered) return 0; // server already ordered the row (stable sort keeps it)
       // Primary sort: most recent story first (descending)
       const timeDiff = (b.mostRecentStoryTime || 0) - (a.mostRecentStoryTime || 0);
       if (timeDiff !== 0) return timeDiff;
@@ -968,7 +1082,7 @@ export function RecentStories() {
 
   return (
     <div className="mb-5 pb-2">
-      <h3 className="text-sm font-semibold text-[#0a0a0a] mb-3">Stories</h3>
+      <h3 className="text-sm font-semibold text-foreground mb-3">Stories</h3>
       <div className="relative">
         <div
           ref={scrollRef}
@@ -990,14 +1104,14 @@ export function RecentStories() {
               <div className="flex flex-col items-center gap-1 flex-shrink-0 group">
                 <div
                   onClick={() => { setStoryViewingUserId(currentUserId); setShowStoryViewer(true); }}
-                  className="relative w-[48px] h-[48px] rounded-full p-[2px] bg-gradient-to-tr from-[#F44444] via-[#F44444]/60 to-[#F44444]/30 group-hover:scale-105 transition-transform duration-200 cursor-pointer"
+                  className="relative w-[48px] h-[48px] rounded-full p-[2px] bg-gradient-to-tr from-accent via-accent/60 to-accent/30 group-hover:scale-105 transition-transform duration-200 cursor-pointer"
                 >
-                  <div className="w-full h-full rounded-full overflow-hidden bg-white p-[1px]">
+                  <div className="w-full h-full rounded-full overflow-hidden bg-background p-[1px]">
                     <Avatar src={userProfile?.avatar} name={userProfile?.name} alt="Your story" size={46} />
                   </div>
                   <div
                     onClick={(e) => { e.preventDefault(); e.stopPropagation(); setShowStoryCreator(true); }}
-                    className="absolute -bottom-0.5 -right-0.5 w-5 h-5 bg-[#F44444] rounded-full border-2 border-white flex items-center justify-center text-white hover:bg-[#d64d3c] transition-colors z-10 cursor-pointer"
+                    className="absolute -bottom-0.5 -right-0.5 w-5 h-5 bg-accent-strong rounded-full border-2 border-background flex items-center justify-center text-white hover:bg-accent-strong-hover transition-colors z-10 cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" strokeWidth={3} />
                   </div>
@@ -1009,10 +1123,10 @@ export function RecentStories() {
                 onClick={() => setShowStoryCreator(true)}
                 className="flex flex-col items-center gap-1 flex-shrink-0 cursor-pointer group"
               >
-                <div className="w-[48px] h-[48px] rounded-full p-[2px] border border-[#e5e5e5] group-hover:border-[#F44444] transition-colors">
-                  <div className="w-full h-full rounded-full overflow-hidden bg-white p-[1px]">
-                    <div className="w-full h-full rounded-full bg-[#f5f5f5] flex items-center justify-center group-hover:bg-[#fafafa] transition-colors">
-                      <Plus className="w-5 h-5 text-[#737373]" />
+                <div className="w-[48px] h-[48px] rounded-full p-[2px] border border-border group-hover:border-accent transition-colors">
+                  <div className="w-full h-full rounded-full overflow-hidden bg-background p-[1px]">
+                    <div className="w-full h-full rounded-full bg-card flex items-center justify-center group-hover:bg-surface-raised transition-colors">
+                      <Plus className="w-5 h-5 text-muted" />
                     </div>
                   </div>
                 </div>
@@ -1024,7 +1138,7 @@ export function RecentStories() {
           {/* Story users with ad injected at middle, position rotates every 5 s */}
           {(() => {
             if (storyUsers.length === 0 && !storyAd) {
-              return <div className="py-4"><p className="text-xs text-[#737373]">No stories available</p></div>;
+              return <div className="py-4"><p className="text-xs text-muted">No stories available</p></div>;
             }
             const mid = Math.max(0, Math.floor(storyUsers.length / 2));
             const insertAt = storyAd ? Math.min(mid + adPositionOffset, storyUsers.length) : -1;
@@ -1042,14 +1156,14 @@ export function RecentStories() {
                   onClick={() => setAdStory(storyAd)}
                   className="flex flex-col items-center gap-1 flex-shrink-0 cursor-pointer group"
                 >
-                  <div className="w-[48px] h-[48px] rounded-full p-[2px] bg-gradient-to-tr from-[#F44444] to-[#F44444]/40 group-hover:scale-105 transition-transform duration-200">
-                    <div className="w-full h-full rounded-full overflow-hidden bg-white p-[1px]">
+                  <div className="w-[48px] h-[48px] rounded-full p-[2px] bg-gradient-to-tr from-accent to-accent/40 group-hover:scale-105 transition-transform duration-200">
+                    <div className="w-full h-full rounded-full overflow-hidden bg-background p-[1px]">
                       <div className="w-full h-full rounded-full overflow-hidden relative bg-[#1a1a1a]">
                         {storyAd?.image && <Image src={storyAd.image} alt="Ad" fill sizes="48px" className="object-cover" />}
                       </div>
                     </div>
                   </div>
-                  <span className="text-[10px] text-[#F44444] font-medium">Ad</span>
+                  <span className="text-[10px] text-accent font-medium">Ad</span>
                 </button>
               ) : (
                 <button
@@ -1057,8 +1171,8 @@ export function RecentStories() {
                   onClick={() => { setStoryViewingUserId(item.user.id); setShowStoryViewer(true); }}
                   className="flex flex-col items-center gap-1 flex-shrink-0 cursor-pointer group"
                 >
-                  <div className="w-[48px] h-[48px] rounded-full p-[2px] bg-gradient-to-tr from-[#F44444] via-[#F44444]/60 to-[#F44444]/30 group-hover:scale-105 transition-transform duration-200">
-                    <div className="w-full h-full rounded-full overflow-hidden bg-white p-[1px]">
+                  <div className="w-[48px] h-[48px] rounded-full p-[2px] bg-gradient-to-tr from-accent via-accent/60 to-accent/30 group-hover:scale-105 transition-transform duration-200">
+                    <div className="w-full h-full rounded-full overflow-hidden bg-background p-[1px]">
                       <Avatar src={item.user.avatar} name={item.user.name} alt={item.user.name} size={46} />
                     </div>
                   </div>
@@ -1162,19 +1276,19 @@ export function QuickSnapshot() {
 
     <div className="mb-5">
 
-      <h2 className="text-sm font-semibold text-[#0a0a0a] mb-3">Quick snapshot</h2>
+      <h2 className="text-sm font-semibold text-foreground mb-3">Quick snapshot</h2>
 
-      <div className="bg-white rounded-xl shadow-[0_1px_3px_rgba(0,0,0,0.08)]">
+      <div className="bg-background rounded-xl shadow-[0_1px_3px_rgba(0,0,0,0.08)]">
 
         <div className="space-y-1">
 
           {quickSnapshot.map((item: any) => (
 
-            <div key={item.label} className="flex items-center justify-between px-3 py-2.5 rounded-xl hover:bg-[#fafafa] transition-colors">
+            <div key={item.label} className="flex items-center justify-between px-3 py-2.5 rounded-xl hover:bg-surface-raised transition-colors">
 
-              <span className="text-xs text-[#525252]">{item.label}</span>
+              <span className="text-xs text-muted-strong">{item.label}</span>
 
-              <span className="text-xs font-semibold text-[#0a0a0a]">{item.value}</span>
+              <span className="text-xs font-semibold text-foreground">{item.value}</span>
 
             </div>
 
@@ -1196,7 +1310,7 @@ export function RightSidebar() {
 
   return (
 
-    <aside className="hidden lg:flex lg:flex-col lg:w-64 xl:w-80 overflow-y-auto flex-shrink-0 px-4 xl:px-6 py-6 border-l border-[#e5e5e5] bg-white">
+    <aside className="hidden xl:flex xl:flex-col xl:w-64 2xl:w-80 overflow-y-auto flex-shrink-0 px-4 2xl:px-6 py-6 border-l border-border bg-background">
 
       <RecentStories />
 
@@ -1214,3 +1328,125 @@ export function RightSidebar() {
 
 }
 
+
+// ─── Share sheet ──────────────────────────────────────────────────────────────
+// One in-app share surface, extracted so that article, sponsored and
+// article-detail cards stop falling back to window.prompt()/alert() when
+// neither the native share plugin nor navigator.share is available.
+// Rendered as a fixed overlay, so it can sit anywhere in the tree; it stops
+// click propagation because several of its callers are themselves clickable
+// cards that would otherwise navigate underneath it.
+export function ShareSheet({
+  url,
+  title,
+  heading = "Share",
+  onClose,
+  onShared,
+}: {
+  url: string;
+  title: string;
+  heading?: string;
+  onClose: () => void;
+  onShared?: () => void;
+}) {
+  const [copied, setCopied] = useState(false);
+  const text = `${title} - ${url}`;
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  const openTarget = (target: string) => {
+    window.open(target, "_blank", "noopener,noreferrer");
+    onShared?.();
+    onClose();
+  };
+
+  const handleCopy = async () => {
+    await copyToClipboard(url);
+    setCopied(true);
+    showToast("Link copied");
+    onShared?.();
+    window.setTimeout(onClose, 700);
+  };
+
+  const targets = [
+    {
+      key: "whatsapp",
+      label: "WhatsApp",
+      icon: <MessageCircle className="w-5 h-5 text-[#25D366]" />,
+      href: `https://wa.me/?text=${encodeURIComponent(text)}`,
+    },
+    {
+      key: "twitter",
+      label: "Twitter",
+      icon: <Share2 className="w-5 h-5 text-[#1DA1F2]" />,
+      href: `https://twitter.com/intent/tweet?text=${encodeURIComponent(title)}&url=${encodeURIComponent(url)}`,
+    },
+    {
+      key: "facebook",
+      label: "Facebook",
+      icon: <Share2 className="w-5 h-5 text-[#4267B2]" />,
+      href: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`,
+    },
+    {
+      key: "linkedin",
+      label: "LinkedIn",
+      icon: <Briefcase className="w-5 h-5 text-[#0077B5]" />,
+      href: `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}`,
+    },
+    {
+      key: "telegram",
+      label: "Telegram",
+      icon: <Send className="w-5 h-5 text-[#229ED9]" />,
+      href: `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(title)}`,
+    },
+  ];
+
+  return (
+    <div
+      className="fixed inset-0 z-[300] flex items-center justify-center p-4"
+      onClick={(e) => e.stopPropagation()}
+      role="dialog"
+      aria-modal="true"
+      aria-label={heading}
+    >
+      <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={onClose} />
+      <div className="relative bg-background rounded-2xl shadow-2xl w-full max-w-sm p-6">
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="text-lg font-semibold text-foreground">{heading}</h3>
+          <button
+            onClick={onClose}
+            aria-label="Close share options"
+            className="p-1.5 hover:bg-card rounded-lg transition-colors"
+          >
+            <X className="w-5 h-5 text-muted" />
+          </button>
+        </div>
+        <div className="space-y-2">
+          <button
+            onClick={handleCopy}
+            className="w-full flex items-center gap-3 px-4 py-3 rounded-xl border border-border hover:bg-surface-raised transition-colors text-left"
+          >
+            <LinkIcon className="w-5 h-5 text-muted" />
+            <span className="text-sm text-foreground">{copied ? "Copied!" : "Copy link"}</span>
+          </button>
+          {targets.map((t) => (
+            <button
+              key={t.key}
+              onClick={() => openTarget(t.href)}
+              className="w-full flex items-center gap-3 px-4 py-3 rounded-xl border border-border hover:bg-surface-raised transition-colors text-left"
+            >
+              {t.icon}
+              <span className="text-sm text-foreground">{t.label}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}

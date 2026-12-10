@@ -16,9 +16,9 @@ export default function BroadcastsPage() {
   const [tab, setTab] = useState(0);
 
   return (
-    <div className="h-full flex flex-col bg-[#fafafa]">
-      <div className="flex-shrink-0 bg-white border-b border-[#e5e5e5] px-6 pt-4 pb-0">
-        <p className="text-sm font-semibold text-[#0a0a0a] mb-3">Broadcasts</p>
+    <div className="h-full flex flex-col bg-surface-raised">
+      <div className="flex-shrink-0 bg-background border-b border-border px-6 pt-4 pb-0">
+        <p className="text-sm font-semibold text-foreground mb-3">Broadcasts</p>
         <AdminPillTabs tabs={TABS} activeTab={tab} onTabChange={setTab} />
       </div>
 

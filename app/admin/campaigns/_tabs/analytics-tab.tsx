@@ -65,10 +65,10 @@ function buildEmptyVolumeTrend(days: number | null): { date: string; value: numb
 
 function KpiCard({ label, value, sub }: { label: string; value: string | number; sub?: string }) {
   return (
-    <div className="bg-white border border-[#e5e5e5] rounded-xl p-4">
-      <p className="text-xs text-[#737373] mb-1">{label}</p>
-      <p className="text-2xl font-bold text-[#0a0a0a]">{value}</p>
-      {sub && <p className="text-[11px] text-[#a3a3a3] mt-0.5">{sub}</p>}
+    <div className="bg-background border border-border rounded-2xl p-4">
+      <p className="text-xs text-muted mb-1">{label}</p>
+      <p className="text-2xl font-bold text-foreground">{value}</p>
+      {sub && <p className="text-[11px] text-muted mt-0.5">{sub}</p>}
     </div>
   );
 }
@@ -76,8 +76,8 @@ function KpiCard({ label, value, sub }: { label: string; value: string | number;
 function DeliveryTooltip({ active, payload, label }: any) {
   if (!active || !payload?.length) return null;
   return (
-    <div className="bg-white border border-[#e5e5e5] rounded-lg px-3 py-2 shadow-sm text-xs">
-      <p className="text-[#737373] mb-1">{label}</p>
+    <div className="bg-background border border-border rounded-lg px-3 py-2 shadow-sm text-xs">
+      <p className="text-muted mb-1">{label}</p>
       {payload.map((p: any) => (
         <p key={p.dataKey} className="font-semibold" style={{ color: p.color }}>
           {p.name}: {p.value}
@@ -109,7 +109,7 @@ export default function AnalyticsTab() {
 
   if (loading) return (
     <div className="flex items-center justify-center h-64">
-      <Loader2 className="w-5 h-5 text-[#F44444] animate-spin" />
+      <Loader2 className="w-5 h-5 text-accent animate-spin" />
     </div>
   );
   if (!data) return null;
@@ -128,7 +128,7 @@ export default function AnalyticsTab() {
         {RANGES.map(r => (
           <button key={r.label} onClick={() => setDays(r.days)}
             className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-colors ${
-              days === r.days ? "bg-[#F44444] text-white" : "text-[#737373] hover:bg-[#f5f5f5]"
+              days === r.days ? "bg-accent-strong text-white" : "text-muted hover:bg-card"
             }`}>
             {r.label}
           </button>
@@ -149,10 +149,10 @@ export default function AnalyticsTab() {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* delivery trend */}
-        <div className="bg-white border border-[#e5e5e5] rounded-xl p-4">
+        <div className="bg-background border border-border rounded-2xl p-4">
           <div className="flex items-baseline gap-2 mb-4">
-            <p className="text-xs font-medium text-[#525252]">Delivery trend</p>
-            {noDeliveryData && <p className="text-[10px] text-[#c5c5c5]">No broadcasts in this period</p>}
+            <p className="text-xs font-medium text-muted-strong">Delivery trend</p>
+            {noDeliveryData && <p className="text-[10px] text-muted">No broadcasts in this period</p>}
           </div>
           <ResponsiveContainer width="100%" height={180}>
             <AreaChart data={deliveryTrend} margin={{ top: 4, right: 4, bottom: 0, left: -20 }}>
@@ -181,10 +181,10 @@ export default function AnalyticsTab() {
         </div>
 
         {/* volume trend */}
-        <div className="bg-white border border-[#e5e5e5] rounded-xl p-4">
+        <div className="bg-background border border-border rounded-2xl p-4">
           <div className="flex items-baseline gap-2 mb-4">
-            <p className="text-xs font-medium text-[#525252]">Broadcast volume</p>
-            {noVolumeData && <p className="text-[10px] text-[#c5c5c5]">No broadcasts in this period</p>}
+            <p className="text-xs font-medium text-muted-strong">Broadcast volume</p>
+            {noVolumeData && <p className="text-[10px] text-muted">No broadcasts in this period</p>}
           </div>
           <ResponsiveContainer width="100%" height={180}>
             <BarChart data={volumeTrend} margin={{ top: 4, right: 4, bottom: 0, left: -20 }}>
@@ -201,10 +201,10 @@ export default function AnalyticsTab() {
       </div>
 
       {/* audience distribution */}
-      <div className="bg-white border border-[#e5e5e5] rounded-xl p-4">
-        <p className="text-xs font-medium text-[#525252] mb-4">Audience distribution</p>
+      <div className="bg-background border border-border rounded-2xl p-4">
+        <p className="text-xs font-medium text-muted-strong mb-4">Audience distribution</p>
         {audienceDistribution.length === 0 ? (
-          <p className="text-xs text-[#a3a3a3]">No data</p>
+          <p className="text-xs text-muted">No data</p>
         ) : (
           <div className="space-y-2.5">
             {audienceDistribution
@@ -212,13 +212,13 @@ export default function AnalyticsTab() {
               .map(a => (
                 <div key={a.audienceType}>
                   <div className="flex justify-between text-xs mb-1">
-                    <span className="text-[#525252]">{AUDIENCE_LABELS[a.audienceType] ?? a.audienceType}</span>
-                    <span className="text-[#737373] tabular-nums">
+                    <span className="text-muted-strong">{AUDIENCE_LABELS[a.audienceType] ?? a.audienceType}</span>
+                    <span className="text-muted tabular-nums">
                       {a.broadcasts} broadcasts · {fmt(a.totalRecipients)} recipients
                     </span>
                   </div>
-                  <div className="h-1.5 bg-[#f5f5f5] rounded-full overflow-hidden">
-                    <div className="h-full bg-[#F44444] rounded-full"
+                  <div className="h-1.5 bg-card rounded-full overflow-hidden">
+                    <div className="h-full bg-accent rounded-full"
                       style={{ width: `${(a.totalRecipients / maxRecipients) * 100}%` }} />
                   </div>
                 </div>
@@ -228,19 +228,19 @@ export default function AnalyticsTab() {
       </div>
 
       {/* top broadcasts */}
-      <div className="bg-white border border-[#e5e5e5] rounded-xl overflow-hidden">
-        <div className="px-4 py-3 border-b border-[#f0f0f0]">
-          <p className="text-xs font-medium text-[#525252]">Top broadcasts by delivery</p>
+      <div className="bg-background border border-border rounded-2xl overflow-hidden">
+        <div className="px-4 py-3 border-b border-subtle">
+          <p className="text-xs font-medium text-muted-strong">Top broadcasts by delivery</p>
         </div>
         {topBroadcasts.length === 0 ? (
-          <div className="px-4 py-8 text-center text-xs text-[#a3a3a3]">No sent broadcasts yet</div>
+          <div className="px-4 py-8 text-center text-xs text-muted">No sent broadcasts yet</div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead>
-                <tr className="border-b border-[#f0f0f0]">
+                <tr className="border-b border-subtle">
                   {["Broadcast", "Audience", "Recipients", "Delivered", "Failed", "Rate", "Sent"].map(h => (
-                    <th key={h} className="px-4 py-2.5 text-left text-[10px] font-semibold text-[#a3a3a3] uppercase tracking-wide">
+                    <th key={h} className="px-4 py-2.5 text-left text-[10px] font-semibold text-muted uppercase tracking-wide">
                       {h}
                     </th>
                   ))}
@@ -248,17 +248,17 @@ export default function AnalyticsTab() {
               </thead>
               <tbody>
                 {topBroadcasts.map(b => (
-                  <tr key={b.id} className="border-b border-[#f5f5f5] last:border-0 hover:bg-[#fafafa] transition-colors">
-                    <td className="px-4 py-3 text-sm text-[#0a0a0a] max-w-[200px] truncate">{b.name}</td>
-                    <td className="px-4 py-3 text-xs text-[#525252]">{AUDIENCE_LABELS[b.audienceType] ?? b.audienceType}</td>
-                    <td className="px-4 py-3 text-xs text-[#0a0a0a] tabular-nums">{fmt(b.recipientCount)}</td>
+                  <tr key={b.id} className="border-b border-card last:border-0 hover:bg-surface-raised transition-colors">
+                    <td className="px-4 py-3 text-sm text-foreground max-w-[200px] truncate">{b.name}</td>
+                    <td className="px-4 py-3 text-xs text-muted-strong">{AUDIENCE_LABELS[b.audienceType] ?? b.audienceType}</td>
+                    <td className="px-4 py-3 text-xs text-foreground tabular-nums">{fmt(b.recipientCount)}</td>
                     <td className="px-4 py-3 text-xs text-[#22c55e] tabular-nums">{fmt(b.deliveredCount)}</td>
-                    <td className="px-4 py-3 text-xs text-[#F44444] tabular-nums">{fmt(b.failedCount)}</td>
+                    <td className="px-4 py-3 text-xs text-accent tabular-nums">{fmt(b.failedCount)}</td>
                     <td className="px-4 py-3 text-xs font-semibold tabular-nums"
                       style={{ color: b.deliveryRate >= 90 ? "#16A34A" : b.deliveryRate >= 70 ? "#D97706" : "#DC2626" }}>
                       {b.deliveryRate}%
                     </td>
-                    <td className="px-4 py-3 text-xs text-[#a3a3a3]">{fmtDate(b.sentAt)}</td>
+                    <td className="px-4 py-3 text-xs text-muted">{fmtDate(b.sentAt)}</td>
                   </tr>
                 ))}
               </tbody>

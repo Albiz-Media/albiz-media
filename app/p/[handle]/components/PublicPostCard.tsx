@@ -15,7 +15,7 @@ export default function PublicPostCard({
 
   return (
     <div
-      className="rounded-xl bg-white p-4"
+      className="rounded-xl bg-background p-4"
       style={{ border: "1px solid #e5e5e5" }}
     >
       {/* Author row */}
@@ -24,7 +24,7 @@ export default function PublicPostCard({
           src={user.avatar}
           name={user.name}
           size={36}
-          className="border border-[#e5e5e5]"
+          className="border border-border"
         />
         <div className="min-w-0">
           <div className="flex items-center gap-1.5">
@@ -36,7 +36,7 @@ export default function PublicPostCard({
             </span>
             {user.verified && (
               <span
-                className="inline-flex items-center justify-center w-3.5 h-3.5 rounded-full text-white text-[8px] font-bold flex-shrink-0"
+                className="inline-flex items-center justify-center w-3.5 h-3.5 rounded-full text-white text-[11px] font-bold flex-shrink-0"
                 style={{ background: "#F44444" }}
               >
                 ✓

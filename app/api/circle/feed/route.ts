@@ -1,6 +1,8 @@
+import { refreshArticleMedia } from "@/lib/article-media";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAuthUser } from "@/app/lib/auth";
+import { getHiddenAuthorIds } from "@/lib/eligibility";
 import { blobStorageService } from "@/lib/blob-storage";
 import { cacheGet, cacheSet } from "@/lib/cache";
 
@@ -33,7 +35,24 @@ export async function GET(req: NextRequest) {
   const cacheKey = `circle:feed:${userId}:${mode}:${cursor}:${limit}`;
   if (cursor === 0) {
     const cached = await cacheGet<object>(cacheKey);
-    if (cached) return NextResponse.json(cached);
+    if (cached) {
+      // The cache is per-user but lasts 30s; a block/mute made inside that
+      // window must still apply, so filter the cached items too (fails closed).
+      if (userId) {
+        try {
+          const hidden = await getHiddenAuthorIds(userId);
+          if (hidden.size > 0 && Array.isArray((cached as any).items)) {
+            return NextResponse.json({
+              ...cached,
+              items: (cached as any).items.filter((i: any) => !hidden.has(i?.member?.id)),
+            });
+          }
+        } catch {
+          return NextResponse.json({ items: [], nextCursor: 0, hasMore: false, total: 0 });
+        }
+      }
+      return NextResponse.json(cached);
+    }
   }
 
   // Step 1: Get current user's following list
@@ -46,7 +65,7 @@ export async function GET(req: NextRequest) {
   }
 
   // Step 2: Get all CIRCLE-role user IDs
-  const circleUsers = await prisma.$queryRaw<{
+  let circleUsers = await prisma.$queryRaw<{
     id: number; name: string; handle: string; avatar: string | null;
     title: string; verified: boolean; isPremium: boolean; followers: string;
   }[]>`
@@ -56,6 +75,16 @@ export async function GET(req: NextRequest) {
       AND (banned = false OR banned IS NULL)
       AND "deactivatedAt" IS NULL
   `.catch(() => []);
+
+  // Drop blocked / blocking / muted authors. Fails closed.
+  if (userId) {
+    try {
+      const hidden = await getHiddenAuthorIds(userId);
+      if (hidden.size > 0) circleUsers = circleUsers.filter(u => !hidden.has(u.id));
+    } catch {
+      return NextResponse.json({ items: [], nextCursor: 0, hasMore: false, total: 0 });
+    }
+  }
 
   if (circleUsers.length === 0) {
     return NextResponse.json({ items: [], nextCursor: 0, hasMore: false, total: 0 });
@@ -250,7 +279,7 @@ export async function GET(req: NextRequest) {
       comments: post.comments,
       shares:   post.shares,
     },
-    articleContent: articleMap.has(post.id) ? { paragraphs: articleMap.get(post.id) } : undefined,
+    articleContent: articleMap.has(post.id) ? { paragraphs: refreshArticleMedia(articleMap.get(post.id)) } : undefined,
     member: user ? {
       id:        user.id,
       name:      user.name,

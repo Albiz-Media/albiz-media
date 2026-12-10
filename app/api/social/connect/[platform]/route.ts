@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
+import { getAuthUser } from "@/app/lib/auth";
 
 const APP_URL = process.env.APP_URL || "http://localhost:3000";
 
@@ -20,7 +21,7 @@ const OAUTH_CONFIG: Record<string, {
   instagram: {
     authUrl: "https://api.instagram.com/oauth/authorize",
     scope: "instagram_business_manage_messages,instagram_business_basic",
-    clientId: process.env.META_APP_ID ?? "",
+    clientId: process.env.INSTAGRAM_APP_ID ?? process.env.META_APP_ID ?? "",
   },
   whatsapp: {
     authUrl: "https://www.facebook.com/v19.0/dialog/oauth",
@@ -63,7 +64,13 @@ export async function GET(
     );
   }
 
-  const userId = request.nextUrl.searchParams.get("userId") ?? "1";
+  // The account being linked is always the signed-in one. Any userId in the
+  // address is ignored, so nobody can link to someone else's profile.
+  const authUser = await getAuthUser(request);
+  if (!authUser) {
+    return NextResponse.redirect(`${APP_URL}/settings?social=error&msg=sign_in_required`);
+  }
+  const userId = authUser.id;
   const state = `${userId}:${platform}:${crypto.randomBytes(16).toString("hex")}`;
 
   const callbackUrl = `${APP_URL}/api/social/callback/${platform}`;

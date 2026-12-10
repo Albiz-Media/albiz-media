@@ -5,20 +5,7 @@ import { sendLikeEmail } from "@/lib/circle-email-service";
 import { sendPushToUser } from "@/lib/fcm-send";
 import { rateLimit } from "@/lib/rate-limit";
 import { publishToUser } from "@/lib/realtime-publish";
-
-function parseStat(s: string): number {
-  if (!s) return 0;
-  const clean = s.replace(/,/g, "").trim().toLowerCase();
-  if (clean.endsWith("m")) return Math.round(parseFloat(clean) * 1_000_000);
-  if (clean.endsWith("k")) return Math.round(parseFloat(clean) * 1_000);
-  return parseInt(clean) || 0;
-}
-
-function formatStat(n: number): string {
-  if (n >= 1_000_000) return (n / 1_000_000).toFixed(1).replace(/\.0$/, "") + "M";
-  if (n >= 1_000) return (n / 1_000).toFixed(1).replace(/\.0$/, "") + "k";
-  return String(Math.max(0, n));
-}
+import { bumpPostLikes } from "@/lib/counters";
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const authUser = await getAuthUser(request);
@@ -133,14 +120,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       }
     }
 
-    // Count actual likes from PostLike table (authoritative source)
-    const countRows = await prisma.$queryRaw<any[]>`SELECT COUNT(*)::int as count FROM "PostLike" WHERE "postId" = ${postId}`;
-    const realCount = countRows[0]?.count || 0;
-    const formatted = formatStat(realCount);
-
-    if (diff !== 0) {
-      await prisma.$executeRaw`UPDATE "Post" SET likes = ${formatted}, "likesCount" = ${realCount} WHERE id = ${postId}`;
-    }
+    // Atomic change, only when a row was really added or removed (no COUNT(*) per click).
+    const formatted = diff !== 0 ? await bumpPostLikes(postId, diff) : rows[0].likes;
 
     return NextResponse.json({ likes: formatted, liked: action === "like" });
   } catch (err: any) {

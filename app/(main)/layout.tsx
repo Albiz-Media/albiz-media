@@ -1819,6 +1819,7 @@ function LeftSidebar({ setShowCircleUpgrade }: { setShowCircleUpgrade: (show: bo
 // a phone user had nothing to orient by. Anything not matched here is the
 // single-segment /[handle] profile route.
 const MOBILE_ROUTE_TITLES: [string, string][] = [
+  ["/explore/suggested", "Suggested"],
   ["/explore", "Explore"],
   ["/circle", "Circle"],
   ["/shorts", "Shorts"],

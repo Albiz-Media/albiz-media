@@ -290,8 +290,8 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
     const { commentId } = await request.json();
     if (!commentId) return NextResponse.json({ error: "Missing commentId" }, { status: 400 });
 
-    const owned = await prisma.$queryRaw<{ id: number }[]>`
-      SELECT id FROM "PostComment" WHERE id = ${commentId} AND "userId" = ${authUser.id}
+    const owned = await prisma.$queryRaw<{ id: number; postId: number }[]>`
+      SELECT id, "postId" FROM "PostComment" WHERE id = ${commentId} AND "userId" = ${authUser.id}
     `;
     if (!owned.length) {
       return NextResponse.json({ success: false, error: "Comment not found" }, { status: 404 });
@@ -308,7 +308,7 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
     await prisma.$executeRaw`DELETE FROM "PostComment" WHERE id = ${commentId} AND "userId" = ${authUser.id}`;
 
     // Update the post's comment count from the real number of comments left
-    await bumpCommentCount(postId, -removedCount);
+    await bumpCommentCount(owned[0].postId, -removedCount); // the comment's own post, not the URL id
 
     return NextResponse.json({ success: true, removedCount });
   } catch (err: any) {

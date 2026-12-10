@@ -7,14 +7,19 @@ const globalForPrisma = globalThis as unknown as {
   prismaVersion: number | undefined;
 };
 
-const PRISMA_VERSION = 30; // bump to force re-creation after schema changes
+const PRISMA_VERSION = 31; // bump to force re-creation after schema changes
 
 function createPrismaClient() {
   // Serverless functions scale horizontally (each instance gets its own pool),
   // so each instance's pool should stay small — Supabase's pgbouncer is
   // designed to multiplex many small per-instance connections, not a few
   // large ones. Precautionary hardening, not a schema/behavior change.
-  const pool = new Pool({ connectionString: process.env.DATABASE_URL || process.env.DIRECT_URL, max: 1 });
+  // R-09: fail a request that cannot get a connection instead of letting it hang forever.
+  const pool = new Pool({
+    connectionString: process.env.DATABASE_URL || process.env.DIRECT_URL,
+    max: 1,
+    connectionTimeoutMillis: Number(process.env.DB_CONNECT_TIMEOUT_MS) || 10_000,
+  });
   const adapter = new PrismaPg(pool);
   return new PrismaClient({ adapter });
 }

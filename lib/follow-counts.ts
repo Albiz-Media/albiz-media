@@ -45,7 +45,7 @@ export async function recountFollowCountsSafe(userIds: number[]): Promise<void> 
 }
 
 // SQL twin of formatCount, so a counter can be bumped in one atomic UPDATE.
-const sqlFmt = (e: string) => `CASE
+export const sqlFmt = (e: string) => `CASE
   WHEN ${e} >= 1000000 THEN regexp_replace(to_char((${e}) / 1000000.0, 'FM999990.0'), '\.0$', '') || 'M'
   WHEN ${e} >= 1000    THEN regexp_replace(to_char((${e}) / 1000.0,    'FM999990.0'), '\.0$', '') || 'k'
   ELSE (${e})::text END`;

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAuthUser, unauthorized } from "@/app/lib/auth";
 import { rateLimit } from "@/lib/rate-limit";
+import { bumpShortCounter } from "@/lib/counters";
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const authUser = await getAuthUser(request);
@@ -26,7 +27,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       return NextResponse.json({ error: "Action must be 'like' or 'unlike'" }, { status: 400 });
     }
 
-    const rows = await prisma.$queryRaw<any[]>`SELECT id FROM "Short" WHERE id = ${shortId} LIMIT 1`;
+    const rows = await prisma.$queryRaw<any[]>`SELECT id, likes FROM "Short" WHERE id = ${shortId} LIMIT 1`;
     if (!rows.length) return NextResponse.json({ error: "Short not found" }, { status: 404 });
 
     let diff = 0;
@@ -48,12 +49,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       if (affected > 0) diff = -1;
     }
 
-    const countRows = await prisma.$queryRaw<any[]>`SELECT COUNT(*)::int as count FROM "ShortLike" WHERE "shortId" = ${shortId}`;
-    const realCount = countRows[0]?.count || 0;
-
-    if (diff !== 0) {
-      await prisma.$executeRaw`UPDATE "Short" SET likes = ${realCount} WHERE id = ${shortId}`;
-    }
+    const realCount = diff !== 0 ? await bumpShortCounter(shortId, "likes", diff) : Number(rows[0].likes ?? 0);
 
     return NextResponse.json({ likes: realCount, liked: action === "like" });
   } catch (err) {

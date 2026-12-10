@@ -868,7 +868,8 @@ export function Sparkline({ data, color = "#F44444", width = 80, height = 30 }: 
 
 
 
-export function SuggestedProfiles({ pathname: propPathname }: { pathname?: string } = {}) {
+// `full` is the "View all" page (/explore/suggested): the whole list, no heading, followed people stay visible.
+export function SuggestedProfiles({ pathname: propPathname, full = false }: { pathname?: string; full?: boolean } = {}) {
   const hookPathname = usePathname();
   const pathname = propPathname || hookPathname;
 
@@ -891,20 +892,26 @@ export function SuggestedProfiles({ pathname: propPathname }: { pathname?: strin
   const handleFollow = (userId: number) => {
     requireGuestAuth("follow", () => {
       toggleFollow(userId);
-      setTimeout(() => setHiddenIds(prev => new Set([...prev, userId])), 800);
+      if (!full) setTimeout(() => setHiddenIds(prev => new Set([...prev, userId])), 800);
     });
   };
 
-  const visible = suggestions.filter(u => !hiddenIds.has(u.id) && !following.has(u.id)).slice(0, 5);
+  const visible = full ? suggestions : suggestions.filter(u => !hiddenIds.has(u.id) && !following.has(u.id)).slice(0, 5);
 
-  if (!loading && visible.length === 0) return null;
+  // The sidebar copy would only repeat the page's own list.
+  if (!full && hookPathname === "/explore/suggested") return null;
+  if (!loading && visible.length === 0) {
+    return full ? <p className="py-10 text-center text-sm text-muted">No suggestions right now. Follow a few people or pick some topics and check back.</p> : null;
+  }
 
   return (
     <div className="mb-5">
-      <div className="flex items-center justify-between mb-3">
-        <span className="text-sm font-semibold text-foreground">Suggested Profiles</span>
-        <Link href="/explore" className="text-xs text-muted hover:text-muted-strong transition-colors">View all</Link>
-      </div>
+      {!full && (
+        <div className="flex items-center justify-between mb-3">
+          <span className="text-sm font-semibold text-foreground">Suggested Profiles</span>
+          <Link href="/explore/suggested" className="text-xs text-muted hover:text-muted-strong transition-colors">View all</Link>
+        </div>
+      )}
 
       <div className="space-y-0.5">
         {loading ? (

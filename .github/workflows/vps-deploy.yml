@@ -1,0 +1,395 @@
+name: Build and Deploy
+
+# VPS deploy, by hand only: Actions -> Build and Deploy -> environment + version.
+# (The Vercel pipeline, deploy.yml, is separate and unchanged.)
+#
+#   build   builds <image>:<environment>-<version>, or reuses it when that tag
+#           exists. Tags are never overwritten, so running an older version is
+#           the rollback, and running the current one ships config changes.
+#   deploy  puts it on that environment's server.
+#
+# Everything about a server is a setting, not code (docs/deploy/README.md):
+#   deploy/<environment>.env       plain config, committed
+#   deploy/<environment>.secrets   secret NAMES; values in the GitHub environment
+#   GitHub environment variables   DEPLOY_DIR, COMPOSE_PROJECT_NAME, ...
+#   repository variable            DEPLOY_RUNNER (optional)
+# The server keeps images, containers and volumes only: no checkout, no .env.
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Environment"
+        type: choice
+        required: true
+        options:
+          - vps-development
+          - vps-production
+      version:
+        description: "Version, e.g. v1.0.0 (an existing one is redeployed without rebuilding)"
+        required: true
+
+permissions:
+  contents: read
+  packages: write
+
+# One deploy per environment at a time; a second one waits instead of
+# cancelling a deploy halfway through.
+concurrency:
+  group: deploy-${{ inputs.environment }}
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/albiz-media/albiz-media/app
+  VERSION_REGEX: '^v[0-9]+\.[0-9]+\.[0-9]+$'
+  # Inputs reach scripts through env only, never ${{ }} inside run:.
+  DEPLOY_ENV: ${{ inputs.environment }}
+  VERSION: ${{ inputs.version }}
+
+jobs:
+  build:
+    name: Build ${{ inputs.environment }} ${{ inputs.version }}
+    # Default: a self-hosted runner per environment. To use GitHub's runners,
+    # set the repository variable DEPLOY_RUNNER to ["ubuntu-latest"].
+    runs-on: ${{ fromJSON(vars.DEPLOY_RUNNER || format('["self-hosted","albiz-{0}"]', inputs.environment)) }}
+    steps:
+      - name: Check inputs
+        run: |
+          if ! [[ "$VERSION" =~ $VERSION_REGEX ]]; then
+            echo "::error::Version '$VERSION' does not match $VERSION_REGEX."
+            exit 1
+          fi
+          if [ "$DEPLOY_ENV" = vps-production ] && [ "$GITHUB_REF" != refs/heads/main ]; then
+            echo "::error::Production runs from main only (this run: $GITHUB_REF_NAME)."
+            exit 1
+          fi
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Reuse the image if this version exists
+        id: exists
+        run: |
+          if docker manifest inspect "$IMAGE:$DEPLOY_ENV-$VERSION" > /dev/null 2>&1; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+            echo "Reusing \`$IMAGE:$DEPLOY_ENV-$VERSION\` (not rebuilt)" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.exists.outputs.found != 'true'
+
+      # NEXT_PUBLIC_* are written into the bundle by `next build`, so they come
+      # from the same file the runtime config does.
+      - name: Build-time values
+        if: steps.exists.outputs.found != 'true'
+        id: args
+        run: |
+          file="deploy/$DEPLOY_ENV.env"
+          if grep -E '^NEXT_PUBLIC_[A-Z0-9_]+=.*CHANGE_ME' "$file"; then
+            echo "::error::Fill in (or comment out) the values above in $file."
+            exit 1
+          fi
+          {
+            echo "list<<END_OF_ARGS"
+            grep -E '^NEXT_PUBLIC_[A-Z0-9_]+=' "$file" | sed -E "s/=\"(.*)\"\$/=\1/; s/='(.*)'\$/=\1/"
+            echo "END_OF_ARGS"
+          } >> "$GITHUB_OUTPUT"
+
+      - uses: docker/build-push-action@v6
+        if: steps.exists.outputs.found != 'true'
+        with:
+          context: .
+          push: true
+          tags: ${{ env.IMAGE }}:${{ inputs.environment }}-${{ inputs.version }}
+          # image.source links the package to this repository. image.revision is
+          # how the deploy finds the matching compose file.
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.version=${{ inputs.version }}
+          build-args: ${{ steps.args.outputs.list }}
+
+  deploy:
+    name: Deploy to ${{ inputs.environment }}
+    needs: build
+    runs-on: ${{ fromJSON(vars.DEPLOY_RUNNER || format('["self-hosted","albiz-{0}"]', inputs.environment)) }}
+    # Required reviewers on the GitHub environment make this job wait.
+    environment:
+      name: ${{ inputs.environment }}
+      url: ${{ vars.APP_URL }}
+    env:
+      # local: the runner is on the server. ssh: the runner reaches it over SSH.
+      DEPLOY_MODE: ${{ vars.DEPLOY_MODE || 'local' }}
+      DEPLOY_DIR: ${{ vars.DEPLOY_DIR }}
+      COMPOSE_PROJECT_NAME: ${{ vars.COMPOSE_PROJECT_NAME }}
+      COMPOSE_FILE: ${{ vars.DEPLOY_DIR }}/docker-compose.yml
+      HEALTH_TIMEOUT: ${{ vars.HEALTH_TIMEOUT || '300' }}
+      # Over SSH every Docker call is a session on one shared connection.
+      COMPOSE_PARALLEL_LIMIT: 4
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Full history: the compose file is read from the commit the image
+          # was built from.
+          fetch-depth: 0
+
+      - name: Required settings are present
+        env:
+          HAS_KEY: ${{ secrets.SSH_PRIVATE_KEY != '' }}
+          HAS_HOST: ${{ secrets.SSH_HOST != '' }}
+          HAS_USER: ${{ secrets.SSH_USER != '' }}
+          HAS_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS != '' }}
+        run: |
+          missing=""
+          [ -n "$DEPLOY_DIR" ]                || missing="$missing variable:DEPLOY_DIR"
+          [ -n "$COMPOSE_PROJECT_NAME" ]      || missing="$missing variable:COMPOSE_PROJECT_NAME"
+          if [ "$DEPLOY_MODE" = ssh ]; then
+            [ "$HAS_KEY" = true ]             || missing="$missing secret:SSH_PRIVATE_KEY"
+            [ "$HAS_HOST" = true ]            || missing="$missing secret:SSH_HOST"
+            [ "$HAS_USER" = true ]            || missing="$missing secret:SSH_USER"
+            [ "$HAS_KNOWN_HOSTS" = true ]     || missing="$missing secret:SSH_KNOWN_HOSTS"
+          fi
+          [ -f "deploy/$DEPLOY_ENV.env" ]     || missing="$missing file:deploy/$DEPLOY_ENV.env"
+          [ -f "deploy/$DEPLOY_ENV.secrets" ] || missing="$missing file:deploy/$DEPLOY_ENV.secrets"
+          if [ -n "$missing" ]; then
+            echo "::error::Missing for '$DEPLOY_ENV':$missing"
+            exit 1
+          fi
+          if grep -E '^[A-Za-z_][A-Za-z0-9_]*=.*CHANGE_ME' "deploy/$DEPLOY_ENV.env"; then
+            echo "::error::Fill in (or comment out) the values above in deploy/$DEPLOY_ENV.env."
+            exit 1
+          fi
+
+      - name: Connect to the server
+        if: env.DEPLOY_MODE == 'ssh'
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_PORT: ${{ vars.SSH_PORT || '22' }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          cat > ~/.ssh/config <<EOF
+          Host vps
+            HostName $SSH_HOST
+            User $SSH_USER
+            Port $SSH_PORT
+            IdentityFile ~/.ssh/deploy_key
+            IdentitiesOnly yes
+            StrictHostKeyChecking yes
+            ServerAliveInterval 30
+            ControlMaster auto
+            ControlPath ~/.ssh/cm-%C
+            ControlPersist 15m
+          EOF
+          echo "DOCKER_HOST=ssh://vps" >> "$GITHUB_ENV"
+
+      - name: Docker and Compose are reachable and new enough
+        run: |
+          if ! docker info > /dev/null 2>&1; then
+            echo "::error::Cannot reach Docker (DOCKER_HOST='${DOCKER_HOST:-local}'): $(docker info 2>&1 | tail -1)"
+            exit 1
+          fi
+          have=$(docker compose version --short)
+          if [ "$(printf '%s\n' 2.23.1 "$have" | sort -V | head -1)" != 2.23.1 ]; then
+            echo "::error::Docker Compose $have; 2.23.1 or newer is needed."
+            exit 1
+          fi
+
+      # Credentials stay in the runner's Docker config; the server stores none.
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Volumes are named <project>_<volume>: a wrong project name would start
+      # an EMPTY database next to the real one.
+      - name: Check the target stack
+        env:
+          ALLOW_NEW_STACK: ${{ vars.ALLOW_NEW_STACK }}
+        run: |
+          P=$COMPOSE_PROJECT_NAME
+          here=$(docker ps -a --filter "label=com.docker.compose.project.working_dir=$DEPLOY_DIR" --format '{{.Label "com.docker.compose.project"}}' | sort -u | xargs)
+          mine=$(docker ps -a --filter "label=com.docker.compose.project=$P" --format '{{.Label "com.docker.compose.project.working_dir"}}' | sort -u | xargs)
+          if [ -n "$here" ] && [ "$here" != "$P" ]; then
+            echo "::error::Containers started from $DEPLOY_DIR belong to project '$here', not '$P'. Set COMPOSE_PROJECT_NAME=$here."
+            exit 1
+          fi
+          if [ -n "$mine" ] && [ "$mine" != "$DEPLOY_DIR" ]; then
+            echo "::error::Project '$P' runs from '$mine', not '$DEPLOY_DIR'. Set DEPLOY_DIR=$mine."
+            exit 1
+          fi
+          if [ -z "$mine" ]; then
+            vols=$(docker volume ls -q --filter "label=com.docker.compose.project=$P" | xargs)
+            if [ -n "$vols" ]; then
+              echo "::warning::No containers in project '$P', but its volumes exist ($vols). Continuing."
+            elif [ "$ALLOW_NEW_STACK" = true ]; then
+              echo "::warning::Starting a NEW stack '$P' (ALLOW_NEW_STACK=true)."
+            else
+              echo "::error::Nothing for project '$P' on this server. Wrong COMPOSE_PROJECT_NAME, or a first deploy: then set ALLOW_NEW_STACK=true for this one run."
+              exit 1
+            fi
+          fi
+
+      - name: Pull the image
+        run: |
+          before=$(docker ps -a --filter "label=com.docker.compose.project=$COMPOSE_PROJECT_NAME" \
+            --filter "label=com.docker.compose.service=albiz-app" --format '{{.Image}}' | head -1)
+          ref="$IMAGE:$DEPLOY_ENV-$VERSION"
+          docker image inspect "$ref" > /dev/null 2>&1 || docker pull --quiet "$ref"
+          echo "ALBIZ_IMAGE=$ref" >> "$GITHUB_ENV"
+          echo "BEFORE_IMAGE=${before:-none}" >> "$GITHUB_ENV"
+
+      - name: Deploy directory
+        run: |
+          if [ "$DEPLOY_MODE" = ssh ]; then
+            # The same path on the runner; compose reads the files from here.
+            if ! mkdir -p "$DEPLOY_DIR" 2>/dev/null || [ ! -w "$DEPLOY_DIR" ]; then
+              sudo mkdir -p "$DEPLOY_DIR"
+              sudo chown "$(id -u):$(id -g)" "$DEPLOY_DIR"
+            fi
+            exit 0
+          fi
+          if [ ! -d "$DEPLOY_DIR" ] || [ ! -w "$DEPLOY_DIR" ]; then
+            echo "::error::$(id -un) cannot write $DEPLOY_DIR."
+            exit 1
+          fi
+          for f in .env docker-compose.yml; do
+            if [ -e "$DEPLOY_DIR/$f" ]; then
+              echo "::error::$DEPLOY_DIR/$f exists. Move a hand-made one away, or delete it if a deploy was interrupted."
+              exit 1
+            fi
+          done
+
+      # From here on the files in DEPLOY_DIR are ours to remove.
+      - name: Claim the deploy directory
+        run: echo "OWNS_DEPLOY_FILES=true" >> "$GITHUB_ENV"
+
+      # The compose file of the commit the image was built from, so services
+      # match the code and a rollback restores both.
+      - name: Pick the compose file
+        run: |
+          rev=$(docker image inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$ALBIZ_IMAGE" | sed 's/<no value>//')
+          if [ -n "$rev" ] && git cat-file -e "$rev:docker-compose.yml" 2>/dev/null; then
+            git show "$rev:docker-compose.yml" > "$COMPOSE_FILE"
+            echo "COMPOSE_SOURCE=${rev::7}" >> "$GITHUB_ENV"
+          else
+            echo "::warning::Cannot read the image's commit; using docker-compose.yml from $GITHUB_REF_NAME."
+            cp docker-compose.yml "$COMPOSE_FILE"
+            echo "COMPOSE_SOURCE=${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+          fi
+
+      # Exactly the names in deploy/<env>.secrets are taken from the secrets.
+      - name: Assemble .env
+        env:
+          ALL_SECRETS: ${{ toJSON(secrets) }}
+        run: |
+          umask 077
+          python3 - "deploy/$DEPLOY_ENV.secrets" "$RUNNER_TEMP/secrets.env" <<'PY'
+          import json, os, sys
+          names = [l.strip() for l in open(sys.argv[1]) if l.strip() and not l.lstrip().startswith("#")]
+          secrets = json.loads(os.environ["ALL_SECRETS"])
+          missing = [n for n in names if not secrets.get(n)]
+          multiline = [n for n in names if "\n" in (secrets.get(n) or "")]
+          if missing:
+              print(f"::error::Missing or empty in the GitHub environment: {' '.join(missing)}")
+          if multiline:
+              print(f"::error::Secrets must be one line: {' '.join(multiline)}")
+          if missing or multiline:
+              sys.exit(1)
+          with open(sys.argv[2], "w") as f:
+              for n in names:
+                  f.write(f"{n}={secrets[n]}\n")
+          print(f"{len(names)} secrets from the environment")
+          PY
+          keys() { grep -oE '^[A-Za-z_][A-Za-z0-9_]*=' | tr -d '='; }
+          dupes=$(cat "deploy/$DEPLOY_ENV.env" "$RUNNER_TEMP/secrets.env" | keys | sort | uniq -d | xargs)
+          if [ -n "$dupes" ]; then
+            echo "::error::Set twice (in .env and .secrets, or twice in one file): $dupes"
+            exit 1
+          fi
+          cat "deploy/$DEPLOY_ENV.env" "$RUNNER_TEMP/secrets.env" > "$DEPLOY_DIR/.env"
+          rm "$RUNNER_TEMP/secrets.env"
+          docker compose config --quiet
+
+      # On its own, before `up`: a failed migration stops the deploy while the
+      # old containers keep running.
+      - name: Migrate
+        run: docker compose run --rm -T albiz-migrate
+
+      - name: Deploy
+        run: docker compose up -d
+
+      - name: Wait for healthy
+        run: |
+          deadline=$((SECONDS + HEALTH_TIMEOUT))
+          while :; do
+            rows=$(docker ps -a --filter "label=com.docker.compose.project=$COMPOSE_PROJECT_NAME" \
+              --format '{{.Names}}|{{.Label "com.docker.compose.service"}}|{{.State}}|{{.Status}}')
+            bad=""
+            [ -n "$rows" ] || bad=" (no containers found)"
+            while IFS='|' read -r name service state status; do
+              [ -n "$name" ] || continue
+              if [ "$service" = albiz-migrate ]; then
+                [ "$state" = exited ] && [[ "$status" == "Exited (0)"* ]] || bad="$bad $name($status)"
+              elif [ "$state" != running ]; then
+                bad="$bad $name($state)"
+              elif [[ "$status" == *"(unhealthy)"* ]]; then
+                bad="$bad $name(unhealthy)"
+              elif [[ "$status" == *"(health: starting)"* ]]; then
+                bad="$bad $name(starting)"
+              fi
+            done <<< "$rows"
+            [ -z "$bad" ] && { echo "All containers up and healthy."; break; }
+            if [ $SECONDS -ge $deadline ]; then
+              echo "::error::Not healthy after ${HEALTH_TIMEOUT}s:$bad"
+              printf '%s\n' "$rows"
+              exit 1
+            fi
+            echo "Waiting:$bad"
+            sleep 10
+          done
+
+      - name: Check URLs
+        if: vars.HEALTHCHECK_URLS != ''
+        env:
+          HEALTHCHECK_URLS: ${{ vars.HEALTHCHECK_URLS }}
+        run: |
+          for url in $HEALTHCHECK_URLS; do
+            curl -fsS -o /dev/null --max-time 10 --retry 6 --retry-delay 5 --retry-all-errors "$url"
+            echo "OK $url"
+          done
+
+      - name: Summary
+        if: always()
+        env:
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          {
+            echo "### $DEPLOY_ENV: $JOB_STATUS"
+            echo
+            echo "| Before | After |"
+            echo "|---|---|"
+            echo "| \`${BEFORE_IMAGE:-unknown}\` | \`${ALBIZ_IMAGE:-not reached}\` |"
+            echo
+            echo "Config at \`${GITHUB_SHA::7}\`, compose file from \`${COMPOSE_SOURCE:-not reached}\`, by $GITHUB_ACTOR."
+            echo "To roll back, run this workflow again with the **Before** version."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # Always, also after a failure: no secrets left on the server or runner.
+      - name: Clean up
+        if: always()
+        run: |
+          if [ "$DEPLOY_MODE" = ssh ]; then ssh -O exit vps 2>/dev/null || true; fi
+          if [ "${OWNS_DEPLOY_FILES:-}" = true ]; then rm -f "$DEPLOY_DIR/.env" "$COMPOSE_FILE"; fi
+          rm -f "$RUNNER_TEMP/secrets.env" ~/.ssh/deploy_key
+          docker logout ghcr.io || true

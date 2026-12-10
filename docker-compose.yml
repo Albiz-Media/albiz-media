@@ -1,0 +1,271 @@
+# Albiz Media stack: database + migrations + app + scheduled jobs, and optionally
+# the realtime server and database backups.
+#
+# Server: the "Build and Deploy" workflow writes .env (deploy/<env>.env + the
+#         GitHub environment secrets in deploy/<env>.secrets) next to this file
+#         and sets ALBIZ_IMAGE. Nothing else stays on the server.
+# Local:  see docs/deploy/README.md ("Run it on your own machine").
+#
+# Optional parts, switched on with COMPOSE_PROFILES (comma separated):
+#   bundled-db  Postgres in this stack. Leave out when the database is elsewhere
+#               and set STACK_DATABASE_URL / STACK_DIRECT_URL instead.
+#   realtime    the WebSocket server in realtime/
+#   backup      scheduled pg_dump
+#
+# The database address deliberately does NOT come from DATABASE_URL: a
+# developer's .env points that at their own database, which a container must
+# never touch.
+
+name: albiz-vps
+
+x-image: &image ${ALBIZ_IMAGE:-albiz-media:local}
+
+x-db-url: &db-url ${STACK_DATABASE_URL:-postgresql://${POSTGRES_USER:-albiz}:${POSTGRES_PASSWORD:-}@albiz-db:5432/${POSTGRES_DB:-albiz}}
+
+# For migrations and backups: a direct connection, never a transaction pooler.
+x-direct-url: &direct-url ${STACK_DIRECT_URL:-${STACK_DATABASE_URL:-postgresql://${POSTGRES_USER:-albiz}:${POSTGRES_PASSWORD:-}@albiz-db:5432/${POSTGRES_DB:-albiz}}}
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "20m"
+    max-file: "5"
+
+services:
+  albiz-db:
+    image: postgres:${POSTGRES_VERSION:-16}-bookworm
+    profiles: [bundled-db]
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-albiz}
+      POSTGRES_USER: ${POSTGRES_USER:-albiz}
+      # Letters and digits only (openssl rand -hex 32): it is put into a URL.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
+    ports:
+      - "127.0.0.1:${DB_HOST_PORT:-5436}:5432"
+    volumes:
+      - albiz_pgdata:/var/lib/postgresql/data
+    shm_size: 256mb
+    stop_grace_period: 60s
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # One-shot: applies prisma/migrations, then exits.
+  albiz-migrate:
+    image: *image
+    build:
+      context: .
+      args:
+        NEXT_PUBLIC_ALLOWED_DOMAINS: ${NEXT_PUBLIC_ALLOWED_DOMAINS:-}
+        NEXT_PUBLIC_APPLE_BUNDLE_ID: ${NEXT_PUBLIC_APPLE_BUNDLE_ID:-}
+        NEXT_PUBLIC_FIREBASE_API_KEY: ${NEXT_PUBLIC_FIREBASE_API_KEY:-}
+        NEXT_PUBLIC_FIREBASE_APP_ID: ${NEXT_PUBLIC_FIREBASE_APP_ID:-}
+        NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: ${NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN:-}
+        NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID: ${NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID:-}
+        NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: ${NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID:-}
+        NEXT_PUBLIC_FIREBASE_PROJECT_ID: ${NEXT_PUBLIC_FIREBASE_PROJECT_ID:-}
+        NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET: ${NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET:-}
+        NEXT_PUBLIC_FIREBASE_VAPID_KEY: ${NEXT_PUBLIC_FIREBASE_VAPID_KEY:-}
+        NEXT_PUBLIC_REALTIME_ENABLED: ${NEXT_PUBLIC_REALTIME_ENABLED:-}
+        NEXT_PUBLIC_SOCKET_URL: ${NEXT_PUBLIC_SOCKET_URL:-}
+    restart: "no"
+    logging: *logging
+    working_dir: /opt/prisma-cli
+    command: ["node", "node_modules/prisma/build/index.js", "migrate", "deploy"]
+    environment:
+      DATABASE_URL: *direct-url
+      DIRECT_URL: *direct-url
+    healthcheck:
+      disable: true
+    depends_on:
+      albiz-db:
+        condition: service_healthy
+        required: false
+
+  albiz-app:
+    image: *image
+    restart: unless-stopped
+    logging: *logging
+    env_file: ${STACK_ENV_FILE:-.env}
+    environment:
+      DATABASE_URL: *db-url
+      DIRECT_URL: *direct-url
+      DB_POOL_MAX: ${DB_POOL_MAX:-10}
+      # Read by /api/health, so it can tell "off" from "stalled".
+      CRON_ENABLED: ${CRON_ENABLED:-false}
+      REALTIME_INTERNAL_URL: http://albiz-realtime:3001
+      # From .env, and overridable from the shell for a local run.
+      APP_URL: ${APP_URL:-http://localhost:${APP_HOST_PORT:-3030}}
+      NEXTAUTH_URL: ${NEXTAUTH_URL:-http://localhost:${APP_HOST_PORT:-3030}}
+    ports:
+      # The reverse proxy on the host terminates TLS and proxies here.
+      - "127.0.0.1:${APP_HOST_PORT:-3030}:3000"
+    stop_grace_period: 30s
+    # The healthcheck (GET /api/health) comes from the Dockerfile.
+    depends_on:
+      albiz-db:
+        condition: service_healthy
+        required: false
+      albiz-migrate:
+        condition: service_completed_successfully
+
+  # Only one copy: it keeps the open connections in memory.
+  albiz-realtime:
+    image: *image
+    profiles: [realtime]
+    restart: unless-stopped
+    logging: *logging
+    working_dir: /opt/realtime
+    command: ["node", "server.js"]
+    environment:
+      NODE_ENV: production
+      REALTIME_PORT: "3001"
+      SOCKET_AUTH_SECRET: ${SOCKET_AUTH_SECRET:-}
+      REALTIME_INTERNAL_SECRET: ${REALTIME_INTERNAL_SECRET:-}
+      # Its callbacks stay inside the Docker network.
+      APP_URL: http://albiz-app:3000
+    ports:
+      - "127.0.0.1:${REALTIME_HOST_PORT:-3031}:3001"
+    # Open WebSockets keep server.close() waiting; clients reconnect anyway.
+    stop_grace_period: 5s
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  # Calls /api/cron every minute and /api/cron/daily at 03:00 UTC. It knows no
+  # job names; the app decides what is due.
+  albiz-cron:
+    image: alpine:3.22
+    restart: unless-stopped
+    logging: *logging
+    init: true
+    environment:
+      CRON_SECRET: ${CRON_SECRET:-}
+      # Off until the DNS cutover: while Vercel still serves the same data, a
+      # second scheduler would run the jobs twice.
+      CRON_ENABLED: ${CRON_ENABLED:-false}
+    configs:
+      - source: cron_start
+        target: /cron-start.sh
+    command: ["sh", "/cron-start.sh"]
+    healthcheck:
+      test: ["CMD-SHELL", "[ \"$$CRON_ENABLED\" != true ] || [ $$(( $$(date +%s) - $$(stat -c %Y /tmp/cron-ok) )) -lt 300 ]"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 120s
+    depends_on:
+      albiz-app:
+        condition: service_healthy
+
+  albiz-backup:
+    image: postgres:${POSTGRES_VERSION:-16}-alpine
+    profiles: [backup]
+    restart: unless-stopped
+    logging: *logging
+    init: true
+    environment:
+      BACKUP_DATABASE_URL: *direct-url
+      BACKUP_SCHEDULE: ${BACKUP_SCHEDULE:-30 2 * * *}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-7}
+      # Azure Blob container SAS URL (write only). The off-server copy.
+      BACKUP_UPLOAD_URL: ${BACKUP_UPLOAD_URL:-}
+      BACKUP_PING_URL: ${BACKUP_PING_URL:-}
+    configs:
+      - source: backup_start
+        target: /backup-start.sh
+      - source: backup_run
+        target: /backup-run.sh
+    volumes:
+      - albiz_backups:/backups
+    command: ["sh", "/backup-start.sh"]
+    depends_on:
+      albiz-db:
+        condition: service_healthy
+        required: false
+      albiz-migrate:
+        condition: service_completed_successfully
+
+# Inline, not bind mounts: the deploy directory is empty between deploys.
+# `$$` is a literal `$` here.
+configs:
+  cron_start:
+    content: |
+      set -eu
+      if [ "$$CRON_ENABLED" != true ]; then
+        echo "CRON_ENABLED=$$CRON_ENABLED: scheduled jobs are off"
+        exec sleep infinity
+      fi
+      if [ -z "$$CRON_SECRET" ]; then echo "CRON_SECRET is empty: refusing to start" >&2; exit 1; fi
+      # busybox crond does not pass the container env to jobs, so the secret
+      # goes into a root-only file.
+      umask 077
+      printf 'Authorization: Bearer %s' "$$CRON_SECRET" > /etc/cron-auth
+      cat > /usr/local/bin/cron-call <<'EOF'
+      #!/bin/sh
+      # usage: cron-call <path> <name>
+      if wget -q -T 280 -O /dev/null --header "$$(cat /etc/cron-auth)" "http://albiz-app:3000$$1"; then
+        echo "$$(date -u +%FT%TZ) cron $$2: HTTP 200"
+        if [ "$$2" = minute ]; then touch /tmp/cron-ok; fi
+      else
+        echo "$$(date -u +%FT%TZ) cron $$2: FAILED"
+      fi
+      EOF
+      chmod 700 /usr/local/bin/cron-call
+      cat > /etc/crontabs/root <<'EOF'
+      * * * * * /usr/local/bin/cron-call /api/cron minute >> /proc/1/fd/1 2>&1
+      0 3 * * * /usr/local/bin/cron-call /api/cron/daily daily >> /proc/1/fd/1 2>&1
+      EOF
+      echo "scheduled jobs are on"
+      exec crond -f -l 8
+
+  backup_start:
+    content: |
+      set -eu
+      if [ -n "$$BACKUP_UPLOAD_URL" ]; then
+        apk add --no-cache curl >/dev/null
+      else
+        echo "WARNING: BACKUP_UPLOAD_URL is not set; backups stay on this server only" >&2
+      fi
+      # crond jobs get no container env, so hand it over in a root-only file.
+      umask 077
+      export -p | grep -E '^export BACKUP_' > /etc/backup-env
+      echo "$$BACKUP_SCHEDULE . /etc/backup-env && sh /backup-run.sh >> /proc/1/fd/1 2>&1" > /etc/crontabs/root
+      echo "backups scheduled: $$BACKUP_SCHEDULE (UTC)"
+      exec crond -f -l 8
+
+  backup_run:
+    content: |
+      set -eu
+      file="/backups/albiz-$$(date -u +%Y%m%dT%H%M%SZ).dump"
+      notify() { [ -z "$$BACKUP_PING_URL" ] || wget -q -T 10 -O /dev/null "$$BACKUP_PING_URL$$1" || true; }
+      finish() {
+        status=$$?
+        if [ "$$status" -ne 0 ]; then
+          rm -f "$$file.part"
+          echo "backup FAILED (exit $$status)" >&2
+          notify /fail
+        fi
+      }
+      trap finish EXIT
+      pg_dump --format=custom --no-owner --file="$$file.part" "$$BACKUP_DATABASE_URL"
+      mv "$$file.part" "$$file"
+      echo "backup written: $$file"
+      if [ -n "$$BACKUP_UPLOAD_URL" ]; then
+        curl -fsS -o /dev/null -X PUT -H "x-ms-blob-type: BlockBlob" --upload-file "$$file" \
+          "$${BACKUP_UPLOAD_URL%%\?*}/$$(basename "$$file")?$${BACKUP_UPLOAD_URL#*\?}"
+        echo "backup uploaded"
+      fi
+      find /backups -name 'albiz-*.dump' -mtime "+$$BACKUP_KEEP_DAYS" -delete
+      notify ""
+
+volumes:
+  albiz_pgdata:
+  albiz_backups:

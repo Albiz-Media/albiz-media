@@ -51,6 +51,8 @@ describe("email pipeline", () => {
     process.env.SMTP_FROM = "notifications@mail.albizmedia.com";
     process.env.SMTP_FROM_NAME = "Albiz";
 
+    delete process.env.EMAIL_MODE;
+
     resetMailConfig();
     resetTransport();
 
@@ -77,6 +79,23 @@ describe("email pipeline", () => {
   });
 
   describe("sendViaSMTP", () => {
+    it("prints instead of sending when EMAIL_MODE=console", async () => {
+      process.env.EMAIL_MODE = "console";
+      const log = vi.spyOn(console, "log").mockImplementation(() => {});
+      await sendViaSMTP({ to: "user@example.com", subject: "Invite", html: "<a href='https://x.test/a?token=1&amp;b=2'>Join</a>" });
+      expect(sendMailMock).not.toHaveBeenCalled();
+      expect(log.mock.calls[0][0]).toContain("  https://x.test/a?token=1&b=2");
+      log.mockRestore();
+    });
+
+    it("ignores EMAIL_MODE=console in production", async () => {
+      process.env.EMAIL_MODE = "console";
+      vi.stubEnv("NODE_ENV", "production");
+      await sendViaSMTP({ to: "user@example.com", subject: "Hi", html: "<p>Hi</p>" });
+      expect(sendMailMock).toHaveBeenCalledTimes(1);
+      vi.unstubAllEnvs();
+    });
+
     it("skips the send entirely for a suppressed recipient", async () => {
       emailSuppressionFindUnique.mockResolvedValue({ email: "bounced@example.com" });
       await sendViaSMTP({ to: "bounced@example.com", subject: "Hi", html: "<p>Hi</p>" });

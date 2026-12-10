@@ -1,12 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
-import { comparePassword, hashPassword } from "@/app/lib/auth-crypto";
 import { logActivity } from "@/lib/activity-logger";
 import { checkLoginAbuse } from "@/lib/abuse-detection";
 import { extractIp } from "@/lib/audit";
 import { rateLimit } from "@/lib/rate-limit";
 import { blobStorageService } from "@/lib/blob-storage";
 import { checkSignInCode, sendSignInCode } from "@/server/auth/two-factor";
+import { checkPassword, reactivate, realEmail } from "@/server/services/accounts";
 
 export async function POST(request: NextRequest) {
   const ip = extractIp(request) ?? "unknown";
@@ -39,59 +38,39 @@ export async function POST(request: NextRequest) {
       headers: { 'Retry-After': String(Math.ceil((abuse.retryAfterMs ?? 15 * 60_000) / 1000)) },
     });
   }
-  let user = await prisma.user.findUnique({ where: { email: normalizedEmail } });
+  const result = await checkPassword(normalizedEmail, password);
 
-  // If not found by email, check if it's a deactivated account by originalEmail
-  if (!user) {
-    user = await prisma.user.findFirst({ where: { originalEmail: normalizedEmail } });
-  }
-
-  if (user) {
-    // Existing user — verify password
-    const valid = await comparePassword(password, user.password);
-    if (!valid) {
+  if (result.status !== "not_found") {
+    if (result.status === "wrong_password") {
       return NextResponse.json({ error: "Invalid password" }, { status: 401 });
     }
 
-    if (user.banned) {
+    if (result.status === "banned") {
       return NextResponse.json({ error: "Your account email is banned, try another email" }, { status: 403 });
     }
 
-    // Check if account is deactivated - allow immediate reactivation on sign-in
-    if (user.deactivatedAt) {
-      // Clear deactivation and restore original email
-      await prisma.user.update({
-        where: { id: user.id },
-        data: {
-          email: user.originalEmail || user.email,
-          originalEmail: null,
-          deactivatedAt: null,
-          reactivationDate: null,
-        },
-      });
-      logActivity({ eventType: "REACTIVATE", userId: user.id, userName: user.name, handle: user.handle, avatar: user.avatar || undefined });
-    }
+    let user = result.user;
 
     // Check if email is verified
     if (!user.emailVerified) {
       return NextResponse.json({ 
         error: "Your account is not verified. Please check your email and verify your account to sign in.",
         requiresVerification: true,
-        email: user.email
+        email: realEmail(user)
       }, { status: 403 });
     }
 
     // Two-factor authentication gate
     if (user.twoFactorEnabled) {
       if (!twoFactorCode) {
-        const result = await sendSignInCode(user);
-        if (!result.sent) {
+        const sending = await sendSignInCode({ ...user, email: realEmail(user) });
+        if (!sending.sent) {
           return NextResponse.json({ error: "Too many code requests. Try again later." }, {
             status: 429,
-            headers: { 'Retry-After': String(Math.ceil((result.resetAt - Date.now()) / 1000)) },
+            headers: { 'Retry-After': String(Math.ceil((sending.resetAt - Date.now()) / 1000)) },
           });
         }
-        return NextResponse.json({ requires2FA: true, email: user.email });
+        return NextResponse.json({ requires2FA: true, email: realEmail(user) });
       }
 
       const verifyLimit = await rateLimit(`2fa-verify:${user.id}`, 5, 15 * 60_000);
@@ -107,6 +86,9 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ error: "Invalid or expired code" }, { status: 401 });
       }
     }
+
+    // Every step passed: signing in ends a deactivation
+    user = await reactivate(user);
 
     // Log sign-in
     logActivity({ eventType: "SIGNIN", userId: user.id, userName: user.name, handle: user.handle, avatar: user.avatar || undefined });

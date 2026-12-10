@@ -8,11 +8,18 @@ import { blobStorageService } from "@/lib/blob-storage";
 import { extractIp } from "@/lib/extract-ip";
 import { countAttempt, undoAttempt, clearAttempts } from "@/lib/login-throttle";
 import { checkSignInCode, sendSignInCode } from "@/server/auth/two-factor";
+import { createWebSession, endSession, isWebSessionLive } from "@/server/auth/sessions";
 
 // Limits on wrong guesses. Correct sign-ins are never counted.
 const PASSWORD_WINDOW_MS = 15 * 60_000;
 const MAX_PASSWORD_FAILURES_PER_EMAIL = 10;
 const MAX_PASSWORD_FAILURES_PER_IP = 30;
+
+/** Where a sign-in came from, for the list of active sessions. */
+const signInSource = (request: Request | undefined) => ({
+  userAgent: request?.headers.get("user-agent") ?? null,
+  ip: request ? extractIp(request) : null,
+});
 
 /** A refusal the browser can tell apart: `code` is returned by signIn(). */
 class SignInRefused extends CredentialsSignin {
@@ -25,6 +32,14 @@ class SignInRefused extends CredentialsSignin {
 export const { handlers, auth, signIn, signOut } = NextAuth({
   ...authConfig,
   trustHost: true,
+  events: {
+    // Logout marks the session ended. With cookie sign-in the event carries the token.
+    async signOut(message: any) {
+      const sessionId = message?.token?.sessionId;
+      if (!sessionId) return;
+      await endSession(sessionId, "LOGOUT").catch((error) => console.error("[auth] could not end the session:", error));
+    },
+  },
   providers: [
     Credentials({
       id: "firebase",
@@ -33,7 +48,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         idToken: { label: "Firebase ID Token", type: "text" },
         twoFactorCode: { label: "2FA Code", type: "text" },
       },
-      async authorize(credentials) {
+      async authorize(credentials, request) {
         const idToken = credentials?.idToken as string | undefined;
         if (!idToken) return null;
 
@@ -113,6 +128,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           email: dbUser.email,
           image: dbUser.avatar,
           role: dbUser.role,
+          signInSource: signInSource(request),
         };
       },
     }),
@@ -147,6 +163,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             email: user.email,
             image: user.avatar,
             role: user.role,
+            signInSource: signInSource(request),
           };
         }
 
@@ -198,6 +215,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           email: user.email,
           image: user.avatar,
           role: user.role,
+          signInSource: signInSource(request),
         };
       },
     }),
@@ -236,6 +254,17 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           }
         } catch {}
         token.sub = user.id?.toString();
+        try {
+          token.sessionId = await createWebSession({
+            userId: parseInt(user.id),
+            sessionVersion: token.sessionVersion ?? 1,
+            ...user.signInSource,
+          });
+        } catch (error) {
+          console.error("[auth] could not record the session:", error); // sign-in still works
+        }
+      } else if (token.sessionId && !(await isWebSessionLive(token.sessionId))) {
+        return null; // ended from another device, or the password was reset
       }
       // Backfill missing profile fields for old JWT tokens (one-time migration)
       if (!trigger && token.sub && !token.handle) {
@@ -304,6 +333,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         // Hydrate session entirely from the JWT — no DB query needed here (H-18)
         (session.user as any).id = parseInt(token.sub);
         (session.user as any).role = token.role;
+        (session.user as any).sessionId = token.sessionId;
         (session.user as any).sessionVersion = token.sessionVersion ?? 1;
         (session.user as any).canPost = token.canPost;
         (session.user as any).handle = token.handle;

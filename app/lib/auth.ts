@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/auth";
+import { endAllSessions } from "@/server/auth/sessions";
 
 export async function getAuthUser(request?: NextRequest) {
   try {
@@ -10,14 +11,20 @@ export async function getAuthUser(request?: NextRequest) {
     const userId = parseInt((session.user as any).id);
     if (isNaN(userId)) return null;
 
+    // The session row is read with the user, so an ended session is refused at once.
+    // Sign-ins from before sessions were recorded have no id and are not affected.
+    const sessionId: string | null = (session.user as any).sessionId ?? null;
     const users = await prisma.$queryRaw<any[]>`
-      SELECT id, role, "canPost", banned, handle, name, email, "sessionVersion"
-      FROM "User"
-      WHERE id = ${userId}
+      SELECT u.id, u.role, u."canPost", u.banned, u.handle, u.name, u.email, u."sessionVersion",
+             s.id AS "liveSessionId"
+      FROM "User" u
+      LEFT JOIN "UserSession" s ON s.id = ${sessionId} AND s."userId" = u.id AND s."revokedAt" IS NULL
+      WHERE u.id = ${userId}
     `;
 
     const user = users[0];
     if (!user || user.banned) return null;
+    if (sessionId && !user.liveSessionId) return null;
 
     // Invalidate sessions whose version no longer matches the DB.
     // This fires when a password is changed, a ban is applied, or an admin
@@ -41,4 +48,5 @@ export async function invalidateUserSessions(userId: number): Promise<void> {
   await prisma.$executeRaw`
     UPDATE "User" SET "sessionVersion" = "sessionVersion" + 1 WHERE id = ${userId}
   `;
+  await endAllSessions(userId, "FORCED");
 }

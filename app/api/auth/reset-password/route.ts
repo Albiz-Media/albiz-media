@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { hashPassword } from "@/app/lib/auth-crypto";
 import { writeAuditLog, extractIp } from "@/lib/audit";
 import { rateLimit } from "@/lib/rate-limit";
+import { endAllSessions } from "@/server/auth/sessions";
 
 export async function POST(request: NextRequest) {
   const ip = extractIp(request) ?? "unknown";
@@ -57,6 +58,8 @@ export async function POST(request: NextRequest) {
       sessionVersion: { increment: 1 },
     },
   });
+
+  await endAllSessions(user.id, "PASSWORD_RESET");
 
   writeAuditLog({ action: "AUTH_PASSWORD_CHANGE", actorId: user.id, targetId: user.id, targetType: "user", meta: { via: "reset_token" } });
 

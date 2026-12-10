@@ -2,8 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
 const h = vi.hoisted(() => ({ find: vi.fn(), update: vi.fn(), send: vi.fn() }));
-vi.mock("@/lib/prisma", () => ({ prisma: { user: { update: h.update } } }));
-vi.mock("@/server/services/accounts", () => ({ findUserByEmail: h.find }));
+vi.mock("@/lib/prisma", () => ({ prisma: { user: { findUnique: h.find, update: h.update }, $queryRaw: async () => [] } }));
 vi.mock("@/app/lib/email", () => ({ sendEmail: h.send }));
 vi.mock("@/app/lib/email-templates", () => ({ resetPasswordTemplate: () => ({ subject: "s", html: "h" }) }));
 vi.mock("@/lib/redis", () => ({ getRedis: () => null }));

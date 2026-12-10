@@ -158,6 +158,33 @@ export function twoFactorCodeTemplate({ name, code }: { name: string; code: stri
   return { subject, html };
 }
 
+// ─── Sign-up code (mobile app) ────────────────────────────────────────────────
+
+const escapeHtml = (text: string) =>
+  text.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
+
+export function signUpCodeTemplate({ name, code }: { name: string; code: string }) {
+  const subject = `${code} is your Albiz verification code`;
+  const html = baseTemplate(`
+    <h1 style="margin:0 0 8px;color:${TEXT_PRIMARY};font-size:22px;font-weight:700;line-height:1.3;">
+      Verify your email
+    </h1>
+    <p style="margin:0 0 4px;color:${TEXT_MUTED};font-size:14px;line-height:1.6;">
+      Hi ${escapeHtml(name)},
+    </p>
+    <p style="margin:0 0 20px;color:${TEXT_MUTED};font-size:14px;line-height:1.6;">
+      Enter this code in the Albiz app to confirm your email address and activate your account.
+    </p>
+    <div style="margin:0 0 20px;padding:16px;background:${BG};border-radius:12px;text-align:center;">
+      <span style="font-size:32px;font-weight:700;letter-spacing:8px;color:${TEXT_PRIMARY};">${code}</span>
+    </div>
+    <p style="margin:24px 0 0;padding-top:24px;border-top:1px solid ${BORDER};color:#a3a3a3;font-size:12px;line-height:1.5;">
+      This code expires in 10 minutes. If you didn&apos;t create an Albiz account, you can safely ignore this email.
+    </p>
+  `);
+  return { subject, html };
+}
+
 // ─── Welcome ──────────────────────────────────────────────────────────────────
 
 export function welcomeTemplate({ name }: { name: string }) {

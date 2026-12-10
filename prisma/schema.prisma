@@ -71,6 +71,7 @@ model User {
   feedSessions               FeedSession[]
   recPrefs                   UserRecPrefs?
   authCodes                  AuthCode[]
+  userSessions               UserSession[]
   activityEvents             UserActivityEvent[]
   prefOverrides              UserPreferenceOverride[]
   eventCounts                UserEventDailyCount[]
@@ -2017,4 +2018,44 @@ model AuthCode {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, purpose])
+}
+
+// One sign-in on one browser or phone. Ending it signs that device out.
+model UserSession {
+  id             String    @id @default(uuid())
+  userId         Int
+  installationId String?
+  platform       String
+  browser        String?
+  deviceModel    String?
+  osVersion      String?
+  appVersion     String?
+  build          Int?
+  ip             String?
+  sessionVersion Int
+  createdAt      DateTime  @default(now())
+  lastUsedAt     DateTime  @default(now())
+  expiresAt      DateTime
+  revokedAt      DateTime?
+  revokedReason  String?
+
+  user          User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  refreshTokens MobileRefreshToken[]
+
+  @@index([userId, revokedAt])
+  @@index([userId, installationId])
+}
+
+// Phone refresh tokens. Only the hash is stored; a used one is kept to notice reuse.
+model MobileRefreshToken {
+  id        Int       @id @default(autoincrement())
+  sessionId String
+  tokenHash String    @unique
+  createdAt DateTime  @default(now())
+  expiresAt DateTime
+  usedAt    DateTime?
+
+  session UserSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
 }

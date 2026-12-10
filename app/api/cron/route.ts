@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { finishCronRun } from "@/lib/cron-heartbeat";
 import { runDueJobs, type JobResult } from "@/lib/job-runner";
 import { recoverZombieJobs, enqueue } from "@/lib/job-queue";
 import { enqueueWorkflowReminders } from "@/lib/alert-scheduler";
@@ -81,6 +82,7 @@ export async function GET(request: NextRequest) {
     results = await runDueJobs({ startedAt, minimum: 20 });
   } catch (err) {
     console.error("[CRON] Fatal error claiming jobs:", err);
+    await finishCronRun("minute", false);
     return NextResponse.json({ error: "Internal error claiming jobs" }, { status: 500 });
   }
 
@@ -93,6 +95,8 @@ export async function GET(request: NextRequest) {
   } catch (err) {
     console.error("[CRON] Workflow reminder scheduling failed:", err);
   }
+
+  await finishCronRun("minute", true);
 
   return NextResponse.json({
     recovered,

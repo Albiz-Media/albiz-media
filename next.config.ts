@@ -46,6 +46,9 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // Only the Docker image asks for the standalone server (Dockerfile sets
+  // DOCKER_BUILD=1), so Vercel and local builds behave exactly as before.
+  ...(process.env.DOCKER_BUILD === '1' ? { output: 'standalone' as const } : {}),
   allowedDevOrigins: ['192.168.1.60', 'localhost', '127.0.0.1'],
   // ffmpeg-static's prebuilt binary is resolved from disk at runtime (via `require`),
   // not bundled by webpack — keep it external and explicitly trace it into the

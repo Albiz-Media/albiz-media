@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { finishCronRun } from "@/lib/cron-heartbeat";
 import { runDueJobs, type JobResult } from "@/lib/job-runner";
 import { recoverZombieJobs, enqueue, getQueueStats } from "@/lib/job-queue";
 import { pruneOldJobs, reconcileOrphanedEditorAssignments } from "@/lib/workers/maintenance-worker";
@@ -176,6 +177,8 @@ export async function GET(request: NextRequest) {
     .catch((e: unknown) => console.error("[CRON/daily] Failed to persist MaintenanceRun:", e));
 
   console.log(`[CRON/daily] ${status} in ${duration}ms — enqueued: [${enqueuedTasks.join(", ")}]`);
+
+  await finishCronRun("daily", runErrors.length === 0);
 
   return NextResponse.json({ status, results: runResults, errors: runErrors, duration });
 }

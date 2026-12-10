@@ -4,7 +4,7 @@ import { ReportMenuItem } from "@/app/components/ReportPost";
 import React from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useParams, useSearchParams, usePathname } from "next/navigation";
+import { useParams, useSearchParams, usePathname, useRouter } from "next/navigation";
 import { useState, useContext, useEffect, useRef, useCallback } from "react";
 import { Eye, EyeOff, ThumbsUp, MessageCircle, Share2, MoreVertical, Search, SlidersHorizontal, Circle, Check, Heart, Bookmark, X, ArrowLeft, Clock, MapPin, ArrowUp, Loader2, Trash2, LinkIcon, Briefcase, Laptop, Bot, Rocket, TrendingUp, Radio, Landmark, Globe, Brush, Megaphone, FlaskConical, HeartPulse, Film, Trophy, Zap, BellOff } from "lucide-react";
 import { FollowingContext, AuthContext, type InteractionContext } from "@/app/lib/contexts";
@@ -280,7 +280,7 @@ function FeedSkeleton() {
   );
 }
 
-function PostCard({ post, users, initialLiked = false, initialSaved = false, savedPostIds, onSaveChange, pathname, onRemove, highlighted = false }: { post: any; users: any[]; initialLiked?: boolean; initialSaved?: boolean; savedPostIds?: Set<number>; onSaveChange?: (postId: number, isSaved: boolean) => void; pathname?: string; onRemove?: (postId: number) => void; highlighted?: boolean }) {
+function PostCard({ post, users, initialLiked = false, initialSaved = false, savedPostIds, onSaveChange, pathname, onRemove, highlighted = false, openComments = false }: { post: any; users: any[]; initialLiked?: boolean; initialSaved?: boolean; savedPostIds?: Set<number>; onSaveChange?: (postId: number, isSaved: boolean) => void; pathname?: string; onRemove?: (postId: number) => void; highlighted?: boolean; openComments?: boolean }) {
   // Support both enriched feed (post.user embedded) and legacy (lookup by userId)
   const postUser = post.user ?? users.find((u: any) => u.id === post.userId);
   const { following, toggleFollow } = useContext(FollowingContext);
@@ -300,6 +300,11 @@ function PostCard({ post, users, initialLiked = false, initialSaved = false, sav
     remove: (commentId) => api.deleteComment(post.id, commentId),
   };
   const commentsThread = useComments(commentsAdapter);
+  // The post detail view opens its comments straight away.
+  const autoOpened = useRef(false);
+  useEffect(() => {
+    if (openComments && !autoOpened.current && !commentsThread.open) { autoOpened.current = true; commentsThread.toggleOpen(); }
+  }, [openComments]); // eslint-disable-line react-hooks/exhaustive-deps
   const [commentText, setCommentText] = useState("");
   const [posting, setPosting] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -1623,6 +1628,7 @@ function ProfileSetupCard({ onDismiss }: { onDismiss: () => void }) {
 export default function ActivitiesPage() {
   const searchParams = useSearchParams();
   const pathname = usePathname();
+  const router = useRouter();
   const [activeTab, setActiveTab] = useState(0);
   const { following } = useContext(FollowingContext);
   const { currentUserId, isSignedIn } = useContext(AuthContext);
@@ -1707,6 +1713,25 @@ export default function ActivitiesPage() {
   }, [searchParams]);
 
   const [highlightedPostId, setHighlightedPostId] = useState<number | null>(null);
+
+  // ?open={id} — post detail view (Trending Now, notification links)
+  const openId = Number(searchParams.get("open")) || 0;
+  const [openPost, setOpenPost] = useState<{ id: number; post: any | null; error?: boolean } | null>(null);
+  useEffect(() => {
+    if (!openId) { setOpenPost(null); return; }
+    let cancelled = false;
+    setOpenPost(null);
+    fetch(`/api/feed?postId=${openId}`)
+      .then(r => { if (!r.ok) throw new Error(); return r.json(); })
+      .then(d => {
+        if (cancelled) return;
+        const post = d.posts?.[0] ?? null;
+        if (post?.type === "article") router.replace(`/article/${post.id}`);
+        else setOpenPost({ id: openId, post });
+      })
+      .catch(() => { if (!cancelled) setOpenPost({ id: openId, post: null, error: true }); });
+    return () => { cancelled = true; };
+  }, [openId, router]);
 
   // Scroll to post from ?post={id} — stored until the feed loads
   useEffect(() => {
@@ -2196,6 +2221,35 @@ export default function ActivitiesPage() {
 
     return deduplicatedItems;
   })();
+
+  // Post detail view
+  if (openId) {
+    const ready = openPost?.id === openId ? openPost : null;
+    return (
+      <>
+        <main className="flex-1 min-w-0 px-3 sm:px-4 md:px-6 bg-background overflow-y-auto overflow-x-hidden">
+          <div className="sticky top-0 z-30 bg-background -mx-3 px-3 sm:-mx-4 sm:px-4 md:-mx-6 md:px-6 py-2 md:py-3 border-b border-border">
+            <div className="flex items-center gap-2">
+              <button onClick={() => (window.history.length > 1 ? router.back() : router.push("/"))} aria-label="Back" className="p-2 -ml-2 hover:bg-card rounded-full">
+                <ArrowLeft className="w-5 h-5 text-muted-strong" />
+              </button>
+              <h1 className="text-xl font-semibold text-foreground">Post</h1>
+            </div>
+          </div>
+          <div className="py-4 pb-8">
+            {!ready ? (
+              <div className="flex justify-center py-12"><Loader2 className="w-6 h-6 text-muted animate-spin" /></div>
+            ) : ready.post ? (
+              <PostCard key={ready.post.id} openComments post={ready.post} users={users} initialLiked={likedPostIds.has(ready.post.id)} initialSaved={savedPostIds.has(ready.post.id)} onSaveChange={handleSaveChange} savedPostIds={savedPostIds} pathname={pathname} onRemove={() => router.push("/")} />
+            ) : (
+              <p className="py-12 text-center text-sm text-muted">{ready.error ? "Couldn't load this post. Check your connection and try again." : "This post isn't available."}</p>
+            )}
+          </div>
+        </main>
+        <RightSidebar />
+      </>
+    );
+  }
 
   // If an article is selected, show the detail view
   if (selectedArticle) {

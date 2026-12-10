@@ -67,7 +67,7 @@ function TrendingPostCard({ post, large = false, rank }: { post: any; large?: bo
   const tag    = post.tags?.[0] ?? null;
   const likes  = post.stats?.likes ?? "0";
   const author = post.user?.name ?? "";
-  const href   = post.type === "article" ? `/article/${post.id}` : `/?post=${post.id}&fromTrending=true`;
+  const href   = post.type === "article" ? `/article/${post.id}` : `/?open=${post.id}`;
   const hasImg = !!post.image;
 
   const cardContent = (

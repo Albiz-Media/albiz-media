@@ -408,6 +408,20 @@ export async function GET(req: NextRequest) {
   const authUser = await getAuthUser(req);
   const userId   = authUser?.id || 0;
 
+  // ── Single post (post detail view) ────────────────────────────────────────
+  // Same eligibility as the feed: published, not flagged, author not banned, blocked or muted.
+  const singleId = Number(searchParams.get("postId"));
+  if (Number.isInteger(singleId) && singleId > 0) {
+    try {
+      const ok = await getEligiblePostIds([singleId], userId);
+      const found = ok.has(singleId) ? await loadPostsByIds([singleId]) : new Map<number, CandidatePost>();
+      return NextResponse.json({ posts: await enrichWithUsers([...found.values()]) });
+    } catch (err: any) {
+      console.error("[feed single post]", err?.message);
+      return NextResponse.json({ error: "Could not load post" }, { status: 500 });
+    }
+  }
+
   // ── Anonymous path ────────────────────────────────────────────────────────
   if (!userId) {
     if (mode === "following") {

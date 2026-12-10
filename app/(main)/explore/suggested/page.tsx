@@ -3,9 +3,10 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Heart, MessageCircle } from "lucide-react";
 import { api } from "@/app/lib/api";
 import { SuggestedProfiles, RecentStories, AdCard } from "@/app/lib/shared-components";
+import { Avatar } from "@/app/components/Avatar";
 
 // The shared right sidebar would repeat this page's list and leave the column empty,
 // so this page fills it with trending posts instead (stories and ad stay as elsewhere).
@@ -21,19 +22,37 @@ function TrendingList() {
         <span className="text-sm font-semibold text-foreground">Trending Now</span>
         <Link href="/explore" className="text-xs text-muted hover:text-muted-strong transition-colors">Explore</Link>
       </div>
-      {posts.map(post => {
-        const title = post.title || post.content?.replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").trim().slice(0, 100) || "View post";
-        return (
-          <Link
-            key={post.id}
-            href={post.type === "article" ? `/article/${post.id}` : `/?post=${post.id}&fromTrending=true`}
-            className="block py-2.5 -mx-1 px-1 rounded-lg hover:bg-surface-raised transition-colors"
-          >
-            <span className="block text-sm text-foreground line-clamp-2">{title}</span>
-            {post.user?.name && <span className="block text-[11px] text-muted truncate mt-0.5">{post.user.name}</span>}
-          </Link>
-        );
-      })}
+      <div className="rounded-xl border border-border overflow-hidden divide-y divide-border">
+        {posts.map((post, i) => {
+          const title = post.title || post.content?.replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim().slice(0, 120) || "View post";
+          return (
+            <Link
+              key={post.id}
+              href={post.type === "article" ? `/article/${post.id}` : `/?open=${post.id}`}
+              className="flex gap-3 p-3 hover:bg-surface-raised transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/40"
+            >
+              <span className="w-4 flex-shrink-0 text-sm font-semibold text-muted tabular-nums">{i + 1}</span>
+              <span className="flex-1 min-w-0">
+                {post.user?.name && (
+                  <span className="flex items-center gap-1.5 mb-1">
+                    <Avatar src={post.user.avatar} name={post.user.name} alt="" size={18} />
+                    <span className="text-[11px] text-muted truncate">{post.user.name}</span>
+                  </span>
+                )}
+                <span className="block text-sm font-medium leading-snug text-foreground line-clamp-2 break-words">{title}</span>
+                <span className="flex items-center gap-3 mt-1.5 text-[11px] text-muted">
+                  <span className="flex items-center gap-1"><Heart className="w-3 h-3" />{post.stats?.likes || 0}</span>
+                  <span className="flex items-center gap-1"><MessageCircle className="w-3 h-3" />{post.stats?.comments || 0}</span>
+                </span>
+              </span>
+              {post.image && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={post.image} alt="" className="w-14 h-14 flex-shrink-0 rounded-lg object-cover bg-card" />
+              )}
+            </Link>
+          );
+        })}
+      </div>
     </div>
   );
 }

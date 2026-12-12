@@ -2934,7 +2934,8 @@ export default function SettingsPage() {
         tab === "Account" ||
         tab === "Personalization" ||
         tab === "Notifications" ||
-        tab === "Privacy & Safety"
+        tab === "Privacy & Safety" ||
+        tab === "Security"
       );
     }
     // For other roles (CIRCLE, ADMIN, AUTHOR), show all tabs

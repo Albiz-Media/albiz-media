@@ -40,7 +40,7 @@ import { checkPassword, PASSWORD_HINT } from "@/lib/password-policy";
 import { finishFirebaseSignIn, type SocialSignInResult } from "@/lib/firebase-signin";
 import { Share as CapacitorShare } from '@capacitor/share';
 import { App as CapacitorApp } from '@capacitor/app';
-import { usePushNotifications } from "@/app/lib/use-push-notifications";
+import { usePushNotifications, unregisterPushDevice } from "@/app/lib/use-push-notifications";
 import { PushPromptBanner } from "@/app/components/PushPromptBanner";
 import { RealtimeProvider, useRealtimeEvents } from "@/app/lib/RealtimeProvider";
 
@@ -5364,6 +5364,7 @@ function MainLayoutContent({ children }: { children: React.ReactNode }) {
       setUserProfile(null);
       setFollowing(new Set());
       if (!options?.skipNextAuth) {
+        await unregisterPushDevice(); // stop this browser getting the account's pushes
         try {
           const { getFirebaseAuth } = await import("@/lib/firebase-client");
           await getFirebaseAuth().signOut();

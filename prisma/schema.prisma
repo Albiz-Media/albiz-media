@@ -289,14 +289,26 @@ model ArticleContent {
   post       Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
 }
 
+// One row per browser or phone that can receive pushes. `sessionId` ties it to the
+// sign-in: when that sign-in ends the token goes too (rows from before this existed
+// have none and are removed by password reset, ban and similar "everywhere" actions).
 model PushToken {
-  id        Int      @id @default(autoincrement())
-  userId    Int
-  token     String   @unique
-  createdAt DateTime @default(now())
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id             Int          @id @default(autoincrement())
+  userId         Int
+  token          String       @unique
+  platform       String       @default("web")
+  installationId String?
+  appVersion     String?
+  sessionId      String?
+  createdAt      DateTime     @default(now())
+  lastSeenAt     DateTime     @default(now())
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  session        UserSession? @relation(fields: [sessionId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+  @@index([sessionId])
+  @@index([userId, installationId])
+  @@index([lastSeenAt])
 }
 
 model Notification {
@@ -2046,6 +2058,7 @@ model UserSession {
 
   user          User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
   refreshTokens MobileRefreshToken[]
+  pushTokens    PushToken[]
 
   @@index([userId, revokedAt])
   @@index([userId, installationId])

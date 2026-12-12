@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAuthUser, unauthorized } from "@/app/lib/auth";
 import { sendCommentEmail, sendMentionEmail } from "@/lib/circle-email-service";
-import { sendPushToUser } from "@/lib/fcm-send";
+import { pushLater } from "@/lib/push-later";
 import { rateLimit } from "@/lib/rate-limit";
 import { checkCommentAbuse } from "@/lib/abuse-detection";
 import { blobStorageService } from "@/lib/blob-storage";
@@ -179,11 +179,13 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
         // Browser push
         if (pushEnabled && commenter) {
-          sendPushToUser(ownerId, {
+          pushLater(ownerId, {
+            kind: "COMMENT",
+            entityId: postId,
             title: `${commenter.name} commented on your post`,
             body: text.trim().substring(0, 100),
             url: `/posts/${postId}`,
-          }).catch(() => {});
+          });
         }
 
         // Email notification
@@ -239,11 +241,13 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
                     `.catch(() => {});
                     publishToUser(mUser.id, "notification:new", {});
 
-                    sendPushToUser(mUser.id, {
+                    pushLater(mUser.id, {
+                      kind: "MENTION",
+                      entityId: postId,
                       title: `${commenter.name} mentioned you`,
                       body: contentSnippet,
                       url: `/?post=${postId}`,
-                    }).catch(() => {});
+                    });
                   }
                 }
               }

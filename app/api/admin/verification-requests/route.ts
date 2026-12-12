@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { pushLater } from "@/lib/push-later";
 import { getAuthUser, unauthorized } from "@/app/lib/auth";
 import { logActivity } from "@/lib/activity-logger";
 import { notifyAdmin } from "@/lib/admin-notifier";
@@ -101,14 +102,12 @@ export async function PATCH(request: NextRequest) {
       avatar: vr.user.avatar || undefined,
     });
 
-    try {
-      const { sendPushToUser } = await import("@/lib/fcm-send");
-      await sendPushToUser(vr.userId, {
-        title: "Account verified",
-        body: "Your account has been verified. A badge has been added to your profile.",
-        url: "/",
-      });
-    } catch {}
+    pushLater(vr.userId, {
+      kind: "VERIFICATION_APPROVED",
+      title: "Account verified",
+      body: "Your account has been verified. A badge has been added to your profile.",
+      url: "/",
+    });
 
   } else {
     await prisma.$transaction([
@@ -138,14 +137,12 @@ export async function PATCH(request: NextRequest) {
       meta: note || undefined,
     });
 
-    try {
-      const { sendPushToUser } = await import("@/lib/fcm-send");
-      await sendPushToUser(vr.userId, {
-        title: "Verification update",
-        body: note || "Your verification request was not approved at this time.",
-        url: "/",
-      });
-    } catch {}
+    pushLater(vr.userId, {
+      kind: "VERIFICATION_REJECTED",
+      title: "Verification update",
+      body: note || "Your verification request was not approved at this time.",
+      url: "/",
+    });
   }
 
   return NextResponse.json({ success: true });

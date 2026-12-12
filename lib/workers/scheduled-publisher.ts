@@ -72,6 +72,8 @@ export async function processScheduledPublish(
   try {
     const { sendPushToUser } = await import("@/lib/fcm-send");
     await sendPushToUser(post.userId, {
+      kind: "ARTICLE_PUBLISHED",
+      entityId: postId,
       title: "Article published",
       body: `"${title}" went live as scheduled.`,
       url: `/article/${postId}`,
@@ -143,6 +145,8 @@ export async function revertScheduledArticleToApproved(
   try {
     const { sendPushToUser } = await import("@/lib/fcm-send");
     await sendPushToUser(post.userId, {
+      kind: "WORKFLOW",
+      entityId: postId,
       title: "Publish failed",
       body: `"${title}" could not be published on schedule. Please reschedule.`,
       url: "/authors/my-articles",

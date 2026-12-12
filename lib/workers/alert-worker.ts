@@ -71,6 +71,8 @@ export async function processScheduledAlert(
     try {
       const { sendPushToUser } = await import("@/lib/fcm-send");
       await sendPushToUser(recipient.id, {
+        kind: "SCHEDULED_ALERT",
+        entityId: alertId,
         title: alert.title,
         body: alert.body,
         url: alert.url ?? undefined,

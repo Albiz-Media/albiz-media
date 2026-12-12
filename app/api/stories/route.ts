@@ -280,6 +280,8 @@ export async function POST(req: NextRequest) {
                 const { sendPushToUser } = await import("@/lib/fcm-send");
                 await sendInBatches("[Story Creation] push", pushFollowers, PUSH_BATCH_SIZE, (f: { id: number }) =>
                   sendPushToUser(f.id, {
+                    kind: "NEW_STORY",
+                    entityId: story.id,
                     title: `${author.name} posted a new story`,
                     body: "Tap to view",
                     url: `/?story=${userId}`,
@@ -341,14 +343,16 @@ export async function POST(req: NextRequest) {
               ON CONFLICT (type, "userId", "recipientId", "postId") DO NOTHING
             `;
             if (mentionAuthor) {
-              const { sendPushToUser } = await import("@/lib/fcm-send");
-              await sendPushToUser(recipientId, {
+              const { pushLater } = await import("@/lib/push-later");
+              pushLater(recipientId, {
+                kind: "MENTION",
+                entityId: story.id,
                 title: `${mentionAuthor.name} mentioned you in their story`,
                 body: "Tap to view",
                 url: `/?story=${userId}`,
                 icon: mentionAuthor.avatar || undefined,
                 image: imageUrl || undefined,
-              }).catch((err) => console.error("Push story mention err:", err));
+              });
             }
           }
         } catch (mentionErr) {
@@ -534,14 +538,16 @@ export async function PATCH(req: NextRequest) {
               
               const liker = await prisma.user.findUnique({ where: { id: userId }, select: { name: true, avatar: true } });
               if (liker) {
-                const { sendPushToUser } = await import("@/lib/fcm-send");
-                await sendPushToUser(story.userId, {
+                const { pushLater } = await import("@/lib/push-later");
+                pushLater(story.userId, {
+                  kind: "LIKE_STORY",
+                  entityId: storyId,
                   title: `${liker.name} liked your story`,
                   body: "Tap to view",
                   url: `/?story=${story.userId}`,
                   icon: liker.avatar || undefined,
                   image: story.imageUrl || undefined,
-                }).catch((err) => console.error("Push story like err:", err));
+                });
               }
             }
 

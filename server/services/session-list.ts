@@ -53,8 +53,7 @@ export async function revokeSession(userId: number, sessionId: string): Promise<
     select: { id: true },
   });
   if (!own) return false;
-  await endSession(own.id, "USER_REVOKED");
-  await prisma.pushToken.deleteMany({ where: { userId } }); // the other devices register again
+  await endSession(own.id, "USER_REVOKED"); // also removes that device's push tokens
   return true;
 }
 
@@ -80,6 +79,10 @@ export async function revokeOtherSessions(userId: number, currentId: string | nu
     where: { userId, revokedAt: null, ...(current ? { id: { not: current.id } } : {}) },
     data: { revokedAt: new Date(), revokedReason: "USER_REVOKED" },
   });
-  await prisma.pushToken.deleteMany({ where: { userId } });
+  // Pushes stop on every device but this one. Tokens from before sign-ins were
+  // recorded have no session and are dropped too; the browser registers again.
+  await prisma.pushToken.deleteMany({
+    where: { userId, ...(current ? { OR: [{ sessionId: null }, { sessionId: { not: current.id } }] } : {}) },
+  });
   return { keptCurrent: current !== null };
 }

@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { Prisma } from "@prisma/client";
+import type { PushKind } from "@/lib/fcm-send";
 
 // ── Job type registry ──────────────────────────────────────────────────────────
 
@@ -27,6 +28,7 @@ export type JobType =
   | "domain-reconcile"
   | "social-reliability-sweep"
   | "purge-deleted-accounts"
+  | "cleanup-auth-data"
   | "delete-account-files";
 
 export interface JobPayloads {
@@ -41,6 +43,9 @@ export interface JobPayloads {
     userId: number;
     title: string;
     body: string;
+    /** Jobs queued before this field existed have none; they are treated as campaign pushes. */
+    kind?: PushKind;
+    entityId?: number | string;
     url?: string;
     icon?: string;
     image?: string;
@@ -80,6 +85,7 @@ export interface JobPayloads {
   "social-reliability-sweep": Record<string, never>;
   // Daily: erases accounts whose 30 day wait is over, then their files.
   "purge-deleted-accounts": Record<string, never>;
+  "cleanup-auth-data": Record<string, never>;
   "delete-account-files": { userId: number; files: string[] };
 }
 
@@ -107,6 +113,7 @@ const JOB_CONFIGS: Record<JobType, { maxAttempts: number; priority: number }> = 
   "domain-reconcile":             { maxAttempts: 1, priority: 1  },
   "social-reliability-sweep":     { maxAttempts: 2, priority: 3  },
   "purge-deleted-accounts":       { maxAttempts: 3, priority: 2  },
+  "cleanup-auth-data":            { maxAttempts: 2, priority: 1  },
   "delete-account-files":         { maxAttempts: 8, priority: 2  },
 };
 

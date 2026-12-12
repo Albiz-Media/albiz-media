@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { pushLater } from "@/lib/push-later";
 import { getAuthUser, unauthorized } from "@/app/lib/auth";
 import { logActivity } from "@/lib/activity-logger";
 
@@ -114,14 +115,13 @@ export async function PATCH(request: NextRequest) {
         });
       } catch {}
 
-      try {
-        const { sendPushToUser } = await import("@/lib/fcm-send");
-        await sendPushToUser(post.userId, {
-          title: "Post removed",
-          body: reason || "Your post was removed for violating community guidelines.",
-          url: "/",
-        });
-      } catch {}
+      pushLater(post.userId, {
+        kind: "POST_REMOVED",
+        entityId: post.id,
+        title: "Post removed",
+        body: reason || "Your post was removed for violating community guidelines.",
+        url: "/",
+      });
     }
 
     const postTitle = post.title || post.content?.slice(0, 60) || "Untitled";

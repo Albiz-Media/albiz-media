@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAuthUser, unauthorized } from "@/app/lib/auth";
 import { sendLikeEmail } from "@/lib/circle-email-service";
-import { sendPushToUser } from "@/lib/fcm-send";
+import { pushLater } from "@/lib/push-later";
 import { rateLimit } from "@/lib/rate-limit";
 import { publishToUser } from "@/lib/realtime-publish";
 import { bumpPostLikes } from "@/lib/counters";
@@ -85,11 +85,13 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
             // Browser push
             if (pushEnabled && liker) {
-              sendPushToUser(rows[0].ownerId, {
+              pushLater(rows[0].ownerId, {
+                kind: "LIKE",
+                entityId: postId,
                 title: `${liker.name} liked your post`,
                 body: postPreview.substring(0, 100) || "View the post",
                 url: `/posts/${postId}`,
-              }).catch(() => {});
+              });
             }
 
             // Email notification

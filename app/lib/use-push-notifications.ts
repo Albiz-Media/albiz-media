@@ -7,6 +7,51 @@ import { Capacitor } from "@capacitor/core";
 import { FirebaseMessaging } from "@capacitor-firebase/messaging";
 import { useRouter } from "next/navigation";
 
+// A random id this browser or install keeps. The server uses it to replace an old
+// token when Firebase issues a new one, and to remove the token on logout.
+const INSTALLATION_KEY = "albiz-installation-id";
+
+function getInstallationId(): string | undefined {
+  if (typeof window === "undefined") return undefined;
+  try {
+    let id = localStorage.getItem(INSTALLATION_KEY);
+    if (!id || !/^[A-Za-z0-9._-]{8,64}$/.test(id)) {
+      id = crypto.randomUUID();
+      localStorage.setItem(INSTALLATION_KEY, id);
+    }
+    return id;
+  } catch {
+    return undefined; // storage blocked: the server still ties the token to the sign-in
+  }
+}
+
+function registerWithServer(token: string) {
+  return fetch("/api/user/device", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      token,
+      platform: Capacitor.getPlatform(),
+      installationId: getInstallationId(),
+    }),
+  });
+}
+
+/** Stops pushes to this browser or install. Call it before signing out. */
+export async function unregisterPushDevice(): Promise<void> {
+  const installationId = getInstallationId();
+  if (!installationId) return;
+  try {
+    await fetch("/api/user/device", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ installationId }),
+    });
+  } catch {
+    // Offline: the server also removes this sign-in's tokens when it ends.
+  }
+}
+
 // Module-level guard: ensures only ONE set of native listeners exists across
 // all hook instances (PushNotificationsSetup, PushPromptBanner, Settings).
 let nativeListenersOwner: symbol | null = null;
@@ -76,11 +121,7 @@ export function usePushNotifications(enabled = true) {
       }
 
       if (token) {
-        const res = await fetch("/api/user/device", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ token }),
-        });
+        const res = await registerWithServer(token);
         // 401 means user is not signed in — silently skip; not an error
         if (!res.ok && res.status !== 401) {
           console.warn("[PushNotifications] Device registration failed:", res.status);
@@ -197,11 +238,7 @@ export function usePushNotifications(enabled = true) {
     listeners.push(
       FirebaseMessaging.addListener("tokenReceived", (event) => {
         if (event.token) {
-          fetch("/api/user/device", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ token: event.token }),
-          }).catch(() => {});
+          registerWithServer(event.token).catch(() => {});
         }
       })
     );

@@ -718,7 +718,6 @@ function AccountTab({ accountInfo, setAccountInfo, languageRegion: initialLangua
   const [deactivateStep, setDeactivateStep] = useState(1);
   const [deactivateReason, setDeactivateReason] = useState<string>("");
   const [deactivatePassword, setDeactivatePassword] = useState<string>("");
-  const [showPassword, setShowPassword] = useState(false);
   const [deactivateError, setDeactivateError] = useState<string>("");
   const [showForgotPassword, setShowForgotPassword] = useState(false);
   const [forgotEmail, setForgotEmail] = useState<string>("");
@@ -727,7 +726,6 @@ function AccountTab({ accountInfo, setAccountInfo, languageRegion: initialLangua
   const [deleteStep, setDeleteStep] = useState(1);
   const [deleteReason, setDeleteReason] = useState<string>("");
   const [deletePassword, setDeletePassword] = useState<string>("");
-  const [showDeletePassword, setShowDeletePassword] = useState(false);
   const [deleteError, setDeleteError] = useState<string>("");
   // How this account confirms an action: password, or an emailed code (Google/Apple sign-in).
   // "/delete-account" sends signed-in people here with ?delete=1.

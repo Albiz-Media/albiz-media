@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAuthUser, unauthorized } from "@/app/lib/auth";
 import { sendFollowEmail } from "@/lib/circle-email-service";
-import { sendPushToUser } from "@/lib/fcm-send";
+import { pushLater } from "@/lib/push-later";
 import { rateLimit } from "@/lib/rate-limit";
 import { checkFollowAbuse, checkUnfollowAbuse } from "@/lib/abuse-detection";
 import { publishToUser } from "@/lib/realtime-publish";
@@ -100,11 +100,13 @@ export async function POST(request: NextRequest) {
 
         // Browser push
         if (pushEnabled && follower) {
-          sendPushToUser(followingId, {
+          pushLater(followingId, {
+            kind: "FOLLOW",
+            entityId: authUser.id,
             title: `${follower.name} followed you`,
             body: "You have a new follower",
             url: `/${follower.handle}`,
-          }).catch(() => {});
+          });
         }
 
         // Email notification

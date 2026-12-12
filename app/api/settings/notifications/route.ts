@@ -1,31 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
 import { getAuthUser, unauthorized } from "@/app/lib/auth";
+import { EMAIL_KEYS, PUSH_KEYS, UpdateNotificationSettingsRequestSchema } from "@/server/schemas/device";
+import { getNotificationSettings, updateNotificationSettings } from "@/server/services/notification-settings";
 
-const defaultPrefs = {
-  push: {
-    posts: true,
-    stories: true,
-    comments: true,
-    likes: true,
-    follows: true,
-    mentions: true,
-    messages: true,
-    circlePosts: true,
-  },
-  email: {
-    posts: false,
-    stories: false,
-    comments: false,
-    likes: false,
-    follows: true,
-    mentions: false,
-    circleUpdates: true,
-    circleApproved: true,
-    circleDeclined: true,
-    marketing: true,
-  },
-};
+// The web Settings > Notifications tab. The phone app uses
+// /api/mobile/v1/me/notification-settings; both save the same data.
 
 export async function GET(request: NextRequest) {
   try {
@@ -35,21 +14,8 @@ export async function GET(request: NextRequest) {
     const userId = Number(request.nextUrl.searchParams.get("userId"));
     if (!userId || authUser.id !== userId) return unauthorized();
 
-    const user = await prisma.user.findUnique({
-      where: { id: authUser.id },
-      select: { notificationPrefs: true },
-    });
-
-    const stored = (user?.notificationPrefs as Partial<typeof defaultPrefs> | null) ?? {};
-    // Merge with defaults so categories added after a user last saved their
-    // preferences (e.g. "marketing") come back with a sane default instead
-    // of undefined.
-    const prefs = {
-      push: { ...defaultPrefs.push, ...stored.push },
-      email: { ...defaultPrefs.email, ...stored.email },
-    };
-
-    return NextResponse.json({ notifications: prefs });
+    // Defaults fill the switches a user never saved (e.g. ones added later).
+    return NextResponse.json({ notifications: await getNotificationSettings(authUser.id) });
   } catch (e: any) {
     return NextResponse.json({ error: e.message }, { status: 500 });
   }
@@ -64,13 +30,19 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Missing or invalid userId or notifications" }, { status: 400 });
     }
 
-    await prisma.user.update({
-      where: { id: authUser.id },
-      data: { notificationPrefs: notifications },
-    });
+    // Only known on/off switches are saved; anything else is ignored.
+    const update = UpdateNotificationSettingsRequestSchema.safeParse(stripUnknown(notifications));
+    if (!update.success) return NextResponse.json({ error: "Invalid notification settings" }, { status: 400 });
 
+    await updateNotificationSettings(authUser.id, update.data);
     return NextResponse.json({ success: true });
   } catch (e: any) {
     return NextResponse.json({ error: e.message }, { status: 500 });
   }
+}
+
+function stripUnknown(input: any) {
+  const only = (source: any, keys: readonly string[]) =>
+    Object.fromEntries(keys.filter((key) => typeof source?.[key] === "boolean").map((key) => [key, source[key]]));
+  return { push: only(input?.push, PUSH_KEYS), email: only(input?.email, EMAIL_KEYS) };
 }

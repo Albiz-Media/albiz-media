@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import type { ClientInfo, Platform } from "@/server/http/client-info";
 import { hashRefreshToken, newRefreshToken } from "./tokens";
+import { removeSessionTokens } from "@/server/services/push-devices";
 import { describeUserAgent } from "./user-agent";
 
 // One row per sign-in, for browsers and phones alike. Ending a row signs that
@@ -29,6 +30,7 @@ export async function endSession(sessionId: string, reason: EndReason): Promise<
     where: { id: sessionId, revokedAt: null },
     data: { revokedAt: new Date(), revokedReason: reason },
   });
+  await removeSessionTokens([sessionId]); // that device stops getting this account's pushes
 }
 
 /** Signs the user out everywhere and stops pushes to their devices. */

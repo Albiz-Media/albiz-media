@@ -2,6 +2,7 @@ import { OpenAPIRegistry, OpenApiGeneratorV31 } from "@asteasolutions/zod-to-ope
 import { ERROR_STATUS, type ErrorCode } from "@/server/http/errors";
 import { AppConfigSchema } from "@/server/schemas/app-config";
 import * as auth from "@/server/schemas/auth";
+import * as device from "@/server/schemas/device";
 import { ClientInfoHeadersSchema, ErrorResponseSchema, dataResponse } from "@/server/schemas/common";
 import type { z } from "@/server/schemas/zod";
 
@@ -23,7 +24,7 @@ function errors(codes: ErrorCode[]) {
 }
 
 type Endpoint = {
-  method: "get" | "post" | "delete";
+  method: "get" | "post" | "put" | "patch" | "delete";
   path: string;
   operationId: string;
   tag: string;
@@ -61,12 +62,12 @@ const signedIn = (
   operationId: string,
   summary: string,
   response: z.ZodType,
-  extra: { body?: z.ZodType; codes?: ErrorCode[] } = {},
+  extra: { body?: z.ZodType; codes?: ErrorCode[]; tag?: string } = {},
 ): Endpoint => ({
   method,
   path,
   operationId,
-  tag: "Account",
+  tag: extra.tag ?? "Account",
   summary,
   body: extra.body,
   response,
@@ -94,6 +95,23 @@ function account(): Endpoint[] {
       auth.DoneResponseSchema, { body: auth.CodeRequestSchema, codes: ["CODE_INVALID", "RATE_LIMITED"] }),
     signedIn("post", "/me/2fa/disable", "disableTwoFactor", "Switch two-factor off",
       auth.DoneResponseSchema, { body: auth.DisableTwoFactorRequestSchema, codes: ["INVALID_CREDENTIALS", "RATE_LIMITED"] }),
+  ];
+}
+
+function notifications(): Endpoint[] {
+  const tag = "Notifications";
+  return [
+    signedIn("put", "/me/device", "registerDevice",
+      "Save this phone's push token. Call it each time the app opens and when Firebase gives a new token.",
+      auth.DoneResponseSchema, { tag, body: device.RegisterDeviceRequestSchema, codes: ["RATE_LIMITED"] }),
+    signedIn("delete", "/me/device", "removeDevice",
+      "Stop pushes to this phone. Call it when the person signs out.",
+      auth.DoneResponseSchema, { tag, body: device.RemoveDeviceRequestSchema }),
+    signedIn("get", "/me/notification-settings", "getNotificationSettings",
+      "The push and email switches", device.NotificationSettingsSchema, { tag }),
+    signedIn("patch", "/me/notification-settings", "updateNotificationSettings",
+      "Change some of the push and email switches. Only the ones sent change.",
+      device.NotificationSettingsSchema, { tag, body: device.UpdateNotificationSettingsRequestSchema }),
   ];
 }
 
@@ -128,6 +146,7 @@ const ENDPOINTS: Endpoint[] = [
   post("forgot-password", "forgotPassword", "Email a password reset link", auth.EmailRequestSchema,
     auth.SentResponseSchema, []),
   ...account(),
+  ...notifications(),
 ];
 
 /** The contract of the mobile API, built from the same schemas the routes use. */

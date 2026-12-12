@@ -24,7 +24,9 @@ export async function processCampaignPush(payload: CampaignPushPayload): Promise
   }
 
   try {
-    await sendPushToUser(userId, { title, body, url: url ?? "/", icon });
+    const result = await sendPushToUser(userId, { kind: "CAMPAIGN", entityId: campaignId, title, body, url: url ?? "/", icon });
+    // Count only pushes that reached a device (a user with no device, or a failure, is not "delivered").
+    if (result.sent === 0) return;
 
     // Atomically increment push delivered count
     await prisma.$executeRaw`

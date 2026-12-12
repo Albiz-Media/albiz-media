@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { pushLater } from "@/lib/push-later";
 import { getAuthUser, unauthorized } from "@/app/lib/auth";
 import { blobStorageService } from "@/lib/blob-storage";
 import { messagePreview } from "@/lib/message-preview";
@@ -376,13 +377,14 @@ export async function POST(req: NextRequest) {
 
         const sender = await prisma.user.findUnique({ where: { id: senderId }, select: { name: true, avatar: true } });
         if (sender) {
-          const { sendPushToUser } = await import("@/lib/fcm-send");
-          sendPushToUser(toUserId, {
+          pushLater(toUserId, {
+            kind: "MESSAGE",
+            entityId: senderId,
             title: `New message from ${sender.name}`,
             body: pushBody,
             url: `/messages`,
             icon: sender.avatar || undefined,
-          }).catch((err) => console.error("Push DM err:", err));
+          });
         }
       }
     } catch (notifErr) {

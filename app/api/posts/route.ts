@@ -370,7 +370,7 @@ export async function POST(request: NextRequest) {
                 const plainContent = (content || "").replace(/<[^>]*>?/gm, '').replace(/&nbsp;/g, ' ').trim();
                 const contentSnippet = plainContent.length > 100 ? plainContent.substring(0, 100) + '...' : plainContent;
                 const { sendMentionEmail } = await import("@/lib/circle-email-service");
-                const { sendPushToUser } = await import("@/lib/fcm-send");
+                const { pushLater } = await import("@/lib/push-later");
 
                 for (const mUser of mentionedUsers) {
                   // Email
@@ -396,11 +396,13 @@ export async function POST(request: NextRequest) {
                     `.catch(() => { });
                     publishToUser(mUser.id, "notification:new", {});
 
-                    sendPushToUser(mUser.id, {
+                    pushLater(mUser.id, {
+                      kind: "MENTION",
+                      entityId: post.id,
                       title: `${author.name} mentioned you`,
                       body: contentSnippet,
                       url: `/?post=${post.id}`,
-                    }).catch(() => { });
+                    });
                   }
                 }
               }
@@ -458,6 +460,8 @@ export async function POST(request: NextRequest) {
                 if (senderInfo) {
                   await sendInBatches("[Post Creation] push", pushFollowers, PUSH_BATCH_SIZE, (f: { id: number }) =>
                     sendPushToUser(f.id, {
+                      kind: "NEW_POST",
+                      entityId: post.id,
                       title: `${senderInfo.name} posted a new update`,
                       body: postPreview || "Tap to view",
                       url: `/?post=${post.id}`,

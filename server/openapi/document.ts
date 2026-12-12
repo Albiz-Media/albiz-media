@@ -1,10 +1,10 @@
-import { OpenAPIRegistry, OpenApiGeneratorV31 } from "@asteasolutions/zod-to-openapi";
+import { OpenAPIRegistry, OpenApiGeneratorV3 } from "@asteasolutions/zod-to-openapi";
 import { ERROR_STATUS, type ErrorCode } from "@/server/http/errors";
 import { AppConfigSchema } from "@/server/schemas/app-config";
 import * as auth from "@/server/schemas/auth";
 import * as device from "@/server/schemas/device";
 import { ClientInfoHeadersSchema, ErrorResponseSchema, dataResponse } from "@/server/schemas/common";
-import type { z } from "@/server/schemas/zod";
+import { z } from "@/server/schemas/zod";
 
 const json = (description: string, schema: z.ZodType) => ({
   description,
@@ -149,6 +149,13 @@ const ENDPOINTS: Endpoint[] = [
   ...notifications(),
 ];
 
+/** `{id}` in a path must be declared, or generated clients cannot call it. */
+function pathParams(path: string) {
+  const names = [...path.matchAll(/\{(\w+)\}/g)].map((match) => match[1]);
+  if (names.length === 0) return {};
+  return { params: z.object(Object.fromEntries(names.map((name) => [name, z.string().min(1)]))) };
+}
+
 /** The contract of the mobile API, built from the same schemas the routes use. */
 export function buildOpenApiDocument() {
   const registry = new OpenAPIRegistry();
@@ -168,6 +175,7 @@ export function buildOpenApiDocument() {
       ...(endpoint.signedIn ? { security: [{ [bearer.name]: [] }] } : {}),
       request: {
         headers: ClientInfoHeadersSchema,
+        ...pathParams(endpoint.path),
         ...(endpoint.body
           ? { body: { required: true, content: { "application/json": { schema: endpoint.body } } } }
           : {}),
@@ -179,8 +187,8 @@ export function buildOpenApiDocument() {
     });
   }
 
-  return new OpenApiGeneratorV31(registry.definitions).generateDocument({
-    openapi: "3.1.0",
+  return new OpenApiGeneratorV3(registry.definitions).generateDocument({
+    openapi: "3.0.3",
     info: { title: "Albiz Mobile API", version: "1.0.0" },
   });
 }

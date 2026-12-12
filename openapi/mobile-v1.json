@@ -1,5 +1,5 @@
 {
-  "openapi": "3.1.0",
+  "openapi": "3.0.3",
   "info": {
     "title": "Albiz Mobile API",
     "version": "1.0.0"
@@ -42,10 +42,8 @@
             "description": "Older builds may update."
           },
           "storeUrl": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": "string",
+            "nullable": true,
             "format": "uri"
           }
         },
@@ -190,19 +188,15 @@
             "type": "string"
           },
           "avatarUrl": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": "string",
+            "nullable": true
           },
           "title": {
             "type": "string"
           },
           "bio": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": "string",
+            "nullable": true
           },
           "role": {
             "type": "string"
@@ -298,17 +292,13 @@
             "type": "boolean"
           },
           "challengeToken": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": "string",
+            "nullable": true,
             "description": "Set when a code is required."
           },
           "email": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": "string",
+            "nullable": true,
             "description": "Where the code was sent."
           },
           "session": {
@@ -317,10 +307,7 @@
                 "$ref": "#/components/schemas/AuthSession"
               },
               {
-                "type": [
-                  "object",
-                  "null"
-                ],
+                "nullable": true,
                 "description": "Set when signed in."
               }
             ]
@@ -479,28 +466,20 @@
             ]
           },
           "browser": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": "string",
+            "nullable": true
           },
           "os": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": "string",
+            "nullable": true
           },
           "deviceModel": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": "string",
+            "nullable": true
           },
           "appVersion": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": "string",
+            "nullable": true
           },
           "lastActiveAt": {
             "type": "string",
@@ -2175,6 +2154,15 @@
           {
             "schema": {
               "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
               "description": "Sent by the app on every request.",
               "example": "app=Albiz; v=1.0.0; build=5; platform=ios; os=18.7; model=iPhone 15 Pro"
             },
@@ -3088,6 +3076,5 @@
         }
       }
     }
-  },
-  "webhooks": {}
+  }
 }

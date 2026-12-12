@@ -282,3 +282,48 @@ export const EMAIL_TEMPLATES = [
       }),
   },
 ];
+
+// ─── Account actions ──────────────────────────────────────────────────────────
+
+export function accountCodeTemplate({ name, code }: { name: string; code: string }) {
+  const subject = `${code} is your Albiz confirmation code`;
+  const html = baseTemplate(`
+    <h1 style="margin:0 0 8px;color:${TEXT_PRIMARY};font-size:22px;font-weight:700;line-height:1.3;">
+      Confirm it&apos;s you
+    </h1>
+    <p style="margin:0 0 4px;color:${TEXT_MUTED};font-size:14px;line-height:1.6;">
+      Hi ${escapeHtml(name)},
+    </p>
+    <p style="margin:0 0 20px;color:${TEXT_MUTED};font-size:14px;line-height:1.6;">
+      Use this code to confirm the change to your Albiz account.
+    </p>
+    <div style="margin:0 0 20px;padding:16px;background:${BG};border-radius:12px;text-align:center;">
+      <span style="font-size:32px;font-weight:700;letter-spacing:8px;color:${TEXT_PRIMARY};">${code}</span>
+    </div>
+    <p style="margin:24px 0 0;padding-top:24px;border-top:1px solid ${BORDER};color:#a3a3a3;font-size:12px;line-height:1.5;">
+      This code expires in 10 minutes. If you didn&apos;t ask for it, change your password.
+    </p>
+  `);
+  return { subject, html };
+}
+
+export function deletionScheduledTemplate({ name, date }: { name: string; date: string }) {
+  const subject = `Your Albiz account will be deleted on ${date}`;
+  const html = baseTemplate(`
+    <h1 style="margin:0 0 8px;color:${TEXT_PRIMARY};font-size:22px;font-weight:700;line-height:1.3;">
+      Your account is set to be deleted
+    </h1>
+    <p style="margin:0 0 4px;color:${TEXT_MUTED};font-size:14px;line-height:1.6;">
+      Hi ${escapeHtml(name)},
+    </p>
+    <p style="margin:0 0 20px;color:${TEXT_MUTED};font-size:14px;line-height:1.6;">
+      Your account is hidden now and will be deleted on <strong>${date}</strong>.
+      To keep it, sign in before that day.
+    </p>
+    ${ctaButton("Keep my account", `${APP_URL}/?auth=login`)}
+    <p style="margin:24px 0 0;padding-top:24px;border-top:1px solid ${BORDER};color:#a3a3a3;font-size:12px;line-height:1.5;">
+      If you didn&apos;t ask for this, sign in now and change your password.
+    </p>
+  `);
+  return { subject, html };
+}

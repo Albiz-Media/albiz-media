@@ -57,7 +57,7 @@ export async function checkPassword(email: string, password: string) {
 }
 
 /**
- * Signing in ends a deactivation. Call it only after every step has passed,
+ * Signing in ends a deactivation, and cancels a deletion that is still waiting. Call it only after every step has passed,
  * two-factor included: a password alone must not bring an account back.
  */
 export async function reactivate<
@@ -69,16 +69,19 @@ export async function reactivate<
     email: string;
     originalEmail: string | null;
     deactivatedAt: Date | null;
+    deletionScheduledAt: Date | null;
   },
->(user: U): Promise<U> {
-  if (!user.deactivatedAt) return user;
+>(user: U): Promise<U & { deletionCancelled: boolean }> {
+  if (!user.deactivatedAt) return { ...user, deletionCancelled: false };
   const restored = {
     email: realEmail(user),
     originalEmail: null,
     deactivatedAt: null,
     reactivationDate: null,
+    deletionScheduledAt: null,
   };
-  await prisma.user.update({ where: { id: user.id }, data: restored });
+  // `deletedAt` guards against the purge job having run meanwhile.
+  await prisma.user.updateMany({ where: { id: user.id, deletedAt: null }, data: restored });
   logActivity({
     eventType: "REACTIVATE",
     userId: user.id,
@@ -86,7 +89,7 @@ export async function reactivate<
     handle: user.handle,
     avatar: user.avatar || undefined,
   });
-  return { ...user, ...restored };
+  return { ...user, ...restored, deletionCancelled: user.deletionScheduledAt !== null };
 }
 
 type NewAccount = {

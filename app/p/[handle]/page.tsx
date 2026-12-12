@@ -20,7 +20,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { handle } = await params;
 
   const user = await prisma.user.findUnique({
-    where: { handle },
+    where: { handle, deactivatedAt: null },
     select: {
       name: true,
       title: true,
@@ -67,7 +67,7 @@ export default async function PublicProfilePage({ params }: Props) {
   const { handle } = await params;
 
   const user = await prisma.user.findUnique({
-    where: { handle },
+    where: { handle, deactivatedAt: null },
     include: {
       experience: { orderBy: { order: "asc" } },
       education: { orderBy: { order: "asc" } },

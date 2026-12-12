@@ -20,6 +20,7 @@ export async function requireMobileUser(request: Request): Promise<{ userId: num
       userId: true,
       revokedAt: true,
       expiresAt: true,
+      sessionVersion: true,
       user: { select: { banned: true, deactivatedAt: true, sessionVersion: true } },
     },
   });
@@ -30,9 +31,13 @@ export async function requireMobileUser(request: Request): Promise<{ userId: num
     session.revokedAt ||
     session.expiresAt <= new Date() ||
     session.user.deactivatedAt ||
-    session.user.sessionVersion !== claims.sessionVersion
+    session.user.sessionVersion !== session.sessionVersion
   ) {
     throw new ApiError("SESSION_EXPIRED", "Your session has ended. Please sign in again.");
+  }
+  // The session lives on but this token is out of date, e.g. after "sign out other devices".
+  if (claims.sessionVersion !== session.sessionVersion) {
+    throw new ApiError("UNAUTHORIZED", "Please sign in.");
   }
 
   return { userId: claims.userId, sessionId: claims.sessionId };

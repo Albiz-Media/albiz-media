@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 // Six-digit codes sent by email. Only a keyed hash is stored, each user has one
 // live code per purpose, and a code survives 5 wrong guesses at most.
 
-export type CodePurpose = "TWO_FACTOR_SIGN_IN" | "TWO_FACTOR_ENABLE" | "SIGN_UP";
+export type CodePurpose = "TWO_FACTOR_SIGN_IN" | "TWO_FACTOR_ENABLE" | "SIGN_UP" | "ACCOUNT_ACTION";
 
 export const CODE_LIFETIME_MS = 10 * 60_000;
 export const MAX_WRONG_CODES = 5;

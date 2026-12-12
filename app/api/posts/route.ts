@@ -96,7 +96,9 @@ export async function GET(request: NextRequest) {
   const needsPagination = !userIdParam && !postIdsPaginated;
 
   const posts: any[] = await prisma.post.findMany({
-    where: postIds ? { id: { in: postIds } } : {},
+    // Posts of hidden (deactivated or waiting-for-deletion) accounts are not shown,
+    // except in the admin's unfiltered listing.
+    where: { ...(postIds ? { id: { in: postIds } } : {}), ...(statusParam === "all" ? {} : { user: { deactivatedAt: null } }) },
     include: {
       articleContent: true,
       section: true,

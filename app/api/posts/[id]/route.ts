@@ -28,6 +28,10 @@ export async function GET(
   if (!post) {
     return NextResponse.json({ error: "Post not found" }, { status: 404 });
   }
+  if (authUser.role !== "ADMIN" && post.userId !== authUser.id) {
+    const author = await prisma.user.findUnique({ where: { id: post.userId }, select: { deactivatedAt: true } });
+    if (author?.deactivatedAt) return NextResponse.json({ error: "Post not found" }, { status: 404 });
+  }
 
   // Only the owner or an admin can fetch draft/non-published posts
   if (post.status !== "published" && authUser.role !== "ADMIN" && post.userId !== authUser.id) {

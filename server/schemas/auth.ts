@@ -58,6 +58,7 @@ export const AuthSessionSchema = z
     refreshToken: z.string(),
     refreshTokenExpiresAt: dateTime,
     user: ProfileSchema,
+    deletionCancelled: z.boolean().openapi({ description: "True when this sign-in cancelled a waiting deletion." }),
   })
   .openapi("AuthSession");
 
@@ -78,3 +79,41 @@ export const DoneResponseSchema = z.object({ done: z.boolean() }).openapi("DoneR
 export type Profile = z.infer<typeof ProfileSchema>;
 export type AuthSession = z.infer<typeof AuthSessionSchema>;
 export type LoginResponse = z.infer<typeof LoginResponseSchema>;
+
+// ─── Account (signed in) ─────────────────────────────────────────────────────
+
+const proof = {
+  password: z.string().max(200).optional().openapi({ description: "For accounts that have a password." }),
+  code: z.string().regex(/^\d{6}$/, "Enter the 6-digit code").optional()
+    .openapi({ description: "Emailed code, for accounts that sign in with Google or Apple.", example: "123456" }),
+};
+
+export const CodeRequestSchema = z.object({ code }).openapi("CodeRequest");
+
+export const DisableTwoFactorRequestSchema = z.object(proof).openapi("DisableTwoFactorRequest");
+
+export const DeleteAccountRequestSchema = z
+  .object({ ...proof, reason: z.string().trim().max(200).optional() })
+  .openapi("DeleteAccountRequest");
+
+export const ActiveSessionSchema = z
+  .object({
+    id: z.string(),
+    current: z.boolean().openapi({ description: "True for the device making this request." }),
+    platform: z.enum(["web", "ios", "android"]),
+    browser: z.string().nullable(),
+    os: z.string().nullable(),
+    deviceModel: z.string().nullable(),
+    appVersion: z.string().nullable(),
+    lastActiveAt: dateTime,
+    createdAt: dateTime,
+  })
+  .openapi("ActiveSession");
+
+export const ActiveSessionsSchema = z.array(ActiveSessionSchema).openapi("ActiveSessions");
+
+export const DeleteAccountResponseSchema = z
+  .object({ deletionAt: dateTime.openapi({ description: "When the account will be erased. Signing in before then cancels it." }) })
+  .openapi("DeleteAccountResponse");
+
+export const RevokeAllResponseSchema = z.object({ done: z.boolean() }).openapi("RevokeAllResponse");

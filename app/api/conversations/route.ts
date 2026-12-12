@@ -216,11 +216,12 @@ export async function POST(req: NextRequest) {
     // Verify recipient is CIRCLE or ADMIN and not banned
     const recipient = await prisma.user.findUnique({
       where: { id: toUserId },
-      select: { role: true, banned: true },
+      select: { role: true, banned: true, deactivatedAt: true },
     });
     if (
       !recipient ||
       recipient.banned ||
+      recipient.deactivatedAt ||
       (recipient.role !== "CIRCLE" && recipient.role !== "ADMIN")
     ) {
       return NextResponse.json(

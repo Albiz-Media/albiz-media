@@ -23,7 +23,7 @@ function errors(codes: ErrorCode[]) {
 }
 
 type Endpoint = {
-  method: "get" | "post";
+  method: "get" | "post" | "delete";
   path: string;
   operationId: string;
   tag: string;
@@ -52,6 +52,50 @@ const post = (
   response,
   codes: ["VALIDATION_FAILED", "UPGRADE_REQUIRED", "RATE_LIMITED", ...codes],
 });
+
+const SIGNED_IN: ErrorCode[] = ["UNAUTHORIZED", "SESSION_EXPIRED", "ACCOUNT_BANNED", "UPGRADE_REQUIRED"];
+
+const signedIn = (
+  method: Endpoint["method"],
+  path: string,
+  operationId: string,
+  summary: string,
+  response: z.ZodType,
+  extra: { body?: z.ZodType; codes?: ErrorCode[] } = {},
+): Endpoint => ({
+  method,
+  path,
+  operationId,
+  tag: "Account",
+  summary,
+  body: extra.body,
+  response,
+  signedIn: true,
+  codes: [...SIGNED_IN, ...(extra.body ? (["VALIDATION_FAILED"] as ErrorCode[]) : []), ...(extra.codes ?? [])],
+});
+
+function account(): Endpoint[] {
+  return [
+    signedIn("get", "/me", "getMe", "The signed-in user's own profile", auth.ProfileSchema),
+    signedIn("delete", "/me", "deleteAccount",
+      "Hide the account now and erase it after 30 days. Signing in again cancels it.",
+      auth.DeleteAccountResponseSchema,
+      { body: auth.DeleteAccountRequestSchema, codes: ["INVALID_CREDENTIALS", "FORBIDDEN", "RATE_LIMITED"] }),
+    signedIn("post", "/me/delete-code", "sendDeleteCode", "Email the code that confirms deleting (accounts without a password)",
+      auth.SentResponseSchema, { codes: ["RATE_LIMITED"] }),
+    signedIn("get", "/me/sessions", "listSessions", "Devices that are signed in", auth.ActiveSessionsSchema),
+    signedIn("delete", "/me/sessions/{id}", "revokeSession", "Sign one other device out", auth.DoneResponseSchema,
+      { codes: ["NOT_FOUND"] }),
+    signedIn("post", "/me/sessions/revoke-all", "revokeOtherSessions", "Sign out every device but this one",
+      auth.RevokeAllResponseSchema),
+    signedIn("post", "/me/2fa/enable", "startTwoFactor", "Email a code to switch two-factor on",
+      auth.SentResponseSchema, { codes: ["RATE_LIMITED"] }),
+    signedIn("post", "/me/2fa/confirm", "confirmTwoFactor", "Switch two-factor on with the emailed code",
+      auth.DoneResponseSchema, { body: auth.CodeRequestSchema, codes: ["CODE_INVALID", "RATE_LIMITED"] }),
+    signedIn("post", "/me/2fa/disable", "disableTwoFactor", "Switch two-factor off",
+      auth.DoneResponseSchema, { body: auth.DisableTwoFactorRequestSchema, codes: ["INVALID_CREDENTIALS", "RATE_LIMITED"] }),
+  ];
+}
 
 const ENDPOINTS: Endpoint[] = [
   {
@@ -83,16 +127,7 @@ const ENDPOINTS: Endpoint[] = [
   post("logout", "logout", "End this session", auth.RefreshRequestSchema, auth.DoneResponseSchema, []),
   post("forgot-password", "forgotPassword", "Email a password reset link", auth.EmailRequestSchema,
     auth.SentResponseSchema, []),
-  {
-    method: "get",
-    path: "/me",
-    operationId: "getMe",
-    tag: "Account",
-    summary: "The signed-in user's own profile",
-    response: auth.ProfileSchema,
-    signedIn: true,
-    codes: ["UNAUTHORIZED", "SESSION_EXPIRED", "ACCOUNT_BANNED", "UPGRADE_REQUIRED"],
-  },
+  ...account(),
 ];
 
 /** The contract of the mobile API, built from the same schemas the routes use. */

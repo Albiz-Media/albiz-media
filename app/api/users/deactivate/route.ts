@@ -4,6 +4,7 @@ import { logActivity } from "@/lib/activity-logger";
 import { getAuthUser, unauthorized } from "@/app/lib/auth";
 import { disableDomain } from "@/lib/domain-service";
 import { endAllSessions } from "@/server/auth/sessions";
+import { confirmIdentity } from "@/server/services/identity";
 
 export async function POST(request: NextRequest) {
   try {
@@ -35,6 +36,11 @@ export async function POST(request: NextRequest) {
 
     if (!user) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
+    }
+
+    // Deactivating your own account needs the password (or an emailed code when there is none).
+    if (authUser.id === userId && !(await confirmIdentity(user, { password: body.password, code: body.code }))) {
+      return NextResponse.json({ error: user.password ? "Incorrect password" : "Invalid or expired code" }, { status: 401 });
     }
 
     const tempEmail = `deactivated_${Date.now()}_${userId}@temp.com`;

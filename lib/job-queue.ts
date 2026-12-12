@@ -25,7 +25,9 @@ export type JobType =
   | "generate-short-thumbnail"
   | "domain-provision-ssl"
   | "domain-reconcile"
-  | "social-reliability-sweep";
+  | "social-reliability-sweep"
+  | "purge-deleted-accounts"
+  | "delete-account-files";
 
 export interface JobPayloads {
   "send-email": {
@@ -76,6 +78,9 @@ export interface JobPayloads {
   // attachment downloads / outgoing sends that failed transiently — see
   // lib/workers/social-sync-worker.ts.
   "social-reliability-sweep": Record<string, never>;
+  // Daily: erases accounts whose 30 day wait is over, then their files.
+  "purge-deleted-accounts": Record<string, never>;
+  "delete-account-files": { userId: number; files: string[] };
 }
 
 const JOB_CONFIGS: Record<JobType, { maxAttempts: number; priority: number }> = {
@@ -101,6 +106,8 @@ const JOB_CONFIGS: Record<JobType, { maxAttempts: number; priority: number }> = 
   "domain-provision-ssl":         { maxAttempts: 30, priority: 6 },
   "domain-reconcile":             { maxAttempts: 1, priority: 1  },
   "social-reliability-sweep":     { maxAttempts: 2, priority: 3  },
+  "purge-deleted-accounts":       { maxAttempts: 3, priority: 2  },
+  "delete-account-files":         { maxAttempts: 8, priority: 2  },
 };
 
 // Exponential backoff: 2^attempt × 60 s, capped at 1 hour

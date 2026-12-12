@@ -53,6 +53,7 @@ export async function getProfile(userId: number): Promise<Profile> {
 async function tokens(
   session: { userId: number; sessionId: string; sessionVersion: number },
   refresh: { token: string; expiresAt: Date },
+  deletionCancelled = false,
 ): Promise<AuthSession> {
   const access = await signAccessToken(session);
   return {
@@ -61,10 +62,18 @@ async function tokens(
     refreshToken: refresh.token,
     refreshTokenExpiresAt: refresh.expiresAt.toISOString(),
     user: await getProfile(session.userId),
+    deletionCancelled,
   };
 }
 
-type SignedIn = { id: number; sessionVersion: number; name: string; handle: string; avatar: string };
+type SignedIn = {
+  id: number;
+  sessionVersion: number;
+  name: string;
+  handle: string;
+  avatar: string;
+  deletionCancelled?: boolean;
+};
 
 async function startSession(user: SignedIn, device: Device): Promise<AuthSession> {
   const { sessionId, refresh } = await createMobileSession({
@@ -82,7 +91,7 @@ async function startSession(user: SignedIn, device: Device): Promise<AuthSession
     handle: user.handle,
     avatar: user.avatar || undefined,
   });
-  return tokens({ userId: user.id, sessionId, sessionVersion: user.sessionVersion }, refresh);
+  return tokens({ userId: user.id, sessionId, sessionVersion: user.sessionVersion }, refresh, user.deletionCancelled);
 }
 
 // ─── Sign-up ─────────────────────────────────────────────────────────────────
@@ -165,8 +174,8 @@ export async function login(
     };
   }
 
-  user = await reactivate(user);
-  return { twoFactorRequired: false, challengeToken: null, email: null, session: await startSession(user, device) };
+  const session = await startSession(await reactivate(user), device);
+  return { twoFactorRequired: false, challengeToken: null, email: null, session };
 }
 
 /** The account a challenge token was issued for, if it still holds. */

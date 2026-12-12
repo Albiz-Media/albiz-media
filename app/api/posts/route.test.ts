@@ -188,7 +188,8 @@ describe("GET /api/posts?ids= (Saved page)", () => {
     await GET(getReq("?ids=3,9"));
     expect(boundIds()).toEqual([3, 9]);
     expect(sqlText()).toContain("status = 'published'");
-    expect(postFindManyMock.mock.calls[0][0].where).toEqual({ id: { in: [3] } });
+    // Posts of hidden (deactivated or waiting-for-deletion) accounts are left out.
+    expect(postFindManyMock.mock.calls[0][0].where).toEqual({ id: { in: [3] }, user: { deactivatedAt: null } });
     expect(postFindManyMock.mock.calls[0][0].take).toBeUndefined();
   });
 

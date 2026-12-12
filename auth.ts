@@ -7,8 +7,10 @@ import { authConfig } from "./auth.config";
 import { blobStorageService } from "@/lib/blob-storage";
 import { extractIp } from "@/lib/extract-ip";
 import { countAttempt, undoAttempt, clearAttempts } from "@/lib/login-throttle";
+import { noteDeletionCancelled } from "@/app/lib/web-notice";
+import { reactivate } from "@/server/services/accounts";
 import { checkSignInCode, sendSignInCode } from "@/server/auth/two-factor";
-import { createWebSession, endSession, isWebSessionLive } from "@/server/auth/sessions";
+import { createWebSession, endSession, isWebSessionLive, webSessionHasVersion } from "@/server/auth/sessions";
 
 // Limits on wrong guesses. Correct sign-ins are never counted.
 const PASSWORD_WINDOW_MS = 15 * 60_000;
@@ -115,12 +117,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           }
         }
 
-        if (dbUser.deactivatedAt) {
-          await prisma.user.update({
-            where: { id: dbUser.id },
-            data: { deactivatedAt: null, reactivationDate: null },
-          });
-        }
+        if ((await reactivate(dbUser)).deletionCancelled) await noteDeletionCancelled();
 
         return {
           id: dbUser.id.toString(),
@@ -150,12 +147,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           // With two-factor on, a link alone is not enough: sign in normally.
           if (!user || user.banned || !user.emailVerified || user.twoFactorEnabled) return null;
 
-          if (user.deactivatedAt) {
-            await prisma.user.update({
-              where: { id: user.id },
-              data: { deactivatedAt: null, reactivationDate: null },
-            });
-          }
+          if ((await reactivate(user)).deletionCancelled) await noteDeletionCancelled();
 
           return {
             id: user.id.toString(),
@@ -202,12 +194,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           }
         }
 
-        if (user.deactivatedAt) {
-          await prisma.user.update({
-            where: { id: user.id },
-            data: { deactivatedAt: null, reactivationDate: null },
-          });
-        }
+        if ((await reactivate(user)).deletionCancelled) await noteDeletionCancelled();
 
         return {
           id: user.id.toString(),
@@ -284,7 +271,6 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             },
           });
           if (dbUser) {
-            token.sessionVersion = dbUser.sessionVersion ?? 1;
             token.role = dbUser.role;
             token.canPost = dbUser.canPost;
             token.handle = dbUser.handle;
@@ -314,7 +300,11 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             },
           });
           if (dbUser) {
-            token.sessionVersion = dbUser.sessionVersion ?? 1;
+            // The new version is taken over only by a sign-in recorded for it,
+            // otherwise an old cookie could outlive a password reset.
+            if (await webSessionHasVersion(token.sessionId, dbUser.sessionVersion)) {
+              token.sessionVersion = dbUser.sessionVersion;
+            }
             token.role = dbUser.role;
             token.canPost = dbUser.canPost;
             token.handle = dbUser.handle;

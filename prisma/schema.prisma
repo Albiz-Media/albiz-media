@@ -67,6 +67,10 @@ model User {
   birthYear                  Int?
   createdAt                  DateTime                  @default(now())
   sessionVersion             Int                       @default(1)
+  /// Set while the 30 day wait before deletion runs; signing in clears it.
+  deletionScheduledAt        DateTime?
+  /// Set once the account was erased and the row emptied.
+  deletedAt                  DateTime?
   accounts                   Account[]
   feedSessions               FeedSession[]
   recPrefs                   UserRecPrefs?
@@ -144,6 +148,7 @@ model User {
   unfollowEventsAsFollowing  UserUnfollowEvent[]       @relation("UnfollowFollowing")
 
   @@index([domainStatus])
+  @@index([deletionScheduledAt])
 }
 
 model Account {

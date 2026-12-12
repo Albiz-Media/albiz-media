@@ -4,6 +4,7 @@ import { checkLoginAbuse } from "@/lib/abuse-detection";
 import { extractIp } from "@/lib/audit";
 import { rateLimit } from "@/lib/rate-limit";
 import { blobStorageService } from "@/lib/blob-storage";
+import { noteDeletionCancelled } from "@/app/lib/web-notice";
 import { checkSignInCode, sendSignInCode } from "@/server/auth/two-factor";
 import { checkPassword, reactivate, realEmail } from "@/server/services/accounts";
 
@@ -88,7 +89,9 @@ export async function POST(request: NextRequest) {
     }
 
     // Every step passed: signing in ends a deactivation
-    user = await reactivate(user);
+    const returning = await reactivate(user);
+    if (returning.deletionCancelled) await noteDeletionCancelled();
+    user = returning;
 
     // Log sign-in
     logActivity({ eventType: "SIGNIN", userId: user.id, userName: user.name, handle: user.handle, avatar: user.avatar || undefined });

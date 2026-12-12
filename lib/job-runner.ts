@@ -1,5 +1,6 @@
 import { recomputeAffinityJob } from "@/lib/affinity-job";
 import { recomputeContentStatsJob } from "@/lib/content-stats-job";
+import { deleteAccountFiles, purgeDueAccounts } from "@/server/services/account-deletion";
 import { rollupRecMetricsJob } from "@/lib/rec-metrics";
 import { pruneBehaviourEventsJob } from "@/lib/behaviour-retention";
 /**
@@ -64,6 +65,8 @@ async function execute(job: ClaimedJob): Promise<void> {
     case "domain-provision-ssl": await processDomainProvisionSslJob(p as JobPayloads["domain-provision-ssl"]); return;
     case "domain-reconcile": await processDomainReconcileJob(); return;
     case "social-reliability-sweep": await processSocialReliabilitySweepJob(); return;
+    case "purge-deleted-accounts": await purgeDueAccounts(); return;
+    case "delete-account-files": await deleteAccountFiles(p as JobPayloads["delete-account-files"]); return;
     default: throw new Error(`Unknown job type: ${job.type}`);
   }
 }

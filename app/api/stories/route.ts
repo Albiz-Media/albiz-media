@@ -41,6 +41,8 @@ export async function GET(req: NextRequest) {
     if (userId) {
       where.userId = Number(userId);
     }
+    // Stories of hidden (deactivated or waiting-for-deletion) accounts are not shown.
+    if (!isOwnerRequest) where.user = { deactivatedAt: null };
     // Hide stories from blocked / blocking / muted authors (never the owner's
     // own). Fails closed: a lookup error returns nothing, not unfiltered stories.
     if (authUser?.id && !isOwnerRequest) {

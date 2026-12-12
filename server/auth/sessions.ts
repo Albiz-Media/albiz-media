@@ -17,7 +17,8 @@ export type EndReason =
   | "PASSWORD_RESET"
   | "DEACTIVATED"
   | "FORCED"
-  | "USER_REVOKED";
+  | "USER_REVOKED"
+  | "DELETION_REQUESTED";
 
 const expiry = () => new Date(Date.now() + SESSION_MS);
 
@@ -68,6 +69,16 @@ export async function createWebSession(input: {
 const CHECK_EVERY_MS = 30_000;
 const TOUCH_EVERY_MS = 5 * 60_000;
 const checked = new Map<string, number>();
+
+/** Whether this sign-in is still live and was issued for that session version. */
+export async function webSessionHasVersion(sessionId: string | undefined, sessionVersion: number) {
+  if (!sessionId) return false;
+  const session = await prisma.userSession.findFirst({
+    where: { id: sessionId, revokedAt: null, sessionVersion },
+    select: { id: true },
+  });
+  return session !== null;
+}
 
 /** False once the session was ended. Also keeps `lastUsedAt` roughly current. */
 export async function isWebSessionLive(sessionId: string): Promise<boolean> {

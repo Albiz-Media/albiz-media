@@ -40,9 +40,18 @@ export const ANDROID_CHANNELS = { messages: "messages", general: "general" } as 
 const MAX_TOKENS_PER_USER = 100;
 const RETRY_DELAY_MS = 1000;
 
+/**
+ * Firebase reports a browser whose push subscription was made with another key as a vague
+ * `messaging/unknown-error` whose text says "third party webpush service". It can never
+ * work again (the browser must subscribe again, which it does on its next visit), so it
+ * is treated like a dead token and must not be retried.
+ */
+const STALE_WEB_SUBSCRIPTION = "albiz/stale-web-subscription";
+
 const DEAD_TOKEN_CODES = new Set([
   "messaging/invalid-registration-token",
   "messaging/registration-token-not-registered",
+  STALE_WEB_SUBSCRIPTION,
 ]);
 
 /** Firebase or the network had a problem that may pass. */
@@ -176,7 +185,13 @@ export async function sendPushToUser(
     const message = buildMessage(payload, badge);
 
     const send = (list: Tokens) => messaging.sendEachForMulticast({ tokens: list.map((t) => t.token), ...message });
-    const codeOf = (r: { success: boolean; error?: { code?: string } }) => (r.success ? null : r.error?.code ?? "unknown");
+    const codeOf = (r: { success: boolean; error?: { code?: string; message?: string } }) => {
+      if (r.success) return null;
+      const code = r.error?.code ?? "unknown";
+      return code === "messaging/unknown-error" && /THIRD_PARTY_PERMISSION_DENIED|third party webpush/i.test(r.error?.message ?? "")
+        ? STALE_WEB_SUBSCRIPTION
+        : code;
+    };
 
     // First try, to everyone.
     let outcomes = (await send(tokens)).responses.map(codeOf);
@@ -211,6 +226,10 @@ export async function sendPushToUser(
     // One line per send; never the token or the message text.
     console.log(`[push] user=${userId} kind=${payload.kind} tokens=${result.tokens} sent=${result.sent} removed=${result.removed} failed=${result.failed}`);
     for (const [code, count] of failures) {
+      if (code === STALE_WEB_SUBSCRIPTION) {
+        console.warn(`[push] ${count} browser(s) removed: their push subscription was made with another web push key (VAPID) or Firebase project. They subscribe again on their next visit.`);
+        continue;
+      }
       if (DEAD_TOKEN_CODES.has(code)) continue; // expected; the token is gone
       console.error(`[push] ${count} device(s) failed: ${code}${hint(code)}`);
     }

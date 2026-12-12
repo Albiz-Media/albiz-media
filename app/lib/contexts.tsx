@@ -4,8 +4,10 @@ import { createContext } from "react";
 
 export const FollowingContext = createContext<{
   following: Set<number>;
+  /** True once `following` holds the server's list. Until then a list row's own isFollowing is the best guess. */
+  followingLoaded: boolean;
   toggleFollow: (userId: number) => void;
-}>({ following: new Set(), toggleFollow: () => { } });
+}>({ following: new Set(), followingLoaded: false, toggleFollow: () => { } });
 
 export const ArticleContext = createContext<{
   selectedArticle: number | null;

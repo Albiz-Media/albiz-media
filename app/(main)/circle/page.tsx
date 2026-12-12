@@ -8,6 +8,7 @@ import { useState, useContext, useEffect, useRef, useCallback } from "react";
 import { usePathname } from "next/navigation";
 import { Search, X, Filter, Heart, MessageCircle, MoreVertical, EyeOff, ArrowRight, Users, Loader2, Eye, Share2 } from "lucide-react";
 import { FollowingContext, AuthContext } from "@/app/lib/contexts";
+import { isFollowingUser } from "@/lib/follow-state";
 import { circleTabs } from "@/app/lib/data";
 import { api } from "@/app/lib/api";
 import { VerifiedBadge, AlbizLogo, RightSidebar, SaveBookmarkButton } from "@/app/lib/shared-components";
@@ -240,9 +241,9 @@ function CirclePostCard({ item, onRemove, showRank }: { item: any; onRemove: (id
 }
 
 function CircleProfileRow({ member, showRank, pathname }: { member: any; showRank: boolean; pathname: string }) {
-  const { following, toggleFollow } = useContext(FollowingContext);
+  const { following, followingLoaded, toggleFollow } = useContext(FollowingContext);
   const { requireGuestAuth } = useContext(AuthContext);
-  const isFollowing = following.has(member.id) || member.isFollowing;
+  const isFollowing = isFollowingUser({ following, followingLoaded, userId: member.id, listHint: member.isFollowing });
 
   const handleFollow = () => {
     requireGuestAuth("follow", () => toggleFollow(member.id));
@@ -312,7 +313,7 @@ export default function CirclePage() {
 
   const [showCreatePost, setShowCreatePost] = useState(false);
 
-  const { following } = useContext(FollowingContext);
+  const { following, followingLoaded } = useContext(FollowingContext);
   const { isSignedIn, userRole, userProfile } = useContext(AuthContext);
   const isCircle = userRole === "CIRCLE" || userRole === "ADMIN";
   const isNormal = userRole === "NORMAL" || userRole === "AUTHOR";
@@ -446,12 +447,12 @@ export default function CirclePage() {
         list = list.sort((a, b) => (b.velocityScore ?? 0) - (a.velocityScore ?? 0));
         break;
       case "Following":
-        list = list.filter(m => following.has(m.id) || m.isFollowing)
+        list = list.filter(m => isFollowingUser({ following, followingLoaded, userId: m.id, listHint: m.isFollowing }))
           .sort((a, b) => (b.mutualFollows ?? 0) - (a.mutualFollows ?? 0) || b.score - a.score);
         break;
       case "Suggested":
         // fallback (should not reach here)
-        list = list.filter(m => !following.has(m.id) && !m.isFollowing)
+        list = list.filter(m => !isFollowingUser({ following, followingLoaded, userId: m.id, listHint: m.isFollowing }))
           .sort((a, b) => b.score - a.score)
           .slice(0, 20);
         break;
@@ -484,7 +485,7 @@ export default function CirclePage() {
           case "investor": return title.includes("investor") || title.includes("entrepreneur");
           case "ceo": return title.includes("ceo");
           case "other": return !title.includes("creator") && !title.includes("founder") && !title.includes("investor") && !title.includes("entrepreneur") && !title.includes("ceo");
-          case "followed": return following.has(m.id) || m.isFollowing;
+          case "followed": return isFollowingUser({ following, followingLoaded, userId: m.id, listHint: m.isFollowing });
           default: return true;
         }
       });

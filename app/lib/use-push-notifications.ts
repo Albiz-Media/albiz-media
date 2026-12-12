@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
-import { getToken, onMessage } from "firebase/messaging";
+import { getToken } from "firebase/messaging";
+import { isStaleSubscriptionError, subscriptionMatchesVapid } from "@/app/lib/push/vapid";
 import { getFirebaseMessaging } from "@/lib/firebase-client";
 import { Capacitor } from "@capacitor/core";
 import { FirebaseMessaging } from "@capacitor-firebase/messaging";
@@ -56,6 +57,60 @@ export async function unregisterPushDevice(): Promise<void> {
 // all hook instances (PushNotificationsSetup, PushPromptBanner, Settings).
 let nativeListenersOwner: symbol | null = null;
 
+// The page can ask more than once at the same time (React effects, the Enable button).
+// One flow at a time, so the same token is not registered twice.
+let registering: Promise<void> | null = null;
+
+async function acquireAndRegisterToken(): Promise<void> {
+  try {
+    let token: string | undefined = undefined;
+
+    if (Capacitor.isNativePlatform()) {
+      const result = await FirebaseMessaging.getToken();
+      token = result.token;
+    } else {
+      const messaging = getFirebaseMessaging();
+      if (!messaging) return;
+
+      // Skip silently when VAPID key is absent — avoids a doomed FCM fetch
+      // that would throw TypeError: Failed to fetch and pollute the console.
+      const vapidKey = process.env.NEXT_PUBLIC_FIREBASE_VAPID_KEY;
+      if (!vapidKey) return;
+
+      if (!("serviceWorker" in navigator)) return;
+
+      const swReg = await navigator.serviceWorker.register("/api/push-sw", { scope: "/" });
+      await navigator.serviceWorker.ready;
+      const existing = await swReg.pushManager.getSubscription().catch(() => null);
+      if (existing && !subscriptionMatchesVapid(existing, vapidKey)) await existing.unsubscribe();
+
+      const options = { vapidKey, serviceWorkerRegistration: swReg };
+      try {
+        token = await getToken(messaging, options);
+      } catch (error) {
+        if (!isStaleSubscriptionError(error)) throw error;
+        // The key changed under a live subscription: drop it and subscribe again, once.
+        await (await swReg.pushManager.getSubscription())?.unsubscribe();
+        token = await getToken(messaging, options);
+      }
+    }
+
+    if (token) {
+      const res = await registerWithServer(token);
+      // 401 means user is not signed in — silently skip; not an error
+      if (!res.ok && res.status !== 401) {
+        console.warn("[PushNotifications] Device registration failed:", res.status);
+      }
+    }
+  } catch (err) {
+    // Push notifications unavailable (offline, blocked, misconfigured Firebase)
+    // — not a fatal error, just log at debug level.
+    if (process.env.NODE_ENV === "development") {
+      console.warn("[PushNotifications] Token registration skipped:", err instanceof Error ? err.message : err);
+    }
+  }
+}
+
 export function usePushNotifications(enabled = true) {
   const [permission, setPermission] = useState<NotificationPermission>("default");
   const [isRegistering, setIsRegistering] = useState(false);
@@ -93,47 +148,11 @@ export function usePushNotifications(enabled = true) {
     }
   }, [enabled]);
 
-  const registerToken = useCallback(async () => {
-    try {
-      let token: string | undefined = undefined;
-
-      if (Capacitor.isNativePlatform()) {
-        const result = await FirebaseMessaging.getToken();
-        token = result.token;
-      } else {
-        const messaging = getFirebaseMessaging();
-        if (!messaging) return;
-
-        // Skip silently when VAPID key is absent — avoids a doomed FCM fetch
-        // that would throw TypeError: Failed to fetch and pollute the console.
-        const vapidKey = process.env.NEXT_PUBLIC_FIREBASE_VAPID_KEY;
-        if (!vapidKey) return;
-
-        if (!("serviceWorker" in navigator)) return;
-
-        const swReg = await navigator.serviceWorker.register("/api/push-sw", { scope: "/" });
-        await navigator.serviceWorker.ready;
-
-        token = await getToken(messaging, {
-          vapidKey,
-          serviceWorkerRegistration: swReg,
-        });
-      }
-
-      if (token) {
-        const res = await registerWithServer(token);
-        // 401 means user is not signed in — silently skip; not an error
-        if (!res.ok && res.status !== 401) {
-          console.warn("[PushNotifications] Device registration failed:", res.status);
-        }
-      }
-    } catch (err) {
-      // Push notifications unavailable (offline, blocked, misconfigured Firebase)
-      // — not a fatal error, just log at debug level.
-      if (process.env.NODE_ENV === "development") {
-        console.warn("[PushNotifications] Token registration skipped:", err instanceof Error ? err.message : err);
-      }
-    }
+  const registerToken = useCallback((): Promise<void> => {
+    registering ??= acquireAndRegisterToken().finally(() => {
+      registering = null;
+    });
+    return registering;
   }, []);
 
   const requestAndRegister = useCallback(async () => {
@@ -249,31 +268,7 @@ export function usePushNotifications(enabled = true) {
     };
   }, [enabled, router]);
 
-  // Foreground notification display
-  useEffect(() => {
-    if (!enabled || permission !== "granted") return;
-
-    if (Capacitor.isNativePlatform()) {
-      // Native foreground notifications are handled by the OS presentation options
-      // (configured in capacitor.config.ts: badge, sound, alert)
-      return;
-    } else {
-      const messaging = getFirebaseMessaging();
-      if (!messaging) return;
-      const unsub = onMessage(messaging, (payload) => {
-        const data = payload.data ?? {};
-        navigator.serviceWorker.ready.then((reg) => {
-          reg.showNotification(data.title ?? "New notification", {
-            body: data.body ?? "",
-            icon: data.icon ?? "/favicon.ico",
-            image: data.image || undefined,
-            data: { url: data.url ?? "/" },
-          } as any);
-        });
-      });
-      return unsub;
-    }
-  }, [enabled, permission]);
+  // Notifications are shown by the service worker (lib/push-sw-source.ts), open page or not.
 
   return { permission, isRegistering, isAvailable, requestAndRegister, disable };
 }

@@ -5063,6 +5063,7 @@ function MainLayoutContent({ children }: { children: React.ReactNode }) {
     return () => { cancelled = true; };
   }, [isSignedIn, currentUserId]);
   const [following, setFollowing] = useState<Set<number>>(new Set());
+  const [followingLoaded, setFollowingLoaded] = useState(false);
   // Mirror of `following` for toggleFollow (UX-38): it needs the current value
   // to build an optimistic update and a rollback without reading state inside
   // an updater.
@@ -5146,7 +5147,7 @@ function MainLayoutContent({ children }: { children: React.ReactNode }) {
   // Load follows from DB on mount
   useEffect(() => {
     if (isSignedIn && currentUserId > 0) {
-      api.getFollowing(currentUserId).then(ids => setFollowing(new Set(ids))).catch(() => { });
+      api.getFollowing(currentUserId).then(ids => { setFollowing(new Set(ids)); setFollowingLoaded(true); }).catch(() => { });
     }
   }, []);
 
@@ -5363,6 +5364,7 @@ function MainLayoutContent({ children }: { children: React.ReactNode }) {
       setCanPost(false);
       setUserProfile(null);
       setFollowing(new Set());
+      setFollowingLoaded(false);
       if (!options?.skipNextAuth) {
         await unregisterPushDevice(); // stop this browser getting the account's pushes
         try {
@@ -5378,7 +5380,8 @@ function MainLayoutContent({ children }: { children: React.ReactNode }) {
       setIsSignedIn(true); setUserRole(role); setCurrentUserId(userId);
       setCanPost(role === "CIRCLE" || role === "ADMIN" ? true : userCanPost);
       if (profile) setUserProfile(profile);
-      api.getFollowing(userId).then(ids => setFollowing(new Set(ids))).catch(() => setFollowing(new Set()));
+      setFollowingLoaded(false);
+      api.getFollowing(userId).then(ids => { setFollowing(new Set(ids)); setFollowingLoaded(true); }).catch(() => setFollowing(new Set()));
     },
     userProfile,
     openAuthModal: (mode: "signin" | "signup", context?: InteractionContext) => {
@@ -5452,7 +5455,7 @@ function MainLayoutContent({ children }: { children: React.ReactNode }) {
 
     const handleInterestsUpdated = () => {
       if (currentUserId && currentUserId > 0) {
-        api.getFollowing(currentUserId).then(ids => setFollowing(new Set(ids))).catch(() => { });
+        api.getFollowing(currentUserId).then(ids => { setFollowing(new Set(ids)); setFollowingLoaded(true); }).catch(() => { });
       }
     };
 
@@ -5506,7 +5509,7 @@ function MainLayoutContent({ children }: { children: React.ReactNode }) {
   };
 
   const storyValue = useMemo(() => ({ hasActiveStory, setHasActiveStory, showStoryViewer, setShowStoryViewer, storyViewingUserId, setStoryViewingUserId, showStoryCreator, setShowStoryCreator: openStoryCreator, showCreatePost, setShowCreatePost, showCreateArticle, setShowCreateArticle, editArticleId, setEditArticleId, showCreateContent, setShowCreateContent, adStory, setAdStory, articleRefreshKey, triggerArticleRefresh }), [hasActiveStory, showStoryViewer, storyViewingUserId, showStoryCreator, openStoryCreator, showCreatePost, showCreateArticle, editArticleId, showCreateContent, adStory, articleRefreshKey, triggerArticleRefresh]);
-  const followingContextValue = useMemo(() => ({ following, toggleFollow }), [following, toggleFollow]);
+  const followingContextValue = useMemo(() => ({ following, followingLoaded, toggleFollow }), [following, followingLoaded, toggleFollow]);
 
   // Block all internal navigation on custom domain — only the profile page should be visible
   useEffect(() => {

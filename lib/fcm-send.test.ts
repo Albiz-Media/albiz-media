@@ -106,6 +106,20 @@ describe("sendPushToUser", () => {
     expect(h.deleteMany).toHaveBeenCalledWith({ where: { id: { in: [2, 3] } } });
   });
 
+  it("treats a browser subscription made with another key as dead, not as a temporary error", async () => {
+    h.tokens = [{ id: 5, token: "web", platform: "web" }];
+    h.sendEach.mockResolvedValue({
+      responses: [{
+        success: false,
+        error: { code: "messaging/unknown-error", message: "Permission denied by the third party webpush service. THIRD_PARTY_PERMISSION_DENIED" },
+      }],
+    });
+    const r = await sendPushToUser(1, payload, { retryDelayMs: 0 });
+    expect(h.sendEach).toHaveBeenCalledTimes(1); // not retried
+    expect(r).toMatchObject({ sent: 0, failed: 1, removed: 1, retryable: 0 });
+    expect(h.deleteMany).toHaveBeenCalledWith({ where: { id: { in: [5] } } });
+  });
+
   it("does not delete a token for other failures and does not retry them", async () => {
     h.sendEach.mockResolvedValue({ responses: [fail("messaging/mismatched-credential")] });
     const r = await sendPushToUser(1, payload);

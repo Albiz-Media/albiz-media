@@ -22,7 +22,7 @@ vi.mock("firebase-admin/app", () => ({
 }));
 vi.mock("firebase-admin/messaging", () => ({ getMessaging: () => ({ sendEachForMulticast: h.sendEach }) }));
 
-import { ANDROID_CHANNELS, buildMessage, sendPushToUser } from "./fcm-send";
+import { ANDROID_CHANNELS, buildMessage, pushEnv, sendPushToUser } from "./fcm-send";
 
 const ok = { success: true };
 const fail = (code: string) => ({ success: false, error: { code } });
@@ -46,24 +46,54 @@ afterEach(() => vi.restoreAllMocks());
 
 describe("buildMessage", () => {
   it("keeps the fields the website reads and adds kind and entityId for the app", () => {
-    const m = buildMessage(payload, 0);
+    const m = buildMessage(payload, 0, 5);
     expect(m.data).toMatchObject({ type: "DATA_ONLY", url: "https://albiz.test/p/5", kind: "LIKE", entityId: "5", title: "Hi", body: "There" });
     expect(m.webpush.fcmOptions.link).toBe("https://albiz.test/p/5");
   });
 
   it("sends chat messages on the high priority channel and the rest on the general one", () => {
-    const chat = buildMessage({ ...payload, kind: "MESSAGE", entityId: 9 }, 0);
+    const chat = buildMessage({ ...payload, kind: "MESSAGE", entityId: 9 }, 0, 5);
     expect(chat.android).toMatchObject({ priority: "high", notification: { channelId: ANDROID_CHANNELS.messages } });
     expect(chat.apns.headers["apns-priority"]).toBe("10");
     expect(chat.apns.payload.aps["thread-id"]).toBe("message-9");
 
-    const like = buildMessage(payload, 0);
+    const like = buildMessage(payload, 0, 5);
     expect(like.android).toMatchObject({ priority: "normal", notification: { channelId: ANDROID_CHANNELS.general } });
     expect(like.apns.headers["apns-priority"]).toBe("5");
   });
 
   it("puts the badge and sound in the iPhone block", () => {
-    expect(buildMessage(payload, 7).apns.payload.aps).toMatchObject({ badge: 7, sound: "default" });
+    expect(buildMessage(payload, 7, 5).apns.payload.aps).toMatchObject({ badge: 7, sound: "default" });
+  });
+});
+
+describe("push environment and recipient", () => {
+  const saved = { PUSH_ENV: process.env.PUSH_ENV, NODE_ENV: process.env.NODE_ENV };
+  afterEach(() => {
+    for (const [k, v] of Object.entries(saved)) {
+      if (v === undefined) delete (process.env as Record<string, string | undefined>)[k];
+      else (process.env as Record<string, string | undefined>)[k] = v;
+    }
+  });
+  const setEnv = (k: string, v: string | undefined) => {
+    if (v === undefined) delete (process.env as Record<string, string | undefined>)[k];
+    else (process.env as Record<string, string | undefined>)[k] = v;
+  };
+
+  it("stamps the environment and the recipient on every push", () => {
+    setEnv("PUSH_ENV", "staging");
+    expect(buildMessage(payload, 0, 42).data).toMatchObject({ env: "staging", userId: "42" });
+  });
+
+  it("uses PUSH_ENV when valid, otherwise prod for a production build and dev elsewhere", () => {
+    setEnv("PUSH_ENV", "prod");
+    expect(pushEnv()).toBe("prod");
+    setEnv("PUSH_ENV", "nonsense");
+    setEnv("NODE_ENV", "production");
+    expect(pushEnv()).toBe("prod");
+    setEnv("PUSH_ENV", undefined);
+    setEnv("NODE_ENV", "development");
+    expect(pushEnv()).toBe("dev");
   });
 });
 

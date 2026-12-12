@@ -57,6 +57,7 @@ Stack (read by compose):
 | `POSTGRES_VERSION`, `POSTGRES_DB`, `POSTGRES_USER` | 16, albiz, albiz | Bundled database and backup tool. Never change the version on an existing volume; 18+ needs a different volume path |
 | `DB_POOL_MAX` | 10 | Database connections of the app |
 | `CRON_ENABLED` | false | Scheduled jobs |
+| `PUSH_ENV` | `prod` for a production build, else `dev` | `dev`, `staging` or `prod`. Stamped on every push; the web worker and the mobile apps ignore a push from another environment. Set it on every deployment (Vercel preview: `staging`) |
 | `BACKUP_SCHEDULE`, `BACKUP_KEEP_DAYS` | `30 2 * * *`, 7 | UTC |
 
 App:

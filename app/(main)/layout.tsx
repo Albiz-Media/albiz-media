@@ -4982,7 +4982,7 @@ function AuthSyncWrapper({ children, onInit }: { children: React.ReactNode, onIn
 
 function PushNotificationsSetup() {
   const { isSignedIn, currentUserId } = useContext(AuthContext);
-  usePushNotifications(isSignedIn && currentUserId > 0);
+  usePushNotifications(isSignedIn && currentUserId > 0, currentUserId);
   return null;
 }
 

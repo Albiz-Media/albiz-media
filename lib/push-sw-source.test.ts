@@ -14,7 +14,7 @@ const CONFIG = {
 type Listener = (event: Record<string, unknown>) => void;
 
 /** Runs the generated worker in a sandbox that looks enough like a service worker. */
-function runWorker(config = CONFIG) {
+function runWorker(config = CONFIG, appEnv = "dev") {
   const listeners: Record<string, Listener[]> = {};
   const order: string[] = [];
   const showNotification = vi.fn(() => Promise.resolve());
@@ -32,8 +32,8 @@ function runWorker(config = CONFIG) {
     initializeApp: vi.fn(),
     messaging: vi.fn(() => order.push("firebase.messaging")),
   };
-  const sandbox = { self, firebase, importScripts: vi.fn(), console: { log: vi.fn(), warn: vi.fn(), error: vi.fn() } };
-  vm.runInNewContext(buildPushServiceWorker(config), { ...sandbox, clients: self.clients });
+  const sandbox = { self, firebase, importScripts: vi.fn(), console: { log: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() } };
+  vm.runInNewContext(buildPushServiceWorker(config, appEnv), { ...sandbox, clients: self.clients });
   return { listeners, order, showNotification, firebase, sandbox };
 }
 
@@ -45,6 +45,15 @@ function pushEvent(payload: unknown) {
     waitUntil: (p: Promise<unknown>) => waits.push(p),
   };
   return { event, done: () => Promise.all(waits) };
+}
+
+async function deliver(listeners: Record<string, Listener[]>, data: Record<string, string>) {
+  const e = pushEvent({ data: { title: "T", body: "B", ...data } });
+  listeners.push[0](e.event);
+  await e.done();
+}
+function tell(listeners: Record<string, Listener[]>, message: unknown) {
+  listeners.message[0]({ data: message, waitUntil: () => {} });
 }
 
 describe("push service worker", () => {
@@ -105,5 +114,41 @@ describe("push service worker", () => {
     expect(listeners.push).toBeUndefined();
     expect(firebase.initializeApp).not.toHaveBeenCalled();
     expect(listeners.fetch).toHaveLength(1);
+  });
+
+  describe("environment and recipient guard", () => {
+    it("drops a push stamped for another environment", async () => {
+      const { listeners, showNotification } = runWorker(CONFIG, "prod");
+      await deliver(listeners, { env: "dev" });
+      expect(showNotification).not.toHaveBeenCalled();
+      await deliver(listeners, { env: "prod" });
+      expect(showNotification).toHaveBeenCalledTimes(1);
+    });
+
+    it("still shows pushes that carry no environment or recipient (older servers)", async () => {
+      const { listeners, showNotification } = runWorker();
+      await deliver(listeners, {});
+      expect(showNotification).toHaveBeenCalledTimes(1);
+    });
+
+    it("shows a push only to the account that is signed in", async () => {
+      const { listeners, showNotification } = runWorker();
+      tell(listeners, { type: "SESSION", userId: 13 });
+      await deliver(listeners, { userId: "14" });
+      expect(showNotification).not.toHaveBeenCalled();
+      await deliver(listeners, { userId: "13" });
+      expect(showNotification).toHaveBeenCalledTimes(1);
+    });
+
+    it("shows nothing after sign-out, and again after the next sign-in", async () => {
+      const { listeners, showNotification } = runWorker();
+      tell(listeners, { type: "SESSION", userId: 13 });
+      tell(listeners, { type: "SIGN_OUT" });
+      await deliver(listeners, { userId: "13" });
+      expect(showNotification).not.toHaveBeenCalled();
+      tell(listeners, { type: "SESSION", userId: 13 });
+      await deliver(listeners, { userId: "13" });
+      expect(showNotification).toHaveBeenCalledTimes(1);
+    });
   });
 });

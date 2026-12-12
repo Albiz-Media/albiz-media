@@ -65,6 +65,22 @@ const TRANSIENT_CODES = new Set([
   "app/network-timeout",
 ]);
 
+// ─── Which environment sent it ───────────────────────────────────────────────
+
+export const PUSH_ENVS = ["dev", "staging", "prod"] as const;
+export type PushEnv = (typeof PUSH_ENVS)[number];
+
+/**
+ * Stamped on every push (`env`). A phone or browser built for another environment
+ * drops it. Set `PUSH_ENV` on each deployment; without it, a production build is
+ * "prod" and everything else (local development) is "dev".
+ */
+export function pushEnv(): PushEnv {
+  const value = process.env.PUSH_ENV;
+  if ((PUSH_ENVS as readonly string[]).includes(value ?? "")) return value as PushEnv;
+  return process.env.NODE_ENV === "production" ? "prod" : "dev";
+}
+
 // ─── Firebase ────────────────────────────────────────────────────────────────
 
 let projectId: string | null = null;
@@ -101,7 +117,7 @@ const toAbsolute = (path: string | undefined, appUrl: string) => {
  * `apns` for iPhone (sound, badge), `android` (channel, priority), `webpush`.
  * The `type: "DATA_ONLY"` and `url` fields stay because the website reads them.
  */
-export function buildMessage(payload: PushPayload, badge: number) {
+export function buildMessage(payload: PushPayload, badge: number, recipientId: number) {
   const appUrl = process.env.APP_URL || process.env.NEXTAUTH_URL || "http://localhost:3000";
   const title = payload.title || "Notification";
   const body = payload.body || "";
@@ -122,6 +138,9 @@ export function buildMessage(payload: PushPayload, badge: number) {
       type: "DATA_ONLY",
       kind: payload.kind,
       entityId,
+      // Lets a device check the push is for this build and for the signed-in person.
+      env: pushEnv(),
+      userId: String(recipientId),
     },
     android: {
       priority: isMessage ? ("high" as const) : ("normal" as const),
@@ -182,7 +201,7 @@ export async function sendPushToUser(
     const badge = tokens.some((t) => t.platform === "ios")
       ? await prisma.notification.count({ where: { recipientId: userId, unread: true } })
       : 0;
-    const message = buildMessage(payload, badge);
+    const message = buildMessage(payload, badge, userId);
 
     const send = (list: Tokens) => messaging.sendEachForMulticast({ tokens: list.map((t) => t.token), ...message });
     const codeOf = (r: { success: boolean; error?: { code?: string; message?: string } }) => {

@@ -26,7 +26,7 @@ export function hasFirebaseConfig(config: FirebaseWebConfig): boolean {
 
 const FIREBASE_SDK = "https://www.gstatic.com/firebasejs/10.12.0";
 
-export function buildPushServiceWorker(config: FirebaseWebConfig): string {
+export function buildPushServiceWorker(config: FirebaseWebConfig, appEnv: string): string {
   // Only inject the Firebase block when config is actually present so the SW
   // never enters a broken state (which would intercept all page fetches and
   // make them throw TypeError: Failed to fetch).
@@ -34,6 +34,60 @@ export function buildPushServiceWorker(config: FirebaseWebConfig): string {
     ? `
 // Registered BEFORE firebase.messaging(): listeners run in registration order and
 // stopping propagation keeps the SDK's own push handler from ever seeing a push.
+// Who is signed in on this browser: undefined = not told yet, null = signed out, else the user id.
+// The page tells us (SESSION / SIGN_OUT). Kept in IndexedDB too, because the browser stops an
+// idle worker and a push often arrives with no page open.
+var APP_ENV = ${JSON.stringify(appEnv)};
+var session = undefined;
+var sessionLoaded = null;
+
+function withStore(mode, run) {
+  return new Promise(function(resolve, reject) {
+    if (typeof indexedDB === 'undefined') { reject(new Error('no indexedDB')); return; }
+    var open = indexedDB.open('albiz-push', 1);
+    open.onupgradeneeded = function() { open.result.createObjectStore('kv'); };
+    open.onerror = function() { reject(open.error); };
+    open.onsuccess = function() {
+      var db = open.result;
+      var tx = db.transaction('kv', mode);
+      var req = run(tx.objectStore('kv'));
+      tx.oncomplete = function() { db.close(); resolve(req && req.result); };
+      tx.onerror = function() { reject(tx.error); };
+    };
+  });
+}
+
+function loadSession() {
+  if (!sessionLoaded) {
+    sessionLoaded = withStore('readonly', function(store) { return store.get('session'); })
+      .then(function(value) { if (session === undefined && value !== undefined) session = value; })
+      .catch(function() {});
+  }
+  return sessionLoaded;
+}
+
+function saveSession() {
+  return withStore('readwrite', function(store) { return store.put(session, 'session'); }).catch(function() {});
+}
+
+// Why a push must not be shown, or null to show it.
+function dropReason(data) {
+  if (data.env && data.env !== APP_ENV) return 'another environment (' + data.env + ')';
+  if (session === null) return 'nobody is signed in on this browser';
+  if (data.userId && session !== undefined && String(session) !== String(data.userId)) return 'meant for another account';
+  return null;
+}
+
+self.addEventListener('message', function(event) {
+  var message = event.data;
+  if (!message || typeof message !== 'object') return;
+  if (message.type === 'SESSION' && message.userId) session = String(message.userId);
+  else if (message.type === 'SIGN_OUT') session = null;
+  else return;
+  sessionLoaded = Promise.resolve();
+  event.waitUntil(saveSession());
+});
+
 self.addEventListener('push', function(event) {
   event.stopImmediatePropagation();
   var raw = null;
@@ -52,6 +106,17 @@ self.addEventListener('push', function(event) {
 
 function showPush(raw) {
   var data = (raw && raw.data) || {};
+  return loadSession().then(function() {
+    var reason = dropReason(data);
+    if (reason) {
+      console.info('[push-sw] push dropped:', reason);
+      return undefined;
+    }
+    return display(raw, data);
+  });
+}
+
+function display(raw, data) {
   var note = (raw && raw.notification) || {};
   var title = data.title || note.title || 'New notification';
   var options = {

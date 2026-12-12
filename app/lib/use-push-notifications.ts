@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { getToken } from "firebase/messaging";
+import { explainPushClientError } from "@/app/lib/push/classify-client-error";
 import { isStaleSubscriptionError, subscriptionMatchesVapid } from "@/app/lib/push/vapid";
 import { getFirebaseMessaging } from "@/lib/firebase-client";
 import { Capacitor } from "@capacitor/core";
@@ -38,8 +39,20 @@ function registerWithServer(token: string) {
   });
 }
 
+/**
+ * Tells the push service worker who is signed in (a number) or that nobody is (null), so it
+ * only shows pushes meant for this person. Web only; an app install has no such worker.
+ */
+export function tellPushWorker(userId: number | null): void {
+  if (typeof navigator === "undefined" || !("serviceWorker" in navigator) || Capacitor.isNativePlatform()) return;
+  navigator.serviceWorker.ready
+    .then((reg) => reg.active?.postMessage(userId ? { type: "SESSION", userId } : { type: "SIGN_OUT" }))
+    .catch(() => {});
+}
+
 /** Stops pushes to this browser or install. Call it before signing out. */
 export async function unregisterPushDevice(): Promise<void> {
+  tellPushWorker(null);
   const installationId = getInstallationId();
   if (!installationId) return;
   try {
@@ -106,12 +119,12 @@ async function acquireAndRegisterToken(): Promise<void> {
     // Push notifications unavailable (offline, blocked, misconfigured Firebase)
     // — not a fatal error, just log at debug level.
     if (process.env.NODE_ENV === "development") {
-      console.warn("[PushNotifications] Token registration skipped:", err instanceof Error ? err.message : err);
+      console.warn("[PushNotifications] Token registration skipped:", explainPushClientError(err));
     }
   }
 }
 
-export function usePushNotifications(enabled = true) {
+export function usePushNotifications(enabled = true, userId?: number) {
   const [permission, setPermission] = useState<NotificationPermission>("default");
   const [isRegistering, setIsRegistering] = useState(false);
   const [isAvailable, setIsAvailable] = useState(false);
@@ -147,6 +160,11 @@ export function usePushNotifications(enabled = true) {
       setPermission(Notification.permission);
     }
   }, [enabled]);
+
+  // Keep the worker told who is signed in, as soon as the worker exists and after any change.
+  useEffect(() => {
+    if (enabled && userId && userId > 0) tellPushWorker(userId);
+  }, [enabled, userId]);
 
   const registerToken = useCallback((): Promise<void> => {
     registering ??= acquireAndRegisterToken().finally(() => {

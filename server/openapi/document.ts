@@ -2,6 +2,7 @@ import { OpenAPIRegistry, OpenApiGeneratorV3 } from "@asteasolutions/zod-to-open
 import { ERROR_STATUS, type ErrorCode } from "@/server/http/errors";
 import { AppConfigSchema } from "@/server/schemas/app-config";
 import * as auth from "@/server/schemas/auth";
+import * as content from "@/server/schemas/content";
 import * as device from "@/server/schemas/device";
 import { ClientInfoHeadersSchema, ErrorResponseSchema, dataResponse } from "@/server/schemas/common";
 import { z } from "@/server/schemas/zod";
@@ -30,6 +31,7 @@ type Endpoint = {
   tag: string;
   summary: string;
   body?: z.ZodType;
+  query?: z.ZodObject;
   status?: 200 | 201;
   response: z.ZodType;
   signedIn?: boolean;
@@ -62,7 +64,7 @@ const signedIn = (
   operationId: string,
   summary: string,
   response: z.ZodType,
-  extra: { body?: z.ZodType; codes?: ErrorCode[]; tag?: string } = {},
+  extra: { body?: z.ZodType; query?: z.ZodObject; status?: 200 | 201; codes?: ErrorCode[]; tag?: string } = {},
 ): Endpoint => ({
   method,
   path,
@@ -70,6 +72,8 @@ const signedIn = (
   tag: extra.tag ?? "Account",
   summary,
   body: extra.body,
+  query: extra.query,
+  status: extra.status,
   response,
   signedIn: true,
   codes: [...SIGNED_IN, ...(extra.body ? (["VALIDATION_FAILED"] as ErrorCode[]) : []), ...(extra.codes ?? [])],
@@ -115,6 +119,40 @@ function notifications(): Endpoint[] {
   ];
 }
 
+// Batch 1: feed, article reader, saving, likes, follows, getting started.
+function reading(): Endpoint[] {
+  return [
+    signedIn("get", "/feed", "getFeed", "One page of the ranked feed for a chip, with this person's likes, saves and follows",
+      content.FeedPageSchema, { tag: "Feed", query: content.FeedQuerySchema, codes: ["VALIDATION_FAILED", "RATE_LIMITED"] }),
+    signedIn("get", "/articles/{key}", "getArticle", "One story or Circle post by number or link name, with its body as blocks",
+      content.ArticleSchema, { tag: "Feed", codes: ["NOT_FOUND"] }),
+    signedIn("put", "/posts/{id}/like", "likePost", "Like a story or post (safe to repeat)", content.LikeStateSchema,
+      { tag: "Social", codes: ["NOT_FOUND", "RATE_LIMITED", "VALIDATION_FAILED"] }),
+    signedIn("delete", "/posts/{id}/like", "unlikePost", "Take a like back (safe to repeat)", content.LikeStateSchema,
+      { tag: "Social", codes: ["NOT_FOUND", "RATE_LIMITED", "VALIDATION_FAILED"] }),
+    signedIn("put", "/users/{id}/follow", "followUser", "Follow someone (safe to repeat)", content.FollowStateSchema,
+      { tag: "Social", codes: ["NOT_FOUND", "RATE_LIMITED", "VALIDATION_FAILED"] }),
+    signedIn("delete", "/users/{id}/follow", "unfollowUser", "Stop following someone (safe to repeat)", content.FollowStateSchema,
+      { tag: "Social", codes: ["NOT_FOUND", "RATE_LIMITED", "VALIDATION_FAILED"] }),
+    signedIn("get", "/saved/folders", "listSaveFolders", "Quick Save, then the person's folders", content.SaveFoldersSchema,
+      { tag: "Saved" }),
+    signedIn("post", "/saved/folders", "createSaveFolder", "Make a new folder", content.SaveFolderSchema,
+      { tag: "Saved", body: content.CreateFolderRequestSchema, status: 201, codes: ["RATE_LIMITED"] }),
+    signedIn("put", "/saved/{postId}", "savePost", "Save to Quick Save (folderId null) or a folder; saving again moves it",
+      content.SavedStateSchema, { tag: "Saved", body: content.SaveRequestSchema, codes: ["NOT_FOUND"] }),
+    signedIn("delete", "/saved/{postId}", "unsavePost", "Remove from saved (safe to repeat)", content.SavedStateSchema,
+      { tag: "Saved" }),
+    signedIn("get", "/topics", "listTopics", "Topics to pick in getting started", content.TopicsSchema, { tag: "Setup" }),
+    signedIn("get", "/me/interests", "getInterests", "The topics the person picked", content.InterestsSchema, { tag: "Setup" }),
+    signedIn("put", "/me/interests", "setInterests", "Replace the person's topics (unknown ids are ignored)",
+      content.InterestsSchema, { tag: "Setup", body: content.UpdateInterestsRequestSchema, codes: ["RATE_LIMITED"] }),
+    signedIn("get", "/people/suggested", "suggestedPeople", "People worth following, not yet followed",
+      content.SuggestedPeopleSchema, { tag: "Setup" }),
+    signedIn("patch", "/me", "updateMe", "Birth year (13 or older) and gender; only the fields sent change",
+      auth.ProfileSchema, { tag: "Setup", body: content.UpdateMeRequestSchema, codes: ["RATE_LIMITED"] }),
+  ];
+}
+
 const ENDPOINTS: Endpoint[] = [
   {
     method: "get",
@@ -147,6 +185,7 @@ const ENDPOINTS: Endpoint[] = [
     auth.SentResponseSchema, []),
   ...account(),
   ...notifications(),
+  ...reading(),
 ];
 
 /** `{id}` in a path must be declared, or generated clients cannot call it. */
@@ -176,6 +215,7 @@ export function buildOpenApiDocument() {
       request: {
         headers: ClientInfoHeadersSchema,
         ...pathParams(endpoint.path),
+        ...(endpoint.query ? { query: endpoint.query } : {}),
         ...(endpoint.body
           ? { body: { required: true, content: { "application/json": { schema: endpoint.body } } } }
           : {}),

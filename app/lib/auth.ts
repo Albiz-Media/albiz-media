@@ -2,8 +2,14 @@ import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/auth";
 import { endAllSessions } from "@/server/auth/sessions";
+import { bridgedWebUser } from "@/server/http/web-bridge";
 
 export async function getAuthUser(request?: NextRequest) {
+  // A mobile route calling this website handler for a person it has already checked
+  // (server/http/web-bridge.ts). Only server code can set this; it never comes from a request.
+  const bridged = bridgedWebUser();
+  if (bridged) return bridged;
+
   try {
     const session = await auth();
     if (!session?.user) return null;

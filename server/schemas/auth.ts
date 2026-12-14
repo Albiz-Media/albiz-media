@@ -48,6 +48,9 @@ export const ProfileSchema = z
     canPost: z.boolean(),
     twoFactorEnabled: z.boolean(),
     createdAt: dateTime,
+    // Added after the first app build: optional, so app and server can ship in either order.
+    birthYear: z.number().int().nullable().optional().openapi({ description: "Null until the person answers it in getting started." }),
+    gender: z.enum(["male", "female"]).nullable().optional().openapi({ description: "Null when not given or 'prefer not to say'." }),
   })
   .openapi("Profile");
 

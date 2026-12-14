@@ -35,3 +35,22 @@ export async function readJson<S extends z.ZodType>(request: Request, schema: S)
   }
   return result.data;
 }
+
+/** Reads the query string and checks it against the schema of the endpoint. */
+export function readQuery<S extends z.ZodType>(request: Request, schema: S): z.infer<S> {
+  const params = Object.fromEntries(new URL(request.url).searchParams);
+  const result = schema.safeParse(params);
+  if (!result.success) {
+    throw new ApiError("VALIDATION_FAILED", "Some parameters are missing or not valid.", { fields: fieldErrors(result.error) });
+  }
+  return result.data;
+}
+
+/** A positive whole number from the path, or NOT_FOUND (a bad id names nothing). */
+export function idParam(value: string, what = "This"): number {
+  const id = Number(value);
+  if (!/^\d+$/.test(value) || !Number.isSafeInteger(id) || id <= 0) {
+    throw new ApiError("NOT_FOUND", `${what} isn't here any more.`);
+  }
+  return id;
+}

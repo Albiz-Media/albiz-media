@@ -47,6 +47,8 @@ export async function getProfile(userId: number): Promise<Profile> {
     canPost: user.canPost,
     twoFactorEnabled: user.twoFactorEnabled,
     createdAt: user.createdAt.toISOString(),
+    birthYear: user.birthYear ?? null,
+    gender: user.gender === "male" || user.gender === "female" ? user.gender : null,
   };
 }
 

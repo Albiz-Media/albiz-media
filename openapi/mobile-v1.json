@@ -1341,9 +1341,9 @@
           "interests": {
             "type": "array",
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/Topic"
             },
-            "description": "Topic ids the person picked."
+            "description": "Topics the person picked, in the order picked."
           },
           "twoFactorEnabled": {
             "type": "boolean"

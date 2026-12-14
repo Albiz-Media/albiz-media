@@ -5,6 +5,7 @@ import { ApiError } from "@/server/http/errors";
 import type { FeedPage } from "@/server/schemas/content";
 import type { MyOverview, PersonProfile } from "@/server/schemas/people";
 import { loadWebPosts, toFeedItems } from "./content-mapping";
+import { SETUP_TOPICS } from "./getting-started";
 
 /**
  * Profiles: yours and other people's, and the stories and posts on them. Visibility follows the
@@ -104,6 +105,13 @@ export async function personContent(
   return { items, nextCursor: rows.length > options.limit && last ? encodeCursor({ at: last.createdAt, id: last.id }) : null };
 }
 
+const SETUP_TOPIC_LABELS = new Map(SETUP_TOPICS.map((topic) => [topic.id, topic.label]));
+
+/** A picked topic's name; topics picked on the website before the fixed list keep their own word. */
+function topicLabel(id: string): string {
+  return SETUP_TOPIC_LABELS.get(id) ?? id.charAt(0).toUpperCase() + id.slice(1);
+}
+
 /** Everything the You tab shows in one call. */
 export async function myOverview(userId: number): Promise<MyOverview> {
   const [profile, savedCount, folderCount, interests, security] = await Promise.all([
@@ -117,7 +125,7 @@ export async function myOverview(userId: number): Promise<MyOverview> {
     profile,
     savedCount,
     folderCount,
-    interests: interests.map((row) => row.name),
+    interests: interests.map((row) => ({ id: row.name, label: topicLabel(row.name) })),
     twoFactorEnabled: security?.twoFactorEnabled ?? false,
   };
 }

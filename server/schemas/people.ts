@@ -1,4 +1,4 @@
-import { FeedPageSchema } from "./content";
+import { FeedPageSchema, TopicSchema } from "./content";
 import { z } from "./zod";
 
 // Batch 2 of the mobile app: profiles (yours and others'), editing yours, the saved library,
@@ -50,7 +50,7 @@ export const MyOverviewSchema = z
     profile: PersonProfileSchema,
     savedCount: z.number().int(),
     folderCount: z.number().int(),
-    interests: z.array(z.string()).openapi({ description: "Topic ids the person picked." }),
+    interests: z.array(TopicSchema).openapi({ description: "Topics the person picked, in the order picked." }),
     twoFactorEnabled: z.boolean(),
   })
   .openapi("MyOverview");

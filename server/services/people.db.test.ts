@@ -279,7 +279,10 @@ d("Batch 2 mobile routes: profiles, edit, saved library, mute, block, report (re
     expect(page2.data.items.map((i: any) => i.id)).toEqual([a1.id]);
     expect((await call("items", "GET", { token, query: "folder=999999999" })).code).toBe("NOT_FOUND");
 
+    await prisma.userInterest.createMany({ data: [{ userId: me.id, name: "ai" }, { userId: me.id, name: "crypto" }] });
     const overview = (await call("overview", "GET", { token })).data;
     expect(overview).toMatchObject({ savedCount: 4, folderCount: 1, twoFactorEnabled: false, profile: { id: me.id, viewer: { isMe: true } } });
+    // Topic names come with the ids; a topic from before the fixed list keeps its own word.
+    expect(overview.interests).toEqual([{ id: "ai", label: "AI" }, { id: "crypto", label: "Crypto" }]);
   });
 });

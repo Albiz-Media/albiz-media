@@ -57,7 +57,16 @@ export type WebAnswer = { status: number; json: any; retryAfter: string | null }
 export async function callWebRoute<P = Record<string, never>>(
   user: WebUser,
   handler: RouteHandler<P>,
-  options: { method?: string; path: string; query?: Record<string, string | number | undefined | null>; body?: unknown; params?: P; headers?: Record<string, string> },
+  options: {
+    method?: string;
+    path: string;
+    query?: Record<string, string | number | undefined | null>;
+    body?: unknown;
+    /** A multipart upload (file fields), sent as-is instead of [body]. */
+    form?: FormData;
+    params?: P;
+    headers?: Record<string, string>;
+  },
 ): Promise<WebAnswer> {
   const url = new URL(options.path, "http://albiz.internal");
   for (const [key, value] of Object.entries(options.query ?? {})) {
@@ -65,8 +74,8 @@ export async function callWebRoute<P = Record<string, never>>(
   }
   const request = new NextRequest(url, {
     method: options.method ?? "GET",
-    headers: { ...(options.body !== undefined ? { "content-type": "application/json" } : {}), ...options.headers },
-    body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+    headers: { ...(options.body !== undefined && !options.form ? { "content-type": "application/json" } : {}), ...options.headers },
+    body: options.form ?? (options.body !== undefined ? JSON.stringify(options.body) : undefined),
   });
   const response = await store.run(user, () => handler(request, { params: Promise.resolve((options.params ?? {}) as P) }));
   const text = await response.text();

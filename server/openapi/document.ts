@@ -3,6 +3,7 @@ import { ERROR_STATUS, type ErrorCode } from "@/server/http/errors";
 import { AppConfigSchema } from "@/server/schemas/app-config";
 import * as auth from "@/server/schemas/auth";
 import * as content from "@/server/schemas/content";
+import * as people from "@/server/schemas/people";
 import * as device from "@/server/schemas/device";
 import { ClientInfoHeadersSchema, ErrorResponseSchema, dataResponse } from "@/server/schemas/common";
 import { z } from "@/server/schemas/zod";
@@ -31,6 +32,8 @@ type Endpoint = {
   tag: string;
   summary: string;
   body?: z.ZodType;
+  /** A file upload: the body is multipart/form-data instead of JSON. */
+  multipart?: boolean;
   query?: z.ZodObject;
   status?: 200 | 201;
   response: z.ZodType;
@@ -64,7 +67,7 @@ const signedIn = (
   operationId: string,
   summary: string,
   response: z.ZodType,
-  extra: { body?: z.ZodType; query?: z.ZodObject; status?: 200 | 201; codes?: ErrorCode[]; tag?: string } = {},
+  extra: { body?: z.ZodType; multipart?: boolean; query?: z.ZodObject; status?: 200 | 201; codes?: ErrorCode[]; tag?: string } = {},
 ): Endpoint => ({
   method,
   path,
@@ -72,6 +75,7 @@ const signedIn = (
   tag: extra.tag ?? "Account",
   summary,
   body: extra.body,
+  multipart: extra.multipart,
   query: extra.query,
   status: extra.status,
   response,
@@ -149,7 +153,39 @@ function reading(): Endpoint[] {
     signedIn("get", "/people/suggested", "suggestedPeople", "People worth following, not yet followed",
       content.SuggestedPeopleSchema, { tag: "Setup" }),
     signedIn("patch", "/me", "updateMe", "Birth year (13 or older) and gender; only the fields sent change",
-      auth.ProfileSchema, { tag: "Setup", body: content.UpdateMeRequestSchema, codes: ["RATE_LIMITED"] }),
+      auth.ProfileSchema, { tag: "Setup", body: people.UpdateMeRequestSchema, codes: ["RATE_LIMITED"] }),
+  ];
+}
+
+// Batch 2: profiles, editing yours, the saved library, mute, block, report.
+function profiles(): Endpoint[] {
+  const tag = "People";
+  return [
+    signedIn("get", "/me/overview", "getMyOverview", "Everything the You tab shows", people.MyOverviewSchema, { tag }),
+    signedIn("get", "/users/{id}", "getPerson", "A person's profile, by number or username", people.PersonProfileSchema,
+      { tag, codes: ["NOT_FOUND"] }),
+    signedIn("get", "/users/{id}/content", "getPersonContent", "A person's stories (kind=article) or Circle posts (kind=post)",
+      content.FeedPageSchema, { tag, query: people.PersonContentQuerySchema, codes: ["NOT_FOUND", "VALIDATION_FAILED"] }),
+    signedIn("get", "/handles/{handle}", "checkHandle", "Whether a username can be yours", people.HandleAvailabilitySchema,
+      { tag, codes: ["RATE_LIMITED"] }),
+    signedIn("put", "/me/photo", "setProfilePhoto", "Upload a new profile photo (JPEG, PNG or WebP, under 8 MB)",
+      people.PhotoResultSchema, { tag, body: people.PhotoUploadSchema, multipart: true, codes: ["RATE_LIMITED"] }),
+    signedIn("delete", "/me/photo", "removeProfilePhoto", "Remove the profile photo", people.PhotoResultSchema, { tag }),
+    signedIn("put", "/me/cover", "setCoverPhoto", "Upload a new cover (JPEG, PNG or WebP, under 8 MB)",
+      people.PhotoResultSchema, { tag, body: people.PhotoUploadSchema, multipart: true, codes: ["RATE_LIMITED"] }),
+    signedIn("delete", "/me/cover", "removeCoverPhoto", "Remove the cover", people.PhotoResultSchema, { tag }),
+    signedIn("put", "/users/{id}/mute", "muteUser", "Mute someone (their posts leave your feed)", people.MuteStateSchema,
+      { tag: "Safety", codes: ["NOT_FOUND", "VALIDATION_FAILED", "RATE_LIMITED"] }),
+    signedIn("delete", "/users/{id}/mute", "unmuteUser", "Unmute someone", people.MuteStateSchema,
+      { tag: "Safety", codes: ["NOT_FOUND", "VALIDATION_FAILED", "RATE_LIMITED"] }),
+    signedIn("put", "/users/{id}/block", "blockUser", "Block someone (also ends follows both ways)", people.BlockStateSchema,
+      { tag: "Safety", codes: ["NOT_FOUND", "VALIDATION_FAILED", "RATE_LIMITED"] }),
+    signedIn("delete", "/users/{id}/block", "unblockUser", "Unblock someone", people.BlockStateSchema,
+      { tag: "Safety", codes: ["NOT_FOUND", "VALIDATION_FAILED", "RATE_LIMITED"] }),
+    signedIn("post", "/posts/{id}/report", "reportPost", "Report a story or post to the editors", auth.DoneResponseSchema,
+      { tag: "Safety", body: people.ReportRequestSchema, codes: ["NOT_FOUND", "RATE_LIMITED"] }),
+    signedIn("get", "/saved/items", "listSavedItems", "Saved stories and posts, by folder and kind", content.FeedPageSchema,
+      { tag: "Saved", query: people.SavedItemsQuerySchema, codes: ["NOT_FOUND", "VALIDATION_FAILED"] }),
   ];
 }
 
@@ -186,6 +222,7 @@ const ENDPOINTS: Endpoint[] = [
   ...account(),
   ...notifications(),
   ...reading(),
+  ...profiles(),
 ];
 
 /** `{id}` in a path must be declared, or generated clients cannot call it. */
@@ -217,7 +254,7 @@ export function buildOpenApiDocument() {
         ...pathParams(endpoint.path),
         ...(endpoint.query ? { query: endpoint.query } : {}),
         ...(endpoint.body
-          ? { body: { required: true, content: { "application/json": { schema: endpoint.body } } } }
+          ? { body: { required: true, content: { [endpoint.multipart ? "multipart/form-data" : "application/json"]: { schema: endpoint.body } } } }
           : {}),
       },
       responses: {

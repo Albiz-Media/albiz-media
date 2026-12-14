@@ -1,3 +1,5 @@
+import { refreshArticleMedia } from "@/lib/article-media";
+import { blobStorageService } from "@/lib/blob-storage";
 import { prisma } from "@/lib/prisma";
 import { articleBlocks, htmlToText, readMinutes } from "@/server/content/article-blocks";
 import type { Author, FeedItem } from "@/server/schemas/content";
@@ -8,7 +10,7 @@ import type { Author, FeedItem } from "@/server/schemas/content";
  * follows the author. One query per kind for the whole page, never one per item.
  */
 
-type WebPost = {
+export type WebPost = {
   id: number;
   userId: number;
   type: string;
@@ -108,6 +110,43 @@ export async function toFeedItems(viewerId: number, posts: WebPost[]): Promise<F
           isOwn: author.id === viewerId,
         },
       } satisfies FeedItem,
+    ];
+  });
+}
+
+/**
+ * Posts by id, in the same shape as the website's feed returns them, in the order asked.
+ * For lists the feed does not cover (a person's stories and posts, saved items). Callers decide
+ * who may see what before calling this.
+ */
+export async function loadWebPosts(ids: number[]): Promise<WebPost[]> {
+  if (ids.length === 0) return [];
+  const rows = await prisma.post.findMany({
+    where: { id: { in: ids } },
+    include: {
+      articleContent: { select: { paragraphs: true } },
+      user: { select: { id: true, name: true, handle: true, avatar: true, title: true, verified: true, isPremium: true } },
+    },
+  });
+  const byId = new Map(rows.map((row) => [row.id, row]));
+  return ids.flatMap((id) => {
+    const p = byId.get(id);
+    if (!p) return [];
+    return [
+      {
+        id: p.id,
+        userId: p.userId,
+        type: p.type.toLowerCase(),
+        content: p.content,
+        title: p.title,
+        description: p.description,
+        image: blobStorageService.resolveMediaUrl(p.image) ?? null,
+        tags: p.tags,
+        slug: p.slug,
+        reason: null,
+        articleContent: p.articleContent ? { paragraphs: refreshArticleMedia(p.articleContent.paragraphs) } : undefined,
+        user: { ...p.user, avatar: blobStorageService.resolveMediaUrl(p.user.avatar) ?? null },
+      },
     ];
   });
 }

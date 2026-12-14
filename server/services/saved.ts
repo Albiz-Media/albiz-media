@@ -2,7 +2,9 @@ import { blobStorageService } from "@/lib/blob-storage";
 import { prisma } from "@/lib/prisma";
 import { ApiError } from "@/server/http/errors";
 import { callWebRoute, loadWebUser, throwIfWebFailed } from "@/server/http/web-bridge";
-import type { SaveFolder } from "@/server/schemas/content";
+import { afterKeyset, decodeCursor, encodeCursor } from "@/server/http/cursor";
+import type { FeedPage, SaveFolder } from "@/server/schemas/content";
+import { loadWebPosts, toFeedItems } from "./content-mapping";
 
 /**
  * Saving uses the website's own routes (`/api/user/saved`, `/api/user/collections`), so the rules
@@ -78,4 +80,43 @@ export async function unsavePost(userId: number, postId: number): Promise<{ save
   const answer = await callWebRoute(user, (await import("@/app/api/user/saved/route")).DELETE, { method: "DELETE", path: "/api/user/saved", body: { postId } });
   throwIfWebFailed(answer);
   return { saved: false, folderId: null };
+}
+
+/**
+ * The saved library: newest saved first, by folder ("all", "quick" or a folder id) and kind.
+ * Stories that are no longer published, were flagged, or whose author is gone or blocked
+ * (either way) are left out; they come back if that changes.
+ */
+export async function listSaved(
+  userId: number,
+  options: { folder: string; kind: "all" | "article" | "post"; cursor?: string; limit: number },
+): Promise<FeedPage> {
+  const folderId = options.folder === "all" ? undefined : options.folder === "quick" ? null : Number(options.folder);
+  if (typeof folderId === "number") await assertOwnFolder(userId, folderId);
+  const blocked = await prisma.blockedUser.findMany({
+    where: { OR: [{ blockerId: userId }, { blockedId: userId }] },
+    select: { blockerId: true, blockedId: true },
+  });
+  const hidden = [...new Set(blocked.map((b) => (b.blockerId === userId ? b.blockedId : b.blockerId)))];
+  const after = decodeCursor(options.cursor);
+  const rows = await prisma.savedPost.findMany({
+    where: {
+      userId,
+      ...(folderId === undefined ? {} : { collectionId: folderId }),
+      post: {
+        status: "published",
+        flagged: false,
+        ...(options.kind === "all" ? {} : { type: options.kind === "article" ? "ARTICLE" : "POST" }),
+        user: { banned: false, deactivatedAt: null, id: { notIn: hidden } },
+      },
+      ...afterKeyset(after),
+    },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take: options.limit + 1,
+    select: { id: true, postId: true, createdAt: true },
+  });
+  const page = rows.slice(0, options.limit);
+  const items = await toFeedItems(userId, await loadWebPosts(page.map((row) => row.postId)));
+  const last = page[page.length - 1];
+  return { items, nextCursor: rows.length > options.limit && last ? encodeCursor({ at: last.createdAt, id: last.id }) : null };
 }

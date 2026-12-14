@@ -6,10 +6,11 @@ import { limit } from "@/server/http/limit";
 import { ok } from "@/server/http/respond";
 import { readJson } from "@/server/http/validate";
 import { DeleteAccountRequestSchema } from "@/server/schemas/auth";
-import { UpdateMeRequestSchema } from "@/server/schemas/content";
+import { UpdateMeRequestSchema } from "@/server/schemas/people";
 import { canDeleteSelf, scheduleDeletion } from "@/server/services/account-deletion";
 import { confirmIdentity } from "@/server/services/identity";
 import { updateBasics } from "@/server/services/getting-started";
+import { updateProfile } from "@/server/services/profile-edit";
 import { getProfile } from "@/server/services/mobile-auth";
 
 export const GET = mobileRoute(async ({ request }) => {
@@ -17,12 +18,14 @@ export const GET = mobileRoute(async ({ request }) => {
   return ok(await getProfile(userId));
 });
 
-// Getting started: birth year (13 or older) and gender. Only the fields sent change.
+// Getting started (birth year 13+, gender) and Edit profile (name, username, headline, bio,
+// location, website). Only the fields sent change.
 export const PATCH = mobileRoute(async ({ request }) => {
   const { userId } = await requireMobileUser(request);
   await limit(`profile-update:${userId}`, 30, 60_000);
-  const update = await readJson(request, UpdateMeRequestSchema);
-  await updateBasics(userId, update);
+  const { birthYear, gender, ...profile } = await readJson(request, UpdateMeRequestSchema);
+  if (Object.values(profile).some((value) => value !== undefined)) await updateProfile(userId, profile);
+  if (birthYear !== undefined || gender !== undefined) await updateBasics(userId, { birthYear, gender });
   return ok(await getProfile(userId));
 });
 

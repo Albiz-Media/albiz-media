@@ -150,22 +150,6 @@ export const SuggestedPersonSchema = AuthorSchema.extend({
 
 export const SuggestedPeopleSchema = z.array(SuggestedPersonSchema).openapi("SuggestedPeople");
 
-/** Albiz is for people aged 13 and over (approved getting-started design). */
-export const MINIMUM_AGE = 13;
-
-export const UpdateMeRequestSchema = z
-  .object({
-    birthYear: z
-      .number()
-      .int()
-      .min(1900, "Pick a year after 1900.")
-      .refine((year) => year <= new Date().getUTCFullYear() - MINIMUM_AGE, `You must be ${MINIMUM_AGE} or older to use Albiz.`)
-      .optional(),
-    gender: z.enum(["male", "female", "unspecified"]).optional().openapi({ description: "'unspecified' is 'Prefer not to say'." }),
-  })
-  .refine((body) => body.birthYear !== undefined || body.gender !== undefined, { message: "Send birthYear or gender." })
-  .openapi("UpdateMeRequest");
-
 export type FeedItem = z.infer<typeof FeedItemSchema>;
 export type FeedPage = z.infer<typeof FeedPageSchema>;
 export type Article = z.infer<typeof ArticleSchema>;

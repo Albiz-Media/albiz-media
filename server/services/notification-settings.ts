@@ -35,15 +35,33 @@ export async function getNotificationSettings(userId: number): Promise<Notificat
   return mergeSettings(user?.notificationPrefs);
 }
 
+/**
+ * Changes only the switches that were sent. The same JSON also holds other settings (language,
+ * time zone, currency from the web's Language & region tab), so every other key is kept. One
+ * statement, so two saves at the same moment both land. A stored value that is not an object
+ * counts as empty (jsonb `||` would turn it into an array).
+ */
 export async function updateNotificationSettings(
   userId: number,
   update: NotificationSettingsUpdate,
 ): Promise<NotificationSettings> {
-  const current = await getNotificationSettings(userId);
-  const next: NotificationSettings = {
-    push: { ...current.push, ...update.push },
-    email: { ...current.email, ...update.email },
-  };
-  await prisma.user.update({ where: { id: userId }, data: { notificationPrefs: next } });
-  return next;
+  const push = JSON.stringify(update.push ?? {});
+  const email = JSON.stringify(update.email ?? {});
+  const rows = await prisma.$queryRaw<{ notificationPrefs: unknown }[]>`
+    UPDATE "User"
+    SET "notificationPrefs" =
+      (CASE WHEN jsonb_typeof("notificationPrefs") = 'object' THEN "notificationPrefs" ELSE '{}'::jsonb END)
+      || jsonb_build_object(
+        'push',
+        (CASE WHEN jsonb_typeof("notificationPrefs" -> 'push') = 'object' THEN "notificationPrefs" -> 'push' ELSE '{}'::jsonb END)
+          || ${push}::jsonb,
+        'email',
+        (CASE WHEN jsonb_typeof("notificationPrefs" -> 'email') = 'object' THEN "notificationPrefs" -> 'email' ELSE '{}'::jsonb END)
+          || ${email}::jsonb
+      )
+    WHERE id = ${userId}
+    RETURNING "notificationPrefs"
+  `;
+  if (rows.length === 0) throw new Error(`User ${userId} not found`);
+  return mergeSettings(rows[0].notificationPrefs);
 }

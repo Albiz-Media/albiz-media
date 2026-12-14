@@ -1,6 +1,10 @@
+import { blobStorageService } from "@/lib/blob-storage";
 import { prisma } from "@/lib/prisma";
+import { afterKeyset, decodeCursor, encodeCursor } from "@/server/http/cursor";
 import { ApiError } from "@/server/http/errors";
 import { callWebRoute, loadWebUser, throwIfWebFailed } from "@/server/http/web-bridge";
+import type { Author } from "@/server/schemas/content";
+import type { PeoplePage } from "@/server/schemas/people";
 
 /**
  * Mute, block and report, through the website's routes (`/api/user/mute`, `/api/block`,
@@ -43,4 +47,62 @@ export async function reportPost(userId: number, postId: number, reason: string)
   if (answer.status === 409) return { done: true };
   throwIfWebFailed(answer, { notFound: "This post isn't here any more." });
   return { done: true };
+}
+
+// ─── Settings > Privacy: who you muted and blocked ───────────────────────────
+
+const personSelect = { id: true, name: true, handle: true, avatar: true, title: true, verified: true, isPremium: true } as const;
+
+type PersonRow = { id: number; name: string; handle: string; avatar: string; title: string | null; verified: boolean; isPremium: boolean };
+
+const personOf = (user: PersonRow): Author => ({
+  id: user.id,
+  name: user.name,
+  handle: user.handle,
+  avatarUrl: blobStorageService.resolveMediaUrl(user.avatar) || null,
+  title: user.title?.trim() || null,
+  verified: user.verified,
+  isPremium: user.isPremium,
+});
+
+type ListOptions = { cursor?: string; limit: number };
+
+function pageOf(rows: { id: number; createdAt: Date; person: PersonRow }[], options: ListOptions, total: number): PeoplePage {
+  const page = rows.slice(0, options.limit);
+  const last = page[page.length - 1];
+  return {
+    items: page.map((row) => personOf(row.person)),
+    nextCursor: rows.length > options.limit && last ? encodeCursor({ at: last.createdAt, id: last.id }) : null,
+    total,
+  };
+}
+
+/** The people this person muted, newest first. Erased accounts are left out. */
+export async function listMuted(userId: number, options: ListOptions): Promise<PeoplePage> {
+  const where = { userId, muted: { deletedAt: null } };
+  const [rows, total] = await Promise.all([
+    prisma.userMute.findMany({
+      where: { ...where, ...afterKeyset(decodeCursor(options.cursor)) },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      take: options.limit + 1,
+      select: { id: true, createdAt: true, muted: { select: personSelect } },
+    }),
+    prisma.userMute.count({ where }),
+  ]);
+  return pageOf(rows.map((row) => ({ ...row, person: row.muted })), options, total);
+}
+
+/** The people this person blocked, newest first. Erased accounts are left out. */
+export async function listBlocked(userId: number, options: ListOptions): Promise<PeoplePage> {
+  const where = { blockerId: userId, blocked: { deletedAt: null } };
+  const [rows, total] = await Promise.all([
+    prisma.blockedUser.findMany({
+      where: { ...where, ...afterKeyset(decodeCursor(options.cursor)) },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      take: options.limit + 1,
+      select: { id: true, createdAt: true, blocked: { select: personSelect } },
+    }),
+    prisma.blockedUser.count({ where }),
+  ]);
+  return pageOf(rows.map((row) => ({ ...row, person: row.blocked })), options, total);
 }

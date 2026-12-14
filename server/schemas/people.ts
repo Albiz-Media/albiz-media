@@ -1,4 +1,4 @@
-import { FeedPageSchema, TopicSchema } from "./content";
+import { AuthorSchema, FeedPageSchema, TopicSchema } from "./content";
 import { z } from "./zod";
 
 // Batch 2 of the mobile app: profiles (yours and others'), editing yours, the saved library,
@@ -128,6 +128,20 @@ export const PhotoUploadSchema = z
 export const PhotoResultSchema = z.object({ url: z.string().nullable() }).openapi("PhotoResult");
 
 export const MuteStateSchema = z.object({ muted: z.boolean() }).openapi("MuteState");
+
+/** Settings > Privacy: the people you muted or blocked, newest first. */
+export const PeopleListQuerySchema = z.object({
+  cursor: z.string().max(512).optional().openapi({ description: "nextCursor from the page before; leave out for the first page." }),
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+});
+
+export const PeoplePageSchema = z
+  .object({
+    items: z.array(AuthorSchema),
+    nextCursor: z.string().nullable().openapi({ description: "Pass it back for the next page; null at the end." }),
+    total: z.number().int().openapi({ description: "How many people the whole list holds (every page gives it)." }),
+  })
+  .openapi("PeoplePage");
 export const BlockStateSchema = z.object({ blocked: z.boolean() }).openapi("BlockState");
 
 export const ReportReasonSchema = z.enum(["Spam", "Harassment", "Inappropriate Content", "Misinformation", "Copyright Violation", "Other"]);
@@ -139,4 +153,5 @@ export const ReportRequestSchema = z
   .openapi("ReportRequest");
 
 export type PersonProfile = z.infer<typeof PersonProfileSchema>;
+export type PeoplePage = z.infer<typeof PeoplePageSchema>;
 export type MyOverview = z.infer<typeof MyOverviewSchema>;

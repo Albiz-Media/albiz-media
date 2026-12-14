@@ -99,6 +99,18 @@ export const DeleteAccountRequestSchema = z
   .object({ ...proof, reason: z.string().trim().max(200).optional() })
   .openapi("DeleteAccountRequest");
 
+export const DeactivateAccountRequestSchema = z.object(proof).openapi("DeactivateAccountRequest");
+
+export const ChangePasswordRequestSchema = z
+  .object({
+    currentPassword: z.string().min(1, "Enter your current password.").max(200, "Use 200 characters or fewer."),
+    newPassword: z.string().min(1, "Enter a new password.").max(200, "Use 200 characters or fewer.")
+      .openapi({ description: "At least 8 characters, not a common or breached password." }),
+  })
+  .openapi("ChangePasswordRequest", {
+    description: "Errors name the field in `error.fields`: currentPassword (wrong password) or newPassword (not allowed).",
+  });
+
 export const ActiveSessionSchema = z
   .object({
     id: z.string(),

@@ -1,3 +1,4 @@
+import { REPORT_REASONS } from "@/lib/report-reasons";
 import { AuthorSchema, FeedPageSchema, TopicSchema } from "./content";
 import { z } from "./zod";
 
@@ -52,6 +53,11 @@ export const MyOverviewSchema = z
     folderCount: z.number().int(),
     interests: z.array(TopicSchema).openapi({ description: "Topics the person picked, in the order picked." }),
     twoFactorEnabled: z.boolean(),
+    mutedCount: z.number().int().openapi({ description: "People muted (the Muted list's total)." }),
+    blockedCount: z.number().int().openapi({ description: "People blocked (the Blocked list's total)." }),
+    push: z
+      .object({ posts: z.boolean(), stories: z.boolean() })
+      .openapi({ description: "The push switches the app shows. Whether this phone allows push is the phone's own setting." }),
   })
   .openapi("MyOverview");
 
@@ -144,11 +150,17 @@ export const PeoplePageSchema = z
   .openapi("PeoplePage");
 export const BlockStateSchema = z.object({ blocked: z.boolean() }).openapi("BlockState");
 
-export const ReportReasonSchema = z.enum(["Spam", "Harassment", "Inappropriate Content", "Misinformation", "Copyright Violation", "Other"]);
+export const ReportReasonSchema = z.enum(REPORT_REASONS);
 
 export const ReportRequestSchema = z
   .object({
-    reason: ReportReasonSchema.openapi({ description: "The website's report reasons." }),
+    reason: ReportReasonSchema.openapi({ description: "The website's report reasons (the same list its report dialog shows)." }),
+    details: z
+      .string()
+      .trim()
+      .max(500)
+      .optional()
+      .openapi({ description: "What the person saw, in their own words. Optional, at most 500 letters." }),
   })
   .openapi("ReportRequest");
 

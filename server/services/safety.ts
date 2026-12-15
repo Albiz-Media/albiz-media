@@ -7,9 +7,10 @@ import type { Author } from "@/server/schemas/content";
 import type { PeoplePage } from "@/server/schemas/people";
 
 /**
- * Mute, block and report, through the website's routes (`/api/user/mute`, `/api/block`,
- * `/api/posts/report`), so the effects are the website's: blocking also unfollows both ways and
- * recounts followers; a report goes to the editors' queue. All safe to repeat.
+ * Mute, block, report and "not interested", through the website's routes (`/api/user/mute`,
+ * `/api/block`, `/api/posts/[id]/report`, `/api/posts/[id]/not-interested`), so the effects are
+ * the website's: blocking also unfollows both ways and recounts followers; a report goes to the
+ * editors' queue; not interested keeps the post out of this person's feeds. All safe to repeat.
  */
 
 async function assertOther(userId: number, otherId: number): Promise<void> {
@@ -36,15 +37,30 @@ export async function setBlock(userId: number, otherId: number, on: boolean): Pr
   return { blocked: on };
 }
 
-/** Reports a story or post to the editors. A second report of the same post is accepted quietly. */
-export async function reportPost(userId: number, postId: number, reason: string): Promise<{ done: true }> {
+/**
+ * Reports a story or post to the editors, with the website's reasons and optional details. A
+ * second report of the same post updates the first (the editors are told once).
+ */
+export async function reportPost(userId: number, postId: number, reason: string, details?: string): Promise<{ done: true }> {
   const user = await loadWebUser(userId);
-  const answer = await callWebRoute(user, (await import("@/app/api/posts/report/route")).POST, {
+  const answer = await callWebRoute(user, (await import("@/app/api/posts/[id]/report/route")).POST, {
     method: "POST",
-    path: "/api/posts/report",
-    body: { postId, reason },
+    path: `/api/posts/${postId}/report`,
+    params: { id: String(postId) },
+    body: { reason, description: details || undefined },
   });
-  if (answer.status === 409) return { done: true };
+  throwIfWebFailed(answer, { notFound: "This post isn't here any more." });
+  return { done: true };
+}
+
+/** Shows fewer stories like this one, and keeps this one out of the person's feeds. */
+export async function notInterested(userId: number, postId: number): Promise<{ done: true }> {
+  const user = await loadWebUser(userId);
+  const answer = await callWebRoute(user, (await import("@/app/api/posts/[id]/not-interested/route")).POST, {
+    method: "POST",
+    path: `/api/posts/${postId}/not-interested`,
+    params: { id: String(postId) },
+  });
   throwIfWebFailed(answer, { notFound: "This post isn't here any more." });
   return { done: true };
 }
@@ -77,9 +93,21 @@ function pageOf(rows: { id: number; createdAt: Date; person: PersonRow }[], opti
   };
 }
 
+const mutedWhere = (userId: number) => ({ userId, muted: { deletedAt: null } });
+const blockedWhere = (userId: number) => ({ blockerId: userId, blocked: { deletedAt: null } });
+
+/** How many people are on each list (the same numbers the lists give as their total). */
+export async function privacyCounts(userId: number): Promise<{ muted: number; blocked: number }> {
+  const [muted, blocked] = await Promise.all([
+    prisma.userMute.count({ where: mutedWhere(userId) }),
+    prisma.blockedUser.count({ where: blockedWhere(userId) }),
+  ]);
+  return { muted, blocked };
+}
+
 /** The people this person muted, newest first. Erased accounts are left out. */
 export async function listMuted(userId: number, options: ListOptions): Promise<PeoplePage> {
-  const where = { userId, muted: { deletedAt: null } };
+  const where = mutedWhere(userId);
   const [rows, total] = await Promise.all([
     prisma.userMute.findMany({
       where: { ...where, ...afterKeyset(decodeCursor(options.cursor)) },
@@ -94,7 +122,7 @@ export async function listMuted(userId: number, options: ListOptions): Promise<P
 
 /** The people this person blocked, newest first. Erased accounts are left out. */
 export async function listBlocked(userId: number, options: ListOptions): Promise<PeoplePage> {
-  const where = { blockerId: userId, blocked: { deletedAt: null } };
+  const where = blockedWhere(userId);
   const [rows, total] = await Promise.all([
     prisma.blockedUser.findMany({
       where: { ...where, ...afterKeyset(decodeCursor(options.cursor)) },

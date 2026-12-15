@@ -194,7 +194,9 @@ function profiles(): Endpoint[] {
     signedIn("get", "/me/blocked", "listBlockedPeople", "People you blocked, newest first", people.PeoplePageSchema,
       { tag: "Safety", query: people.PeopleListQuerySchema, codes: ["VALIDATION_FAILED"] }),
     signedIn("post", "/posts/{id}/report", "reportPost", "Report a story or post to the editors", auth.DoneResponseSchema,
-      { tag: "Safety", body: people.ReportRequestSchema, codes: ["NOT_FOUND", "RATE_LIMITED"] }),
+      { tag: "Safety", body: people.ReportRequestSchema, codes: ["NOT_FOUND", "VALIDATION_FAILED", "RATE_LIMITED"] }),
+    signedIn("post", "/posts/{id}/not-interested", "markNotInterested", "Not interested: fewer stories like this one", auth.DoneResponseSchema,
+      { tag: "Safety", codes: ["NOT_FOUND"] }),
     signedIn("get", "/saved/items", "listSavedItems", "Saved stories and posts, by folder and kind", content.FeedPageSchema,
       { tag: "Saved", query: people.SavedItemsQuerySchema, codes: ["NOT_FOUND", "VALIDATION_FAILED"] }),
   ];

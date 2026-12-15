@@ -6,6 +6,8 @@ import type { FeedPage } from "@/server/schemas/content";
 import type { MyOverview, PersonProfile } from "@/server/schemas/people";
 import { loadWebPosts, toFeedItems } from "./content-mapping";
 import { SETUP_TOPICS } from "./getting-started";
+import { mergeSettings } from "./notification-settings";
+import { privacyCounts } from "./safety";
 
 /**
  * Profiles: yours and other people's, and the stories and posts on them. Visibility follows the
@@ -114,18 +116,23 @@ function topicLabel(id: string): string {
 
 /** Everything the You tab shows in one call. */
 export async function myOverview(userId: number): Promise<MyOverview> {
-  const [profile, savedCount, folderCount, interests, security] = await Promise.all([
+  const [profile, savedCount, folderCount, interests, security, lists] = await Promise.all([
     getPerson(userId, String(userId)),
     prisma.savedPost.count({ where: { userId } }),
     prisma.userCollection.count({ where: { userId } }),
     prisma.userInterest.findMany({ where: { userId }, orderBy: [{ createdAt: "asc" }, { id: "asc" }], select: { name: true } }),
-    prisma.user.findUnique({ where: { id: userId }, select: { twoFactorEnabled: true } }),
+    prisma.user.findUnique({ where: { id: userId }, select: { twoFactorEnabled: true, notificationPrefs: true } }),
+    privacyCounts(userId),
   ]);
+  const { push } = mergeSettings(security?.notificationPrefs);
   return {
     profile,
     savedCount,
     folderCount,
     interests: interests.map((row) => ({ id: row.name, label: topicLabel(row.name) })),
     twoFactorEnabled: security?.twoFactorEnabled ?? false,
+    mutedCount: lists.muted,
+    blockedCount: lists.blocked,
+    push: { posts: push.posts, stories: push.stories },
   };
 }

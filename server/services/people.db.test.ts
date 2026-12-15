@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-const h = vi.hoisted(() => ({ uploads: [] as string[], reports: [] as { postId: number; reason: string }[] }));
+const h = vi.hoisted(() => ({ uploads: [] as string[], reports: [] as { postId: number; reason: string; description?: string | null }[] }));
 
 // The web cookie sign-in is never reached (the bridge answers getAuthUser first).
 vi.mock("@/auth", () => ({ auth: async () => null }));
@@ -12,7 +12,8 @@ vi.mock("@/lib/realtime-publish", () => ({ publishToUser: () => {} }));
 vi.mock("@/lib/activity-logger", () => ({ logActivity: () => {} }));
 vi.mock("@/lib/admin-notifier", () => ({ notifyAdmin: () => {} }));
 vi.mock("@/lib/content-report", () => ({
-  fileContentReport: async ({ post, reason }: { post: { id: number }; reason: string }) => void h.reports.push({ postId: post.id, reason }),
+  fileContentReport: async ({ post, reason, description }: { post: { id: number }; reason: string; description?: string | null }) =>
+    void h.reports.push({ postId: post.id, reason, description }),
 }));
 // Never touches real storage: the local .env points at the live container.
 vi.mock("@/lib/blob-storage", () => ({
@@ -58,6 +59,7 @@ d("Batch 2 mobile routes: profiles, edit, saved library, mute, block, report (re
       mute: await r("users/[id]/mute"),
       block: await r("users/[id]/block"),
       report: (await r("posts/[id]/report")).POST,
+      notInterested: (await r("posts/[id]/not-interested")).POST,
       save: await r("saved/[postId]"),
       folders: await r("saved/folders"),
       items: (await r("saved/items")).GET,
@@ -241,16 +243,38 @@ d("Batch 2 mobile routes: profiles, edit, saved library, mute, block, report (re
     expect((await call("block", "PUT", { token: readerToken, params: { id: String(reader.id) } })).code).toBe("VALIDATION_FAILED");
   });
 
-  it("reports a post to the editors; not your own", async () => {
+  it("reports a post to the editors with the website's reasons and optional details; not your own", async () => {
     const author = await makeUser();
     const reader = await makeUser();
     const token = await tokenOf(reader.email);
     const p = await post(author.id, "POST", 1);
     expect((await call("report", "POST", { token, params: { id: String(p.id) }, body: { reason: "Spam" } })).data).toEqual({ done: true });
-    expect(h.reports).toEqual([{ postId: p.id, reason: "Spam" }]);
-    expect((await call("report", "POST", { token, params: { id: String(p.id) }, body: { reason: "Made up" } })).code).toBe("VALIDATION_FAILED");
+    expect((await call("report", "POST", { token, params: { id: String(p.id) }, body: { reason: "Hate speech", details: "  Insults a group.  " } })).data).toEqual({ done: true });
+    expect(h.reports).toEqual([
+      { postId: p.id, reason: "Spam", description: null },
+      { postId: p.id, reason: "Hate speech", description: "Insults a group." },
+    ]);
+    // The old app spellings and made-up reasons are refused, as are details over 500 letters.
+    for (const body of [{ reason: "Made up" }, { reason: "Inappropriate Content" }, { reason: "Other", details: "x".repeat(501) }]) {
+      expect((await call("report", "POST", { token, params: { id: String(p.id) }, body })).code).toBe("VALIDATION_FAILED");
+    }
+    expect((await call("report", "POST", { token, params: { id: "999999999" }, body: { reason: "Spam" } })).code).toBe("NOT_FOUND");
     const own = await post(reader.id, "POST", 1);
     expect((await call("report", "POST", { token, params: { id: String(own.id) }, body: { reason: "Spam" } })).code).toBe("VALIDATION_FAILED");
+    expect(h.reports).toHaveLength(2);
+  });
+
+  it("not interested is recorded for this person and keeps the post out of their feeds", async () => {
+    const author = await makeUser();
+    const reader = await makeUser();
+    const token = await tokenOf(reader.email);
+    const p = await post(author.id, "ARTICLE", 1);
+    expect((await call("notInterested", "POST", { token, params: { id: String(p.id) } })).data).toEqual({ done: true });
+    expect(await prisma.postEngagement.count({ where: { userId: reader.id, postId: p.id, action: "not_interested" } })).toBe(1);
+    expect(await prisma.postImpression.count({ where: { userId: reader.id, postId: p.id } })).toBe(1);
+    // Again is fine; an unknown post is a clean NOT_FOUND.
+    expect((await call("notInterested", "POST", { token, params: { id: String(p.id) } })).data).toEqual({ done: true });
+    expect((await call("notInterested", "POST", { token, params: { id: "999999999" } })).code).toBe("NOT_FOUND");
   });
 
   it("the saved library filters by folder and kind, pages, and leaves out blocked authors", async () => {
@@ -281,7 +305,15 @@ d("Batch 2 mobile routes: profiles, edit, saved library, mute, block, report (re
 
     await prisma.userInterest.createMany({ data: [{ userId: me.id, name: "ai" }, { userId: me.id, name: "crypto" }] });
     const overview = (await call("overview", "GET", { token })).data;
-    expect(overview).toMatchObject({ savedCount: 4, folderCount: 1, twoFactorEnabled: false, profile: { id: me.id, viewer: { isMe: true } } });
+    expect(overview).toMatchObject({
+      savedCount: 4, folderCount: 1, twoFactorEnabled: false, mutedCount: 0, blockedCount: 1,
+      push: { posts: true, stories: true }, profile: { id: me.id, viewer: { isMe: true } },
+    });
+    // The Quick settings numbers follow mute and the push switches; an erased account is not counted.
+    await call("mute", "PUT", { token, params: { id: String(author.id) } });
+    await prisma.user.update({ where: { id: me.id }, data: { notificationPrefs: { push: { posts: false }, language: "en" } } });
+    await prisma.user.update({ where: { id: blockedAuthor.id }, data: { deletedAt: new Date() } });
+    expect((await call("overview", "GET", { token })).data).toMatchObject({ mutedCount: 1, blockedCount: 0, push: { posts: false, stories: true } });
     // Topic names come with the ids; a topic from before the fixed list keeps its own word.
     expect(overview.interests).toEqual([{ id: "ai", label: "AI" }, { id: "crypto", label: "Crypto" }]);
   });

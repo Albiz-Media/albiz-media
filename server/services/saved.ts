@@ -71,7 +71,7 @@ export async function savePost(userId: number, postId: number, folderId: number 
   const user = await loadWebUser(userId);
   const answer = await callWebRoute(user, (await import("@/app/api/user/saved/route")).POST, { method: "POST", path: "/api/user/saved", body: { postId, collectionId: folderId } });
   // Saved a moment ago from another device: already done.
-  if (answer.status !== 409) throwIfWebFailed(answer, { notFound: "This story isn't here any more." });
+  if (answer.status !== 409) throwIfWebFailed(answer, { notFound: "This article isn't here any more." });
   return { saved: true, folderId };
 }
 

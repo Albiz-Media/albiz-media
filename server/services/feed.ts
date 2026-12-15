@@ -24,7 +24,7 @@ export async function getFeedPage(
   return { items, nextCursor: next };
 }
 
-const NOT_FOUND = "This story isn't here any more. It may have been removed, or the link is wrong.";
+const NOT_FOUND = "This isn't here any more. It may have been removed, or the link is wrong.";
 
 /** One story or post, by number or by its link name (slug), with its body as clean blocks. */
 export async function getArticle(userId: number, key: string): Promise<Article> {

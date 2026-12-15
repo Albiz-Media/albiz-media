@@ -12,9 +12,9 @@ const h = vi.hoisted(() => ({
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     pushToken: { findMany: h.findMany, deleteMany: h.deleteMany },
-    notification: { count: h.count },
   },
 }));
+vi.mock("@/server/services/notices", () => ({ unreadNotices: h.count }));
 vi.mock("firebase-admin/app", () => ({
   initializeApp: vi.fn(),
   getApps: () => [{}],
@@ -118,7 +118,7 @@ describe("sendPushToUser", () => {
 
     h.tokens = [{ id: 2, token: "t-ios", platform: "ios" }];
     await sendPushToUser(1, payload);
-    expect(h.count).toHaveBeenCalledWith({ where: { recipientId: 1, unread: true } });
+    expect(h.count).toHaveBeenCalledWith(1);
     expect(h.sendEach.mock.calls.at(-1)![0].apns.payload.aps.badge).toBe(3);
   });
 

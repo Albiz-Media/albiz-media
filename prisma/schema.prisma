@@ -317,6 +317,9 @@ model Notification {
   userId      Int
   recipientId Int               @default(1)
   time        String
+  // When it last happened. "time" is text, and the editors' rows hold only "5:57 PM". Old rows are
+  // null. @updatedAt: raising a row again (upsert) moves it to now, so mark rows read with raw SQL.
+  happenedAt  DateTime?         @default(now()) @updatedAt
   group       NotificationGroup
   unread      Boolean           @default(false)
   postPreview String?

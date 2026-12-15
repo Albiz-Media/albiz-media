@@ -165,8 +165,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         const pushEnabled = prefs?.push?.comments ?? true;
         if (pushEnabled) {
           await prisma.$executeRaw`
-            INSERT INTO "Notification" (type, "userId", "recipientId", time, "group", unread, "postPreview", "postImage")
-            VALUES ('COMMENT', ${userId}, ${ownerId}, NOW(), 'TODAY', true, ${postPreview}, ${postImage})
+            INSERT INTO "Notification" (type, "userId", "recipientId", time, "group", unread, "postPreview", "postImage", "postId")
+            VALUES ('COMMENT', ${userId}, ${ownerId}, NOW(), 'TODAY', true, ${postPreview}, ${postImage}, ${postId})
             ON CONFLICT (type, "userId", "recipientId", "postId") DO UPDATE SET time = NOW(), unread = true, "postPreview" = ${postPreview}
           `;
           publishToUser(ownerId, "notification:new", {});

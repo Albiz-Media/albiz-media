@@ -1,5 +1,6 @@
 import type { NotificationType } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { unreadNotices } from "@/server/services/notices";
 
 // Sends a push to every device of one user (browsers, the Capacitor app and the
 // Flutter app). Request handlers use `pushLater` (lib/push-later.ts); workers call
@@ -197,10 +198,8 @@ export async function sendPushToUser(
     const messaging = await getAdminMessaging();
     if (!messaging) return { ...result, skipped: "not-configured" };
 
-    // The badge is the unread count the bell shows. Only iPhones use it.
-    const badge = tokens.some((t) => t.platform === "ios")
-      ? await prisma.notification.count({ where: { recipientId: userId, unread: true } })
-      : 0;
+    // The same number as the app's bell. Only iPhones use it.
+    const badge = tokens.some((t) => t.platform === "ios") ? await unreadNotices(userId) : 0;
     const message = buildMessage(payload, badge, userId);
 
     const send = (list: Tokens) => messaging.sendEachForMulticast({ tokens: list.map((t) => t.token), ...message });

@@ -5,6 +5,7 @@ import * as auth from "@/server/schemas/auth";
 import * as content from "@/server/schemas/content";
 import * as people from "@/server/schemas/people";
 import * as device from "@/server/schemas/device";
+import * as notices from "@/server/schemas/notifications";
 import { ClientInfoHeadersSchema, ErrorResponseSchema, dataResponse } from "@/server/schemas/common";
 import { z } from "@/server/schemas/zod";
 
@@ -127,6 +128,14 @@ function notifications(): Endpoint[] {
     signedIn("patch", "/me/notification-settings", "updateNotificationSettings",
       "Change some of the push and email switches. Only the ones sent change.",
       device.NotificationSettingsSchema, { tag, body: device.UpdateNotificationSettingsRequestSchema }),
+    signedIn("get", "/notifications", "listNotifications",
+      "The Notifications list, newest first; several people who did the same to one post are one row",
+      notices.NotificationsPageSchema, { tag, query: notices.NotificationsQuerySchema, codes: ["VALIDATION_FAILED"] }),
+    signedIn("get", "/notifications/unread", "countUnreadNotifications",
+      "The number on the bell and on the app icon", notices.UnreadCountSchema, { tag }),
+    signedIn("post", "/notifications/read", "markNotificationsRead",
+      "Mark some or all read (safe to repeat); answers with the number left",
+      notices.UnreadCountSchema, { tag, body: notices.MarkNotificationsReadRequestSchema, codes: ["RATE_LIMITED"] }),
   ];
 }
 

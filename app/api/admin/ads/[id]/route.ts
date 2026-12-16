@@ -1,16 +1,8 @@
+import { requireAdminSession } from "@/app/lib/auth-guards";
 import { NextResponse, NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAuthUser, unauthorized } from "@/app/lib/auth";
 import { serializeCampaign, buildCountsMap, parseMoney, AD_SETTINGS_KEY, DEFAULT_AD_SETTINGS } from "@/app/lib/ads";
-
-async function requireAdAccess(request: NextRequest) {
-  const authUser = await getAuthUser(request);
-  if (!authUser) return { error: unauthorized() as Response, authUser: null };
-  if (authUser.role !== "ADMIN") {
-    return { error: NextResponse.json({ error: "Forbidden" }, { status: 403 }), authUser: null };
-  }
-  return { error: null, authUser };
-}
 
 const VALID_STATUSES = ["DRAFT", "SCHEDULED", "ACTIVE", "PAUSED", "COMPLETED"];
 
@@ -19,8 +11,8 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    const { error } = await requireAdAccess(request);
-    if (error) return error;
+    const guard = await requireAdminSession(request);
+    if (guard.error) return guard.error;
 
     const { id: idStr } = await params;
     const id = Number(idStr);
@@ -127,8 +119,9 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    const { error, authUser } = await requireAdAccess(request);
-    if (error) return error;
+    const guard = await requireAdminSession(request);
+    if (guard.error) return guard.error;
+    const authUser = guard.user;
 
     const { id: idStr } = await params;
     const id = Number(idStr);

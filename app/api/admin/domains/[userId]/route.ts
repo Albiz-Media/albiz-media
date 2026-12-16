@@ -1,3 +1,4 @@
+import { requireAdminSession } from "@/app/lib/auth-guards";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAuthUser } from "@/app/lib/auth";
@@ -5,16 +6,9 @@ import { blobStorageService } from "@/lib/blob-storage";
 import { retryDomain, disableDomain, removeDomain, DomainServiceError } from "@/lib/domain-service";
 import { extractIp } from "@/lib/audit";
 
-async function requireAdmin(req: NextRequest) {
-  const user = await getAuthUser(req);
-  if (!user) return { error: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) };
-  if (user.role !== "ADMIN") return { error: NextResponse.json({ error: "Forbidden" }, { status: 403 }) };
-  return { user };
-}
-
 // GET — full detail + audit history for one user's domain.
 export async function GET(request: NextRequest, { params }: { params: Promise<{ userId: string }> }) {
-  const guard = await requireAdmin(request);
+  const guard = await requireAdminSession(request);
   if (guard.error) return guard.error;
 
   const userId = parseInt((await params).userId);
@@ -43,7 +37,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 
 // PATCH — admin actions: retry | disable
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ userId: string }> }) {
-  const guard = await requireAdmin(request);
+  const guard = await requireAdminSession(request);
   if (guard.error) return guard.error;
 
   const userId = parseInt((await params).userId);
@@ -69,7 +63,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 
 // DELETE — force-remove a domain entirely.
 export async function DELETE(request: NextRequest, { params }: { params: Promise<{ userId: string }> }) {
-  const guard = await requireAdmin(request);
+  const guard = await requireAdminSession(request);
   if (guard.error) return guard.error;
 
   const userId = parseInt((await params).userId);

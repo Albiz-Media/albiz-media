@@ -66,7 +66,7 @@ import { FollowingContext, AuthContext, StoryContext } from "@/app/lib/contexts"
 import { users, posts } from "@/app/lib/data";
 import { RightSidebar, AlbizLogo, SaveBookmarkButton, SuggestedProfiles, CommentThread, TranslateControl } from "@/app/lib/shared-components";
 import { useComments, type CommentsAdapter } from "@/app/lib/useComments";
-import { AdminModal, Dropdown } from "@/app/admin/admin-components";
+import { AdminModal, Dropdown } from "@/app/components/Overlays";
 import { isNative, copyToClipboard, showToast } from "@/app/lib/capacitor";
 import { getUserTimezone, formatDate } from "@/app/lib/format-date";
 

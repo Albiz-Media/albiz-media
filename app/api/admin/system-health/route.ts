@@ -1,12 +1,13 @@
+import { requireAdminSession } from "@/app/lib/auth-guards";
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthUser, unauthorized } from "@/app/lib/auth";
 import { getQueueStats } from "@/lib/job-queue";
 import { prisma } from "@/lib/prisma";
 
 export async function GET(request: NextRequest) {
-  const user = await getAuthUser(request);
-  if (!user) return unauthorized();
-  if (user.role !== "ADMIN") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  const guard = await requireAdminSession(request);
+  if (guard.error) return guard.error;
+  const user = guard.user;
 
   const [queueStats, emailStats, recentRuns, deadJobCount, pendingJobCount, lastDailyRun] = await Promise.all([
     getQueueStats(),

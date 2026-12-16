@@ -35,9 +35,11 @@ console.log(`Sign in there as the "${role}" role — this will be detected autom
 const deadline = Date.now() + 10 * 60 * 1000; // 10 minutes to sign in
 let signedIn = false;
 while (Date.now() < deadline) {
-  const res = await page.request.get(`${baseURL}/api/auth/session`);
+  // The admin has its own session (not the website's), so it has its own endpoint.
+  const isAdmin = role.toLowerCase() === "admin";
+  const res = await page.request.get(`${baseURL}${isAdmin ? "/api/admin/auth/session" : "/api/auth/session"}`);
   const body = await res.json().catch(() => null);
-  if (body?.user) {
+  if (isAdmin ? body?.state === "signed-in" : body?.user) {
     signedIn = true;
     break;
   }

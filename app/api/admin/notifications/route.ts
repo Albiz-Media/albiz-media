@@ -1,12 +1,13 @@
+import { requireAdminSession } from "@/app/lib/auth-guards";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAuthUser } from "@/app/lib/auth";
 
 export async function GET(request: NextRequest) {
   try {
-    const authUser = await getAuthUser(request);
-    if (!authUser) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    if (authUser.role !== 'ADMIN') return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    const guard = await requireAdminSession(request);
+    if (guard.error) return guard.error;
+    const authUser = guard.user;
 
     const notifications = await prisma.adminNotification.findMany({
       orderBy: { createdAt: "desc" },
@@ -26,9 +27,9 @@ export async function GET(request: NextRequest) {
 
 export async function PATCH(request: NextRequest) {
   try {
-    const authUser = await getAuthUser(request);
-    if (!authUser) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    if (authUser.role !== 'ADMIN') return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    const guard = await requireAdminSession(request);
+    if (guard.error) return guard.error;
+    const authUser = guard.user;
 
     const body = await request.json();
 
@@ -54,9 +55,9 @@ export async function PATCH(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    const authUser = await getAuthUser(request);
-    if (!authUser) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    if (authUser.role !== 'ADMIN') return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    const guard = await requireAdminSession(request);
+    if (guard.error) return guard.error;
+    const authUser = guard.user;
 
     const body = await request.json();
     const { type, title, message, metadata } = body;

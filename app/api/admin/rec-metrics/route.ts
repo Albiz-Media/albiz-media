@@ -1,12 +1,13 @@
+import { requireAdminSession } from "@/app/lib/auth-guards";
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthUser, unauthorized } from "@/app/lib/auth";
 import { prisma } from "@/lib/prisma";
 
 // Admin-only read of the nightly rollups (plan 9.1). ?days=14 (max 90)
 export async function GET(req: NextRequest) {
-  const user = await getAuthUser(req);
-  if (!user) return unauthorized();
-  if (user.role !== "ADMIN") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  const guard = await requireAdminSession(req);
+  if (guard.error) return guard.error;
+  const user = guard.user;
   const days = Math.min(90, Math.max(1, parseInt(req.nextUrl.searchParams.get("days") ?? "14", 10) || 14));
   const rows = await prisma.$queryRaw<any[]>`
     SELECT to_char(date, 'YYYY-MM-DD') AS date, surface, variant, metric, numerator, denominator

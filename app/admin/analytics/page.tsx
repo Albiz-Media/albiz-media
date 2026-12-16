@@ -1695,7 +1695,7 @@ function TrafficTab() {
 
   const load = useCallback(() => {
     setLoading(true);
-    fetch("/api/analytics/visitors")
+    fetch("/api/admin/analytics/visitors")
       .then(r => r.ok ? r.json() : null)
       .then(d => { if (d) setData(d); setLastRefreshed(new Date()); })
       .catch(() => {})

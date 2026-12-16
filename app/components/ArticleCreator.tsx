@@ -6,7 +6,7 @@ import Image from "next/image";
 import { X, ArrowLeft, ImagePlus, Loader2, Check, ChevronDown } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import { AuthContext, MobileContext, StoryContext } from "@/app/lib/contexts";
-import { RichEditor, type RichEditorHandle } from "@/app/admin/news/RichEditor";
+import { RichEditor, type RichEditorHandle } from "@/app/components/RichEditor";
 
 type Section = { id: number; name: string; slug: string; color: string; active: boolean };
 type ConfirmState = null | "draft" | "submitted";
@@ -172,7 +172,7 @@ export default function ArticleCreator({ onClose, editArticleId }: Props) {
 
   // Load sections
   useEffect(() => {
-    fetch("/api/admin/sections")
+    fetch("/api/sections")
       .then((r) => (r.ok ? r.json() : { sections: [] }))
       .then((d) => setSections((d.sections ?? []).filter((s: Section) => s.active)))
       .catch(() => {});

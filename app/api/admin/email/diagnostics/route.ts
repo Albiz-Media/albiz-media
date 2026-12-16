@@ -1,3 +1,4 @@
+import { requireAdminSession } from "@/app/lib/auth-guards";
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthUser, unauthorized } from "@/app/lib/auth";
 import { getMailConfig } from "@/lib/mail/config";
@@ -18,9 +19,9 @@ function maskUser(user: string): string {
 }
 
 export async function GET(req: NextRequest) {
-  const user = await getAuthUser(req);
-  if (!user) return unauthorized();
-  if (user.role !== "ADMIN") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  const guard = await requireAdminSession(req);
+  if (guard.error) return guard.error;
+  const user = guard.user;
 
   // Read-only on purpose: resetting the cached transporter here could close a
   // pooled connection mid-campaign. Env changes are picked up on restart.

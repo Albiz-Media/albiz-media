@@ -1,29 +1,16 @@
+import { requireAdminSession } from "@/app/lib/auth-guards";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAuthUser, unauthorized } from "@/app/lib/auth";
+import { loadArticleSections } from "@/lib/article-sections";
 
 export async function GET(req: NextRequest) {
-  const user = await getAuthUser(req);
-  if (!user) return unauthorized();
-  if (user.role !== "ADMIN" && user.role !== "AUTHOR" && user.role !== "EDITOR" && user.role !== "CIRCLE") {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
+  // The website's article tools read the list from /api/sections; this one is admin only.
+  const guard = await requireAdminSession(req);
+  if (guard.error) return guard.error;
 
   try {
-    const sections = await prisma.articleSection.findMany({
-      select: {
-        id: true,
-        name: true,
-        slug: true,
-        description: true,
-        color: true,
-        active: true,
-        workflowPresetId: true,
-        workflowPreset: { select: { id: true, name: true } },
-      },
-      orderBy: { name: "asc" },
-    });
-    return NextResponse.json({ sections });
+    return NextResponse.json({ sections: await loadArticleSections() });
   } catch (err) {
     console.error("[admin/sections GET]", err);
     return NextResponse.json({ error: "Failed to load sections" }, { status: 500 });
@@ -31,9 +18,9 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const user = await getAuthUser(req);
-  if (!user) return unauthorized();
-  if (user.role !== "ADMIN") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  const guard = await requireAdminSession(req);
+  if (guard.error) return guard.error;
+  const user = guard.user;
 
   try {
     const { name, slug: rawSlug, description, color } = await req.json();
@@ -68,9 +55,9 @@ export async function POST(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
-  const user = await getAuthUser(req);
-  if (!user) return unauthorized();
-  if (user.role !== "ADMIN") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  const guard = await requireAdminSession(req);
+  if (guard.error) return guard.error;
+  const user = guard.user;
 
   try {
     const { id, name, slug: rawSlug, description, color, active, workflowPresetId } = await req.json();
@@ -113,9 +100,9 @@ export async function PATCH(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
-  const user = await getAuthUser(req);
-  if (!user) return unauthorized();
-  if (user.role !== "ADMIN") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  const guard = await requireAdminSession(req);
+  if (guard.error) return guard.error;
+  const user = guard.user;
 
   try {
     // Accept id from query param (primary) or request body (fallback)

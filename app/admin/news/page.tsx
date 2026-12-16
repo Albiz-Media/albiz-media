@@ -13,7 +13,7 @@ import {
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
 import { AdminPillTabs, StatusBadge, UserAvatar, AdminModal, Dropdown } from "../admin-components";
 import { sanitizeArticleHtml } from "@/lib/html-sanitize";
-import { RichEditor } from "./RichEditor";
+import { RichEditor } from "@/app/components/RichEditor";
 import type { PostStatus } from "@/lib/editor-workflow";
 
 // ─── Workflow config ───────────────────────────────────────────────────────────
@@ -590,7 +590,7 @@ function PublishedTab({ onEdit }: { onEdit: (a: DBArticle) => void }) {
 
   const load = () => {
     setLoading(true);
-    fetch("/api/posts?status=all")
+    fetch("/api/admin/news?status=all")
       .then(r => r.ok ? r.json() : [])
       .then((data: DBArticle[]) => setArticles(Array.isArray(data) ? data.filter((p: DBArticle) => p.title) : []))
       .catch(() => {})
@@ -607,7 +607,7 @@ function PublishedTab({ onEdit }: { onEdit: (a: DBArticle) => void }) {
 
   const handleDelete = async (id: number) => {
     setDeleting(true);
-    await fetch("/api/posts", {
+    await fetch("/api/admin/news", {
       method: "DELETE",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ postId: id }),
@@ -620,7 +620,7 @@ function PublishedTab({ onEdit }: { onEdit: (a: DBArticle) => void }) {
   const handleStatusChange = async (id: number, status: "published" | "draft") => {
     setStatusChanging(id);
     setMenuOpen(null);
-    await fetch("/api/posts", {
+    await fetch("/api/admin/news", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ postId: id, status }),
@@ -1176,7 +1176,7 @@ export default function AdminNews() {
   const saveArticle = async (status: string): Promise<number | null> => {
     const html = content || "<p></p>";
     if (editingId) {
-      const res = await fetch("/api/posts", {
+      const res = await fetch("/api/admin/news", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ postId: editingId, ...buildPayload(status), articleParagraphs: [html] }),
@@ -1185,7 +1185,7 @@ export default function AdminNews() {
       if (!res.ok) throw new Error(data.error || "Failed to save");
       return editingId;
     } else {
-      const res = await fetch("/api/posts", {
+      const res = await fetch("/api/admin/news", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ userId: 13, type: "article", slug: slug.trim() || null, ...buildPayload(status) }),
@@ -1251,13 +1251,13 @@ export default function AdminNews() {
           language: language || "en",
         };
         if (editingId) {
-          await fetch("/api/posts", {
+          await fetch("/api/admin/news", {
             method: "PUT",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ postId: editingId, ...common }),
           });
         } else {
-          const res = await fetch("/api/posts", {
+          const res = await fetch("/api/admin/news", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ userId: 13, type: "article", slug: slug.trim() || null, ...common, status: "draft" }),

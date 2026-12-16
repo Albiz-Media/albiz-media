@@ -40,12 +40,14 @@ if (role.toLowerCase() === "admin") {
   await page.getByRole("button", { name: "Sign in", exact: true }).last().click();
 }
 
-// Confirm via NextAuth's own session endpoint rather than guessing at UI state.
+// Confirm via the session endpoint rather than guessing at UI state. The admin has its own
+// sign-in and cookie (it no longer uses the website's session), so it has its own endpoint.
+const isAdmin = role.toLowerCase() === "admin";
 let authed = false;
 for (let i = 0; i < 15; i++) {
-  const res = await page.request.get(`${baseURL}/api/auth/session`);
+  const res = await page.request.get(`${baseURL}${isAdmin ? "/api/admin/auth/session" : "/api/auth/session"}`);
   const body = await res.json().catch(() => null);
-  if (body?.user) {
+  if (isAdmin ? body?.state === "signed-in" : body?.user) {
     authed = true;
     break;
   }

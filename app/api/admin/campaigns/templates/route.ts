@@ -1,3 +1,4 @@
+import { requireAdminSession } from "@/app/lib/auth-guards";
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthUser, unauthorized } from "@/app/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -35,16 +36,16 @@ async function saveTemplates(templates: BroadcastTemplate[]): Promise<void> {
 }
 
 export async function GET(req: NextRequest) {
-  const user = await getAuthUser(req);
-  if (!user) return unauthorized();
-  if (user.role !== "ADMIN") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  const guard = await requireAdminSession(req);
+  if (guard.error) return guard.error;
+  const user = guard.user;
   return NextResponse.json({ templates: await loadTemplates() });
 }
 
 export async function POST(req: NextRequest) {
-  const user = await getAuthUser(req);
-  if (!user) return unauthorized();
-  if (user.role !== "ADMIN") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  const guard = await requireAdminSession(req);
+  if (guard.error) return guard.error;
+  const user = guard.user;
 
   const body = await req.json().catch(() => ({}));
   const { name, category, subject, bodyHtml, previewText, messageTitle, notificationBody, channels, tags } = body;
@@ -78,9 +79,9 @@ export async function POST(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
-  const user = await getAuthUser(req);
-  if (!user) return unauthorized();
-  if (user.role !== "ADMIN") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  const guard = await requireAdminSession(req);
+  if (guard.error) return guard.error;
+  const user = guard.user;
 
   const body = await req.json().catch(() => ({}));
   const { id, ...updates } = body;
@@ -97,9 +98,9 @@ export async function PATCH(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
-  const user = await getAuthUser(req);
-  if (!user) return unauthorized();
-  if (user.role !== "ADMIN") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  const guard = await requireAdminSession(req);
+  if (guard.error) return guard.error;
+  const user = guard.user;
 
   const id = new URL(req.url).searchParams.get("id");
   if (!id) return NextResponse.json({ error: "id is required" }, { status: 400 });

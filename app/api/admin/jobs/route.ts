@@ -1,12 +1,13 @@
+import { requireAdminSession } from "@/app/lib/auth-guards";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAuthUser, unauthorized } from "@/app/lib/auth";
 import { getQueueStats } from "@/lib/job-queue";
 
 export async function GET(request: NextRequest) {
-  const authUser = await getAuthUser(request);
-  if (!authUser) return unauthorized();
-  if (authUser.role !== "ADMIN") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  const guard = await requireAdminSession(request);
+  if (guard.error) return guard.error;
+  const authUser = guard.user;
 
   const { searchParams } = new URL(request.url);
   const status = searchParams.get("status") ?? "";
@@ -50,9 +51,9 @@ export async function GET(request: NextRequest) {
 
 // Retry a dead or failed job
 export async function POST(request: NextRequest) {
-  const authUser = await getAuthUser(request);
-  if (!authUser) return unauthorized();
-  if (authUser.role !== "ADMIN") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  const guard = await requireAdminSession(request);
+  if (guard.error) return guard.error;
+  const authUser = guard.user;
 
   const body = await request.json();
   const { jobId } = body;
@@ -74,9 +75,9 @@ export async function POST(request: NextRequest) {
 
 // Delete completed or dead jobs
 export async function DELETE(request: NextRequest) {
-  const authUser = await getAuthUser(request);
-  if (!authUser) return unauthorized();
-  if (authUser.role !== "ADMIN") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  const guard = await requireAdminSession(request);
+  if (guard.error) return guard.error;
+  const authUser = guard.user;
 
   const { searchParams } = new URL(request.url);
   const status = searchParams.get("status");

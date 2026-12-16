@@ -1,3 +1,4 @@
+import { requireAdminSession } from "@/app/lib/auth-guards";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAuthUser } from "@/app/lib/auth";
@@ -7,9 +8,9 @@ const MAX_DAYS = 365;
 const SLA_HOURS = 48;
 
 export async function GET(request: NextRequest) {
-  const authUser = await getAuthUser(request);
-  if (!authUser) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  if (authUser.role !== "ADMIN") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  const guard = await requireAdminSession(request);
+  if (guard.error) return guard.error;
+  const authUser = guard.user;
 
   const { searchParams } = new URL(request.url);
   const daysParam = searchParams.get("days");

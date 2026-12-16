@@ -1,15 +1,9 @@
+import { requireAdminSession } from "@/app/lib/auth-guards";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma, Prisma } from "@/lib/prisma";
 import { getAuthUser } from "@/app/lib/auth";
 import { notifyUploaderOfShortDecision } from "@/lib/workflow-notifications";
 import { randomUUID } from "crypto";
-
-async function requireAdmin(req: NextRequest) {
-  const user = await getAuthUser(req);
-  if (!user) return { error: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) };
-  if (user.role !== "ADMIN") return { error: NextResponse.json({ error: "Forbidden" }, { status: 403 }) };
-  return { user };
-}
 
 // "scheduled" was added so Shorts can be scheduled for future publication —
 // previously publish was always immediate and manual (audit findings L-8 /
@@ -26,7 +20,7 @@ export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const guard = await requireAdmin(request);
+  const guard = await requireAdminSession(request);
   if (guard.error) return guard.error;
 
   const { id } = await params;
@@ -208,7 +202,7 @@ export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const guard = await requireAdmin(request);
+  const guard = await requireAdminSession(request);
   if (guard.error) return guard.error;
 
   const { id } = await params;
@@ -231,7 +225,7 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const guard = await requireAdmin(request);
+  const guard = await requireAdminSession(request);
   if (guard.error) return guard.error;
 
   const { id } = await params;

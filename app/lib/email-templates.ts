@@ -134,6 +134,29 @@ export function resetPasswordTemplate({ name, token }: { name: string; token: st
   return { subject, html };
 }
 
+/** The reset email for an admin account. The link opens the admin address, not the website. */
+export function adminResetPasswordTemplate({ name, url }: { name: string; url: string }) {
+  const safeName = name.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+  const subject = "Reset your Albiz admin password";
+  const html = baseTemplate(`
+    <h1 style="margin:0 0 8px;color:${TEXT_PRIMARY};font-size:22px;font-weight:700;line-height:1.3;">
+      Reset your admin password
+    </h1>
+    <p style="margin:0 0 4px;color:${TEXT_MUTED};font-size:14px;line-height:1.6;">
+      Hi ${safeName},
+    </p>
+    <p style="margin:0;color:${TEXT_MUTED};font-size:14px;line-height:1.6;">
+      We received a request to reset the password for your Albiz admin account. Click the button below to choose a new password. You will be signed out everywhere.
+    </p>
+    ${ctaButton("Choose a new password", url)}
+    ${fallbackLink("Reset link", url)}
+    <p style="margin:24px 0 0;padding-top:24px;border-top:1px solid ${BORDER};color:#a3a3a3;font-size:12px;line-height:1.5;">
+      This link works once and expires in 1 hour. If you didn&apos;t request it, you can safely ignore this email &mdash; your password will not be changed.
+    </p>
+  `);
+  return { subject, html };
+}
+
 // ─── Two-Factor Authentication ────────────────────────────────────────────────
 
 export function twoFactorCodeTemplate({ name, code }: { name: string; code: string }) {

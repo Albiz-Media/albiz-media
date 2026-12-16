@@ -1,20 +1,12 @@
+import { requireAdminSession } from "@/app/lib/auth-guards";
 import { NextResponse, NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAuthUser, unauthorized } from "@/app/lib/auth";
 
-async function requireAdAccess(request: NextRequest) {
-  const authUser = await getAuthUser(request);
-  if (!authUser) return { error: unauthorized() as Response, authUser: null };
-  if (authUser.role !== "ADMIN") {
-    return { error: NextResponse.json({ error: "Forbidden" }, { status: 403 }), authUser: null };
-  }
-  return { error: null, authUser };
-}
-
 export async function POST(request: NextRequest) {
   try {
-    const { error } = await requireAdAccess(request);
-    if (error) return error;
+    const guard = await requireAdminSession(request);
+    if (guard.error) return guard.error;
 
     const body = await request.json();
     const ids: number[] = Array.isArray(body.ids)

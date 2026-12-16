@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState, useEffect, useRef } from "react";
-import { SessionProvider, signIn as nextAuthSignIn, signOut as nextAuthSignOut, useSession } from "next-auth/react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { Capacitor } from "@capacitor/core";
 import { motion, AnimatePresence } from "framer-motion";
-import { Users, FileText, ShieldCheck, Newspaper, BarChart3, Megaphone, Mail, KeyRound, Settings, UserCheck, ArrowLeft, ShieldOff, Eye, EyeOff, Loader2, LogOut, Bell, PenLine, Activity, SendHorizonal, Clapperboard, Music, Menu, X, Globe, ChevronDown, PanelLeft, Search, CornerDownLeft, type LucideIcon } from "lucide-react";
+import { Users, FileText, ShieldCheck, Newspaper, BarChart3, Megaphone, Mail, KeyRound, Settings, UserCheck, ArrowLeft, Loader2, LogOut, Bell, PenLine, Activity, SendHorizonal, Clapperboard, Music, Menu, X, Globe, ChevronDown, PanelLeft, Search, CornerDownLeft, type LucideIcon } from "lucide-react";
 import { AlbizLogo, VerifiedBadge } from "./admin-components";
+import { AdminSignIn, type SignInNotice } from "./auth-ui";
+import { AdminSessionContext, useAdminSession, type AdminSessionUser } from "./admin-session";
 import { ThemeSwitch } from "@/app/components/ThemeSwitch";
 
 interface NavItem { icon: LucideIcon; label: string; href: string }
@@ -154,6 +155,7 @@ function AdminSidebar({
   onOpenNotifications: () => void;
 }) {
   const pathname = usePathname();
+  const { websiteUrl } = useAdminSession();
 
   return (
     <aside className={`flex h-full flex-col bg-background border-r border-border flex-shrink-0 transition-[width] duration-200 ${collapsed ? "w-[76px]" : "w-64"}`}>
@@ -227,14 +229,14 @@ function AdminSidebar({
           <ThemeSwitch iconOnly={collapsed} />
         </div>
 
-        <Link
-          href="/"
+        <a
+          href={websiteUrl || "/"}
           title={collapsed ? "Back to App" : undefined}
           className={`flex items-center gap-3 py-3 border-t border-subtle text-muted-strong hover:text-foreground hover:bg-surface-raised transition-colors ${collapsed ? "px-0 justify-center" : "px-6"}`}
         >
           <ArrowLeft className="w-[16px] h-[16px] flex-shrink-0" />
           {!collapsed && <span className="text-xs font-medium">Back to App</span>}
-        </Link>
+        </a>
 
         {!collapsed && (
           <div className="px-6 py-2">
@@ -344,22 +346,82 @@ function AdminTopBar({
   );
 }
 
+type AuthState =
+  | { status: "loading" }
+  | { status: "out"; websiteUrl: string; ended: boolean }
+  | { status: "in"; websiteUrl: string; user: AdminSessionUser };
+
+/** Asks the server who is signed in to the admin, and asks again when the tab comes back. */
+function useAdminAuth() {
+  const [state, setState] = useState<AuthState>({ status: "loading" });
+
+  const refresh = useCallback(async () => {
+    try {
+      const res = await fetch("/api/admin/auth/session", { cache: "no-store" });
+      const data = await res.json();
+      if (data.state === "signed-in") setState({ status: "in", websiteUrl: data.websiteUrl ?? "", user: data.user });
+      else setState((prev) => ({ status: "out", websiteUrl: data.websiteUrl ?? "", ended: prev.status === "in" }));
+    } catch {
+      // offline: keep whatever the screen already shows
+    }
+  }, []);
+
+  useEffect(() => {
+    refresh();
+    const onVisible = () => { if (document.visibilityState === "visible") refresh(); };
+    document.addEventListener("visibilitychange", onVisible);
+    const timer = setInterval(refresh, 60_000);
+    return () => { document.removeEventListener("visibilitychange", onVisible); clearInterval(timer); };
+  }, [refresh]);
+
+  return { state, refresh };
+}
+
+const REMINDER_KEY = "albiz-admin-two-step-reminder";
+
+/** A small, dismissible line for admins who have not turned two-step verification on. Nothing forces it. */
+function TwoStepReminder({ websiteUrl }: { websiteUrl: string }) {
+  const [hidden, setHidden] = useState(true);
+  useEffect(() => {
+    const until = Number(localStorage.getItem(REMINDER_KEY) ?? 0);
+    setHidden(until > Date.now());
+  }, []);
+  if (hidden) return null;
+  return (
+    <div className="mx-4 mt-4 sm:mx-6 flex items-start gap-3 rounded-xl border border-border bg-card px-4 py-3 text-sm" role="note">
+      <ShieldCheck className="w-4 h-4 mt-0.5 flex-shrink-0 text-accent-strong" />
+      <p className="flex-1 text-muted-strong">
+        Add a second step to protect your admin account.{" "}
+        <a href={`${websiteUrl}/settings`} target="_blank" rel="noreferrer" className="font-semibold text-accent-strong hover:underline">Turn on two-step verification</a>
+      </p>
+      <button
+        onClick={() => { localStorage.setItem(REMINDER_KEY, String(Date.now() + 7 * 24 * 3600_000)); setHidden(true); }}
+        className="text-muted hover:text-foreground cursor-pointer"
+        aria-label="Dismiss for 7 days"
+      >
+        <X className="w-4 h-4" />
+      </button>
+    </div>
+  );
+}
+
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
-  const { data: session, status } = useSession();
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
+  const pathname = usePathname();
+  const { state, refresh } = useAdminAuth();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [startOnForgot, setStartOnForgot] = useState(false);
+  const [notice, setNotice] = useState<SignInNotice>(null);
+
+  const signedIn = state.status === "in";
 
   // Shared between the sidebar's "Notifications" nav item and the top bar's
   // bell icon, so both reflect the same count from a single poll instead of
   // fetching independently.
   useEffect(() => {
+    if (!signedIn) return;
     const fetchUnread = async () => {
       try {
         const res = await fetch("/api/admin/notifications");
@@ -372,7 +434,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     fetchUnread();
     const interval = setInterval(fetchUnread, 30000);
     return () => clearInterval(interval);
-  }, []);
+  }, [signedIn]);
 
   // Block admin access from native mobile app
   useEffect(() => {
@@ -381,105 +443,42 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     }
   }, [router]);
 
-  const userRole = (session?.user as any)?.role;
-  const authed = status === "authenticated" && userRole === "ADMIN";
-  const checking = status === "loading";
-
-  const adminUser: AdminUser | null = authed && session?.user ? {
-    id: (session.user as any).id,
-    name: session.user.name ?? "",
-    email: session.user.email ?? "",
-    role: userRole
-  } : null;
-
-  const handleSignIn = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError("");
-    setLoading(true);
-    try {
-      const res = await nextAuthSignIn("credentials", { redirect: false, email, password });
-      if (res?.error) {
-        setError(res.error);
-      } else {
-        // Successful login will automatically update the session
-      }
-    } catch {
-      setError("Connection error — try again");
-    } finally {
-      setLoading(false);
-    }
-  };
+  // What the address says: `?reset=done` after a new password, `?forgot=1` from an expired link.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("reset") === "done") setNotice("reset-done");
+    if (params.get("forgot") === "1") setStartOnForgot(true);
+    if (params.has("reset") || params.has("forgot")) window.history.replaceState(null, "", window.location.pathname);
+  }, []);
 
   const handleSignOut = async () => {
     try {
-      const { getFirebaseAuth } = await import("@/lib/firebase-client");
-      await getFirebaseAuth().signOut();
-    } catch (err) { }
-    await nextAuthSignOut({ callbackUrl: "/", redirect: true });
+      await fetch("/api/admin/auth/sign-out", { method: "POST" });
+    } catch { }
+    await refresh();
   };
 
-  if (checking) return null;
+  // The password-reset page brings its own screen and needs no sign-in.
+  if (pathname.startsWith("/admin/reset-password")) return <>{children}</>;
 
-  if (!authed) {
+  if (state.status === "loading") return null;
+
+  if (state.status === "out") {
     return (
-      <div className="min-h-dvh flex items-center justify-center bg-surface-raised px-4 py-6 sm:px-6">
-        <div className="w-full max-w-sm">
-          <div className="flex justify-center mb-6"><AlbizLogo size={40} /></div>
-          <div className="bg-background rounded-2xl shadow-[0_2px_8px_rgba(0,0,0,0.06)] p-6">
-            <div className="w-12 h-12 rounded-full bg-[#FFF0F0] flex items-center justify-center mx-auto mb-4">
-              <ShieldOff className="w-6 h-6 text-accent" />
-            </div>
-            <h2 className="text-lg font-semibold text-center text-foreground mb-1">Admin access</h2>
-            <p className="text-xs text-muted text-center mb-5">Sign in with an admin account</p>
-
-            <form onSubmit={handleSignIn} className="space-y-3">
-              <div>
-                <label className="text-xs font-medium text-muted-strong block mb-1">Email</label>
-                <input
-                  type="email"
-                  value={email}
-                  onChange={e => { setEmail(e.target.value); setError(""); }}
-                  placeholder="you@example.com"
-                  className="w-full px-3 py-2.5 rounded-lg bg-surface-raised border border-border text-sm outline-none focus:border-accent focus:ring-1 focus:ring-accent/20 transition-all"
-                  autoFocus
-                />
-              </div>
-              <div>
-                <label className="text-xs font-medium text-muted-strong block mb-1">Password</label>
-                <div className="relative">
-                  <input
-                    type={showPassword ? "text" : "password"}
-                    value={password}
-                    onChange={e => { setPassword(e.target.value); setError(""); }}
-                    placeholder="Enter your password"
-                    className="w-full px-3 py-2.5 rounded-lg bg-surface-raised border border-border text-sm outline-none focus:border-accent focus:ring-1 focus:ring-accent/20 transition-all pr-10"
-                  />
-                  <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted hover:text-muted-strong">
-                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
-                </div>
-              </div>
-              {error && <p className="text-xs text-accent text-center">{error}</p>}
-              <button
-                type="submit"
-                disabled={loading || !email.trim() || !password.trim()}
-                className="w-full py-2.5 rounded-lg bg-accent-strong text-white text-sm font-medium hover:bg-accent-strong-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-              >
-                {loading && <Loader2 className="w-4 h-4 animate-spin" />}
-                Sign in
-              </button>
-            </form>
-          </div>
-
-          <div className="text-center mt-4">
-            <Link href="/" className="text-sm text-muted hover:text-foreground transition-colors">Back to app</Link>
-          </div>
-        </div>
-      </div>
+      <AdminSignIn
+        websiteUrl={state.websiteUrl}
+        notice={state.ended ? "ended" : notice}
+        startOnForgot={startOnForgot}
+        onSignedIn={() => refresh()}
+      />
     );
   }
 
+  const adminUser: AdminUser = { id: state.user.id, name: state.user.name, email: state.user.email, role: state.user.role };
+  const sessionValue = { user: state.user, websiteUrl: state.websiteUrl, signOut: handleSignOut };
+
   return (
+    <AdminSessionContext.Provider value={sessionValue}>
     <div className="h-dvh min-h-0 overflow-hidden flex flex-col bg-surface-raised">
       {/* Mobile header — only visible below lg breakpoint */}
       <header className="lg:hidden flex items-center gap-3 px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-3 bg-background border-b border-border flex-shrink-0">
@@ -536,10 +535,12 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             onOpenNotifications={() => setUnreadCount(0)}
           />
           <main className="flex-1 min-w-0 w-full overflow-y-auto overscroll-y-contain">
+            {pathname === "/admin/analytics" && !state.user.twoFactorEnabled && <TwoStepReminder websiteUrl={state.websiteUrl} />}
             {children}
           </main>
         </div>
       </div>
     </div>
+    </AdminSessionContext.Provider>
   );
 }

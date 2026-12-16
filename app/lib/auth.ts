@@ -3,6 +3,36 @@ import { prisma } from "@/lib/prisma";
 import { auth } from "@/auth";
 import { endAllSessions } from "@/server/auth/sessions";
 import { bridgedWebUser } from "@/server/http/web-bridge";
+import { cookieName } from "@/server/admin-auth/cookie";
+import { isSecureRequest } from "@/server/admin-auth/config";
+import { isSameOriginHeaders } from "@/server/admin-auth/origin";
+import { loadAdminSessionFromCookie } from "@/server/admin-auth/session";
+import { cookies, headers } from "next/headers";
+
+/**
+ * An admin signed in with the ADMIN COOKIE, for the website routes the admin screens share
+ * (upload, search helpers, the editors). Same powers as an ADMIN website session, no more: the
+ * session is checked against the database, and a request that changes something must come from
+ * the admin's own origin. Null for everyone else, and without touching the database when there
+ * is no admin cookie at all.
+ */
+async function adminCookieUser(request?: NextRequest) {
+  // The website and phone-API containers never honour it: a request that carries the admin
+  // cookie to them (only by hand, because the cookie belongs to the admin's own host) gets no
+  // admin powers there. An unsplit app (PORTAL unset or all) still does, as before.
+  const portal = process.env.PORTAL?.trim().toLowerCase();
+  if (portal === "web" || portal === "api") return null;
+  try {
+    const requestHeaders = request ? request.headers : await headers();
+    const secure = isSecureRequest({ headers: requestHeaders, nextUrl: request?.nextUrl });
+    const cookie = request ? request.cookies.get(cookieName(secure))?.value : (await cookies()).get(cookieName(secure))?.value;
+    if (!cookie) return null;
+    if (!isSameOriginHeaders(requestHeaders, request ? request.method : null)) return null;
+    return (await loadAdminSessionFromCookie(cookie))?.user ?? null;
+  } catch {
+    return null; // no request in scope (a test or a background job)
+  }
+}
 
 export async function getAuthUser(request?: NextRequest) {
   // A mobile route calling this website handler for a person it has already checked
@@ -10,6 +40,10 @@ export async function getAuthUser(request?: NextRequest) {
   const bridged = bridgedWebUser();
   if (bridged) return bridged;
 
+  return (await websiteUser()) ?? (await adminCookieUser(request));
+}
+
+async function websiteUser() {
   try {
     const session = await auth();
     if (!session?.user) return null;

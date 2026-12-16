@@ -5,6 +5,7 @@ import { Bell, ShieldCheck, Flag, UserCheck, AlertCircle, ExternalLink } from "l
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import { AdminPillTabs } from "../admin-components";
+import { useAdminSession } from "../admin-session";
 import { Avatar } from "@/app/components/Avatar";
 
 type AdminNotifType = "NEW_USER" | "CIRCLE_UPGRADE" | "CONTENT_REPORT" | "AUTHOR_REQUEST" | "SYSTEM";
@@ -80,6 +81,7 @@ function UserPhoto({ avatar, name, size = 40 }: { avatar?: string; name: string;
 }
 
 export default function AdminNotificationsPage() {
+  const { websiteUrl } = useAdminSession(); // profiles are on the website, not on the admin address
   const [notifications, setNotifications] = useState<AdminNotification[]>([]);
   const [userMap, setUserMap]             = useState<Record<number, UserProfile>>({});
   const [loading, setLoading]             = useState(true);
@@ -237,8 +239,8 @@ export default function AdminNotificationsPage() {
                           const userName    = user?.name ?? notif.message.match(/^([^(@]+)/)?.[1]?.trim() ?? "";
                           const hasPhoto    = userAvatar.trim() !== "";
                           const profileHref = user?.handle
-                            ? `/${user.handle}`
-                            : handle ? `/${handle}` : null;
+                            ? `${websiteUrl}/${user.handle}`
+                            : handle ? `${websiteUrl}/${handle}` : null;
 
                           return (
                             <motion.div

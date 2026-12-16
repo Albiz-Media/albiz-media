@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getToken } from "next-auth/jwt";
 import { extractIp } from "./lib/extract-ip";
+import { decide, parsePortal } from "./server/portal/gate";
 
 // Known app domains — requests from these are normal app traffic
 const APP_HOSTS = new Set([
@@ -11,6 +12,19 @@ export default async function proxy(request: NextRequest) {
   const host = request.headers.get("host") || "";
   const hostname = host.split(":")[0];
   const path = request.nextUrl.pathname;
+
+  // PORTAL gate: one image, several containers. PORTAL (web | admin | api | all) is read here, at
+  // request time, so the same image can be started as any of them. `all` (also unset) answers
+  // everything exactly as before. See server/portal/ for the route inventory and the rules.
+  const portal = parsePortal(process.env.PORTAL);
+  if (portal !== "all") {
+    const decision = decide(portal, request.method, path, { development: process.env.NODE_ENV === "development" });
+    if (!decision.allow) return portalNotFound(path);
+  }
+
+  // API routes check their own caller; the page rules below (roles, custom domains) are for pages.
+  // The matcher has to let /api through because the gate above must see it.
+  if (path === "/api" || path.startsWith("/api/")) return NextResponse.next();
   // Read the session directly from the JWT cookie instead of wrapping this
   // in NextAuth's `auth()` HOC — that HOC calls next-auth's internal
   // `reqWithEnvURL`, which destructures `req.nextUrl.href` whenever
@@ -84,6 +98,9 @@ export default async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
+  // The admin and phone-API containers never serve a customer's custom domain.
+  if (portal === "admin" || portal === "api") return NextResponse.next();
+
   // Custom domain detected — look up which user owns it
   try {
     const port = request.nextUrl.port || "3000";
@@ -115,7 +132,15 @@ export default async function proxy(request: NextRequest) {
   return NextResponse.next();
 }
 
+/** A plain 404 that gives nothing away about what exists on the other portals. */
+function portalNotFound(path: string) {
+  const headers = { "cache-control": "no-store" };
+  if (path === "/api" || path.startsWith("/api/")) return NextResponse.json({ error: "Not found" }, { status: 404, headers });
+  return new NextResponse("Not found", { status: 404, headers: { ...headers, "content-type": "text/plain; charset=utf-8" } });
+}
+
 export const config = {
-  // Only run on pages, not on API routes, static files, etc.
-  matcher: ["/((?!api|_next/static|_next/image|favicon.ico).*)"],
+  // Pages AND /api (the PORTAL gate must see both). Next's own static files and the favicon are
+  // left out for speed; nginx keeps them off the phone-API host.
+  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
 };

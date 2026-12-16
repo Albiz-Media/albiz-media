@@ -1,3 +1,4 @@
+import { requireAdminSession } from "@/app/lib/auth-guards";
 import { NextResponse, NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { notifyAdmin } from "@/lib/admin-notifier";
@@ -7,11 +8,11 @@ import { logActivity } from "@/lib/activity-logger";
 import { writeAuditLog, extractIp } from "@/lib/audit";
 import { disableDomain } from "@/lib/domain-service";
 
-export async function GET(request: Request) {
+export async function GET(request: NextRequest) {
   try {
-    const authUser = await getAuthUser(request as any);
-    if (!authUser) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    if (authUser.role !== 'ADMIN') return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    const guard = await requireAdminSession(request);
+    if (guard.error) return guard.error;
+    const authUser = guard.user;
 
     const { searchParams } = new URL(request.url);
     const query = searchParams.get("q") || "";
@@ -92,9 +93,9 @@ export async function GET(request: Request) {
 
 export async function PATCH(request: NextRequest) {
   try {
-    const authUser = await getAuthUser(request);
-    if (!authUser) return unauthorized();
-    if (authUser.role !== "ADMIN") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    const guard = await requireAdminSession(request);
+    if (guard.error) return guard.error;
+    const authUser = guard.user;
 
     const body = await request.json();
     const { action, reason } = body;
@@ -204,11 +205,9 @@ export async function PATCH(request: NextRequest) {
 
 export async function DELETE(request: NextRequest) {
   try {
-    const authUser = await getAuthUser(request);
-    if (!authUser) return unauthorized();
-    if (authUser.role !== "ADMIN") {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-    }
+    const guard = await requireAdminSession(request);
+    if (guard.error) return guard.error;
+    const authUser = guard.user;
 
     const { searchParams } = new URL(request.url);
     const id = Number(searchParams.get("id"));

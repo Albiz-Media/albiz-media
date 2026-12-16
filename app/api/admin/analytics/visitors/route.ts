@@ -1,10 +1,10 @@
-import { guardSignedIn } from "@/lib/api-guard";
+import { requireAdminSession } from "@/app/lib/auth-guards";
 import { NextResponse, NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 
 export async function GET(request: NextRequest) {
-  const refused = await guardSignedIn(request, "visitor-stats", 60, "ADMIN");
-  if (refused) return refused;
+  const guard = await requireAdminSession(request, { name: "visitor-stats", perMinute: 60 });
+  if (guard.error) return guard.error;
 
   try {
     const now = new Date();
@@ -142,7 +142,7 @@ export async function GET(request: NextRequest) {
       liveArcs,
     });
   } catch (err: unknown) {
-    console.error("[analytics/visitors]", err);
+    console.error("[admin/analytics/visitors]", err);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }

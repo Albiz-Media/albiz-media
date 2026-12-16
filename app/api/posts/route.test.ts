@@ -99,11 +99,11 @@ describe("GET /api/posts?status=all (C-4)", () => {
     expect(postFindManyMock).not.toHaveBeenCalled();
   });
 
-  it("allows an ADMIN to fetch the full unfiltered listing", async () => {
+  it("refuses even an ADMIN on the website door (the full listing moved to /api/admin/news)", async () => {
     getAuthUserMock.mockResolvedValue({ id: 1, role: "ADMIN" });
     const res = await GET(getReq("?status=all"));
-    expect(res.status).toBe(200);
-    expect(postFindManyMock).toHaveBeenCalled();
+    expect(res.status).toBe(401);
+    expect(postFindManyMock).not.toHaveBeenCalled();
   });
 });
 

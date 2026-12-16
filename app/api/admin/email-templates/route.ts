@@ -1,3 +1,4 @@
+import { requireAdminSession } from "@/app/lib/auth-guards";
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthUser, unauthorized } from "@/app/lib/auth";
 import { rateLimit } from "@/lib/rate-limit";
@@ -10,9 +11,9 @@ import { EMAIL_TEMPLATES } from "@/app/lib/email-templates";
 
 // GET — every transactional template, rendered with preview data.
 export async function GET(req: NextRequest) {
-  const user = await getAuthUser(req);
-  if (!user) return unauthorized();
-  if (user.role !== "ADMIN") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  const guard = await requireAdminSession(req);
+  if (guard.error) return guard.error;
+  const user = guard.user;
 
   const templates = EMAIL_TEMPLATES.map(template => {
     const { subject, html } = template.preview();
@@ -34,9 +35,9 @@ export async function GET(req: NextRequest) {
 // failures into the retry queue, which is right for real traffic and useless
 // for a test. Here the SMTP error is the answer, so it is returned verbatim.
 export async function POST(req: NextRequest) {
-  const user = await getAuthUser(req);
-  if (!user) return unauthorized();
-  if (user.role !== "ADMIN") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  const guard = await requireAdminSession(req);
+  if (guard.error) return guard.error;
+  const user = guard.user;
 
   const limit = await rateLimit(`email-test:${user.id}`, 10, 15 * 60_000);
   if (limit.error) return NextResponse.json(limit.error, { status: 429 });

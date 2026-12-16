@@ -44,7 +44,7 @@ export default function CircleUpgradeAdmin() {
         ...(statusFilter !== 'ALL' && { status: statusFilter })
       });
       
-      const response = await fetch(`/api/circle-upgrade?${params}`);
+      const response = await fetch(`/api/admin/circle-upgrades?${params}`);
       const data = await response.json();
       
       if (data.success) {
@@ -65,7 +65,7 @@ export default function CircleUpgradeAdmin() {
   const handleApprove = async (requestId: number) => {
     try {
       setActionLoading(requestId);
-      const response = await fetch(`/api/circle-upgrade/${requestId}/approve`, {
+      const response = await fetch(`/api/admin/circle-upgrades/${requestId}/approve`, {
         method: 'POST'
       });
       
@@ -99,7 +99,7 @@ export default function CircleUpgradeAdmin() {
     
     try {
       setActionLoading(requestId);
-      const response = await fetch(`/api/circle-upgrade/${requestId}/reject`, {
+      const response = await fetch(`/api/admin/circle-upgrades/${requestId}/reject`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ reason: reason || '' })

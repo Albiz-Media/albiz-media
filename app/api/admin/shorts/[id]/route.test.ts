@@ -28,6 +28,7 @@ vi.mock("@/lib/prisma", () => ({
 }));
 
 vi.mock("@/app/lib/auth", () => ({ getAuthUser: getAuthUserMock }));
+vi.mock("@/server/admin-auth/session", async () => (await import("@/server/admin-auth/test-support")).fakeAdminSession(() => getAuthUserMock()));
 vi.mock("@/lib/workflow-notifications", () => ({ notifyUploaderOfShortDecision: notifyMock }));
 
 import { PATCH } from "@/app/api/admin/shorts/[id]/route";
@@ -74,7 +75,7 @@ describe("PATCH /api/admin/shorts/[id]", () => {
   it("rejects non-admin callers (e.g. an UPLOADER trying to self-approve)", async () => {
     getAuthUserMock.mockResolvedValue({ id: 42, role: "UPLOADER" });
     const res = await PATCH(req({ action: "approve" }), params());
-    expect(res.status).toBe(403);
+    expect(res.status).toBe(401);
     expect(updateManyMock).not.toHaveBeenCalled();
   });
 

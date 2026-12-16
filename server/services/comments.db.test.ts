@@ -365,6 +365,41 @@ d("comments in the app (real Postgres)", () => {
     expect(await prisma.commentLike.count({ where: { commentId: top.id } })).toBe(0);
   });
 
+  it("hearts on the website too: same list fields, same service, same block rule", async () => {
+    const { callWebRoute, loadWebUser } = await import("@/server/http/web-bridge");
+    const webList = (await import("../../app/api/posts/[id]/comments/route")).GET;
+    const webLike = await import("../../app/api/comments/[id]/like/route");
+    const [author, ann, ben] = [await makeUser("Author"), await makeUser("Ann"), await makeUser("Ben")];
+    const [annToken, benToken] = [await signIn(ann), await signIn(ben)];
+    const post = await makePost(author.id);
+    const top = (await write(annToken, post.id, "Nice story")).data.comment;
+    const reply = (await write(benToken, post.id, "Agreed", top.id)).data.comment;
+    const [asAnn, asBen] = [await loadWebUser(ann.id), await loadWebUser(ben.id)];
+    const heart = (user: any, id: number, method: "PUT" | "DELETE") =>
+      callWebRoute(user, webLike[method], { method, path: `/api/comments/${id}/like`, params: { id: String(id) } });
+    const list = (user: any, query: Record<string, string> = {}) =>
+      callWebRoute(user, webList, { path: `/api/posts/${post.id}/comments`, query, params: { id: String(post.id) } });
+
+    // The list carries likes and liked on comments and replies, for the reader asking.
+    expect((await list(asBen)).json.comments[0]).toMatchObject({ id: top.id, likes: 0, liked: false });
+    expect((await heart(asBen, top.id, "PUT")).json).toEqual({ liked: true, likes: 1 });
+    expect((await heart(asBen, top.id, "PUT")).json).toEqual({ liked: true, likes: 1 });
+    expect((await heart(asAnn, reply.id, "PUT")).json).toEqual({ liked: true, likes: 1 });
+    expect((await list(asBen)).json.comments[0]).toMatchObject({ likes: 1, liked: true });
+    expect((await list(asAnn)).json.comments[0]).toMatchObject({ likes: 1, liked: false });
+    expect((await list(asAnn, { parentId: String(top.id) })).json.comments[0]).toMatchObject({ id: reply.id, likes: 1, liked: true });
+    // The app sees the same hearts: one table, one count.
+    expect((await read(annToken, post.id)).data.items[0]).toMatchObject({ likes: 1, liked: false });
+
+    expect((await heart(asBen, top.id, "DELETE")).json).toEqual({ liked: false, likes: 0 });
+    // Not found, blocked and signed-out answers.
+    expect((await heart(asBen, 999999999, "PUT")).status).toBe(404);
+    await prisma.blockedUser.create({ data: { blockerId: ben.id, blockedId: ann.id } });
+    expect((await heart(asBen, top.id, "PUT")).status).toBe(404);
+    const signedOut = await webLike.PUT(new NextRequest("https://albizmedia.com/api/comments/1/like", { method: "PUT" }), { params: Promise.resolve({ id: "1" }) });
+    expect(signedOut.status).toBe(401);
+  });
+
   it("stops a flood with the website's limit and a wait time", async () => {
     const [author, flood] = [await makeUser("Author"), await makeUser("Flood")];
     const token = await signIn(flood);

@@ -661,6 +661,13 @@ export const api = {
       body: JSON.stringify({ commentId }),
     }).then(r => r.json()),
 
+  // Hearts a post comment or reply, or takes the heart back. Safe to repeat; answers the true count.
+  setCommentLike: async (commentId: number, liked: boolean): Promise<{ liked: boolean; likes: number }> => {
+    const res = await fetch(`${BASE}/comments/${commentId}/like`, { method: liked ? "PUT" : "DELETE" });
+    if (!res.ok) throw new Error("Could not update the heart");
+    return res.json();
+  },
+
   // Shorts comments — mirrors the Posts comment API above.
   getShortComments: (shortId: number, cursor?: number | null, limit?: number) =>
     get<{ comments: any[]; nextCursor: number | null; hasMore: boolean }>(

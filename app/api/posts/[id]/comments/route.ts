@@ -46,6 +46,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       avatar: blobStorageService.resolveMediaUrl(c.avatar),
       verified: c.verified,
       replyCount: parentId ? undefined : Number(c.replyCount ?? 0),
+      likes: Number(c.likeCount ?? 0),
+      liked: c.liked,
     }));
 
     // Return object with pagination metadata; comments array kept at root for backward compat
@@ -135,7 +137,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     `;
 
     const created = newComment[0];
-    return NextResponse.json(created ? { ...created, replyCount: created.parentId ? undefined : 0 } : { success: true });
+    return NextResponse.json(created ? { ...created, replyCount: created.parentId ? undefined : 0, likes: 0, liked: false } : { success: true });
   } catch (err: any) {
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }

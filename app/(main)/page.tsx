@@ -298,6 +298,7 @@ function PostCard({ post, users, initialLiked = false, initialSaved = false, sav
     listReplies: (parentId, cursor, limit) => api.getCommentReplies(post.id, parentId, cursor, limit),
     add: (text, parentId) => api.addComment(post.id, currentUserId, text, parentId),
     remove: (commentId) => api.deleteComment(post.id, commentId),
+    like: (commentId, liked) => api.setCommentLike(commentId, liked),
   };
   const commentsThread = useComments(commentsAdapter);
   // The post detail view opens its comments straight away.
@@ -753,6 +754,7 @@ function PostCard({ post, users, initialLiked = false, initialSaved = false, sav
                   onToggleReplies={commentsThread.toggleReplies}
                   onLoadMoreReplies={commentsThread.loadMoreReplies}
                   onSubmitReply={submitReply}
+                  onLike={commentsThread.canLike ? commentsThread.toggleLike : undefined}
                 />
               ))}
               {commentsThread.hasMore && (

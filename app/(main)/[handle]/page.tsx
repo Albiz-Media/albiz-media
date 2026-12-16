@@ -2016,6 +2016,7 @@ function ProfilePostCard({ post, user, isOwnProfile, isAdmin, menuOpen, setMenuO
     listReplies: (parentId, cursor, limit) => api.getCommentReplies(post.id, parentId, cursor, limit),
     add: (text, parentId) => api.addComment(post.id, currentUserId, text, parentId),
     remove: (commentId) => api.deleteComment(post.id, commentId),
+    like: (commentId, liked) => api.setCommentLike(commentId, liked),
   };
   const commentsThread = useComments(commentsAdapter);
   const [commentText, setCommentText] = useState("");
@@ -2217,6 +2218,7 @@ function ProfilePostCard({ post, user, isOwnProfile, isAdmin, menuOpen, setMenuO
                   onToggleReplies={commentsThread.toggleReplies}
                   onLoadMoreReplies={commentsThread.loadMoreReplies}
                   onSubmitReply={submitReply}
+                  onLike={commentsThread.canLike ? commentsThread.toggleLike : undefined}
                 />
               ))}
             </div>

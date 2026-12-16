@@ -111,6 +111,7 @@ export const ROUTES: Record<string, RouteEntry> = {
   "/api/circle/feed": { kind: "web", methods: ["GET"] },
   "/api/circle/members": { kind: "web", methods: ["GET"] },
   "/api/circle/posts": { kind: "web", methods: ["GET"] },
+  "/api/comments/[id]/like": { kind: "web", methods: ["DELETE", "PUT"] },
   "/api/conversations/[id]/clear": { kind: "web", methods: ["POST"] },
   "/api/conversations/[id]/messages": { kind: "web", methods: ["GET"] },
   "/api/conversations/[id]/mute": { kind: "web", methods: ["PATCH"] },

@@ -3,6 +3,12 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 // The web cookie sign-in is never reached (the bridge answers getAuthUser first).
 vi.mock("@/auth", () => ({ auth: async () => null }));
+// Admin routes read the admin cookie session; here "the admin" is the user the bridge is acting as.
+vi.mock("@/server/admin-auth/session", async () => {
+  const { fakeAdminSession } = await import("@/server/admin-auth/test-support");
+  const { bridgedWebUser } = await import("@/server/http/web-bridge");
+  return fakeAdminSession(() => bridgedWebUser());
+});
 vi.mock("@/app/lib/email", () => ({ sendEmail: async () => {} }));
 vi.mock("@/lib/circle-email-service", () => ({ sendCommentEmail: async () => {}, sendMentionEmail: async () => {}, sendFollowEmail: async () => {} }));
 vi.mock("@/lib/push-later", () => ({ pushLater: () => {} }));

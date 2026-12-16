@@ -445,7 +445,3 @@ export async function POST(request: NextRequest) {
     } as CircleUpgradeResponse, { status: 500 });
   }
 }
-
-// TEMPORARY: the admin list moved to /api/admin/circle-upgrades. This alias exists only until
-// app/admin/approvals/page.tsx (uncommitted work of another session) calls the new address; then delete it.
-export { GET } from "@/app/api/admin/circle-upgrades/route";

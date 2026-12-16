@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma, Prisma } from "@/lib/prisma";
 import { blobStorageService } from "@/lib/blob-storage";
 import { transitionPostState } from "@/lib/editor-workflow";
-import { getAuthUser } from "@/app/lib/auth";
+import { requireAdminSession } from "@/app/lib/auth-guards";
 import { logActivity } from "@/lib/activity-logger";
 import { notifyAuthorOfPublish, notifyEditorAssigned, notifyAuthorOfSchedule } from "@/lib/workflow-notifications";
 import { randomUUID } from "crypto";
@@ -10,9 +10,9 @@ import { randomUUID } from "crypto";
 export const dynamic = 'force-dynamic';
 
 export async function GET(request: Request) {
-  const authUser = await getAuthUser(request as any);
-  if (!authUser) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  if (authUser.role !== "ADMIN") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  const guard = await requireAdminSession(request as any);
+  if (guard.error) return guard.error;
+  const authUser = guard.user;
 
   try {
     const { searchParams } = new URL(request.url);
@@ -116,9 +116,11 @@ export async function GET(request: Request) {
 }
 
 export async function PATCH(request: Request) {
+  const guard = await requireAdminSession(request as any);
+  if (guard.error) return guard.error;
+  const authUser = guard.user;
+
   try {
-    const authUser = await getAuthUser(request as any);
-    if (!authUser) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
     const body = await request.json();
     const { postId, action } = body;
@@ -429,11 +431,9 @@ export async function PATCH(request: Request) {
 }
 
 export async function DELETE(request: Request) {
-  const authUser = await getAuthUser(request as any);
-  if (!authUser) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  if (authUser.role !== "ADMIN") {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
+  const guard = await requireAdminSession(request as any);
+  if (guard.error) return guard.error;
+  const authUser = guard.user;
   try {
     const body = await request.json();
     const { postId, reason } = body;

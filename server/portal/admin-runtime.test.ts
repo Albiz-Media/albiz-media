@@ -50,8 +50,8 @@ const ALSO_ACCEPTED: Record<string, number[]> = {
   "PATCH /app/api/admin/posts/route.ts": [400], // checks the body (postId) before the role; every changing branch then checks ADMIN. Track A's uncommitted file.
 };
 const NON_ADMIN = ["NORMAL", "CIRCLE", "AUTHOR", "EDITOR", "UPLOADER"];
-/** Files that still use the website session (the mobile session's uncommitted files; see admin-guard.test.ts). */
-const NOT_YET = new Set(["/app/api/admin/posts/route.ts", "/app/api/admin/content-reports/route.ts", "/app/api/admin/analytics/content/route.ts"]);
+/** Files not yet on the admin cookie. Empty: every admin route uses requireAdminSession. */
+const NOT_YET = new Set<string>();
 const COOKIE = "__Host-albiz-admin-session";
 const ADMIN_KEY = "admin-runtime-test-key-that-is-long-enough-1";
 const WEBSITE_ADMIN = { id: 7, role: "ADMIN", canPost: true, name: "x", handle: "x", email: "x@x", banned: false, sessionVersion: 1 };

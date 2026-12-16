@@ -106,13 +106,7 @@ export const ROUTES: Record<string, RouteEntry> = {
   "/api/blob/download": { kind: "web", methods: ["GET"] },
   "/api/blob/retrieve": { kind: "web", methods: ["POST"] },
   "/api/block": { kind: "web", methods: ["DELETE", "GET", "POST"] },
-  // TEMPORARY aliases (see the comment inside each file): delete with the files once app/admin/approvals/page.tsx uses /api/admin/circle-upgrades.
-  // Shared only because app/admin/approvals/page.tsx still calls these old addresses; without it the
-  // Approvals screen would get 404s on the admin container. They forward to the admin routes, which
-  // check the admin cookie. Make them `web` again (or delete them) when that page is switched over.
-  "/api/circle-upgrade/[id]/approve": { kind: "shared", methods: ["POST"], reason: "TEMPORARY alias used by the Approvals screen (see above)" },
-  "/api/circle-upgrade/[id]/reject": { kind: "shared", methods: ["POST"], reason: "TEMPORARY alias used by the Approvals screen (see above)" },
-  "/api/circle-upgrade": { kind: "shared", methods: ["GET", "POST"], reason: "TEMPORARY: GET is the Approvals screen's list; POST is the website's upgrade request" },
+  "/api/circle-upgrade": { kind: "web", methods: ["POST"] },
   "/api/circle-upgrade/status": { kind: "web", methods: ["GET"] },
   "/api/circle/feed": { kind: "web", methods: ["GET"] },
   "/api/circle/members": { kind: "web", methods: ["GET"] },

@@ -1,14 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { pushLater } from "@/lib/push-later";
-import { getAuthUser, unauthorized } from "@/app/lib/auth";
+import { requireAdminSession } from "@/app/lib/auth-guards";
 import { logActivity } from "@/lib/activity-logger";
 import { bumpCommentCount } from "@/lib/comment-count";
 
 export async function GET(request: NextRequest) {
-  const authUser = await getAuthUser(request);
-  if (!authUser) return unauthorized();
-  if (authUser.role !== "ADMIN") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  const guard = await requireAdminSession(request);
+  if (guard.error) return guard.error;
+  const authUser = guard.user;
 
   const { searchParams } = new URL(request.url);
   const status = (searchParams.get("status") || "PENDING").toUpperCase();
@@ -69,9 +69,9 @@ export async function GET(request: NextRequest) {
 }
 
 export async function PATCH(request: NextRequest) {
-  const authUser = await getAuthUser(request);
-  if (!authUser) return unauthorized();
-  if (authUser.role !== "ADMIN") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  const guard = await requireAdminSession(request);
+  if (guard.error) return guard.error;
+  const authUser = guard.user;
 
   const { postId, commentId, action, reason } = await request.json();
   if (!postId || !action) return NextResponse.json({ error: "postId and action are required" }, { status: 400 });

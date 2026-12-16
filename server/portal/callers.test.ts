@@ -12,10 +12,6 @@ const servedOn = (portal: "web" | "admin" | "api", url: string) => METHODS.some(
 const NOT_REAL_CALLS: Record<string, string> = {
   "app/lib/tracker.ts /api/events":
     "app/lib/api.ts probes this once when the module loads (also on admin pages). On the admin portal it answers 404, the tracker reads that as 'off' and stays off. Harmless.",
-  // TEMPORARY: another session's uncommitted file; its calls go to the aliases until it is updated, then delete these three.
-  "app/admin/approvals/page.tsx /api/circle-upgrade": "temporary alias, see above",
-  "app/admin/approvals/page.tsx /api/circle-upgrade/zz-param/approve": "temporary alias, see above",
-  "app/admin/approvals/page.tsx /api/circle-upgrade/zz-param/reject": "temporary alias, see above",
 };
 
 const ADMIN_ROOTS = ["app/admin", "app/layout.tsx"];
@@ -84,8 +80,6 @@ describe("the old paths are gone from the code", () => {
     const all = reachableFiles(repoRoot, ["app", "components", "lib"]);
     const bad = apiCallsIn(repoRoot, all)
       .filter((c) => !c.file.startsWith("app/api/") && OLD.includes(c.url))
-      // app/admin/approvals/page.tsx: another session's uncommitted work still uses the temporary aliases.
-      .filter((c) => c.file !== "app/admin/approvals/page.tsx")
       .map((c) => `${c.file}: ${c.url}`);
     expect(bad).toEqual([]);
   });

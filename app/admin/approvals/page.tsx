@@ -155,7 +155,7 @@ export default function AdminApprovals() {
     setCircleLoading(true);
     try {
       const status = statusMap[circleActiveSubTab];
-      const res = await fetch(`/api/circle-upgrade?status=${status}&page=${circlePage}&limit=${CIRCLE_LIMIT}`);
+      const res = await fetch(`/api/admin/circle-upgrades?status=${status}&page=${circlePage}&limit=${CIRCLE_LIMIT}`);
       const data = await res.json();
       if (data.success) {
         setCircleRequests(data.data);
@@ -171,7 +171,7 @@ export default function AdminApprovals() {
     if (activeTab === 0) {
       fetchCircleRequests();
     } else {
-      fetch("/api/circle-upgrade?status=PENDING&limit=1").then(r => r.json()).then(d => { if (d.success) setPendingCircleCount(d.pagination.total); }).catch(() => {});
+      fetch("/api/admin/circle-upgrades?status=PENDING&limit=1").then(r => r.json()).then(d => { if (d.success) setPendingCircleCount(d.pagination.total); }).catch(() => {});
     }
   }, [circleActiveSubTab, activeTab, fetchCircleRequests]);
 
@@ -184,13 +184,13 @@ export default function AdminApprovals() {
     if (!approveModal.requestId) return;
     setApproveModal(prev => ({ ...prev, submitting: true, error: "" }));
     try {
-      const res = await fetch(`/api/circle-upgrade/${approveModal.requestId}/approve`, { method: "POST" });
+      const res = await fetch(`/api/admin/circle-upgrades/${approveModal.requestId}/approve`, { method: "POST" });
       const data = await res.json();
       if (data.success) {
         closeApproveModal();
         fetchCircleRequests();
         if (circleActiveSubTab !== 0) {
-          const pc = await fetch("/api/circle-upgrade?status=PENDING&limit=1").then(r => r.json()).catch(() => null);
+          const pc = await fetch("/api/admin/circle-upgrades?status=PENDING&limit=1").then(r => r.json()).catch(() => null);
           if (pc?.success) setPendingCircleCount(pc.pagination.total);
         }
       } else {
@@ -208,7 +208,7 @@ export default function AdminApprovals() {
     if (!declineModal.requestId) return;
     setDeclineModal(prev => ({ ...prev, submitting: true, error: "" }));
     try {
-      const res = await fetch(`/api/circle-upgrade/${declineModal.requestId}/reject`, {
+      const res = await fetch(`/api/admin/circle-upgrades/${declineModal.requestId}/reject`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ reason: declineModal.reason.trim() }),
@@ -218,7 +218,7 @@ export default function AdminApprovals() {
         closeDeclineModal();
         fetchCircleRequests();
         if (circleActiveSubTab !== 0) {
-          const pc = await fetch("/api/circle-upgrade?status=PENDING&limit=1").then(r => r.json()).catch(() => null);
+          const pc = await fetch("/api/admin/circle-upgrades?status=PENDING&limit=1").then(r => r.json()).catch(() => null);
           if (pc?.success) setPendingCircleCount(pc.pagination.total);
         }
       } else {

@@ -14,11 +14,7 @@ import { scanApp } from "./scan";
 const repoRoot = path.resolve(__dirname, "../..");
 
 /** Files that must still be converted. Each entry needs a reason and is removed when done. */
-const NOT_YET: Record<string, string> = {
-  "app/api/admin/posts/route.ts": "Track A has uncommitted edits in this file; convert after they commit.",
-  "app/api/admin/content-reports/route.ts": "Track A has uncommitted edits in this file; convert after they commit.",
-  "app/api/admin/analytics/content/route.ts": "Track A has uncommitted edits in this file; convert after they commit.",
-};
+const NOT_YET: Record<string, string> = {};
 
 function bodyOf(source: string, method: string): string | null {
   const declaration = new RegExp(`export\\s+(?:async\\s+)?function\\s+${method}\\s*\\(`).exec(source);

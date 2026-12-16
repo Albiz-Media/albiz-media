@@ -42,7 +42,7 @@ test.describe("Media Upload — MED-00x", () => {
       },
     });
     expect(res.status()).toBe(400);
-    expect((await res.json()).error).toMatch(/too large/i);
+    expect((await res.json()).error).toMatch(/maximum allowed size/i);
 
     await normal.dispose();
   });

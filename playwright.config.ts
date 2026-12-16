@@ -23,6 +23,13 @@ export default defineConfig({
     ...(role ? { storageState: `e2e/.auth/${role}.json` } : {}),
   },
   projects: [
-    { name: "chromium", use: { ...devices["Desktop Chrome"] } },
+    {
+      name: "chromium",
+      use: {
+        ...devices["Desktop Chrome"],
+        // Optional: reuse a Chromium that is already installed (PW_CHROMIUM_PATH=/path/to/chrome).
+        ...(process.env.PW_CHROMIUM_PATH ? { launchOptions: { executablePath: process.env.PW_CHROMIUM_PATH } } : {}),
+      },
+    },
   ],
 });

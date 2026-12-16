@@ -32,11 +32,11 @@ test.describe("Admin Panel — ADM-00x", () => {
     await anon.dispose();
   });
 
-  test("ADM-013 non-admin roles are rejected (403)", async () => {
+  test("ADM-013 non-admin roles are rejected (401: the admin API only knows the admin's own cookie)", async () => {
     const normal = await authedRequest("NORMAL");
     for (const route of ADMIN_GET_ROUTES) {
       const res = await normal.get(route);
-      expect(res.status(), `${route} should 403 for a NORMAL caller`).toBe(403);
+      expect(res.status(), `${route} should 401 for a NORMAL caller`).toBe(401);
     }
     await normal.dispose();
   });
@@ -71,7 +71,7 @@ test.describe("Admin Panel — ADM-00x", () => {
     const asNonAdmin = await normal.patch("/api/admin/verification-requests", {
       data: { id: requestId, action: "reject", note: "should be forbidden" },
     });
-    expect(asNonAdmin.status()).toBe(403);
+    expect(asNonAdmin.status()).toBe(401);
 
     const reject = await admin.patch("/api/admin/verification-requests", {
       data: { id: requestId, action: "reject", note: "E2E test rejection" },

@@ -225,7 +225,6 @@ export const ROUTES: Record<string, RouteEntry> = {
   "/api/users/presence": { kind: "web", methods: ["POST"] },
   "/api/users/profile-analytics": { kind: "web", methods: ["GET"] },
   "/api/users/profile-social": { kind: "web", methods: ["GET"] },
-  "/api/users": { kind: "web", methods: ["GET"] },
   "/api/users/search": { kind: "web", methods: ["GET"] },
   "/api/users/stats": { kind: "web", methods: ["GET"] },
   "/api/users/suggested": { kind: "web", methods: ["GET"] },

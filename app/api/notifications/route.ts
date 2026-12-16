@@ -34,14 +34,16 @@ export async function GET(request: NextRequest) {
     orderBy: { id: 'desc' },
     take: take * FETCH_MULTIPLIER,
     skip: page * take,
-    ...(countOnly ? { select: { id: true, type: true, postId: true, unread: true } } : {}),
+    ...(countOnly ? { select: { id: true, type: true, postId: true, commentId: true, unread: true } } : {}),
   });
 
   // Group by (type, postId) for types that generate actor floods.
   // Keep the most-recent row per group and annotate with actorCount.
   const GROUPABLE_TYPES = new Set(["LIKE", "NEW_POST", "MENTION", "LIKE_STORY", "NEW_STORY"]);
   const groupKey = (n: any) =>
-    GROUPABLE_TYPES.has(n.type) ? `${n.type}:${n.postId ?? ""}` : `single:${n.id}`;
+    // Hearts on a comment group per comment, so "Ravi and 2 others liked your comment" is about one comment.
+    n.type === "COMMENT_LIKE" && n.commentId ? `COMMENT_LIKE:${n.commentId}`
+    : GROUPABLE_TYPES.has(n.type) ? `${n.type}:${n.postId ?? ""}` : `single:${n.id}`;
 
   const seen = new Map<string, { notif: any; count: number }>();
   for (const n of rawNotifications) {
@@ -76,7 +78,16 @@ export async function GET(request: NextRequest) {
     senders.map((u) => [u.id, { ...u, avatar: blobStorageService.resolveMediaUrl(u.avatar) }]),
   );
 
-  const transformed = grouped.map(({ notif: n, count }) => ({
+  // The words of the comment a row is about, for its "More" detail.
+  const commentIds = [...new Set(grouped.flatMap(({ notif: n }) => (n.commentId ? [n.commentId as number] : [])))];
+  const commentTexts = new Map(
+    (commentIds.length ? await prisma.postComment.findMany({ where: { id: { in: commentIds } }, select: { id: true, text: true } }) : []).map((c) => [c.id, c.text]),
+  );
+
+  const transformed = grouped.flatMap(({ notif: n, count }) => {
+    // A heart on a comment that has since been deleted has nothing left to show.
+    if (n.type === "COMMENT_LIKE" && !commentTexts.has(n.commentId)) return [];
+    return [{
     id: n.id,
     type: n.type.toLowerCase(),
     userId: n.userId,
@@ -88,8 +99,11 @@ export async function GET(request: NextRequest) {
     postImage: blobStorageService.resolveMediaUrl(n.postImage),
     postId: n.postId,
     message: n.message,
+    commentId: n.commentId ?? null,
+    commentText: n.commentId ? (commentTexts.get(n.commentId) ?? null) : null,
     actorCount: count,
-  }));
+  }];
+  });
 
   return NextResponse.json(transformed);
 }

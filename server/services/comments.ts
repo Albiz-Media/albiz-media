@@ -3,7 +3,10 @@ import { blobStorageService } from "@/lib/blob-storage";
 import { fileContentReport } from "@/lib/content-report";
 import { formatCommentCount } from "@/lib/comment-count";
 import { prisma } from "@/lib/prisma";
+import { pushLater } from "@/lib/push-later";
 import { rateLimit } from "@/lib/rate-limit";
+import { publishToUser } from "@/lib/realtime-publish";
+import { htmlToText } from "@/server/content/article-blocks";
 import { decodeCursor, encodeCursor } from "@/server/http/cursor";
 import { ApiError } from "@/server/http/errors";
 import { callWebRoute, loadWebUser, throwIfWebFailed } from "@/server/http/web-bridge";
@@ -264,13 +267,58 @@ export async function setCommentLike(viewerId: number, commentId: number, liked:
   await commentable(viewerId, row.postId);
 
   if (liked) {
-    await prisma.commentLike.upsert({
-      where: { commentId_userId: { commentId, userId: viewerId } },
-      create: { commentId, userId: viewerId },
-      update: {},
-    });
+    // A new heart only: a repeated tap (or a heart given back after taking it away) tells no one again.
+    const added = await prisma.commentLike.createMany({ data: [{ commentId, userId: viewerId }], skipDuplicates: true });
+    if (added.count > 0 && row.userId !== viewerId) {
+      await notifyAboutHeart({ ownerId: row.userId, likerId: viewerId, commentId, postId: row.postId, text: row.text });
+    }
   } else {
     await prisma.commentLike.deleteMany({ where: { commentId, userId: viewerId } });
   }
   return { liked, likes: await prisma.commentLike.count({ where: { commentId } }) };
+}
+
+/**
+ * Tells the comment's writer that someone hearted it: a row in their notifications that opens the
+ * post with that comment first, and a push. Follows the writer's "Likes" switch, like likes on a
+ * post. Never an email. Never for hearting your own comment (the caller checks), and never when
+ * the two are blocked (reading the comment already failed then).
+ *
+ * Several hearts on one comment group into one row in the list. One person hearting several of
+ * the writer's comments on the same post keeps a single row that points at the latest one (the
+ * table allows one row per person and post), and it is raised again only for a different comment.
+ */
+async function notifyAboutHeart(input: { ownerId: number; likerId: number; commentId: number; postId: number; text: string }) {
+  const { ownerId, likerId, commentId, postId, text } = input;
+  try {
+    const [owner, liker, post] = await Promise.all([
+      prisma.user.findUnique({ where: { id: ownerId }, select: { notificationPrefs: true } }),
+      prisma.user.findUnique({ where: { id: likerId }, select: { name: true } }),
+      prisma.post.findUnique({ where: { id: postId }, select: { title: true, content: true, image: true } }),
+    ]);
+    if (!owner || !liker || !post) return;
+    const prefs = owner.notificationPrefs as { push?: { likes?: boolean } } | null;
+    if (!(prefs?.push?.likes ?? true)) return;
+
+    const plain = htmlToText(post.content ?? "").replace(/\s+/g, " ").trim();
+    const postPreview = post.title || plain.substring(0, 100) || "";
+    const postImage = post.image || "";
+    await prisma.$executeRaw`
+      INSERT INTO "Notification" (type, "userId", "recipientId", time, "group", unread, "postPreview", "postImage", "postId", "commentId")
+      VALUES ('COMMENT_LIKE', ${likerId}, ${ownerId}, NOW(), 'TODAY', true, ${postPreview}, ${postImage}, ${postId}, ${commentId})
+      ON CONFLICT (type, "userId", "recipientId", "postId")
+      DO UPDATE SET time = NOW(), "happenedAt" = NOW(), unread = true, "commentId" = ${commentId}
+      WHERE "Notification"."commentId" IS DISTINCT FROM ${commentId}`;
+    publishToUser(ownerId, "notification:new", {});
+    pushLater(ownerId, {
+      kind: "COMMENT_LIKE",
+      entityId: postId,
+      title: `${liker.name} liked your comment`,
+      body: text.replace(/\s+/g, " ").trim().substring(0, 100),
+      url: `/posts/${postId}`,
+    });
+  } catch (error) {
+    // The heart itself is saved; a notice that could not be written must not undo it.
+    console.error("[comments] heart notice failed:", error);
+  }
 }

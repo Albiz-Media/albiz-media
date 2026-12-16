@@ -8,7 +8,7 @@ import { z } from "./zod";
  * shows it as a notice from Albiz instead of failing to read the whole page.
  */
 export const NOTICE_KINDS = [
-  "like", "comment", "reply", "mention", "new_article", "new_post", "follow", "message",
+  "like", "comment", "reply", "comment_like", "mention", "new_article", "new_post", "follow", "message",
   "new_story", "liked_story", "story_answer", "story_mention",
   "circle_welcome", "circle_pending", "circle_rejected", "verified", "not_verified", "removed", "published", "notice",
 ] as const;
@@ -25,7 +25,9 @@ export const NotificationItemSchema = z
     message: z.string().nullable().openapi({ description: "A sentence of its own: where you were mentioned, why a post was removed." }),
     postId: z.number().int().nullable().openapi({ description: "The article or post a tap opens; null when there is none." }),
     postKind: z.string().nullable().openapi({ description: "article or post, with postId." }),
-    commentId: z.number().int().nullable().openapi({ description: "kind comment, reply or mention in a comment: the comment itself, to show first in the comments." }),
+    commentId: z.number().int().nullable().openapi({ description: "kind comment, reply, comment_like or mention in a comment: the comment itself, to show first in the comments." }),
+    commentText: z.string().nullable().openapi({ description: "Those kinds: the words of that comment, for the row's detail. For comment_like it is your own comment. Null when there is none." }),
+    repliedTo: z.string().nullable().openapi({ description: "kind reply: the words of the comment that was answered. Null otherwise." }),
     imageUrl: z.string().nullable(),
     at: z.string().nullable().openapi({ format: "date-time", description: "Null for a few old ones that were saved without a day." }),
     unread: z.boolean(),

@@ -23,7 +23,7 @@ import type { MarkNotificationsReadRequest, NoticeKind, NotificationItem, Notifi
 const WINDOW = 1000;
 const PEOPLE_SHOWN = 2;
 
-const PERSON_TYPES = Prisma.sql`('FOLLOW','LIKE','COMMENT','MENTION','LIKE_STORY','STORY_QUESTION_RESPONSE','NEW_POST','NEW_STORY','MESSAGE')`;
+const PERSON_TYPES = Prisma.sql`('FOLLOW','LIKE','COMMENT','COMMENT_LIKE','MENTION','LIKE_STORY','STORY_QUESTION_RESPONSE','NEW_POST','NEW_STORY','MESSAGE')`;
 
 /** A NEW_POST with a message is the editors' ("New article for review"), not a follower's. */
 const FROM_ALBIZ = Prisma.sql`(n.type::text NOT IN ${PERSON_TYPES} OR (n.type = 'NEW_POST' AND n.message IS NOT NULL))`;
@@ -44,6 +44,7 @@ function grouped(userId: number) {
           WHEN ${FROM_ALBIZ} THEN 'one:' || n.id
           WHEN n.type IN ('FOLLOW','MESSAGE') THEN n.type::text || ':person:' || n."userId"
           WHEN n."postId" IS NULL THEN 'one:' || n.id
+          WHEN n.type = 'COMMENT_LIKE' THEN 'COMMENT_LIKE:' || COALESCE(n."commentId", n.id)
           WHEN ${STORY_MENTION} THEN 'MENTION:story:' || n."postId"
           WHEN n.type IN ('LIKE','NEW_POST','MENTION','LIKE_STORY','NEW_STORY') THEN n.type::text || ':' || n."postId"
           ELSE 'one:' || n.id
@@ -61,9 +62,11 @@ function grouped(userId: number) {
           SELECT 1 FROM "UserMute" m WHERE m."userId" = ${userId} AND m."mutedId" = n."userId"
         ))
         AND (
-          n."postId" IS NULL OR n.type NOT IN ('LIKE','COMMENT','MENTION','NEW_POST') OR ${STORY_MENTION}
+          n."postId" IS NULL OR n.type NOT IN ('LIKE','COMMENT','COMMENT_LIKE','MENTION','NEW_POST') OR ${STORY_MENTION}
           OR (p.status = 'published' AND p.flagged = false)
         )
+        -- A heart on a comment that has since been deleted has nothing left to show.
+        AND (n.type <> 'COMMENT_LIKE' OR EXISTS (SELECT 1 FROM "PostComment" pc WHERE pc.id = n."commentId"))
       )
     ),
     grouped AS (
@@ -119,11 +122,20 @@ async function toItems(userId: number, rows: GroupRow[]): Promise<NotificationIt
   const peopleIds = [...new Set(rows.flatMap((row) => row.people))];
   const postIds = [...new Set(notices.flatMap((notice) => (notice.postId === null ? [] : [notice.postId])))];
 
-  const [users, follows, posts] = await Promise.all([
+  const commentIds = [...new Set(notices.flatMap((notice) => (notice.commentId === null ? [] : [notice.commentId])))];
+  const [users, follows, posts, comments] = await Promise.all([
     prisma.user.findMany({ where: { id: { in: peopleIds } }, select: personSelect }),
     prisma.userFollow.findMany({ where: { followerId: userId, followingId: { in: peopleIds } }, select: { followingId: true } }),
     prisma.post.findMany({ where: { id: { in: postIds } }, select: { id: true, userId: true, type: true, title: true, content: true, image: true, status: true } }),
+    commentIds.length === 0
+      ? []
+      : prisma.postComment.findMany({ where: { id: { in: commentIds } }, select: { id: true, text: true, parentId: true } }),
   ]);
+  // A reply shows the comment it answers, so the one level of parents is fetched too.
+  const parentIds = [...new Set(comments.flatMap((comment) => (comment.parentId === null ? [] : [comment.parentId])))];
+  const parents = parentIds.length === 0 ? [] : await prisma.postComment.findMany({ where: { id: { in: parentIds } }, select: { id: true, text: true } });
+  const commentById = new Map(comments.map((comment) => [comment.id, comment]));
+  const parentTextById = new Map(parents.map((parent) => [parent.id, parent.text]));
   const userById = new Map<number, Author>(
     users.map((user) => [
       user.id,
@@ -151,6 +163,7 @@ async function toItems(userId: number, rows: GroupRow[]): Promise<NotificationIt
     const kind = kindOf(notice.type, notice.message, { isArticle, isStory, mine });
     const fromAlbiz = ALBIZ_KINDS.has(kind);
     const opens = !!post && post.status === "published" && (!fromAlbiz || kind === "published");
+    const aboutComment = opens && COMMENT_KINDS.has(kind) && notice.commentId !== null ? commentById.get(notice.commentId) : undefined;
     return [
       {
         id: notice.id,
@@ -162,7 +175,9 @@ async function toItems(userId: number, rows: GroupRow[]): Promise<NotificationIt
         message: notice.message?.trim() || null,
         postId: opens ? post.id : null,
         postKind: opens ? (isArticle ? "article" : "post") : null,
-        commentId: opens && (kind === "comment" || kind === "reply" || kind === "mention") ? notice.commentId : null,
+        commentId: opens && COMMENT_KINDS.has(kind) ? notice.commentId : null,
+        commentText: aboutComment?.text ?? null,
+        repliedTo: kind === "reply" && aboutComment?.parentId ? (parentTextById.get(aboutComment.parentId) ?? null) : null,
         imageUrl: blobStorageService.resolveMediaUrl(post?.image || notice.postImage) || null,
         at: row.at?.toISOString() ?? null,
         unread: row.unread,
@@ -171,6 +186,9 @@ async function toItems(userId: number, rows: GroupRow[]): Promise<NotificationIt
     ];
   });
 }
+
+/** Kinds that are about one comment: the app shows that comment first and in the row's detail. */
+const COMMENT_KINDS = new Set<NoticeKind>(["comment", "reply", "mention", "comment_like"]);
 
 const STORY_TYPES = new Set(["NEW_STORY", "LIKE_STORY", "STORY_QUESTION_RESPONSE"]);
 
@@ -186,6 +204,8 @@ function kindOf(type: string, message: string | null, about: { isArticle: boolea
       return message === "replied to your comment" ? "reply" : "comment";
     case "MENTION":
       return about.isStory ? "story_mention" : "mention";
+    case "COMMENT_LIKE":
+      return "comment_like";
     case "FOLLOW":
       return "follow";
     case "MESSAGE":
@@ -256,6 +276,7 @@ async function ofPush(userId: number, push: { kind: string; entityId?: string })
         return id === null ? null : { type: push.kind, userId: id };
       case "LIKE":
       case "COMMENT":
+      case "COMMENT_LIKE":
       case "MENTION":
       case "NEW_STORY":
       case "LIKE_STORY":

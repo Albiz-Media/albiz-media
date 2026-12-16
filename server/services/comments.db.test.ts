@@ -400,6 +400,49 @@ d("comments in the app (real Postgres)", () => {
     expect(signedOut.status).toBe(401);
   });
 
+  it("tells the writer when someone hearts their comment: one row per comment, grouped, quiet when it should be", async () => {
+    const [author, ann, ben, cy] = [await makeUser("Author"), await makeUser("Ann"), await makeUser("Ben"), await makeUser("Cy")];
+    const [annToken, benToken, cyToken] = [await signIn(ann), await signIn(ben), await signIn(cy)];
+    const post = await makePost(author.id);
+    const top = (await write(annToken, post.id, "Nice story, really well put")).data.comment;
+    const other = (await write(annToken, post.id, "A second thought")).data.comment;
+    const mine = async () => (await call("notices", "GET", annToken, { query: "?filter=all" })).data.items.filter((i: any) => i.kind === "comment_like");
+
+    // Your own heart tells no one.
+    await call("like", "PUT", annToken, { id: top.id });
+    expect(await mine()).toHaveLength(0);
+
+    // Ben's heart: one row, with the comment's words and the comment to show first.
+    await call("like", "PUT", benToken, { id: top.id });
+    let rows = await mine();
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ kind: "comment_like", peopleCount: 1, postId: post.id, commentId: top.id, commentText: "Nice story, really well put", unread: true });
+    expect(rows[0].people[0].id).toBe(ben.id);
+
+    // Taking it back and giving it again does not raise it a second time.
+    await prisma.$executeRaw`UPDATE "Notification" SET unread = false WHERE "recipientId" = ${ann.id}`;
+    await call("unlike", "DELETE", benToken, { id: top.id });
+    await call("like", "PUT", benToken, { id: top.id });
+    rows = await mine();
+    expect(rows).toHaveLength(1);
+    expect(rows[0].unread).toBe(false);
+
+    // A second person on the same comment joins the same row and raises it.
+    await call("like", "PUT", cyToken, { id: top.id });
+    rows = await mine();
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ peopleCount: 2, unread: true });
+
+    // The Likes switch is respected.
+    await prisma.user.update({ where: { id: ann.id }, data: { notificationPrefs: { push: { likes: false } } } });
+    await call("like", "PUT", benToken, { id: other.id });
+    expect((await mine()).filter((i: any) => i.commentId === other.id)).toHaveLength(0);
+
+    // A comment that is gone takes its hearts' rows with it.
+    await call("remove", "DELETE", annToken, { id: top.id });
+    expect(await mine()).toHaveLength(0);
+  });
+
   it("stops a flood with the website's limit and a wait time", async () => {
     const [author, flood] = [await makeUser("Author"), await makeUser("Flood")];
     const token = await signIn(flood);

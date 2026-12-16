@@ -843,7 +843,7 @@
           },
           "kind": {
             "type": "string",
-            "description": "One of: like, comment, reply, mention, new_article, new_post, follow, message, new_story, liked_story, story_answer, story_mention, circle_welcome, circle_pending, circle_rejected, verified, not_verified, removed, published, notice. Treat one you don't know as notice.",
+            "description": "One of: like, comment, reply, comment_like, mention, new_article, new_post, follow, message, new_story, liked_story, story_answer, story_mention, circle_welcome, circle_pending, circle_rejected, verified, not_verified, removed, published, notice. Treat one you don't know as notice.",
             "example": "like"
           },
           "people": {
@@ -880,7 +880,17 @@
           "commentId": {
             "type": "integer",
             "nullable": true,
-            "description": "kind comment, reply or mention in a comment: the comment itself, to show first in the comments."
+            "description": "kind comment, reply, comment_like or mention in a comment: the comment itself, to show first in the comments."
+          },
+          "commentText": {
+            "type": "string",
+            "nullable": true,
+            "description": "Those kinds: the words of that comment, for the row's detail. For comment_like it is your own comment. Null when there is none."
+          },
+          "repliedTo": {
+            "type": "string",
+            "nullable": true,
+            "description": "kind reply: the words of the comment that was answered. Null otherwise."
           },
           "imageUrl": {
             "type": "string",
@@ -910,6 +920,8 @@
           "postId",
           "postKind",
           "commentId",
+          "commentText",
+          "repliedTo",
           "imageUrl",
           "at",
           "unread",

@@ -1544,6 +1544,7 @@ enum NotificationType {
   SHORT_REJECTED
   SHORT_PUBLISHED
   SHORT_UNPUBLISHED
+  COMMENT_LIKE
 }
 
 enum NotificationGroup {

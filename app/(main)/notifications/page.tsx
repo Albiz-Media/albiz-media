@@ -196,8 +196,8 @@ export default function NotificationsPage() {
       case "follow": return "started following you";
       case "like": return "liked your post";
       case "like_story": return "liked your story";
-      case "comment": return "commented on your post";
-      case "mention": return "mentioned you in a post";
+      case "comment": return n.message === "replied to your comment" ? "replied to your comment" : "commented on your post";
+      case "mention": return n.message === "mentioned you in a comment" ? "mentioned you in a comment" : "mentioned you in a post";
       case "circle_welcome": return "approved your Circle upgrade. Welcome to Circle!";
       case "circle_pending": return "Your application is pending. An admin will check it, please wait for confirmation.";
       case "circle_rejected": return n.message ? `declined your Circle request. Reason: ${n.message}` : "declined your Circle request.";

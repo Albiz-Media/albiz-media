@@ -35,6 +35,9 @@ interface VerificationRequest {
 
 interface FlaggedPost {
   postId: number;
+  /** Set when the report is about one comment on the post, not the post itself. */
+  commentId: number | null;
+  comment: { id: number; text: string; user: { id: number; name: string; handle: string; avatar: string } } | null;
   post: {
     id: number;
     title: string | null;
@@ -128,7 +131,7 @@ export default function AdminApprovals() {
   const flaggedStatusMap = ["PENDING", "DISMISSED", "ACTION_TAKEN"];
   const flaggedSubTabs = ["Pending", "Dismissed", "Resolved"];
   const [pendingFlaggedCount, setPendingFlaggedCount] = useState(0);
-  const [removeModal, setRemoveModal] = useState<{ open: boolean; postId: number | null; postTitle: string; reason: string; submitting: boolean; error: string }>({
+  const [removeModal, setRemoveModal] = useState<{ open: boolean; postId: number | null; commentId?: number | null; postTitle: string; reason: string; submitting: boolean; error: string }>({
     open: false, postId: null, postTitle: "", reason: "", submitting: false, error: "",
   });
 
@@ -326,15 +329,15 @@ export default function AdminApprovals() {
 
   // ─── Flagged Content: actions ─────────────────────────────────────────────────
 
-  const dismissReport = async (postId: number) => {
+  const dismissReport = async (postId: number, commentId: number | null = null) => {
     try {
       const res = await fetch("/api/admin/content-reports", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ postId, action: "dismiss" }),
+        body: JSON.stringify({ postId, commentId: commentId ?? undefined, action: "dismiss" }),
       });
       if (res.ok) {
-        setFlaggedPosts(prev => prev.filter(p => p.postId !== postId));
+        setFlaggedPosts(prev => prev.filter(p => !(p.postId === postId && p.commentId === commentId)));
         if (flaggedSubTab === 0) setPendingFlaggedCount(prev => Math.max(0, prev - 1));
       } else {
         const data = await res.json().catch(() => ({}));
@@ -345,8 +348,8 @@ export default function AdminApprovals() {
     }
   };
 
-  const openRemoveModal = (postId: number, postTitle: string) =>
-    setRemoveModal({ open: true, postId, postTitle, reason: "", submitting: false, error: "" });
+  const openRemoveModal = (postId: number, postTitle: string, commentId: number | null = null) =>
+    setRemoveModal({ open: true, postId, commentId, postTitle, reason: "", submitting: false, error: "" });
   const closeRemoveModal = () => setRemoveModal(prev => ({ ...prev, open: false }));
 
   const submitRemoveContent = async () => {
@@ -356,12 +359,13 @@ export default function AdminApprovals() {
       const res = await fetch("/api/admin/content-reports", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ postId: removeModal.postId, action: "remove", reason: removeModal.reason.trim() || undefined }),
+        body: JSON.stringify({ postId: removeModal.postId, commentId: removeModal.commentId ?? undefined, action: "remove", reason: removeModal.reason.trim() || undefined }),
       });
       if (res.ok) {
         const removedPostId = removeModal.postId;
+        const removedCommentId = removeModal.commentId ?? null;
         closeRemoveModal();
-        setFlaggedPosts(prev => prev.filter(p => p.postId !== removedPostId));
+        setFlaggedPosts(prev => prev.filter(p => !(p.postId === removedPostId && p.commentId === removedCommentId)));
         if (flaggedSubTab === 0) setPendingFlaggedCount(prev => Math.max(0, prev - 1));
       } else {
         const data = await res.json().catch(() => ({}));
@@ -743,7 +747,7 @@ export default function AdminApprovals() {
             <>
               <div className="space-y-2">
                 {flaggedPosts.map(item => (
-                  <div key={item.postId} className="rounded-2xl border border-border bg-background p-4 hover:border-border-strong transition-colors">
+                  <div key={`${item.postId}-${item.commentId ?? "post"}`} className="rounded-2xl border border-border bg-background p-4 hover:border-border-strong transition-colors">
                     <div className="flex items-start gap-3">
                       <UserAvatar src={item.post?.user.avatar || ""} alt={item.post?.user.name || "Unknown"} size={40} />
                       <div className="flex-1 min-w-0">
@@ -751,12 +755,19 @@ export default function AdminApprovals() {
                           <span className="font-medium text-sm text-foreground">{item.post?.user.name ?? "Unknown author"}</span>
                           {item.post?.user.handle && <span className="text-xs text-muted">@{item.post.user.handle}</span>}
                           <span className="text-xs text-muted">·</span>
-                          <span className="text-xs px-1.5 py-0.5 rounded bg-card text-muted-strong">{item.post?.type ?? "POST"}</span>
+                          <span className="text-xs px-1.5 py-0.5 rounded bg-card text-muted-strong">{item.comment ? "COMMENT" : item.post?.type ?? "POST"}</span>
                           <span className="ml-auto text-xs text-accent font-medium">{item.reportCount} {item.reportCount === 1 ? "report" : "reports"}</span>
                         </div>
 
+                        {item.comment && (
+                          <div className="mb-2 rounded-xl border border-border bg-surface-raised px-3 py-2">
+                            <p className="text-xs text-muted mb-0.5">Comment by <span className="font-medium text-muted-strong">{item.comment.user.name}</span> <span>@{item.comment.user.handle}</span>, on:</p>
+                            <p className="text-sm text-foreground whitespace-pre-wrap break-words">{item.comment.text}</p>
+                          </div>
+                        )}
+
                         {(item.post?.title || item.post?.content) && (
-                          <p className="text-sm text-muted-strong mb-2 line-clamp-2">{item.post?.title || item.post?.content}</p>
+                          <p className={`text-sm mb-2 line-clamp-2 ${item.comment ? "text-muted" : "text-muted-strong"}`}>{item.post?.title || item.post?.content}</p>
                         )}
 
                         <div className="flex flex-wrap gap-1 mb-2">
@@ -784,8 +795,8 @@ export default function AdminApprovals() {
 
                         {flaggedSubTab === 0 && (
                           <div className="flex items-center gap-2">
-                            <button onClick={() => openRemoveModal(item.postId, item.post?.title || item.post?.content?.slice(0, 40) || "this post")} className="px-4 py-1.5 rounded-full bg-accent-strong text-white text-xs font-medium hover:bg-accent-strong-hover transition-colors">Remove content</button>
-                            <button onClick={() => dismissReport(item.postId)} className="px-4 py-1.5 rounded-full border border-border text-muted-strong text-xs font-medium hover:bg-surface-raised transition-colors">Dismiss</button>
+                            <button onClick={() => openRemoveModal(item.postId, item.comment ? item.comment.text.slice(0, 60) : item.post?.title || item.post?.content?.slice(0, 40) || "this post", item.commentId)} className="px-4 py-1.5 rounded-full bg-accent-strong text-white text-xs font-medium hover:bg-accent-strong-hover transition-colors">{item.comment ? "Remove comment" : "Remove content"}</button>
+                            <button onClick={() => dismissReport(item.postId, item.commentId)} className="px-4 py-1.5 rounded-full border border-border text-muted-strong text-xs font-medium hover:bg-surface-raised transition-colors">Dismiss</button>
                           </div>
                         )}
                         {flaggedSubTab === 1 && <span className="text-xs text-[#22c55e] font-medium">Dismissed</span>}
@@ -849,7 +860,7 @@ export default function AdminApprovals() {
       </AdminModal>
 
       {/* ─── Flagged: Remove modal ──────────────────────────────────────────── */}
-      <AdminModal isOpen={removeModal.open} onClose={closeRemoveModal} title="Remove content">
+      <AdminModal isOpen={removeModal.open} onClose={closeRemoveModal} title={removeModal.commentId ? "Remove comment" : "Remove content"}>
         <p className="text-sm text-muted-strong mb-4">You're about to permanently remove <span className="font-medium text-foreground">"{removeModal.postTitle}"</span>. The author will be notified.</p>
         <textarea value={removeModal.reason} onChange={e => setRemoveModal(prev => ({ ...prev, reason: e.target.value }))} placeholder="e.g. Content removed for violating community guidelines on hate speech." rows={3} className="w-full px-3 py-2.5 rounded-xl border border-border text-sm text-foreground placeholder:text-muted resize-none focus:outline-none focus:border-border-strong bg-surface-raised" />
         {removeModal.error && <p className="mt-3 text-xs text-accent">{removeModal.error}</p>}
@@ -857,7 +868,7 @@ export default function AdminApprovals() {
           <button onClick={closeRemoveModal} className="px-4 py-2 rounded-full border border-border text-sm text-muted-strong font-medium hover:bg-surface-raised transition-colors">Cancel</button>
           <button onClick={submitRemoveContent} disabled={removeModal.submitting} className="px-4 py-2 rounded-full bg-accent-strong text-sm text-white font-medium hover:bg-accent-strong-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2">
             {removeModal.submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-            {removeModal.submitting ? "Removing…" : "Remove content"}
+            {removeModal.submitting ? "Removing…" : removeModal.commentId ? "Remove comment" : "Remove content"}
           </button>
         </div>
       </AdminModal>

@@ -2,6 +2,7 @@ import { OpenAPIRegistry, OpenApiGeneratorV3 } from "@asteasolutions/zod-to-open
 import { ERROR_STATUS, type ErrorCode } from "@/server/http/errors";
 import { AppConfigSchema } from "@/server/schemas/app-config";
 import * as auth from "@/server/schemas/auth";
+import * as comments from "@/server/schemas/comments";
 import * as content from "@/server/schemas/content";
 import * as people from "@/server/schemas/people";
 import * as device from "@/server/schemas/device";
@@ -211,6 +212,29 @@ function profiles(): Endpoint[] {
   ];
 }
 
+// Comments on stories and Circle posts (batch 3).
+function commentsEndpoints(): Endpoint[] {
+  const tag = "Comments";
+  return [
+    signedIn("get", "/posts/{id}/comments", "listComments",
+      "Comments on a story or post, newest first; with parentId, the replies to one comment, oldest first. Comments of people blocked either way are left out.",
+      comments.CommentsPageSchema, { tag, query: comments.CommentsQuerySchema, codes: ["NOT_FOUND", "VALIDATION_FAILED"] }),
+    signedIn("post", "/posts/{id}/comments", "addComment",
+      "Write a comment, or a reply with parentId (up to 2,000 characters; same limits as the website)",
+      comments.AddedCommentSchema, { tag, body: comments.AddCommentRequestSchema, status: 201, codes: ["NOT_FOUND", "FORBIDDEN", "RATE_LIMITED"] }),
+    signedIn("delete", "/comments/{id}", "deleteComment",
+      "Delete your own comment (its replies go with it)",
+      comments.RemovedCommentSchema, { tag, codes: ["NOT_FOUND"] }),
+    signedIn("put", "/comments/{id}/like", "likeComment", "Heart a comment or reply (safe to repeat)",
+      comments.CommentLikeStateSchema, { tag, codes: ["NOT_FOUND", "RATE_LIMITED"] }),
+    signedIn("delete", "/comments/{id}/like", "unlikeComment", "Take a heart back (safe to repeat)",
+      comments.CommentLikeStateSchema, { tag, codes: ["NOT_FOUND", "RATE_LIMITED"] }),
+    signedIn("post", "/comments/{id}/report", "reportComment",
+      "Report a comment to the editors, with the website's reasons",
+      auth.DoneResponseSchema, { tag: "Safety", body: people.ReportRequestSchema, codes: ["NOT_FOUND", "VALIDATION_FAILED", "RATE_LIMITED"] }),
+  ];
+}
+
 const ENDPOINTS: Endpoint[] = [
   {
     method: "get",
@@ -245,6 +269,7 @@ const ENDPOINTS: Endpoint[] = [
   ...notifications(),
   ...reading(),
   ...profiles(),
+  ...commentsEndpoints(),
 ];
 
 /** `{id}` in a path must be declared, or generated clients cannot call it. */

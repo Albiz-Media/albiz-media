@@ -107,6 +107,7 @@ model User {
   mutedByUsers               UserMute[]                @relation("MutedUser")
   mutedUsers                 UserMute[]                @relation("MuterUser")
   postLikesRel               PostLike[]                @relation("PostLikeUser")
+  commentLikesRel            CommentLike[]             @relation("CommentLikeUser")
   postCommentsRel            PostComment[]             @relation("PostCommentUser")
   savedPostsRel              SavedPost[]               @relation("SavedPostUser")
   shortLikesRel              ShortLike[]               @relation("ShortLikeUser")
@@ -333,6 +334,9 @@ model Notification {
   // compiling unchanged.
   shortId     Int?
   message     String?
+  // The comment a COMMENT / MENTION notification is about, so the app can show it first. Plain
+  // number, no relation: if the comment is deleted the notification still opens the post.
+  commentId   Int?
   user        User              @relation("NotificationUser", fields: [userId], references: [id], onDelete: Cascade)
   recipient   User              @relation("NotificationRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
 
@@ -794,10 +798,25 @@ model PostComment {
   user      User          @relation("PostCommentUser", fields: [userId], references: [id], onDelete: Cascade)
   parent    PostComment?  @relation("PostCommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
   replies   PostComment[] @relation("PostCommentReplies")
+  reports   ContentReport[]
+  likes     CommentLike[]
 
   @@index([postId])
   @@index([userId])
   @@index([parentId])
+}
+
+// A heart on a comment or reply. The number shown is counted from these rows (no stored counter to drift).
+model CommentLike {
+  id        Int         @id @default(autoincrement())
+  commentId Int
+  userId    Int
+  createdAt DateTime    @default(now())
+  comment   PostComment @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  user      User        @relation("CommentLikeUser", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([commentId, userId])
+  @@index([userId])
 }
 
 model UserFollow {
@@ -1607,6 +1626,8 @@ model VerificationRequest {
 model ContentReport {
   id          Int                 @id @default(autoincrement())
   postId      Int
+  // Set when the report is about one comment on the post instead of the post itself.
+  commentId   Int?
   reporterId  Int
   reason      String
   description String?
@@ -1616,11 +1637,15 @@ model ContentReport {
   resolution  String?
   createdAt   DateTime            @default(now())
   post        Post                @relation(fields: [postId], references: [id], onDelete: Cascade)
+  comment     PostComment?        @relation(fields: [commentId], references: [id], onDelete: Cascade)
   reporter    User                @relation("ReportedBy", fields: [reporterId], references: [id])
   resolver    User?               @relation("ResolvedBy", fields: [resolvedBy], references: [id])
 
-  @@unique([postId, reporterId])
+  // One report per person per post, and one per person per comment. A post-level report has no
+  // commentId, and Postgres treats NULLs as different, so fileContentReport() checks that case.
+  @@unique([postId, reporterId, commentId])
   @@index([postId])
+  @@index([commentId])
   @@index([status])
   @@map("content_reports")
 }

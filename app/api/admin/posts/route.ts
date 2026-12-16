@@ -29,7 +29,7 @@ export async function GET(request: Request) {
     if (status && status !== "all") where.status = status;
     if (featured) where.featured = true;
     // Reported posts stay visible to members, but still count as flagged here
-    if (flagged) where.AND = [{ OR: [{ flagged: true }, { contentReports: { some: { status: "PENDING" } } }] }];
+    if (flagged) where.AND = [{ OR: [{ flagged: true }, { contentReports: { some: { status: "PENDING", commentId: null } } }] }];
     if (search) {
       where.OR = [
         { title: { contains: search, mode: 'insensitive' } },
@@ -59,7 +59,7 @@ export async function GET(request: Request) {
             select: { paragraphs: true }
           },
           contentReports: {
-            where: { status: "PENDING" },
+            where: { status: "PENDING", commentId: null },
             select: { reason: true },
             orderBy: { createdAt: "desc" },
             take: 1,
@@ -416,7 +416,7 @@ export async function PATCH(request: Request) {
     // for a post that now looked clean everywhere else (audit finding M-5).
     if (action === "dismiss-flag") {
       await prisma.contentReport.updateMany({
-        where: { postId: Number(postId), status: "PENDING" },
+        where: { postId: Number(postId), status: "PENDING", commentId: null },
         data: { status: "DISMISSED", resolvedBy: authUser.id, resolvedAt: new Date() },
       }).catch((e) => console.error("[admin/posts dismiss-flag] ContentReport update failed:", e));
     }

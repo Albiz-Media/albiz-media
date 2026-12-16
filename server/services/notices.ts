@@ -162,6 +162,7 @@ async function toItems(userId: number, rows: GroupRow[]): Promise<NotificationIt
         message: notice.message?.trim() || null,
         postId: opens ? post.id : null,
         postKind: opens ? (isArticle ? "article" : "post") : null,
+        commentId: opens && (kind === "comment" || kind === "reply" || kind === "mention") ? notice.commentId : null,
         imageUrl: blobStorageService.resolveMediaUrl(post?.image || notice.postImage) || null,
         at: row.at?.toISOString() ?? null,
         unread: row.unread,
@@ -182,7 +183,7 @@ function kindOf(type: string, message: string | null, about: { isArticle: boolea
     case "LIKE":
       return "like";
     case "COMMENT":
-      return "comment";
+      return message === "replied to your comment" ? "reply" : "comment";
     case "MENTION":
       return about.isStory ? "story_mention" : "mention";
     case "FOLLOW":

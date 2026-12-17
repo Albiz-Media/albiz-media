@@ -5,6 +5,7 @@ import * as auth from "@/server/schemas/auth";
 import * as comments from "@/server/schemas/comments";
 import * as content from "@/server/schemas/content";
 import * as people from "@/server/schemas/people";
+import * as explore from "@/server/schemas/explore";
 import * as device from "@/server/schemas/device";
 import * as notices from "@/server/schemas/notifications";
 import { ClientInfoHeadersSchema, ErrorResponseSchema, dataResponse } from "@/server/schemas/common";
@@ -212,6 +213,25 @@ function profiles(): Endpoint[] {
   ];
 }
 
+// Explore and search.
+function exploreEndpoints(): Endpoint[] {
+  const tag = "Explore";
+  return [
+    signedIn("get", "/explore", "getExplore", "The Explore tab: trending topics, trending now, people to follow", explore.ExploreHomeSchema,
+      { tag, codes: ["RATE_LIMITED"] }),
+    signedIn("get", "/search/suggest", "searchSuggestions", "Tags, people and story titles while typing (2+ letters)",
+      explore.SearchSuggestionsSchema, { tag, query: explore.SearchSuggestQuerySchema, codes: ["VALIDATION_FAILED", "RATE_LIMITED"] }),
+    signedIn("get", "/search/stories", "searchStories", "Stories and Circle posts that match, newest first",
+      content.FeedPageSchema, { tag, query: explore.SearchStoriesQuerySchema, codes: ["VALIDATION_FAILED", "RATE_LIMITED"] }),
+    signedIn("get", "/search/people", "searchPeople", "People by name or username; Individuals or Companies, role and followed filters",
+      explore.PersonHitPageSchema, { tag, query: explore.SearchPeopleQuerySchema, codes: ["VALIDATION_FAILED", "RATE_LIMITED"] }),
+    signedIn("get", "/search/tags", "searchTags", "#tags that start with the words, most used first",
+      explore.TagHitsSchema, { tag, query: explore.SearchTagsQuerySchema, codes: ["VALIDATION_FAILED", "RATE_LIMITED"] }),
+    signedIn("get", "/tags/{tag}", "getTagPage", "One #tag: counts, and its stories and posts, Top or Latest",
+      explore.TagPageSchema, { tag, query: explore.TagPageQuerySchema, codes: ["NOT_FOUND", "VALIDATION_FAILED", "RATE_LIMITED"] }),
+  ];
+}
+
 // Comments on stories and Circle posts (batch 3).
 function commentsEndpoints(): Endpoint[] {
   const tag = "Comments";
@@ -270,6 +290,7 @@ const ENDPOINTS: Endpoint[] = [
   ...reading(),
   ...profiles(),
   ...commentsEndpoints(),
+  ...exploreEndpoints(),
 ];
 
 /** `{id}` in a path must be declared, or generated clients cannot call it. */

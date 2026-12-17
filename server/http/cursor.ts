@@ -41,3 +41,22 @@ export function afterKeyset(position: Keyset | null) {
   if (!position) return {};
   return { OR: [{ createdAt: { lt: position.at } }, { createdAt: position.at, id: { lt: position.id } }] };
 }
+
+/** A signed "skip this many" marker, for lists that are ranked (not by time), like a tag's Top. */
+export function encodeOffset(offset: number): string {
+  const payload = Buffer.from(JSON.stringify({ o: offset })).toString("base64url");
+  return `${payload}.${sign(payload)}`;
+}
+
+/** The offset in [cursor], or 0 for the first page. A bad cursor is a client error. */
+export function decodeOffset(cursor: string | null | undefined): number {
+  if (!cursor) return 0;
+  const [payload, mac] = cursor.split(".");
+  const expected = payload ? sign(payload) : "";
+  const ok = !!payload && !!mac && mac.length === expected.length && timingSafeEqual(Buffer.from(mac), Buffer.from(expected));
+  const offset = ok ? JSON.parse(Buffer.from(payload, "base64url").toString("utf8")).o : null;
+  if (!Number.isSafeInteger(offset) || offset < 0) {
+    throw new ApiError("VALIDATION_FAILED", "This list link is not valid. Please refresh.");
+  }
+  return offset;
+}

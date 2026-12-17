@@ -241,4 +241,20 @@ d("the Notifications list, its number and marking read (real Postgres)", () => {
     expect(data.items).toHaveLength(1);
     expect(data.unread).toBe(1);
   });
+  it("drops a reply, comment or mention whose comment was deleted, from the list and the number", async () => {
+    const [me, ravi] = [await makeUser("Me"), await makeUser("Ravi")];
+    const token = await signIn(me);
+    const post = await makePost(me.id);
+    const mine = await prisma.postComment.create({ data: { postId: post.id, userId: me.id, text: "My question" } });
+    const reply = await prisma.postComment.create({ data: { postId: post.id, userId: ravi.id, parentId: mine.id, text: "My answer" } });
+    await notify({ type: "COMMENT", userId: ravi.id, recipientId: me.id, postId: post.id, commentId: reply.id, message: "replied to your comment" });
+    const before = await page(token);
+    expect(before.items).toMatchObject([{ kind: "reply", commentText: "My answer", repliedTo: "My question" }]);
+    expect(before.unread).toBe(1);
+    // Deleting the comment takes its replies with it (the notice has no foreign key, so it must be hidden).
+    await prisma.postComment.delete({ where: { id: mine.id } });
+    const after = await page(token);
+    expect(after.items).toHaveLength(0);
+    expect(after.unread).toBe(0);
+  });
 });

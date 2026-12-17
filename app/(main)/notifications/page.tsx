@@ -25,6 +25,8 @@ type Notification = {
   /** The comment a comment, mention or comment_like row is about, and its words (for "More"). */
   commentId?: number | null;
   commentText?: string | null;
+  /** For a reply: the comment it answers. */
+  repliedTo?: string | null;
   /** How many people are behind a grouped row. */
   actorCount?: number;
 };
@@ -427,6 +429,15 @@ export default function NotificationsPage() {
                               <div className={`grid transition-all duration-200 ${isOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`} aria-hidden={!isOpen}>
                                 <div className="overflow-hidden">
                                   <div className="px-3 md:px-4 pb-3">
+                                    {notif.repliedTo?.trim() && (
+                                      <>
+                                        <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-muted">Your comment</p>
+                                        <div className="mb-2 rounded-xl bg-card px-3 py-2.5 text-[13.5px] text-muted leading-relaxed whitespace-pre-wrap break-words border-l-[3px] border-border-strong">
+                                          {notif.repliedTo}
+                                        </div>
+                                        <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-muted">Their reply</p>
+                                      </>
+                                    )}
                                     <div className={`rounded-xl bg-card px-3 py-2.5 text-[13.5px] text-body leading-relaxed whitespace-pre-wrap break-words ${notif.type === "comment_like" ? "border-l-[3px] border-[#e5357a]" : "border-l-[3px] border-border-strong"}`}>
                                       {detail}
                                     </div>

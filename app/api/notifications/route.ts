@@ -37,6 +37,15 @@ export async function GET(request: NextRequest) {
     ...(countOnly ? { select: { id: true, type: true, postId: true, commentId: true, unread: true } } : {}),
   });
 
+  // The comments these rows are about. A row whose comment has been deleted has nothing left to
+  // show, so it is dropped here (before grouping and counting), the same as in the app's list.
+  const aboutIds = [...new Set(rawNotifications.flatMap((n) => (n.commentId ? [n.commentId] : [])))];
+  const aboutComments = aboutIds.length
+    ? await prisma.postComment.findMany({ where: { id: { in: aboutIds } }, select: { id: true, text: true, parentId: true } })
+    : [];
+  const aboutById = new Map(aboutComments.map((c) => [c.id, c]));
+  const liveNotifications = rawNotifications.filter((n) => !n.commentId || aboutById.has(n.commentId));
+
   // Group by (type, postId) for types that generate actor floods.
   // Keep the most-recent row per group and annotate with actorCount.
   const GROUPABLE_TYPES = new Set(["LIKE", "NEW_POST", "MENTION", "LIKE_STORY", "NEW_STORY"]);
@@ -46,7 +55,7 @@ export async function GET(request: NextRequest) {
     : GROUPABLE_TYPES.has(n.type) ? `${n.type}:${n.postId ?? ""}` : `single:${n.id}`;
 
   const seen = new Map<string, { notif: any; count: number }>();
-  for (const n of rawNotifications) {
+  for (const n of liveNotifications) {
     const k = groupKey(n);
     const entry = seen.get(k);
     if (!entry) {
@@ -78,15 +87,15 @@ export async function GET(request: NextRequest) {
     senders.map((u) => [u.id, { ...u, avatar: blobStorageService.resolveMediaUrl(u.avatar) }]),
   );
 
-  // The words of the comment a row is about, for its "More" detail.
-  const commentIds = [...new Set(grouped.flatMap(({ notif: n }) => (n.commentId ? [n.commentId as number] : [])))];
-  const commentTexts = new Map(
-    (commentIds.length ? await prisma.postComment.findMany({ where: { id: { in: commentIds } }, select: { id: true, text: true } }) : []).map((c) => [c.id, c.text]),
+  // The comment a reply answers, so the "More" detail can show both.
+  const parentIds = [...new Set(aboutComments.flatMap((c) => (c.parentId ? [c.parentId] : [])))];
+  const parentTexts = new Map(
+    (parentIds.length ? await prisma.postComment.findMany({ where: { id: { in: parentIds } }, select: { id: true, text: true } }) : []).map((c) => [c.id, c.text]),
   );
 
   const transformed = grouped.flatMap(({ notif: n, count }) => {
     // A heart on a comment that has since been deleted has nothing left to show.
-    if (n.type === "COMMENT_LIKE" && !commentTexts.has(n.commentId)) return [];
+    if (n.type === "COMMENT_LIKE" && !aboutById.has(n.commentId)) return [];
     return [{
     id: n.id,
     type: n.type.toLowerCase(),
@@ -100,7 +109,9 @@ export async function GET(request: NextRequest) {
     postId: n.postId,
     message: n.message,
     commentId: n.commentId ?? null,
-    commentText: n.commentId ? (commentTexts.get(n.commentId) ?? null) : null,
+    commentText: n.commentId ? (aboutById.get(n.commentId)?.text ?? null) : null,
+    // Only a reply answers another comment; a plain comment on the story has no parent.
+    repliedTo: n.commentId && aboutById.get(n.commentId)?.parentId ? (parentTexts.get(aboutById.get(n.commentId)!.parentId!) ?? null) : null,
     actorCount: count,
   }];
   });

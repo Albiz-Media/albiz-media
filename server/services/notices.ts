@@ -67,6 +67,8 @@ function grouped(userId: number) {
         )
         -- A heart on a comment that has since been deleted has nothing left to show.
         AND (n.type <> 'COMMENT_LIKE' OR EXISTS (SELECT 1 FROM "PostComment" pc WHERE pc.id = n."commentId"))
+        -- The same for a comment, reply or mention whose comment was deleted (Notification.commentId has no foreign key).
+        AND (n."commentId" IS NULL OR EXISTS (SELECT 1 FROM "PostComment" pc2 WHERE pc2.id = n."commentId"))
       )
     ),
     grouped AS (

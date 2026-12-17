@@ -1647,6 +1647,9 @@
           },
           "viewer": {
             "$ref": "#/components/schemas/PersonViewer"
+          },
+          "followedBy": {
+            "$ref": "#/components/schemas/FollowedBy"
           }
         },
         "required": [
@@ -1664,7 +1667,8 @@
           "role",
           "joinedAt",
           "counts",
-          "viewer"
+          "viewer",
+          "followedBy"
         ]
       },
       "PersonCounts": {
@@ -1717,6 +1721,101 @@
           "followsYou",
           "muted",
           "blocked"
+        ]
+      },
+      "FollowedBy": {
+        "type": "object",
+        "nullable": true,
+        "properties": {
+          "total": {
+            "type": "integer",
+            "description": "How many of the people you follow also follow this person."
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "avatarUrl": {
+                  "type": "string",
+                  "nullable": true
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "avatarUrl"
+              ]
+            },
+            "description": "Up to 3 of them, newest follow first."
+          }
+        },
+        "required": [
+          "total",
+          "people"
+        ],
+        "description": "On someone else's profile when you follow people who follow them; otherwise null."
+      },
+      "PersonHitPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PersonHit"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          },
+          "total": {
+            "type": "integer",
+            "description": "How many people match in all (every page gives it)."
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor",
+          "total"
+        ]
+      },
+      "PersonHit": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Author"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "role": {
+                "type": "string",
+                "description": "CIRCLE or AUTHOR."
+              },
+              "company": {
+                "type": "boolean",
+                "description": "An approved Company account (the small Company badge)."
+              },
+              "followers": {
+                "type": "integer"
+              },
+              "following": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "role",
+              "company",
+              "followers",
+              "following"
+            ]
+          }
         ]
       },
       "HandleAvailability": {
@@ -2071,62 +2170,6 @@
           "tags",
           "people",
           "phrases"
-        ]
-      },
-      "PersonHit": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/Author"
-          },
-          {
-            "type": "object",
-            "properties": {
-              "role": {
-                "type": "string",
-                "description": "CIRCLE or AUTHOR."
-              },
-              "company": {
-                "type": "boolean",
-                "description": "An approved Company account (the small Company badge)."
-              },
-              "followers": {
-                "type": "integer"
-              },
-              "following": {
-                "type": "boolean"
-              }
-            },
-            "required": [
-              "role",
-              "company",
-              "followers",
-              "following"
-            ]
-          }
-        ]
-      },
-      "PersonHitPage": {
-        "type": "object",
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/PersonHit"
-            }
-          },
-          "nextCursor": {
-            "type": "string",
-            "nullable": true
-          },
-          "total": {
-            "type": "integer",
-            "description": "How many people match in all (every page gives it)."
-          }
-        },
-        "required": [
-          "items",
-          "nextCursor",
-          "total"
         ]
       },
       "TagHits": {
@@ -6998,6 +7041,282 @@
                   "properties": {
                     "data": {
                       "$ref": "#/components/schemas/FeedPage"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHORIZED, SESSION_EXPIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "ACCOUNT_BANNED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "UPGRADE_REQUIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "INTERNAL_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/mobile/v1/users/{id}/followers": {
+      "get": {
+        "operationId": "listFollowers",
+        "tags": [
+          "People"
+        ],
+        "summary": "People who follow this person, newest first",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 512,
+              "description": "nextCursor from the page before; leave out for the first page."
+            },
+            "required": false,
+            "description": "nextCursor from the page before; leave out for the first page.",
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 30
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "Sent by the app on every request.",
+              "example": "app=Albiz; v=1.0.0; build=5; platform=ios; os=18.7; model=iPhone 15 Pro"
+            },
+            "required": false,
+            "description": "Sent by the app on every request.",
+            "name": "X-Client-Info",
+            "in": "header"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/PersonHitPage"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHORIZED, SESSION_EXPIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "ACCOUNT_BANNED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "UPGRADE_REQUIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "INTERNAL_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/mobile/v1/users/{id}/following": {
+      "get": {
+        "operationId": "listFollowing",
+        "tags": [
+          "People"
+        ],
+        "summary": "People this person follows, newest first",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 512,
+              "description": "nextCursor from the page before; leave out for the first page."
+            },
+            "required": false,
+            "description": "nextCursor from the page before; leave out for the first page.",
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 30
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "Sent by the app on every request.",
+              "example": "app=Albiz; v=1.0.0; build=5; platform=ios; os=18.7; model=iPhone 15 Pro"
+            },
+            "required": false,
+            "description": "Sent by the app on every request.",
+            "name": "X-Client-Info",
+            "in": "header"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/PersonHitPage"
                     }
                   },
                   "required": [

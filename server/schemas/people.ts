@@ -26,6 +26,16 @@ export const PersonViewerSchema = z
   })
   .openapi("PersonViewer");
 
+/** "Followed by Mei, Priya and 3 others you follow": people the viewer follows who follow this person. */
+export const FollowedBySchema = z
+  .object({
+    total: z.number().int().openapi({ description: "How many of the people you follow also follow this person." }),
+    people: z
+      .array(z.object({ id: z.number().int(), name: z.string(), avatarUrl: z.string().nullable() }))
+      .openapi({ description: "Up to 3 of them, newest follow first." }),
+  })
+  .openapi("FollowedBy");
+
 export const PersonProfileSchema = z
   .object({
     id: z.number().int(),
@@ -43,6 +53,7 @@ export const PersonProfileSchema = z
     joinedAt: dateTime,
     counts: PersonCountsSchema,
     viewer: PersonViewerSchema,
+    followedBy: FollowedBySchema.nullable().openapi({ description: "On someone else's profile when you follow people who follow them; otherwise null." }),
   })
   .openapi("PersonProfile");
 
@@ -148,6 +159,12 @@ export const PeoplePageSchema = z
     total: z.number().int().openapi({ description: "How many people the whole list holds (every page gives it)." }),
   })
   .openapi("PeoplePage");
+/** A person's followers or following: 30 a page, newest first. */
+export const FollowListQuerySchema = z.object({
+  cursor: z.string().max(512).optional().openapi({ description: "nextCursor from the page before; leave out for the first page." }),
+  limit: z.coerce.number().int().min(1).max(50).default(30),
+});
+
 export const BlockStateSchema = z.object({ blocked: z.boolean() }).openapi("BlockState");
 
 export const ReportReasonSchema = z.enum(REPORT_REASONS);

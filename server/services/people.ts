@@ -44,7 +44,7 @@ export async function getPerson(viewerId: number, key: string): Promise<PersonPr
   const isMe = user?.id === viewerId;
   if (!user || (!isMe && (user.banned || user.deactivatedAt))) throw new ApiError("NOT_FOUND", NOT_AVAILABLE);
 
-  const [blocks, following, followsYou, muted, stories, posts] = await Promise.all([
+  const [blocks, following, followsYou, muted, stories, posts, followedBy] = await Promise.all([
     isMe
       ? Promise.resolve([])
       : prisma.blockedUser.findMany({
@@ -56,6 +56,7 @@ export async function getPerson(viewerId: number, key: string): Promise<PersonPr
     isMe ? null : prisma.userMute.findUnique({ where: { userId_mutedId: { userId: viewerId, mutedId: user.id } }, select: { id: true } }),
     prisma.post.count({ where: { userId: user.id, type: "ARTICLE", status: "published", flagged: false } }),
     prisma.post.count({ where: { userId: user.id, type: "POST", status: "published", flagged: false } }),
+    isMe ? null : followedByLine(viewerId, user.id),
   ]);
   // They blocked you: as if they were not there. You blocked them: still not shown (unblock
   // from Settings), the same as the website's feed.
@@ -77,6 +78,33 @@ export async function getPerson(viewerId: number, key: string): Promise<PersonPr
     joinedAt: user.createdAt.toISOString(),
     counts: { followers: user.followersCount, following: user.followingCountInt, stories, posts },
     viewer: { isMe, following: !!following, followsYou: !!followsYou, muted: !!muted, blocked: false },
+    followedBy,
+  };
+}
+
+/** The people the viewer follows who also follow [personId]: up to 3 faces and the full count. */
+async function followedByLine(viewerId: number, personId: number): Promise<PersonProfile["followedBy"]> {
+  const where = {
+    followingId: personId,
+    follower: { banned: { not: true as const }, deactivatedAt: null, followersRel: { some: { followerId: viewerId } } },
+  };
+  const [rows, total] = await Promise.all([
+    prisma.userFollow.findMany({
+      where,
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      take: 3,
+      select: { follower: { select: { id: true, name: true, avatar: true } } },
+    }),
+    prisma.userFollow.count({ where }),
+  ]);
+  if (total === 0) return null;
+  return {
+    total,
+    people: rows.map(({ follower }) => ({
+      id: follower.id,
+      name: follower.name,
+      avatarUrl: blobStorageService.resolveMediaUrl(follower.avatar) || null,
+    })),
   };
 }
 

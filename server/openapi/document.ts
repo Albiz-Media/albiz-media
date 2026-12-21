@@ -204,6 +204,8 @@ function profiles(): Endpoint[] {
       { tag: "Safety", codes: ["NOT_FOUND", "VALIDATION_FAILED", "RATE_LIMITED"] }),
     signedIn("delete", "/users/{id}/block", "unblockUser", "Unblock someone", people.BlockStateSchema,
       { tag: "Safety", codes: ["NOT_FOUND", "VALIDATION_FAILED", "RATE_LIMITED"] }),
+    signedIn("post", "/users/{id}/report", "reportPerson", "Report an account (fake, impersonating, spam, ...) to the Albiz team", auth.DoneResponseSchema,
+      { tag: "Safety", body: people.PersonReportRequestSchema, codes: ["NOT_FOUND", "VALIDATION_FAILED", "RATE_LIMITED"] }),
     signedIn("get", "/me/muted", "listMutedPeople", "People you muted, newest first", people.PeoplePageSchema,
       { tag: "Safety", query: people.PeopleListQuerySchema, codes: ["VALIDATION_FAILED"] }),
     signedIn("get", "/me/blocked", "listBlockedPeople", "People you blocked, newest first", people.PeoplePageSchema,

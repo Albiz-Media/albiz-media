@@ -1940,6 +1940,32 @@
           "blocked"
         ]
       },
+      "PersonReportRequest": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "enum": [
+              "Fake account",
+              "Impersonation",
+              "Spam or scam",
+              "Harassment",
+              "Hate speech",
+              "Inappropriate profile",
+              "Other"
+            ],
+            "description": "Why the account itself is reported (not one post): the same list the website shows."
+          },
+          "details": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "What the person saw, in their own words. Optional, at most 500 letters."
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
       "PeoplePage": {
         "type": "object",
         "properties": {
@@ -8380,6 +8406,142 @@
           },
           "400": {
             "description": "VALIDATION_FAILED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHORIZED, SESSION_EXPIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "ACCOUNT_BANNED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "UPGRADE_REQUIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "INTERNAL_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/mobile/v1/users/{id}/report": {
+      "post": {
+        "operationId": "reportPerson",
+        "tags": [
+          "Safety"
+        ],
+        "summary": "Report an account (fake, impersonating, spam, ...) to the Albiz team",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "Sent by the app on every request.",
+              "example": "app=Albiz; v=1.0.0; build=5; platform=ios; os=18.7; model=iPhone 15 Pro"
+            },
+            "required": false,
+            "description": "Sent by the app on every request.",
+            "name": "X-Client-Info",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PersonReportRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/DoneResponse"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED, VALIDATION_FAILED",
             "content": {
               "application/json": {
                 "schema": {

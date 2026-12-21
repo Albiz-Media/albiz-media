@@ -7,6 +7,7 @@ import { getAuthUser, unauthorized, invalidateUserSessions } from "@/app/lib/aut
 import { logActivity } from "@/lib/activity-logger";
 import { writeAuditLog, extractIp } from "@/lib/audit";
 import { disableDomain } from "@/lib/domain-service";
+import { banUsers } from "@/lib/user-ban";
 
 export async function GET(request: NextRequest) {
   try {
@@ -125,26 +126,7 @@ export async function PATCH(request: NextRequest) {
     const ip = extractIp(request);
 
     if (action === "ban") {
-      await prisma.user.updateMany({
-        where: { id: { in: userIds } },
-        data: {
-          banned: true,
-          banReason: reason || "Violation of platform terms",
-        },
-      });
-      // Invalidate all sessions for banned users immediately
-      await Promise.all(userIds.map(id => invalidateUserSessions(id)));
-      for (const user of users) {
-        notifyAdmin({
-          type: "SYSTEM",
-          title: "User banned",
-          message: `${user.name} (@${user.handle}) was banned — ${reason || "Violation of platform terms"}`,
-          metadata: { userId: user.id, action: "ban" },
-        });
-        logActivity({ eventType: "BAN", userId: user.id, meta: reason || "Violation of platform terms" });
-        writeAuditLog({ action: "USER_BAN", actorId: authUser.id, targetId: user.id, targetType: "user", meta: { reason }, ip });
-        disableDomain(user.id, "Account was banned", authUser.id).catch((e) => console.error("[admin/users ban] disableDomain failed:", e.message));
-      }
+      await banUsers(userIds, reason, authUser.id, ip);
     } else if (action === "unban") {
       await prisma.user.updateMany({
         where: { id: { in: userIds } },

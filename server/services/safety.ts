@@ -53,6 +53,23 @@ export async function reportPost(userId: number, postId: number, reason: string,
   return { done: true };
 }
 
+/**
+ * Reports a whole account (fake, impersonating, spam, ...) to the Albiz team, through the website's
+ * `/api/user/report` (same limit as post reports). A second report of the same person updates the
+ * first (the admins are told once).
+ */
+export async function reportPerson(userId: number, otherId: number, reason: string, details?: string): Promise<{ done: true }> {
+  await assertOther(userId, otherId);
+  const user = await loadWebUser(userId);
+  const answer = await callWebRoute(user, (await import("@/app/api/user/report/route")).POST, {
+    method: "POST",
+    path: "/api/user/report",
+    body: { reportedId: otherId, reason, description: details || undefined },
+  });
+  throwIfWebFailed(answer, { notFound: "This account isn't available." });
+  return { done: true };
+}
+
 /** Shows fewer stories like this one, and keeps this one out of the person's feeds. */
 export async function notInterested(userId: number, postId: number): Promise<{ done: true }> {
   const user = await loadWebUser(userId);

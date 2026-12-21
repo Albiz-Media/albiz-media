@@ -1,4 +1,4 @@
-import { REPORT_REASONS } from "@/lib/report-reasons";
+import { PERSON_REPORT_REASONS, REPORT_REASONS } from "@/lib/report-reasons";
 import { AuthorSchema, FeedPageSchema, TopicSchema } from "./content";
 import { z } from "./zod";
 
@@ -180,6 +180,18 @@ export const ReportRequestSchema = z
       .openapi({ description: "What the person saw, in their own words. Optional, at most 500 letters." }),
   })
   .openapi("ReportRequest");
+
+export const PersonReportRequestSchema = z
+  .object({
+    reason: z.enum(PERSON_REPORT_REASONS).openapi({ description: "Why the account itself is reported (not one post): the same list the website shows." }),
+    details: z
+      .string()
+      .trim()
+      .max(500)
+      .optional()
+      .openapi({ description: "What the person saw, in their own words. Optional, at most 500 letters." }),
+  })
+  .openapi("PersonReportRequest");
 
 export type PersonProfile = z.infer<typeof PersonProfileSchema>;
 export type PeoplePage = z.infer<typeof PeoplePageSchema>;

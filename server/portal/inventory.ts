@@ -217,6 +217,7 @@ export const ROUTES: Record<string, RouteEntry> = {
   "/api/user/collections": { kind: "web", methods: ["DELETE", "GET", "POST"] },
   "/api/user/device": { kind: "web", methods: ["DELETE", "GET", "POST"] },
   "/api/user/mute": { kind: "web", methods: ["DELETE", "GET", "POST"] },
+  "/api/user/report": { kind: "web", methods: ["POST"] },
   "/api/user/profile": { kind: "web", methods: ["PATCH"] },
   "/api/user/saved": { kind: "web", methods: ["DELETE", "GET", "POST"] },
   "/api/users/[handle]": { kind: "web", methods: ["GET", "PATCH", "PUT"] },

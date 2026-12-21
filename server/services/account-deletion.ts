@@ -186,6 +186,8 @@ export async function purgeAccount(userId: number): Promise<boolean> {
       await tx.userMute.deleteMany({ where: { OR: [{ userId }, { mutedId: userId }] } });
       await tx.circleUpgradeRequest.deleteMany(own);
       await tx.verificationRequest.deleteMany(own);
+      await tx.userReport.deleteMany({ where: { OR: [{ reporterId: userId }, { reportedUserId: userId }] } });
+      await tx.userReport.updateMany({ where: { resolvedBy: userId }, data: { resolvedBy: null } });
       await tx.authorSuggestion.deleteMany({ where: { OR: [{ authorId: userId }, { adminId: userId }] } });
 
       // ── Connected accounts, sign-ins and devices ──

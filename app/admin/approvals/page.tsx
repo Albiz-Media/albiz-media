@@ -5,6 +5,7 @@ import { LayoutList, Table2, LayoutGrid, X, ExternalLink, ZoomIn, ZoomOut, Loade
 import { AdminPillTabs, UserAvatar, AdminModal } from "../admin-components";
 import { AnimatePresence, motion } from "framer-motion";
 import type { CircleUpgradeRequestWithUser } from "@/types/circle-upgrade";
+import ReportedPeople from "./ReportedPeople";
 
 const tabs = ["Circle Requests", "Verification", "Flagged Content"];
 const circleSubTabs = ["Pending", "Rejected", "Approved"];
@@ -86,10 +87,10 @@ export default function AdminApprovals() {
   const [activeTab, setActiveTab] = useState(0);
   const [actionError, setActionError] = useState<string | null>(null);
 
-  const showError = (msg: string) => {
+  const showError = useCallback((msg: string) => {
     setActionError(msg);
     setTimeout(() => setActionError(null), 5000);
-  };
+  }, []);
 
   // ─── Circle Requests ────────────────────────────────────────────────────────
   const [circleActiveSubTab, setCircleActiveSubTab] = useState(0);
@@ -131,6 +132,9 @@ export default function AdminApprovals() {
   const flaggedStatusMap = ["PENDING", "DISMISSED", "ACTION_TAKEN"];
   const flaggedSubTabs = ["Pending", "Dismissed", "Resolved"];
   const [pendingFlaggedCount, setPendingFlaggedCount] = useState(0);
+  // Posts & comments, or whole accounts (People).
+  const [flaggedKind, setFlaggedKind] = useState(0);
+  const [pendingPeopleCount, setPendingPeopleCount] = useState(0);
   const [removeModal, setRemoveModal] = useState<{ open: boolean; postId: number | null; commentId?: number | null; postTitle: string; reason: string; submitting: boolean; error: string }>({
     open: false, postId: null, postTitle: "", reason: "", submitting: false, error: "",
   });
@@ -147,7 +151,7 @@ export default function AdminApprovals() {
     setExpandedRequests(prev => { const next = new Set(prev); next.has(id) ? next.delete(id) : next.add(id); return next; });
   };
 
-  const pendingCount = pendingCircleCount + pendingVerifyCount + pendingFlaggedCount;
+  const pendingCount = pendingCircleCount + pendingVerifyCount + pendingFlaggedCount + pendingPeopleCount;
 
   // ─── Circle: fetch ────────────────────────────────────────────────────────────
 
@@ -325,7 +329,10 @@ export default function AdminApprovals() {
     } else {
       fetch("/api/admin/content-reports?status=PENDING&limit=1").then(r => r.json()).then(d => { if (d.success) setPendingFlaggedCount(d.pagination.total); }).catch(() => {});
     }
-  }, [flaggedSubTab, activeTab, fetchFlaggedReports]);
+    if (activeTab !== 2 || flaggedKind !== 1) {
+      fetch("/api/admin/user-reports?status=PENDING&limit=1").then(r => r.json()).then(d => { if (d.success) setPendingPeopleCount(d.pagination.total); }).catch(() => {});
+    }
+  }, [flaggedSubTab, activeTab, flaggedKind, fetchFlaggedReports]);
 
   // ─── Flagged Content: actions ─────────────────────────────────────────────────
 
@@ -720,11 +727,25 @@ export default function AdminApprovals() {
       {/* ─── Tab 2: Flagged Content ─────────────────────────────────────────── */}
       {activeTab === 2 && (
         <>
-          <div className="mb-4">
+          <div className="mb-4 flex flex-wrap items-center gap-x-6 gap-y-2">
+            <AdminPillTabs
+              tabs={[
+                `Posts & comments${pendingFlaggedCount > 0 ? ` · ${pendingFlaggedCount}` : ""}`,
+                `People${pendingPeopleCount > 0 ? ` · ${pendingPeopleCount}` : ""}`,
+              ]}
+              activeTab={flaggedKind}
+              onTabChange={setFlaggedKind}
+            />
             <AdminPillTabs tabs={flaggedSubTabs} activeTab={flaggedSubTab} onTabChange={setFlaggedSubTab} />
           </div>
 
-          {flaggedLoading ? (
+          {flaggedKind === 1 ? (
+            <ReportedPeople
+              status={flaggedStatusMap[flaggedSubTab] as "PENDING" | "DISMISSED" | "ACTION_TAKEN"}
+              onPendingCount={setPendingPeopleCount}
+              onError={showError}
+            />
+          ) : flaggedLoading ? (
             <div className="space-y-2">
               {Array.from({ length: 3 }).map((_, i) => (
                 <div key={i} className="rounded-2xl border border-border bg-background p-4 animate-pulse">

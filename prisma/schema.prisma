@@ -129,6 +129,9 @@ model User {
   verificationRequests       VerificationRequest[]
   contentReports             ContentReport[]           @relation("ReportedBy")
   resolvedReports            ContentReport[]           @relation("ResolvedBy")
+  userReportsFiled           UserReport[]              @relation("UserReportBy")
+  userReportsAgainst         UserReport[]              @relation("UserReported")
+  userReportsResolved        UserReport[]              @relation("UserReportResolvedBy")
   scheduledAlerts            ScheduledAlert[]          @relation("AlertRecipient")
   createdAlerts              ScheduledAlert[]          @relation("AlertCreator")
   campaigns                  EmailCampaign[]           @relation("CampaignCreator")
@@ -1665,6 +1668,30 @@ model ContentReport {
   @@index([commentId])
   @@index([status])
   @@map("content_reports")
+}
+
+// A report about a whole account (fake, impersonating, spam, ...), as opposed to one post or comment.
+// One per person per account; reporting again while it still waits updates it.
+model UserReport {
+  id             Int                 @id @default(autoincrement())
+  reportedUserId Int
+  reporterId     Int
+  reason         String
+  description    String?
+  status         ContentReportStatus @default(PENDING)
+  resolvedBy     Int?
+  resolvedAt     DateTime?
+  resolution     String?
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @default(now()) @updatedAt
+  reportedUser   User                @relation("UserReported", fields: [reportedUserId], references: [id], onDelete: Cascade)
+  reporter       User                @relation("UserReportBy", fields: [reporterId], references: [id], onDelete: Cascade)
+  resolver       User?               @relation("UserReportResolvedBy", fields: [resolvedBy], references: [id], onDelete: SetNull)
+
+  @@unique([reportedUserId, reporterId])
+  @@index([status, updatedAt])
+  @@index([reporterId])
+  @@map("user_reports")
 }
 
 model AuditLog {

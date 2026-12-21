@@ -1,6 +1,7 @@
 "use client";
 
 import { ReportMenuItem } from "@/app/components/ReportPost";
+import ReportPersonDialog from "@/app/components/ReportPerson";
 import { UpgradeUnlessPending, CIRCLE_REQUESTED_EVENT } from "@/app/components/UpgradeUnlessPending";
 import Image from "next/image";
 import Link from "next/link";
@@ -25,6 +26,7 @@ import {
   Briefcase,
   GraduationCap,
   Shield,
+  Flag,
   Crown,
   Trophy,
   Flame,
@@ -1470,6 +1472,9 @@ function UserInfoSection({
   const [copied, setCopied] = useState(false);
   const [blocking, setBlocking] = useState(false);
   const [showSharePopup, setShowSharePopup] = useState(false);
+  const [showReport, setShowReport] = useState(false);
+  // Set when "Also block" went through in the report dialog: closing it then leaves the profile, like Block does.
+  const blockedByReport = useRef(false);
 
   // Close menu on outside click
   useEffect(() => {
@@ -1598,7 +1603,7 @@ function UserInfoSection({
                       <MoreVertical className="w-4 h-4 md:w-5 md:h-5 text-muted-strong" />
                     </button>
                     {showMenu && (
-                      <div className="absolute right-0 top-12 bg-background rounded-xl shadow-lg border border-border py-1 z-20 min-w-[160px]" onClick={e => e.stopPropagation()}>
+                      <div className="absolute right-0 top-12 bg-background rounded-xl shadow-lg border border-border py-1 z-20 min-w-[210px] whitespace-nowrap" onClick={e => e.stopPropagation()}>
                         <button onClick={copyProfileLink} className="w-full text-left px-4 py-2.5 text-sm text-foreground hover:bg-surface-raised flex items-center gap-2">
                           {copied ? <Check className="w-4 h-4 text-[#22c55e]" /> : <ExternalLink className="w-4 h-4 text-muted" />}
                           {copied ? "Copied" : "Copy link to profile"}
@@ -1629,6 +1634,12 @@ function UserInfoSection({
                               className="w-full text-left px-4 py-2.5 text-sm text-accent hover:bg-surface-raised flex items-center gap-2 disabled:opacity-50"
                             >
                               <Shield className="w-4 h-4" /> {blocking ? "Blocking..." : "Block"}
+                            </button>
+                            <button
+                              onClick={() => { setShowMenu(false); blockedByReport.current = false; setShowReport(true); }}
+                              className="w-full text-left px-4 py-2.5 text-sm text-accent hover:bg-surface-raised flex items-center gap-2"
+                            >
+                              <Flag className="w-4 h-4" /> Report
                             </button>
                           </>
                         )}
@@ -1665,6 +1676,18 @@ function UserInfoSection({
           </div>
         )}
       </div>
+      <ReportPersonDialog
+        person={{ id: user.id, name: user.name, handle: user.handle, avatar: user.avatar }}
+        open={showReport}
+        onClose={() => {
+          setShowReport(false);
+          if (blockedByReport.current) router.push("/");
+        }}
+        onBlock={async () => {
+          await api.blockUser(currentUserId, user.id);
+          blockedByReport.current = true;
+        }}
+      />
       {showSharePopup && (
         <div className="fixed inset-0 z-[300] flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setShowSharePopup(false)} />

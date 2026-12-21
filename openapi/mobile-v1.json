@@ -45,12 +45,64 @@
             "type": "string",
             "nullable": true,
             "format": "uri"
+          },
+          "latestVersion": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 20,
+            "description": "Version name of the latest build, e.g. \"1.4\", shown as \"New in version 1.4\"."
+          },
+          "whatsNew": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WhatsNewItem"
+            },
+            "maxItems": 3,
+            "description": "Up to 3 lines shown on the update screens; empty hides the list."
           }
         },
         "required": [
           "minSupportedBuild",
           "latestBuild",
-          "storeUrl"
+          "storeUrl",
+          "latestVersion",
+          "whatsNew"
+        ]
+      },
+      "WhatsNewItem": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40,
+            "description": "Short bold line, e.g. \"Faster feed\"."
+          },
+          "detail": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 60,
+            "description": "One quiet line under it, e.g. \"Stories load as you scroll\"."
+          },
+          "icon": {
+            "type": "string",
+            "enum": [
+              "sparkle",
+              "speed",
+              "heart",
+              "shield",
+              "chat",
+              "bell",
+              "search",
+              "photo"
+            ],
+            "description": "Icon shown next to the line."
+          }
+        },
+        "required": [
+          "title",
+          "detail",
+          "icon"
         ]
       },
       "ErrorResponse": {

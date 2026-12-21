@@ -1124,7 +1124,23 @@
           },
           "imageUrl": {
             "type": "string",
-            "nullable": true
+            "nullable": true,
+            "description": "The cover: the first item of media for a post, the header picture for an article."
+          },
+          "media": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PostMedia"
+            },
+            "description": "A post's photos and videos in order, up to 10 (the first is imageUrl). Empty for articles and text-only posts."
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "public",
+              "circle"
+            ],
+            "description": "circle: only Circle members (and the author) can see it. The app shows a Circle tag."
           },
           "topic": {
             "type": "string",
@@ -1168,6 +1184,8 @@
           "summary",
           "text",
           "imageUrl",
+          "media",
+          "visibility",
           "topic",
           "tags",
           "publishedAt",
@@ -1176,6 +1194,25 @@
           "author",
           "stats",
           "viewer"
+        ]
+      },
+      "PostMedia": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "image",
+              "video"
+            ]
+          }
+        },
+        "required": [
+          "url",
+          "kind"
         ]
       },
       "ContentStats": {

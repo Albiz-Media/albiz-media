@@ -128,6 +128,23 @@ d("Circle-only posts (real Postgres)", () => {
     expect(forCircle.items.map((i: any) => i.id).sort()).toEqual([circlePost, publicPost].sort());
   });
 
+  it("the mobile app gets the photo list in order and the Circle tag", async () => {
+    as(author);
+    const urls = [1, 2, 3].map((n) => `https://example.com/vis-${stamp}-${n}.jpg`);
+    const id = (await (await h.createPost(req("/api/posts", "POST", {
+      type: "post", status: "published", visibility: "circle", content: "Three photos", media: urls,
+    }))).json()).id;
+    const { personContent } = await import("@/server/services/people");
+    const items = (await personContent(circleFan.id, String(author.id), { kind: "post", limit: 20 })).items as any[];
+    const three = items.find((i) => i.id === id);
+    expect(three.visibility).toBe("circle");
+    expect(three.media).toEqual(urls.map((url) => ({ url, kind: "image" })));
+    expect(three.imageUrl).toBe(urls[0]);
+    const plain = items.find((i) => i.id === publicPost);
+    expect(plain.visibility).toBe("public");
+    expect(plain.media).toEqual([]);
+  });
+
   it("the owner can switch a post to public", async () => {
     as(author);
     expect((await h.updatePost(req("/api/posts", "PUT", { postId: circlePost, visibility: "public" }), { admin: false })).status).toBe(200);

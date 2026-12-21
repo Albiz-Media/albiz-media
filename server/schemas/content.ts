@@ -44,6 +44,13 @@ export const FeedQuerySchema = z.object({
     .openapi({ description: "A new random key per first-page load. A retry with the same key gets the same page." }),
 });
 
+export const PostMediaSchema = z
+  .object({
+    url: z.string(),
+    kind: z.enum(["image", "video"]),
+  })
+  .openapi("PostMedia");
+
 export const FeedItemSchema = z
   .object({
     id: z.number().int(),
@@ -52,7 +59,13 @@ export const FeedItemSchema = z
     title: z.string().nullable(),
     summary: z.string().nullable(),
     text: z.string().nullable().openapi({ description: "A Circle post's words, as plain text with #hashtags." }),
-    imageUrl: z.string().nullable(),
+    imageUrl: z.string().nullable().openapi({ description: "The cover: the first item of media for a post, the header picture for an article." }),
+    media: z
+      .array(PostMediaSchema)
+      .openapi({ description: "A post's photos and videos in order, up to 10 (the first is imageUrl). Empty for articles and text-only posts." }),
+    visibility: z
+      .enum(["public", "circle"])
+      .openapi({ description: "circle: only Circle members (and the author) can see it. The app shows a Circle tag." }),
     topic: z.string().nullable().openapi({ description: "The label above the title, e.g. Finance." }),
     tags: z.array(z.string()),
     publishedAt: dateTime,

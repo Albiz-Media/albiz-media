@@ -1,6 +1,7 @@
 import { refreshArticleMedia } from "@/lib/article-media";
 import { loadPostViewer, visiblePostsWhere } from "@/lib/post-visibility";
 import { blobStorageService } from "@/lib/blob-storage";
+import { loadPostMedia, mediaKind } from "@/lib/post-media";
 import { prisma } from "@/lib/prisma";
 import { articleBlocks, htmlToText, readMinutes } from "@/server/content/article-blocks";
 import type { Author, FeedItem } from "@/server/schemas/content";
@@ -61,7 +62,7 @@ export async function toFeedItems(viewerId: number, posts: WebPost[]): Promise<F
   // Posts the viewer may not see (Circle-only, lib/post-visibility) get no row below and are
   // left out: every app list passes through here, whatever built it.
   const viewer = await loadPostViewer(viewerId);
-  const [likes, saves, follows, rows] = await Promise.all([
+  const [likes, saves, follows, rows, mediaByPost] = await Promise.all([
     prisma.postLike.findMany({ where: { userId: viewerId, postId: { in: ids } }, select: { postId: true } }),
     prisma.savedPost.findMany({ where: { userId: viewerId, postId: { in: ids } }, select: { postId: true, collectionId: true } }),
     prisma.userFollow.findMany({ where: { followerId: viewerId, followingId: { in: authorIds } }, select: { followingId: true } }),
@@ -74,9 +75,11 @@ export async function toFeedItems(viewerId: number, posts: WebPost[]): Promise<F
         commentsCount: true,
         sharesCount: true,
         viewsCount: true,
+        visibility: true,
         section: { select: { name: true } },
       },
     }),
+    loadPostMedia(ids),
   ]);
   const liked = new Set(likes.map((row) => row.postId));
   const saved = new Map(saves.map((row) => [row.postId, row.collectionId]));
@@ -99,6 +102,9 @@ export async function toFeedItems(viewerId: number, posts: WebPost[]): Promise<F
         summary: kind === "article" ? post.description?.trim() || null : null,
         text: kind === "post" ? htmlToText(post.content) || null : null,
         imageUrl: post.image || null,
+        // Posts made before the photo list existed only have the cover: a list of one.
+        media: kind === "post" ? mediaByPost.get(post.id) ?? (post.image ? [{ url: post.image, kind: mediaKind(post.image) }] : []) : [],
+        visibility: fact.visibility === "circle" ? "circle" : "public",
         topic: kind === "article" ? fact.section?.name ?? (tags[0] ? labelOfTag(tags[0]) : null) : null,
         tags,
         publishedAt: fact.createdAt.toISOString(),

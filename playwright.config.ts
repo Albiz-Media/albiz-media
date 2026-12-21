@@ -17,7 +17,7 @@ export default defineConfig({
   retries: 0,
   reporter: [["list"]],
   use: {
-    baseURL: process.env.E2E_BASE_URL ?? "http://localhost:3000",
+    baseURL: process.env.E2E_BASE_URL ?? "http://localhost:3030",
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
     ...(role ? { storageState: `e2e/.auth/${role}.json` } : {}),

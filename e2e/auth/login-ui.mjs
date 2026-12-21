@@ -18,7 +18,7 @@ if (!role || !email || !password) {
   process.exit(1);
 }
 
-const baseURL = process.env.E2E_BASE_URL ?? "http://localhost:3000";
+const baseURL = process.env.E2E_BASE_URL ?? "http://localhost:3030";
 const outDir = path.join(process.cwd(), "e2e", ".auth");
 fs.mkdirSync(outDir, { recursive: true });
 const outFile = path.join(outDir, `${role}.json`);

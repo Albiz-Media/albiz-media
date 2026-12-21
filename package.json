@@ -6,7 +6,7 @@
   "scripts": {
     "postinstall": "patch-package && prisma generate",
     "predev": "prisma migrate deploy && prisma generate",
-    "dev": "next dev --turbopack -H 0.0.0.0",
+    "dev": "next dev --turbopack -H 0.0.0.0 -p 3030",
     "prebuild": "prisma migrate deploy",
     "build": "node -e \"fs.rmSync('.next', { recursive: true, force: true, maxRetries: 10, retryDelay: 100 })\" && prisma generate && next build --webpack",
     "prestart": "prisma migrate deploy",
@@ -27,12 +27,12 @@
     "cap:sync": "npx cap sync",
     "cap:open:ios": "npx cap open ios",
     "cap:open:android": "npx cap open android",
-    "cap:run:android:dev": "cross-env CAPACITOR_SERVER_URL=http://192.168.1.60:3000 npx cap run android --flavor=development",
+    "cap:run:android:dev": "cross-env CAPACITOR_SERVER_URL=http://192.168.1.60:3030 npx cap run android --flavor=development",
     "cap:run:android:prod": "npx cap run android --flavor=production",
-    "cap:run:ios:dev": "cross-env CAPACITOR_SERVER_URL=http://localhost:3000 npx cap run ios --scheme=development",
+    "cap:run:ios:dev": "cross-env CAPACITOR_SERVER_URL=http://localhost:3030 npx cap run ios --scheme=development",
     "cap:run:ios:prod": "npx cap run ios --scheme=production",
-    "cap:run:android:dev:live": "cross-env CAPACITOR_SERVER_URL=http://192.168.1.60:3000 npx cap run android --flavor=development -l --port=3000",
-    "cap:run:ios:dev:live": "cross-env CAPACITOR_SERVER_URL=http://localhost:3000 npx cap run ios --scheme=development -l --port=3000"
+    "cap:run:android:dev:live": "cross-env CAPACITOR_SERVER_URL=http://192.168.1.60:3030 npx cap run android --flavor=development -l --port=3030",
+    "cap:run:ios:dev:live": "cross-env CAPACITOR_SERVER_URL=http://localhost:3030 npx cap run ios --scheme=development -l --port=3030"
   },
   "dependencies": {
     "@asteasolutions/zod-to-openapi": "^8.5.0",

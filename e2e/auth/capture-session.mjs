@@ -17,7 +17,7 @@ if (!role) {
   process.exit(1);
 }
 
-const baseURL = process.env.E2E_BASE_URL ?? "http://localhost:3000";
+const baseURL = process.env.E2E_BASE_URL ?? "http://localhost:3030";
 const startPath = role.toLowerCase() === "admin" ? "/admin" : "/";
 
 const outDir = path.join(process.cwd(), "e2e", ".auth");

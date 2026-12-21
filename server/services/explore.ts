@@ -8,6 +8,7 @@ import { callWebRoute, loadWebUser, throwIfWebFailed } from "@/server/http/web-b
 import type { FeedPage } from "@/server/schemas/content";
 import type { ExploreHome, PersonHit, PersonHitPage, SearchPeopleQuery, SearchSuggestions, TagHit, TagPage } from "@/server/schemas/explore";
 import { loadWebPosts, toFeedItems } from "./content-mapping";
+import { visibleToViewerIdSql } from "@/lib/post-visibility";
 import { suggestedPeople } from "./getting-started";
 
 /**
@@ -27,11 +28,16 @@ function cleanTag(raw: string): string {
   return raw.trim().replace(/^#+/, "").toLowerCase();
 }
 
-/** Published, not flagged, author is a normal visible person and not hidden from the viewer. */
-function visiblePosts(hidden: number[]) {
+/**
+ * Published, not flagged, author is a normal visible person and not hidden from the viewer, and
+ * the viewer may see it (lib/post-visibility). `viewerId` null = shared numbers (tag counts),
+ * which count public posts only.
+ */
+function visiblePosts(hidden: number[], viewerId: number | null) {
   return Prisma.sql`p.status = 'published' AND p.flagged = false
     AND u.banned = false AND u."deactivatedAt" IS NULL
-    AND NOT (p."userId" = ANY(${hidden}::int[]))`;
+    AND NOT (p."userId" = ANY(${hidden}::int[]))
+    ${visibleToViewerIdSql(viewerId)}`;
 }
 
 async function hiddenFor(userId: number): Promise<number[]> {
@@ -46,7 +52,7 @@ async function countsOf(tags: string[], hidden: number[]): Promise<Map<string, n
   const rows = await prisma.$queryRaw<{ tag: string; posts: number }[]>`
     SELECT lower(t) AS tag, count(DISTINCT p.id)::int AS posts
     FROM "Post" p JOIN "User" u ON u.id = p."userId", unnest(p.tags) t
-    WHERE ${visiblePosts(hidden)} AND lower(t) = ANY(${tags}::text[])
+    WHERE ${visiblePosts(hidden, null)} AND lower(t) = ANY(${tags}::text[])
     GROUP BY lower(t)`;
   return new Map(rows.map((row) => [row.tag, row.posts]));
 }
@@ -57,7 +63,7 @@ async function tagsStartingWith(prefix: string, take: number, hidden: number[]):
   return prisma.$queryRaw<TagHit[]>`
     SELECT lower(t) AS tag, count(DISTINCT p.id)::int AS posts
     FROM "Post" p JOIN "User" u ON u.id = p."userId", unnest(p.tags) t
-    WHERE ${visiblePosts(hidden)} AND length(trim(t)) > 0 AND lower(t) LIKE ${pattern}
+    WHERE ${visiblePosts(hidden, null)} AND length(trim(t)) > 0 AND lower(t) LIKE ${pattern}
     GROUP BY lower(t)
     ORDER BY posts DESC, tag ASC
     LIMIT ${take}`;
@@ -189,7 +195,7 @@ export async function searchStories(userId: number, query: { q: string; cursor?:
   const rows = await prisma.$queryRaw<{ id: number; createdAt: Date }[]>`
     SELECT p.id, p."createdAt"
     FROM "Post" p JOIN "User" u ON u.id = p."userId"
-    WHERE ${visiblePosts(hidden)}
+    WHERE ${visiblePosts(hidden, userId)}
       AND (p.title ILIKE ${pattern} OR p.content ILIKE ${pattern} OR p.description ILIKE ${pattern}
            OR array_to_string(p.tags, ' ') ILIKE ${pattern})
       ${keyset}
@@ -234,7 +240,7 @@ export async function tagPage(userId: number, rawTag: string, query: { sort: "to
   const tag = cleanTag(rawTag);
   if (!tag || tag.length > 60) throw new ApiError("NOT_FOUND", "This tag isn't here any more.");
   const hidden = await hiddenFor(userId);
-  const visible = visiblePosts(hidden);
+  const visible = visiblePosts(hidden, userId);
   const tagged = Prisma.sql`EXISTS (SELECT 1 FROM unnest(p.tags) t WHERE lower(t) = ${tag})`;
 
   const [totals, ids] = await Promise.all([

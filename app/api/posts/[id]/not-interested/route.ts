@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAuthUser, unauthorized } from "@/app/lib/auth";
+import { isPostVisibleTo, viewerFromUser } from "@/lib/post-visibility";
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const authUser = await getAuthUser(req);
@@ -14,8 +15,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
   try {
     // Unknown post: a clean 404 instead of a foreign-key error surfacing as a 500.
-    const exists = await prisma.$queryRaw<{ id: number }[]>`SELECT id FROM "Post" WHERE id = ${postId} LIMIT 1`;
-    if (exists.length === 0) return NextResponse.json({ error: "Post not found" }, { status: 404 });
+    if (!(await isPostVisibleTo(viewerFromUser(authUser), postId))) return NextResponse.json({ error: "Post not found" }, { status: 404 });
 
     // Write PostEngagement signal
     await prisma.$executeRaw`

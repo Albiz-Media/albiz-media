@@ -11,6 +11,7 @@ import { decodeCursor, encodeCursor } from "@/server/http/cursor";
 import { ApiError } from "@/server/http/errors";
 import { callWebRoute, loadWebUser, throwIfWebFailed } from "@/server/http/web-bridge";
 import type { AddCommentRequest, Comment, CommentsPage, CommentsQuery } from "@/server/schemas/comments";
+import { loadPostViewer, visiblePostsWhere } from "@/lib/post-visibility";
 
 /**
  * Comments on stories and Circle posts for the app.
@@ -117,12 +118,15 @@ export function toComment(viewerId: number, row: CommentRow): Comment {
 }
 
 /**
- * The story or post as a place for comments: published, not flagged, its author still here and
- * not blocked either way with the viewer (the feed's own rules).
+ * The story or post as a place for comments: published, not flagged, visible to the viewer (a
+ * Circle-only post needs a Circle member), its author still here and not blocked either way with
+ * the viewer (the feed's own rules).
  */
 async function commentable(viewerId: number, postId: number) {
+  const viewer = await loadPostViewer(viewerId);
   const post = await prisma.post.findFirst({
     where: {
+      AND: [visiblePostsWhere(viewer)],
       id: postId,
       status: "published",
       flagged: false,

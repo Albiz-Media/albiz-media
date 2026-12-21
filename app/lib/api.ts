@@ -621,7 +621,7 @@ export const api = {
   },
 
   // Create Post
-  createPost: (data: { userId: number; type: string; content?: string; title?: string; description?: string; image?: string; tags?: string[]; status?: string; contentScope?: string }) =>
+  createPost: (data: { userId: number; type: string; content?: string; title?: string; description?: string; image?: string; media?: string[]; visibility?: "public" | "circle"; tags?: string[]; status?: string; contentScope?: string }) =>
     fetch(`${BASE}/posts`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -629,7 +629,7 @@ export const api = {
     }).then(r => { if (!r.ok) throw new Error(`Create post: ${r.status}`); return r.json(); }),
 
   // Edit Post
-  editPost: (postId: number, data: { content?: string; title?: string; image?: string; status?: string }) =>
+  editPost: (postId: number, data: { content?: string; title?: string; description?: string; image?: string; media?: string[]; visibility?: "public" | "circle"; tags?: string[]; status?: string; contentScope?: string }) =>
     fetch(`${BASE}/posts`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },

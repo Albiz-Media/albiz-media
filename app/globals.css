@@ -801,3 +801,26 @@ div.bookmark-scrollbar {
 }
 
 
+
+/* Post composer: @names and #tags turn red while typing (CSS Custom Highlight API, no DOM change). */
+::highlight(albiz-composer-tokens) {
+  color: var(--accent-strong);
+}
+
+/* Composer pop-ups (app/components/post-composer/Floating.tsx) */
+@keyframes floatingPopIn { from { opacity: 0; transform: translateY(var(--floating-dy, -4px)) scale(0.97); } to { opacity: 1; transform: none; } }
+@keyframes floatingPopOut { from { opacity: 1; transform: none; } to { opacity: 0; transform: scale(0.98); } }
+@keyframes floatingSheetIn { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes floatingSheetOut { from { transform: none; } to { transform: translateY(100%); } }
+@keyframes floatingFadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes floatingFadeOut { from { opacity: 1; } to { opacity: 0; } }
+.floating-pop-in { animation: floatingPopIn 0.18s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.floating-pop-in[data-side="top"] { --floating-dy: 4px; }
+.floating-pop-out { animation: floatingPopOut 0.14s ease-in both; }
+.floating-sheet-in { animation: floatingSheetIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.floating-sheet-out { animation: floatingSheetOut 0.16s ease-in both; }
+.floating-fade-in { animation: floatingFadeIn 0.2s ease-out both; }
+.floating-fade-out { animation: floatingFadeOut 0.16s ease-in both; }
+@media (prefers-reduced-motion: reduce) {
+  .floating-pop-in, .floating-pop-out, .floating-sheet-in, .floating-sheet-out, .floating-fade-in, .floating-fade-out { animation: none; }
+}

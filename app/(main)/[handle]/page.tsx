@@ -78,6 +78,7 @@ import { Country, State, City } from "country-state-city";
 import AvatarOptionsModal from "@/app/components/AvatarOptionsModal";
 import AvatarCropModal from "@/app/components/AvatarCropModal";
 import { Avatar } from "@/app/components/Avatar";
+import { PostMediaCarousel, CircleOnlyBadge } from "@/app/components/PostMediaCarousel";
 import { Camera as CapacitorCamera, CameraResultType, CameraSource } from "@capacitor/camera";
 
 // ─── Seeded random for deterministic data ───
@@ -2106,6 +2107,7 @@ function ProfilePostCard({ post, user, isOwnProfile, isAdmin, menuOpen, setMenuO
               <span className="font-medium text-sm text-foreground">{user.name}</span>
               {user.verified && <VerifiedBadge className="scale-90" />}
               <span className="text-muted text-xs">{post.date}</span>
+              {post.visibility === "circle" && <CircleOnlyBadge className="ml-0.5" />}
             </div>
             <span className="text-xs text-muted truncate block">{user.title}</span>
             {post.type === "post" && post.description && (
@@ -2167,7 +2169,9 @@ function ProfilePostCard({ post, user, isOwnProfile, isAdmin, menuOpen, setMenuO
           )}
         </>
       )}
-      {post.image && (
+      {Array.isArray(post.media) && post.media.length > 1 ? (
+        <PostMediaCarousel media={post.media} />
+      ) : post.image && (
         <div className="rounded-xl overflow-hidden mb-3">
           <Image src={post.image} alt="" width={800} height={400} className="object-cover w-full" unoptimized />
         </div>

@@ -1,4 +1,5 @@
 import { refreshArticleMedia } from "@/lib/article-media";
+import { loadPostViewer, visiblePostsWhere } from "@/lib/post-visibility";
 import { blobStorageService } from "@/lib/blob-storage";
 import { prisma } from "@/lib/prisma";
 import { articleBlocks, htmlToText, readMinutes } from "@/server/content/article-blocks";
@@ -57,12 +58,15 @@ export async function toFeedItems(viewerId: number, posts: WebPost[]): Promise<F
   const ids = visible.map((post) => post.id);
   const authorIds = [...new Set(visible.map((post) => post.user!.id))];
 
+  // Posts the viewer may not see (Circle-only, lib/post-visibility) get no row below and are
+  // left out: every app list passes through here, whatever built it.
+  const viewer = await loadPostViewer(viewerId);
   const [likes, saves, follows, rows] = await Promise.all([
     prisma.postLike.findMany({ where: { userId: viewerId, postId: { in: ids } }, select: { postId: true } }),
     prisma.savedPost.findMany({ where: { userId: viewerId, postId: { in: ids } }, select: { postId: true, collectionId: true } }),
     prisma.userFollow.findMany({ where: { followerId: viewerId, followingId: { in: authorIds } }, select: { followingId: true } }),
     prisma.post.findMany({
-      where: { id: { in: ids } },
+      where: { AND: [{ id: { in: ids } }, visiblePostsWhere(viewer)] },
       select: {
         id: true,
         createdAt: true,

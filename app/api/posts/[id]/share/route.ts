@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAuthUser } from "@/app/lib/auth";
+import { canViewPost, viewerFromUser } from "@/lib/post-visibility";
 
 function parseStat(s: string): number {
   if (!s) return 0;
@@ -32,10 +33,10 @@ export async function POST(
     const authUser = await getAuthUser(request).catch(() => null);
     const userId: number | null = authUser?.id ?? null;
 
-    const rows = await prisma.$queryRaw<{ shares: string }[]>`
-      SELECT shares FROM "Post" WHERE id = ${postId} LIMIT 1
+    const rows = await prisma.$queryRaw<{ shares: string; userId: number; visibility: string }[]>`
+      SELECT shares, "userId", visibility FROM "Post" WHERE id = ${postId} LIMIT 1
     `;
-    if (!rows.length) return NextResponse.json({ error: "Post not found" }, { status: 404 });
+    if (!rows.length || !canViewPost(viewerFromUser(authUser), rows[0])) return NextResponse.json({ error: "Post not found" }, { status: 404 });
 
     // Increment the denormalised share count on Post
     const newCount = parseStat(rows[0].shares) + 1;

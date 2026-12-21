@@ -1,4 +1,5 @@
 import { Prisma } from "@prisma/client";
+import { canViewPost, loadPostViewer } from "@/lib/post-visibility";
 import { blobStorageService } from "@/lib/blob-storage";
 import { prisma } from "@/lib/prisma";
 import { publishToUser } from "@/lib/realtime-publish";
@@ -128,7 +129,7 @@ async function toItems(userId: number, rows: GroupRow[]): Promise<NotificationIt
   const [users, follows, posts, comments] = await Promise.all([
     prisma.user.findMany({ where: { id: { in: peopleIds } }, select: personSelect }),
     prisma.userFollow.findMany({ where: { followerId: userId, followingId: { in: peopleIds } }, select: { followingId: true } }),
-    prisma.post.findMany({ where: { id: { in: postIds } }, select: { id: true, userId: true, type: true, title: true, content: true, image: true, status: true } }),
+    prisma.post.findMany({ where: { id: { in: postIds } }, select: { id: true, userId: true, type: true, title: true, content: true, image: true, status: true, visibility: true } }),
     commentIds.length === 0
       ? []
       : prisma.postComment.findMany({ where: { id: { in: commentIds } }, select: { id: true, text: true, parentId: true } }),
@@ -153,13 +154,18 @@ async function toItems(userId: number, rows: GroupRow[]): Promise<NotificationIt
     ]),
   );
   const following = new Set(follows.map((row) => row.followingId));
-  const postById = new Map(posts.map((post) => [post.id, post]));
+  // A post the reader may no longer see (Circle-only, lib/post-visibility) shows no text or
+  // picture and does not open.
+  const viewer = await loadPostViewer(userId);
+  const hiddenPostIds = new Set(posts.filter((post) => !canViewPost(viewer, post)).map((post) => post.id));
+  const postById = new Map(posts.filter((post) => !hiddenPostIds.has(post.id)).map((post) => [post.id, post]));
 
   return rows.flatMap((row) => {
     const notice = noticeById.get(row.id);
     if (!notice) return []; // deleted a moment ago
     const isStory = STORY_TYPES.has(notice.type) || (notice.type === "MENTION" && /story/i.test(notice.message ?? ""));
     const post = notice.postId === null || isStory ? undefined : postById.get(notice.postId);
+    const postHidden = !isStory && notice.postId !== null && hiddenPostIds.has(notice.postId);
     const isArticle = post?.type === "ARTICLE";
     const mine = post?.userId === userId;
     const kind = kindOf(notice.type, notice.message, { isArticle, isStory, mine });
@@ -173,14 +179,14 @@ async function toItems(userId: number, rows: GroupRow[]): Promise<NotificationIt
         // Never who at Albiz did it.
         people: fromAlbiz ? [] : row.people.flatMap((id) => userById.get(id) ?? []),
         peopleCount: fromAlbiz ? 0 : row.people_count,
-        preview: previewOf(post?.title) ?? previewOf(post?.content) ?? previewOf(notice.postPreview),
+        preview: postHidden ? null : previewOf(post?.title) ?? previewOf(post?.content) ?? previewOf(notice.postPreview),
         message: notice.message?.trim() || null,
         postId: opens ? post.id : null,
         postKind: opens ? (isArticle ? "article" : "post") : null,
         commentId: opens && COMMENT_KINDS.has(kind) ? notice.commentId : null,
         commentText: aboutComment?.text ?? null,
         repliedTo: kind === "reply" && aboutComment?.parentId ? (parentTextById.get(aboutComment.parentId) ?? null) : null,
-        imageUrl: blobStorageService.resolveMediaUrl(post?.image || notice.postImage) || null,
+        imageUrl: postHidden ? null : blobStorageService.resolveMediaUrl(post?.image || notice.postImage) || null,
         at: row.at?.toISOString() ?? null,
         unread: row.unread,
         following: kind === "follow" && following.has(notice.userId),

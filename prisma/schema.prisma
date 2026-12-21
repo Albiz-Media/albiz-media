@@ -217,6 +217,8 @@ model Post {
   language         String           @default("en")
   createdAt        DateTime         @default(now())
   contentScope     String           @default("GLOBAL")
+  /// "public" or "circle" (Circle members and admins only). Checked by lib/post-visibility.ts.
+  visibility       String           @default("public")
   countryCode      String?
   assignedEditorId Int?
   publishAt        DateTime?
@@ -235,6 +237,7 @@ model Post {
   editorNotes      EditorNote[]
   editorActivity   EditorActivity[] @relation("PostEditorActivity")
   contentReports   ContentReport[]
+  media            PostMedia[]
 
   @@index([userId, createdAt])
   @@index([status])
@@ -807,6 +810,19 @@ model PostComment {
 }
 
 // A heart on a comment or reply. The number shown is counted from these rows (no stored counter to drift).
+/// Photos and videos of a feed post, in order. Post.image mirrors position 0 (the cover).
+model PostMedia {
+  id        Int      @id @default(autoincrement())
+  postId    Int
+  url       String
+  kind      String   @default("image")
+  position  Int
+  createdAt DateTime @default(now())
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@unique([postId, position])
+}
+
 model CommentLike {
   id        Int         @id @default(autoincrement())
   commentId Int

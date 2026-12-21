@@ -1,5 +1,6 @@
 import { refreshArticleMedia } from "@/lib/article-media";
 import { NextRequest, NextResponse } from "next/server";
+import { viewerFromUser, visiblePostsSql } from "@/lib/post-visibility";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getAuthUser } from "@/app/lib/auth";
@@ -57,6 +58,7 @@ export async function GET(req: NextRequest) {
       AND u.banned = false
       AND u."deactivatedAt" IS NULL
       ${excludeFragment}
+      ${visiblePostsSql(viewerFromUser(authUser))}
       AND (
         p.content ILIKE ${pattern}
         OR p.title ILIKE ${pattern}

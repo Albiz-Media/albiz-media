@@ -12,6 +12,8 @@ import { rateLimit } from "@/lib/rate-limit";
 import { sanitizeHtml, sanitizeArticleHtml } from "@/lib/html-sanitize";
 import { publishToUser } from "@/lib/realtime-publish";
 import { Prisma } from "@prisma/client";
+import { readMediaInput, replacePostMediaQueries, loadPostMedia } from "@/lib/post-media";
+import { readVisibilityInput, viewerFromUser, visiblePostsSql, type PostViewer } from "@/lib/post-visibility";
 
 const MAX_IDS_PER_REQUEST = 100;
 
@@ -42,6 +44,9 @@ export async function listPosts(request: NextRequest, access: PostsAccess) {
   // When true the IDs are already sliced to one page — skip take/skip in findMany.
   let postIdsPaginated = false;
   const idsParam = request.nextUrl.searchParams.get("ids");
+  // Circle-only posts are left out for people who may not see them (lib/post-visibility).
+  let viewerCache: PostViewer | null = null;
+  const viewer = async () => (viewerCache ??= viewerFromUser(await getAuthUser(request)));
   if (idsParam !== null) {
     // Specific posts (the Saved page). Checked first so that no other parameter
     // can widen it: published posts only, never editor notes.
@@ -52,6 +57,7 @@ export async function listPosts(request: NextRequest, access: PostsAccess) {
     const rows = await prisma.$queryRaw<any[]>`
       SELECT id FROM "Post"
       WHERE id IN (${Prisma.join(requested)}) AND (status = 'published' OR status IS NULL)
+        ${visiblePostsSql(await viewer(), '"Post"')}
     `;
     postIds = rows.map((r: { id: any; }) => r.id);
     postIdsPaginated = true;
@@ -91,13 +97,13 @@ export async function listPosts(request: NextRequest, access: PostsAccess) {
   } else if (userIdParam && statusParam !== "all") {
     // Published posts for a specific user
     const uid = Number(userIdParam);
-    const rows = await prisma.$queryRaw<any[]>`SELECT id FROM "Post" WHERE (status = 'published' OR status IS NULL) AND "userId" = ${uid}`;
+    const rows = await prisma.$queryRaw<any[]>`SELECT id FROM "Post" WHERE (status = 'published' OR status IS NULL) AND "userId" = ${uid} ${visiblePostsSql(await viewer(), '"Post"')}`;
     postIds = rows.map((r: { id: any; }) => r.id);
     if (!postIds?.length) return NextResponse.json([]);
   } else if (statusParam !== "all") {
     // All published posts (feed) — paginate at the SQL level to avoid loading all IDs into memory.
     const rows = await prisma.$queryRaw<any[]>`
-      SELECT id FROM "Post" WHERE status = 'published' OR status IS NULL
+      SELECT id FROM "Post" WHERE (status = 'published' OR status IS NULL) ${visiblePostsSql(await viewer(), '"Post"')}
       ORDER BY id DESC
       LIMIT ${PAGE_SIZE} OFFSET ${page * PAGE_SIZE}
     `;
@@ -145,6 +151,8 @@ export async function listPosts(request: NextRequest, access: PostsAccess) {
     for (const a of authors) authorById.set(a.id, { ...a, avatar: blobStorageService.resolveMediaUrl(a.avatar) });
   }
 
+  const mediaByPost = await loadPostMedia(posts.filter((p) => p.type === "POST").map((p) => p.id));
+
   // Transform to match frontend shape
   const transformed = posts.map(p => {
     const finalImage = blobStorageService.resolveMediaUrl(p.image);
@@ -159,7 +167,9 @@ export async function listPosts(request: NextRequest, access: PostsAccess) {
       description: p.description,
       date: p.date,
       time: p.time,
+      createdAt: p.createdAt,
       image: finalImage,
+      media: mediaByPost.get(p.id) ?? [],
       tags: p.tags,
       status: p.status,
       sectionId: p.sectionId ?? null,
@@ -168,6 +178,8 @@ export async function listPosts(request: NextRequest, access: PostsAccess) {
       slug: p.slug,
       seoDescription: p.seoDescription,
       language: p.language ?? "en",
+      contentScope: p.contentScope,
+      visibility: p.visibility ?? "public",
       stats: { views: p.views, likes: p.likes, comments: p.comments, shares: p.shares },
       articleContent: p.articleContent
         ? { paragraphs: refreshArticleMedia(p.articleContent.paragraphs) }
@@ -177,6 +189,207 @@ export async function listPosts(request: NextRequest, access: PostsAccess) {
   });
 
   return NextResponse.json(transformed);
+}
+
+/** The display date and time stored on a post, e.g. "Dec 19th 2026" and "3:05 PM". */
+export function formatPostDate(now: Date): { date: string; time: string } {
+  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const day = now.getDate();
+  const suffix = day === 1 || day === 21 || day === 31 ? "st" : day === 2 || day === 22 ? "nd" : day === 3 || day === 23 ? "rd" : "th";
+  const date = `${months[now.getMonth()]} ${day}${suffix} ${now.getFullYear()}`;
+  const hours = now.getHours();
+  const minutes = String(now.getMinutes()).padStart(2, "0");
+  const ampm = hours >= 12 ? "PM" : "AM";
+  return { date, time: `${hours % 12 || 12}:${minutes} ${ampm}` };
+}
+
+/**
+ * What happens once a post goes live: notices for people @mentioned in it, and (for Circle
+ * authors) the "shared a new post" notice, push and email to followers. It runs when a post is
+ * created live AND when a saved draft is published later, like a new post would. Rows use
+ * ON CONFLICT, so running it twice for one post does not notify anyone twice.
+ */
+export async function announcePublishedPost(input: {
+  postId: number;
+  authorId: number;
+  content: string | null;
+  title: string | null;
+  image: string | null;
+}): Promise<void> {
+  const userId = input.authorId;
+  const post = { id: input.postId };
+  const { content, title, image } = input;
+  try {
+    const author = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { role: true, name: true, handle: true },
+    });
+    // A Circle-only post is announced only to people who may open it (lib/post-visibility).
+    const visRows = await prisma.$queryRaw<{ visibility: string }[]>`SELECT visibility FROM "Post" WHERE id = ${post.id}`;
+    const circleOnly = visRows[0]?.visibility === "circle";
+    const audienceSql = circleOnly ? Prisma.sql` AND u.role IN ('CIRCLE', 'ADMIN')` : Prisma.empty;
+
+    // --- Process Mentions (For all users) ---
+    if (content && author) {
+      try {
+        const matches = content.match(/(?<=^|\s)@([a-zA-Z0-9_.-]+)/g) || [];
+        const extractedHandles: string[] = Array.from(new Set(matches.map((m: string) => m.substring(1))));
+        if (extractedHandles.length > 0) {
+          const mentionedUsers = await prisma.user.findMany({
+            where: {
+              handle: { in: extractedHandles },
+              id: { not: userId },
+              ...(circleOnly ? { role: { in: ["CIRCLE", "ADMIN"] as any } } : {}),
+            },
+            select: { id: true, email: true, name: true, notificationPrefs: true }
+          });
+
+          if (mentionedUsers.length > 0) {
+            const plainContent = (content || "").replace(/<[^>]*>?/gm, '').replace(/&nbsp;/g, ' ').trim();
+            const contentSnippet = plainContent.length > 100 ? plainContent.substring(0, 100) + '...' : plainContent;
+            const { sendMentionEmail } = await import("@/lib/circle-email-service");
+            const { pushLater } = await import("@/lib/push-later");
+
+            for (const mUser of mentionedUsers) {
+              // Email
+              const emailEnabled = (mUser.notificationPrefs as any)?.email?.mentions ?? false;
+              if (emailEnabled && mUser.email) {
+                sendMentionEmail({
+                  recipientEmail: mUser.email,
+                  recipientName: mUser.name,
+                  authorName: author.name,
+                  authorHandle: author.handle,
+                  contentSnippet,
+                  postUrlPath: `/#post-${post.id}`
+                }).catch(() => { });
+              }
+
+              // Push & DB Notification
+              const pushEnabled = (mUser.notificationPrefs as any)?.push?.mentions ?? true;
+              if (pushEnabled) {
+                await prisma.$executeRaw`
+                  INSERT INTO "Notification" (type, "userId", "recipientId", time, "group", unread, "postPreview", "postId", "message")
+                  VALUES ('MENTION', ${userId}, ${mUser.id}, NOW(), 'TODAY', true, ${contentSnippet.substring(0, 50)}, ${post.id}, 'mentioned you in a post')
+                  ON CONFLICT (type, "userId", "recipientId", "postId") DO UPDATE SET time = NOW(), unread = true
+                `.catch(() => { });
+                publishToUser(mUser.id, "notification:new", {});
+
+                pushLater(mUser.id, {
+                  kind: "MENTION",
+                  entityId: post.id,
+                  title: `${author.name} mentioned you`,
+                  body: contentSnippet,
+                  url: `/?post=${post.id}`,
+                });
+              }
+            }
+          }
+        }
+      } catch (mentionErr) {
+        console.error("Error processing mentions:", mentionErr);
+      }
+    }
+    // --- End Process Mentions ---
+    if (author?.role === "CIRCLE") {
+      const plainContent = (content || "").replace(/<[^>]*>?/gm, '').replace(/&nbsp;/g, ' ').trim();
+      const postPreview = (title || plainContent || "").slice(0, 80);
+      const postImage = image || "";
+
+      // Push notifications — filtered by follower's push.posts preference
+      // NOTE: deliberately not wired to realtime publish — this is a
+      // set-based fan-out (every follower, via SQL SELECT), not a known
+      // single recipient id like the other notification sites. Mirroring
+      // its WHERE clause into a separate JS query just to get publish
+      // targets would risk silently drifting out of sync with this one.
+      // Followers still see a new post via the existing 30s poll.
+      await prisma.$executeRaw`
+        INSERT INTO "Notification" (type, "userId", "recipientId", time, "group", unread, "postPreview", "postImage", "postId")
+        SELECT 'NEW_POST', ${userId}, uf."followerId", NOW(), 'TODAY', true, ${postPreview}, ${postImage}, ${post.id}
+        FROM "UserFollow" uf
+        JOIN "User" u ON u.id = uf."followerId"
+        WHERE uf."followingId" = ${userId}
+          AND (
+            u."notificationPrefs" IS NULL
+            OR u."notificationPrefs"->'push'->>'posts' IS NULL
+            OR (u."notificationPrefs"->'push'->>'posts')::boolean = true
+          )
+          ${audienceSql}
+        ON CONFLICT (type, "userId", "recipientId", "postId") DO NOTHING
+      `;
+
+      // Push and email go out after the response, a group at a time. The two
+      // run side by side so emails do not wait for every push.
+      runAfterResponse("[Post Creation]", () => Promise.allSettled([
+        (async () => {
+          // Send FCM push notifications
+          const pushFollowers = await prisma.$queryRaw<{ id: number }[]>`
+            SELECT u.id
+            FROM "UserFollow" uf
+            JOIN "User" u ON u.id = uf."followerId"
+            WHERE uf."followingId" = ${userId}
+              AND (
+                u."notificationPrefs" IS NULL
+                OR u."notificationPrefs"->'push'->>'posts' IS NULL
+                OR (u."notificationPrefs"->'push'->>'posts')::boolean = true
+              )
+              ${audienceSql}
+          `;
+          if (pushFollowers.length > 0) {
+            const { sendPushToUser } = await import("@/lib/fcm-send");
+            const senderInfo = await prisma.user.findUnique({ where: { id: userId }, select: { name: true, avatar: true } });
+            if (senderInfo) {
+              await sendInBatches("[Post Creation] push", pushFollowers, PUSH_BATCH_SIZE, (f: { id: number }) =>
+                sendPushToUser(f.id, {
+                  kind: "NEW_POST",
+                  entityId: post.id,
+                  title: `${senderInfo.name} posted a new update`,
+                  body: postPreview || "Tap to view",
+                  url: `/?post=${post.id}`,
+                  icon: senderInfo.avatar || undefined,
+                  image: postImage || undefined,
+                }),
+              );
+            } else {
+              console.warn(`[Post Creation] Could not find sender info for user ${userId}`);
+            }
+          }
+        })(),
+        (async () => {
+          // Email notifications — followers who have email.posts enabled
+          const emailFollowers = await prisma.$queryRaw<{ email: string; name: string }[]>`
+            SELECT u.email, u.name
+            FROM "UserFollow" uf
+            JOIN "User" u ON u.id = uf."followerId"
+            WHERE uf."followingId" = ${userId}
+              AND u.email IS NOT NULL
+              AND (
+                u."notificationPrefs" IS NULL
+                OR u."notificationPrefs"->'email'->>'posts' IS NULL
+                OR (u."notificationPrefs"->'email'->>'posts')::boolean = true
+              )
+              ${audienceSql}
+          `;
+          await sendInBatches("[Post Creation] email", emailFollowers, EMAIL_BATCH_SIZE, (f: { email: string; name: string }) =>
+            sendNewPostEmail({
+              recipientEmail: f.email,
+              recipientName: f.name,
+              authorName: author.name,
+              authorHandle: author.handle,
+              postPreview,
+              postImage: postImage || undefined,
+              postId: post.id,
+            }),
+          );
+        })(),
+      ]).then((results) => {
+        for (const r of results) {
+          if (r.status === "rejected") console.error("[Post Creation] follower alerts failed:", r.reason);
+        }
+      }));
+    }
+  } catch (notifErr) {
+    console.error("Error creating new post notifications:", notifErr);
+  }
 }
 
 // Create a new post (used by admin news editor)
@@ -216,16 +429,7 @@ export async function createPost(request: NextRequest) {
     `.catch(() => []);
     const authorCountryCode = authorRows[0]?.countryCode ?? null;
 
-    // Format date
-    const now = new Date();
-    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-    const day = now.getDate();
-    const suffix = day === 1 || day === 21 || day === 31 ? "st" : day === 2 || day === 22 ? "nd" : day === 3 || day === 23 ? "rd" : "th";
-    const date = `${months[now.getMonth()]} ${day}${suffix} ${now.getFullYear()}`;
-    const hours = now.getHours();
-    const minutes = String(now.getMinutes()).padStart(2, "0");
-    const ampm = hours >= 12 ? "PM" : "AM";
-    const time = `${hours % 12 || 12}:${minutes} ${ampm}`;
+    const { date, time } = formatPostDate(new Date());
 
     const postType = (type || "article").toUpperCase() as "POST" | "ARTICLE";
 
@@ -248,6 +452,16 @@ export async function createPost(request: NextRequest) {
     if (image && !isSafeMediaReference(image)) {
       return NextResponse.json({ error: "Image must be a valid public http(s) URL" }, { status: 400 });
     }
+    // Feed posts keep an ordered media list; Post.image mirrors the first item (the cover).
+    // Articles keep their single cover image only.
+    const mediaInput = postType === "POST" ? readMediaInput(body) : { ok: true as const, urls: undefined };
+    if (!mediaInput.ok) return NextResponse.json({ error: mediaInput.error }, { status: 400 });
+    const mediaUrls = mediaInput.urls;
+    const coverImage: string | null = mediaUrls ? (mediaUrls[0] ?? null) : (image || null);
+    // Who can see it: feed posts only; articles are always public.
+    const visibilityInput = readVisibilityInput(body.visibility);
+    if (!visibilityInput.ok) return NextResponse.json({ error: visibilityInput.error }, { status: 400 });
+    const visibility = postType === "POST" ? (visibilityInput.visibility ?? "public") : "public";
 
     const post = await prisma.post.create({
       data: {
@@ -258,15 +472,26 @@ export async function createPost(request: NextRequest) {
         content: content || null,
         date,
         time,
-        image: image || null,
+        image: coverImage,
         tags: tags || [],
         slug: slug?.trim() || null,
         seoDescription: seoDescription?.trim() || null,
         sectionId: sectionId ? Number(sectionId) : null,
         language: language || "en",
+        visibility,
         status: "draft",
       },
     });
+
+    if (mediaUrls?.length) {
+      try {
+        await prisma.$transaction(replacePostMediaQueries(post.id, mediaUrls));
+      } catch (err) {
+        console.error("[posts POST] saving media failed:", err);
+        await prisma.post.delete({ where: { id: post.id } }).catch(() => { });
+        return NextResponse.json({ error: "Failed to create post" }, { status: 500 });
+      }
+    }
 
     // Geo-tag via raw SQL (countryCode/contentScope fields added via migration)
     if (authorCountryCode || resolvedScope !== "GLOBAL") {
@@ -278,6 +503,7 @@ export async function createPost(request: NextRequest) {
     }
 
     // Set status via strict workflow state machine
+    let isLive = false;
     if (status && status !== "draft") {
       // Resolve canPublish for editors based on the requested section
       let userCanPublish = false;
@@ -303,6 +529,7 @@ export async function createPost(request: NextRequest) {
           "create",
           postType
         );
+        isLive = status === "published";
       } catch (err: any) {
         console.error("[posts POST] state transition failed:", err?.message);
         await prisma.post.delete({ where: { id: post.id } }).catch(() => { });
@@ -326,6 +553,7 @@ export async function createPost(request: NextRequest) {
         return NextResponse.json({ error: "You don't have permission to publish directly" }, { status: 403 });
       } else {
         await prisma.$executeRaw`UPDATE "Post" SET status = 'published' WHERE id = ${post.id}`;
+        isLive = true;
       }
     }
     // else: status === "draft" — post was created as draft, nothing more needed
@@ -359,169 +587,11 @@ export async function createPost(request: NextRequest) {
       }
     }
 
-    // Notify followers if this is a published post by a CIRCLE user
-    const finalStatus = status || "published";
-    if (finalStatus === "published") {
-      try {
-        const author = await prisma.user.findUnique({
-          where: { id: userId },
-          select: { role: true, name: true, handle: true },
-        });
-
-        // --- Process Mentions (For all users) ---
-        if (content && author) {
-          try {
-            const matches = content.match(/(?<=^|\s)@([a-zA-Z0-9_.-]+)/g) || [];
-            const extractedHandles: string[] = Array.from(new Set(matches.map((m: string) => m.substring(1))));
-            if (extractedHandles.length > 0) {
-              const mentionedUsers = await prisma.user.findMany({
-                where: { handle: { in: extractedHandles }, id: { not: userId } },
-                select: { id: true, email: true, name: true, notificationPrefs: true }
-              });
-
-              if (mentionedUsers.length > 0) {
-                const plainContent = (content || "").replace(/<[^>]*>?/gm, '').replace(/&nbsp;/g, ' ').trim();
-                const contentSnippet = plainContent.length > 100 ? plainContent.substring(0, 100) + '...' : plainContent;
-                const { sendMentionEmail } = await import("@/lib/circle-email-service");
-                const { pushLater } = await import("@/lib/push-later");
-
-                for (const mUser of mentionedUsers) {
-                  // Email
-                  const emailEnabled = (mUser.notificationPrefs as any)?.email?.mentions ?? false;
-                  if (emailEnabled && mUser.email) {
-                    sendMentionEmail({
-                      recipientEmail: mUser.email,
-                      recipientName: mUser.name,
-                      authorName: author.name,
-                      authorHandle: author.handle,
-                      contentSnippet,
-                      postUrlPath: `/#post-${post.id}`
-                    }).catch(() => { });
-                  }
-
-                  // Push & DB Notification
-                  const pushEnabled = (mUser.notificationPrefs as any)?.push?.mentions ?? true;
-                  if (pushEnabled) {
-                    await prisma.$executeRaw`
-                      INSERT INTO "Notification" (type, "userId", "recipientId", time, "group", unread, "postPreview", "postId", "message")
-                      VALUES ('MENTION', ${userId}, ${mUser.id}, NOW(), 'TODAY', true, ${contentSnippet.substring(0, 50)}, ${post.id}, 'mentioned you in a post')
-                      ON CONFLICT (type, "userId", "recipientId", "postId") DO UPDATE SET time = NOW(), unread = true
-                    `.catch(() => { });
-                    publishToUser(mUser.id, "notification:new", {});
-
-                    pushLater(mUser.id, {
-                      kind: "MENTION",
-                      entityId: post.id,
-                      title: `${author.name} mentioned you`,
-                      body: contentSnippet,
-                      url: `/?post=${post.id}`,
-                    });
-                  }
-                }
-              }
-            }
-          } catch (mentionErr) {
-            console.error("Error processing mentions:", mentionErr);
-          }
-        }
-        // --- End Process Mentions ---
-        if (author?.role === "CIRCLE") {
-          const plainContent = (content || "").replace(/<[^>]*>?/gm, '').replace(/&nbsp;/g, ' ').trim();
-          const postPreview = (title || plainContent || "").slice(0, 80);
-          const postImage = image || "";
-
-          // Push notifications — filtered by follower's push.posts preference
-          // NOTE: deliberately not wired to realtime publish — this is a
-          // set-based fan-out (every follower, via SQL SELECT), not a known
-          // single recipient id like the other notification sites. Mirroring
-          // its WHERE clause into a separate JS query just to get publish
-          // targets would risk silently drifting out of sync with this one.
-          // Followers still see a new post via the existing 30s poll.
-          await prisma.$executeRaw`
-            INSERT INTO "Notification" (type, "userId", "recipientId", time, "group", unread, "postPreview", "postImage", "postId")
-            SELECT 'NEW_POST', ${userId}, uf."followerId", NOW(), 'TODAY', true, ${postPreview}, ${postImage}, ${post.id}
-            FROM "UserFollow" uf
-            JOIN "User" u ON u.id = uf."followerId"
-            WHERE uf."followingId" = ${userId}
-              AND (
-                u."notificationPrefs" IS NULL
-                OR u."notificationPrefs"->'push'->>'posts' IS NULL
-                OR (u."notificationPrefs"->'push'->>'posts')::boolean = true
-              )
-            ON CONFLICT (type, "userId", "recipientId", "postId") DO NOTHING
-          `;
-
-          // Push and email go out after the response, a group at a time. The two
-          // run side by side so emails do not wait for every push.
-          runAfterResponse("[Post Creation]", () => Promise.allSettled([
-            (async () => {
-              // Send FCM push notifications
-              const pushFollowers = await prisma.$queryRaw<{ id: number }[]>`
-                SELECT u.id
-                FROM "UserFollow" uf
-                JOIN "User" u ON u.id = uf."followerId"
-                WHERE uf."followingId" = ${userId}
-                  AND (
-                    u."notificationPrefs" IS NULL
-                    OR u."notificationPrefs"->'push'->>'posts' IS NULL
-                    OR (u."notificationPrefs"->'push'->>'posts')::boolean = true
-                  )
-              `;
-              if (pushFollowers.length > 0) {
-                const { sendPushToUser } = await import("@/lib/fcm-send");
-                const senderInfo = await prisma.user.findUnique({ where: { id: userId }, select: { name: true, avatar: true } });
-                if (senderInfo) {
-                  await sendInBatches("[Post Creation] push", pushFollowers, PUSH_BATCH_SIZE, (f: { id: number }) =>
-                    sendPushToUser(f.id, {
-                      kind: "NEW_POST",
-                      entityId: post.id,
-                      title: `${senderInfo.name} posted a new update`,
-                      body: postPreview || "Tap to view",
-                      url: `/?post=${post.id}`,
-                      icon: senderInfo.avatar || undefined,
-                      image: postImage || undefined,
-                    }),
-                  );
-                } else {
-                  console.warn(`[Post Creation] Could not find sender info for user ${userId}`);
-                }
-              }
-            })(),
-            (async () => {
-              // Email notifications — followers who have email.posts enabled
-              const emailFollowers = await prisma.$queryRaw<{ email: string; name: string }[]>`
-                SELECT u.email, u.name
-                FROM "UserFollow" uf
-                JOIN "User" u ON u.id = uf."followerId"
-                WHERE uf."followingId" = ${userId}
-                  AND u.email IS NOT NULL
-                  AND (
-                    u."notificationPrefs" IS NULL
-                    OR u."notificationPrefs"->'email'->>'posts' IS NULL
-                    OR (u."notificationPrefs"->'email'->>'posts')::boolean = true
-                  )
-              `;
-              await sendInBatches("[Post Creation] email", emailFollowers, EMAIL_BATCH_SIZE, (f: { email: string; name: string }) =>
-                sendNewPostEmail({
-                  recipientEmail: f.email,
-                  recipientName: f.name,
-                  authorName: author.name,
-                  authorHandle: author.handle,
-                  postPreview,
-                  postImage: postImage || undefined,
-                  postId: post.id,
-                }),
-              );
-            })(),
-          ]).then((results) => {
-            for (const r of results) {
-              if (r.status === "rejected") console.error("[Post Creation] follower alerts failed:", r.reason);
-            }
-          }));
-        }
-      } catch (notifErr) {
-        console.error("Error creating new post notifications:", notifErr);
-      }
+    // Mentions and follower alerts, only once the post is actually live. (This used to key off
+    // `status || "published"`, which also fired for an ARTICLE sent without a status, even
+    // though that article stays a draft.)
+    if (isLive) {
+      await announcePublishedPost({ postId: post.id, authorId: userId, content, title: title ?? null, image: coverImage });
     }
 
     return NextResponse.json({
@@ -552,7 +622,7 @@ export async function updatePost(request: NextRequest, access: PostsAccess) {
     const {
       postId, content, title, description, image, status,
       tags, seoDescription, sectionId, language, slug,
-      articleParagraphs, preferredEditorId,
+      articleParagraphs, preferredEditorId, contentScope,
     } = body;
     if (!postId) return NextResponse.json({ error: "Missing postId" }, { status: 400 });
 
@@ -572,7 +642,7 @@ export async function updatePost(request: NextRequest, access: PostsAccess) {
     // articleParagraphs} skipped this lock entirely and let an author
     // silently rewrite the reviewed content while status stayed
     // submitted/under_review/approved (audit finding C-3).
-    const contentFieldKeys = ["content", "title", "description", "image", "tags", "seoDescription", "sectionId", "language"];
+    const contentFieldKeys = ["content", "title", "description", "image", "media", "tags", "seoDescription", "sectionId", "language"];
     const hasContentEdits = contentFieldKeys.some(key => body[key] !== undefined)
       || (Array.isArray(articleParagraphs) && articleParagraphs.length > 0);
     const editLockedStatuses = ["submitted", "under_review", "approved"];
@@ -584,10 +654,19 @@ export async function updatePost(request: NextRequest, access: PostsAccess) {
     }
 
     const updates: Record<string, any> = {};
+    let mediaReplacement: string[] | null = null;
     if (content !== undefined) updates.content = typeof content === "string" ? sanitizeHtml(content) : null;
     if (title !== undefined) updates.title = title;
     if (description !== undefined) updates.description = description;
-    if (image !== undefined) {
+    if (currentPost.type === "POST") {
+      // A new media list replaces the old one in the same write; the cover follows item 1.
+      const mediaInput = readMediaInput(body);
+      if (!mediaInput.ok) return NextResponse.json({ error: mediaInput.error }, { status: 400 });
+      if (mediaInput.urls !== undefined) {
+        updates.image = mediaInput.urls[0] ?? null;
+        mediaReplacement = mediaInput.urls;
+      }
+    } else if (image !== undefined) {
       if (image && !isSafeMediaReference(image)) {
         return NextResponse.json({ error: "Image must be a valid public http(s) URL" }, { status: 400 });
       }
@@ -598,6 +677,21 @@ export async function updatePost(request: NextRequest, access: PostsAccess) {
     if (sectionId !== undefined) updates.sectionId = sectionId ?? null;
     if (language !== undefined) updates.language = language;
     if (slug !== undefined) updates.slug = slug?.trim() || null;
+    if (body.visibility !== undefined && currentPost.type === "POST") {
+      const visibilityInput = readVisibilityInput(body.visibility);
+      if (!visibilityInput.ok) return NextResponse.json({ error: visibilityInput.error }, { status: 400 });
+      if (visibilityInput.visibility) updates.visibility = visibilityInput.visibility;
+    }
+    if (contentScope !== undefined) {
+      // Same rule as create: a LOCAL/REGIONAL scope needs an author country,
+      // otherwise the geo filter would hide the post from everyone.
+      let scope = ["GLOBAL", "REGIONAL", "LOCAL"].includes(contentScope) ? contentScope : "GLOBAL";
+      if (scope !== "GLOBAL") {
+        const owner = await prisma.user.findUnique({ where: { id: currentPost.userId }, select: { countryCode: true } });
+        if (!owner?.countryCode) scope = "GLOBAL";
+      }
+      updates.contentScope = scope;
+    }
 
     // When a status change is also requested, the transition must be
     // validated (and its optimistic lock checked) BEFORE any content field
@@ -637,7 +731,13 @@ export async function updatePost(request: NextRequest, access: PostsAccess) {
       }
     }
 
-    if (Object.keys(updates).length > 0) {
+    if (mediaReplacement) {
+      // The cover image and the media list change together or not at all.
+      await prisma.$transaction([
+        prisma.post.update({ where: { id: postId }, data: updates }),
+        ...replacePostMediaQueries(postId, mediaReplacement),
+      ]);
+    } else if (Object.keys(updates).length > 0) {
       await prisma.post.update({ where: { id: postId }, data: updates });
     }
 
@@ -672,6 +772,26 @@ export async function updatePost(request: NextRequest, access: PostsAccess) {
       } else {
         await prisma.articleContent.create({ data: { postId, paragraphs: sanitizedParagraphs } });
       }
+    }
+
+    // Publishing a saved draft works like posting it new (the usual rule: a draft's date
+    // "floats" until it goes live). It takes the publish time, so feeds do not file it under
+    // the day the draft was started, and mentions and followers are notified as for any new
+    // post. Only feed posts: articles go live through the editorial workflow and its notices.
+    if (status === "published" && currentPost.status === "draft" && currentPost.type === "POST") {
+      const now = new Date();
+      const live = await prisma.post.update({
+        where: { id: postId },
+        data: { createdAt: now, ...formatPostDate(now) },
+        select: { userId: true, content: true, title: true, image: true },
+      });
+      await announcePublishedPost({
+        postId,
+        authorId: live.userId,
+        content: live.content,
+        title: live.title,
+        image: live.image,
+      });
     }
 
     return NextResponse.json({ success: true, id: postId });

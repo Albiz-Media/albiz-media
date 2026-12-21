@@ -4,6 +4,7 @@ import { fileContentReport } from "@/lib/content-report";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAuthUser, unauthorized } from "@/app/lib/auth";
+import { canViewPost, viewerFromUser } from "@/lib/post-visibility";
 
 const VALID_REASONS = REPORT_REASONS;
 
@@ -31,9 +32,9 @@ export async function POST(
   // Verify post exists
   const post = await prisma.post.findUnique({
     where: { id: postId },
-    select: { id: true, title: true, userId: true },
+    select: { id: true, title: true, userId: true, visibility: true },
   });
-  if (!post) return NextResponse.json({ error: "Post not found" }, { status: 404 });
+  if (!post || !canViewPost(viewerFromUser(authUser), post)) return NextResponse.json({ error: "Post not found" }, { status: 404 });
 
   // Don't allow reporting your own content
   if (post.userId === authUser.id) {

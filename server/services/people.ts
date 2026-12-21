@@ -1,4 +1,5 @@
 import { blobStorageService } from "@/lib/blob-storage";
+import { loadPostViewer, visiblePostsWhere } from "@/lib/post-visibility";
 import { prisma } from "@/lib/prisma";
 import { afterKeyset, decodeCursor, encodeCursor } from "@/server/http/cursor";
 import { ApiError } from "@/server/http/errors";
@@ -117,8 +118,10 @@ export async function personContent(
   // Same visibility as the profile itself; also turns a username into the id.
   const personId = (await getPerson(viewerId, key)).id;
   const after = decodeCursor(options.cursor);
+  const viewer = await loadPostViewer(viewerId);
   const rows = await prisma.post.findMany({
     where: {
+      AND: [visiblePostsWhere(viewer)],
       userId: personId,
       type: options.kind === "article" ? "ARTICLE" : "POST",
       status: "published",

@@ -1,6 +1,7 @@
 import { randomUUID } from "crypto";
 import { prisma } from "@/lib/prisma";
 import { getHiddenAuthorIds } from "@/lib/eligibility";
+import { visibleToViewerIdSql } from "@/lib/post-visibility";
 
 // Ranked feed snapshots (plan F1). NOT wired into any route yet: nothing
 // imports this module until task 2.3 (behind the `feed_session_v2` flag).
@@ -190,7 +191,8 @@ export async function getChainItemIds(chainId: string, upToSeq: number): Promise
 
 /**
  * Read-time eligibility for a slice of post ids: still published, not flagged,
- * author not banned/deactivated, and author not blocked/muted by the viewer.
+ * author not banned/deactivated, author not blocked/muted by the viewer, and visible to the
+ * viewer (Circle-only posts, lib/post-visibility).
  * FAILS CLOSED (throws) if the lookup fails.
  */
 export async function getEligiblePostIds(postIds: number[], viewerId: number): Promise<Set<number>> {
@@ -203,6 +205,7 @@ export async function getEligiblePostIds(postIds: number[], viewerId: number): P
       WHERE p.id = ANY(${postIds}::int[])
         AND (p.status = 'published' OR p.status IS NULL)
         AND p.flagged = false
+        ${visibleToViewerIdSql(viewerId)}
     `,
     getHiddenAuthorIds(viewerId),
   ]);

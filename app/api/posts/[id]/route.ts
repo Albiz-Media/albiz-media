@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAuthUser, unauthorized } from "@/app/lib/auth";
 import { blobStorageService } from "@/lib/blob-storage";
+import { canViewPost, viewerFromUser } from "@/lib/post-visibility";
 
 export async function GET(
   request: NextRequest,
@@ -25,7 +26,7 @@ export async function GET(
     },
   });
 
-  if (!post) {
+  if (!post || !canViewPost(viewerFromUser(authUser), post)) {
     return NextResponse.json({ error: "Post not found" }, { status: 404 });
   }
   if (authUser.role !== "ADMIN" && post.userId !== authUser.id) {
@@ -55,6 +56,7 @@ export async function GET(
     slug: post.slug,
     seoDescription: post.seoDescription,
     language: post.language ?? "en",
+    visibility: post.visibility,
     articleParagraphs: refreshArticleMedia(post.articleContent?.paragraphs ?? []),
   });
 }

@@ -13,9 +13,10 @@ import { circleTabs } from "@/app/lib/data";
 import { api } from "@/app/lib/api";
 import { VerifiedBadge, AlbizLogo, RightSidebar, SaveBookmarkButton } from "@/app/lib/shared-components";
 import { Share as CapacitorShare } from '@capacitor/share';
-import CreatePostModal from "@/app/components/CreatePostModal";
+import PostComposer from "@/app/components/post-composer/PostComposer";
 import { copyToClipboard, showToast } from "@/app/lib/capacitor";
 import { sanitizeHtml } from "@/lib/html-sanitize";
+import { PostMediaCarousel, CircleOnlyBadge } from "@/app/components/PostMediaCarousel";
 
 // These tabs show the post feed — all others show ranked member lists
 const FEED_TABS = new Set(["For You", "Following", "Trending"]);
@@ -165,6 +166,7 @@ function CirclePostCard({ item, onRemove, showRank }: { item: any; onRemove: (id
               <Link href={`/${member.handle}`} className="font-medium text-sm text-foreground hover:underline">{member.name}</Link>
               {member.verified && <VerifiedBadge className="scale-90" />}
               <RankBadge rank={member.rank} showRank={showRank} />
+              {item.visibility === "circle" && <CircleOnlyBadge />}
             </div>
             <div className="relative flex-shrink-0">
               <button onClick={(e) => { e.stopPropagation(); setMenuOpen(!menuOpen); }} className="p-1.5 hover:bg-card rounded-lg">
@@ -192,11 +194,13 @@ function CirclePostCard({ item, onRemove, showRank }: { item: any; onRemove: (id
       )}
       {item.content && (
         <div
-          className="text-[15px] text-body mb-3 line-clamp-4"
+          className="text-[15px] text-body mb-3 line-clamp-4 [&_b]:font-bold [&_i]:italic [&_a]:text-accent [&_a]:underline [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5"
           dangerouslySetInnerHTML={{ __html: sanitizeHtml(item.content) }}
         />
       )}
-      {item.image && (
+      {Array.isArray(item.media) && item.media.length > 1 ? (
+        <PostMediaCarousel media={item.media} sizes="(max-width: 640px) 100vw, 560px" />
+      ) : item.image && (
         <div className="rounded-xl overflow-hidden mb-3 bg-card">
           <Image
             src={item.image}
@@ -672,11 +676,9 @@ export default function CirclePage() {
       </main>
       <RightSidebar />
 
-      <CreatePostModal
-        isOpen={showCreatePost}
-        onClose={() => setShowCreatePost(false)}
-        onPosted={handlePostCreated}
-      />
+      {showCreatePost && (
+        <PostComposer onClose={() => setShowCreatePost(false)} onPosted={handlePostCreated} />
+      )}
     </>
   );
 }

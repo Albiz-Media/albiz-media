@@ -5,7 +5,7 @@ import React from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useParams, useSearchParams, usePathname, useRouter } from "next/navigation";
-import { useState, useContext, useEffect, useRef, useCallback } from "react";
+import { useState, useContext, useEffect, useRef, useCallback, useMemo } from "react";
 import { Eye, EyeOff, ThumbsUp, MessageCircle, Share2, MoreVertical, Search, SlidersHorizontal, Circle, Check, Heart, Bookmark, X, ArrowLeft, Clock, MapPin, ArrowUp, Loader2, Trash2, LinkIcon, Briefcase, Laptop, Bot, Rocket, TrendingUp, Radio, Landmark, Globe, Brush, Megaphone, FlaskConical, HeartPulse, Film, Trophy, Zap, BellOff } from "lucide-react";
 import { FollowingContext, AuthContext, type InteractionContext } from "@/app/lib/contexts";
 import { users as fallbackUsers, posts as fallbackPosts, filterTabs, newsAuthors, newsArticles, generateNewsArticleContent, sponsoredPosts, generateSponsoredArticleContent } from "@/app/lib/data";
@@ -21,6 +21,7 @@ import { useContentTranslation } from "@/app/lib/useContentTranslation";
 import { Share as CapacitorShare } from '@capacitor/share';
 import { sanitizeHtml, sanitizeArticleHtml, looksLikeHtml, highlightHashtags } from '@/lib/html-sanitize';
 import { usePullToRefresh } from "@/app/lib/use-pull-to-refresh";
+import { PostMediaCarousel, CircleOnlyBadge, mediaOf } from "@/app/components/PostMediaCarousel";
 
 const defaultTopics = [
   { id: "business", label: "Business", icon: Briefcase, selected: true, tags: ["Business", "Startups", "Finance", "Economy"] },
@@ -283,6 +284,7 @@ function FeedSkeleton() {
 function PostCard({ post, users, initialLiked = false, initialSaved = false, savedPostIds, onSaveChange, pathname, onRemove, highlighted = false, openComments = false }: { post: any; users: any[]; initialLiked?: boolean; initialSaved?: boolean; savedPostIds?: Set<number>; onSaveChange?: (postId: number, isSaved: boolean) => void; pathname?: string; onRemove?: (postId: number) => void; highlighted?: boolean; openComments?: boolean }) {
   // Support both enriched feed (post.user embedded) and legacy (lookup by userId)
   const postUser = post.user ?? users.find((u: any) => u.id === post.userId);
+  const postMedia = useMemo(() => mediaOf(post), [post.media, post.image]);
   const { following, toggleFollow } = useContext(FollowingContext);
   const { userRole, isSignedIn, requireGuestAuth, currentUserId } = useContext(AuthContext);
   const isCircle = userRole === "CIRCLE" || userRole === "ADMIN";
@@ -593,6 +595,7 @@ function PostCard({ post, users, initialLiked = false, initialSaved = false, sav
               <span className="font-medium text-[13px] md:text-sm text-foreground">{postUser.name}</span>
               {postUser.verified && <VerifiedBadge className="scale-90" />}
               <span className="text-muted text-xs">{post.date}</span>
+              {post.visibility === "circle" && <CircleOnlyBadge className="ml-0.5" />}
             </div>
             <span className="text-xs text-muted truncate block">{postUser.title}</span>
             {post.type === "post" && post.description && (
@@ -687,11 +690,7 @@ function PostCard({ post, users, initialLiked = false, initialSaved = false, sav
           )}
         </>
       )}
-      {"image" in post && post.image && (
-        <div className="relative rounded-xl overflow-hidden mb-3 aspect-[2/1]">
-          <Image src={post.image} alt="Post" fill sizes="(max-width: 768px) 100vw, 680px" className="object-cover" />
-        </div>
-      )}
+      <PostMediaCarousel media={postMedia} />
       {/* Stats + Actions */}
       <div className="flex items-center justify-between pt-1.5 md:pt-2 border-t border-subtle">
         <div className="flex items-center gap-3 md:gap-4 text-muted">

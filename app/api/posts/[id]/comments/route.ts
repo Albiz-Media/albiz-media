@@ -9,6 +9,7 @@ import { blobStorageService } from "@/lib/blob-storage";
 import { publishToUser } from "@/lib/realtime-publish";
 import { bumpCommentCount } from "@/lib/comment-count";
 import { commentRows } from "@/server/services/comments";
+import { isPostVisibleTo, viewerFromUser } from "@/lib/post-visibility";
 
 // Get comments for a post — supports cursor-based pagination.
 // Two shapes, same endpoint:
@@ -32,6 +33,9 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     // People blocked either way with the reader, and accounts that are gone, are left out
     // (the app's list is the same query).
     const viewer = await getAuthUser(request).catch(() => null);
+    if (!(await isPostVisibleTo(viewerFromUser(viewer), postId))) {
+      return NextResponse.json({ error: "Post not found" }, { status: 404 });
+    }
     const { rows, hasMore } = await commentRows(viewer?.id ?? null, postId, { parentId, afterId: cursor, limit });
     const nextCursor = hasMore ? rows[rows.length - 1].id : null;
 
@@ -82,6 +86,10 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const { id } = await params;
     const postId = Number(id);
     if (!postId) return NextResponse.json({ error: "Invalid post ID" }, { status: 400 });
+
+    if (!(await isPostVisibleTo(viewerFromUser(authUser), postId))) {
+      return NextResponse.json({ error: "Post not found" }, { status: 404 });
+    }
 
     const body = await request.json();
     const text = body.text?.trim()?.slice(0, 2000);

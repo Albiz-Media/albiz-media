@@ -55,6 +55,8 @@ export const DEFAULT_PORTALS: Record<RouteKind, ConcretePortal[]> = {
 };
 
 export const ROUTES: Record<string, RouteEntry> = {
+  "/.well-known/apple-app-site-association": { kind: "web", methods: ["GET"] },
+  "/.well-known/assetlinks.json": { kind: "web", methods: ["GET"] },
   "/[handle]": { kind: "web" },
   "/analytics": { kind: "web" },
   "/circle": { kind: "web" },

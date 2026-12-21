@@ -63,6 +63,8 @@ Stack (read by compose):
 | `CRON_ENABLED` | false | Scheduled jobs |
 | `PUSH_ENV` | `prod` for a production build, else `dev` | `dev`, `staging` or `prod`. Stamped on every push; the web worker and the mobile apps ignore a push from another environment. Set it on every deployment (Vercel preview: `staging`) |
 | `BACKUP_SCHEDULE`, `BACKUP_KEEP_DAYS` | `30 2 * * *`, 7 | UTC |
+| `APPLE_TEAM_ID` | empty | 10-character Apple Team ID. With `NEXT_PUBLIC_APPLE_BUNDLE_ID` it fills `/.well-known/apple-app-site-association`, so links open the iPhone app. Empty = the file is valid and lists no app |
+| `ANDROID_CERT_SHA256`, `ANDROID_APP_PACKAGE` | empty, `com.albizmedia.app` | Comma-separated SHA-256 fingerprints of the upload key and Play's app-signing key. They fill `/.well-known/assetlinks.json` so links open the Android app. Empty = `[]`. Both are set after the apps exist in App Store Connect and Play Console |
 
 App:
 

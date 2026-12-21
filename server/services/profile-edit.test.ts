@@ -9,7 +9,8 @@ import { RESERVED_HANDLES, handleAvailability } from "./profile-edit";
 
 function topLevelPages(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory() && !entry.name.startsWith("(") && !entry.name.startsWith("[") && !entry.name.startsWith("_"))
+    // Dot folders (`.well-known`) can never be a username: a username has no dot.
+    .filter((entry) => entry.isDirectory() && !/^[([_.]/.test(entry.name))
     .map((entry) => entry.name.toLowerCase());
 }
 

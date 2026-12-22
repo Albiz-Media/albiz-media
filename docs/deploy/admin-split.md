@@ -60,7 +60,10 @@ answers everything again; the other two containers can be removed with
   holds on every container. It clears after a correct sign-in, a password
   reset, or 24 hours.
 - Two-step is optional, like for users. An admin who turned it on is asked for
-  the emailed code.
+  the emailed code. Admins switch it on or off themselves under **Account &
+  security** (the account menu in the sidebar): on needs the emailed 6-digit
+  code, off needs the password. Both are limited to 5 tries per 15 minutes and
+  written to the audit log (`AUTH_2FA_ENABLE`, `AUTH_2FA_DISABLE`).
 - Forgot password is on the admin address: an emailed one-hour link, only sent
   to admin accounts. Saving ends every session and clears the pause.
 

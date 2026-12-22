@@ -20,7 +20,7 @@ vi.mock("@/lib/prisma", () => ({
 vi.mock("@/app/lib/auth", () => ({ getAuthUser, unauthorized: vi.fn() }));
 vi.mock("@/lib/blob-storage", () => ({ blobStorageService: { resolveMediaUrl: (v: string | null) => v || null } }));
 vi.mock("@/lib/rate-limit", () => ({ rateLimit: vi.fn(async () => ({ allowed: true, resetAt: Date.now() })) }));
-vi.mock("@/lib/realtime-publish", () => ({ publishToUser: vi.fn() }));
+vi.mock("@/lib/realtime-publish", () => ({ publishToUser: vi.fn(), publishToUsers: vi.fn() }));
 vi.mock("@/lib/circle-email-service", () => ({ sendNewPostEmail: vi.fn() }));
 vi.mock("@/lib/editor-workflow", () => ({ transitionPostState: vi.fn() }));
 vi.mock("@/lib/editor-assignment", () => ({ autoAssignEditor: vi.fn() }));

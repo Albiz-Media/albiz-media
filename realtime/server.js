@@ -135,12 +135,16 @@ const server = http.createServer(async (req, res) => {
 
     try {
       const body = await readJsonBody(req);
-      if (!body || typeof body.userId !== "number" || typeof body.event !== "string") {
+      // One person ({ userId }) or many at once ({ userIds }, e.g. every follower of a new post).
+      const ids = body && Array.isArray(body.userIds) ? body.userIds : body ? [body.userId] : [];
+      const valid = ids.length > 0 && ids.length <= 1000 && ids.every((id) => Number.isInteger(id));
+      if (!valid || typeof body.event !== "string") {
         res.writeHead(400, { "Content-Type": "application/json" });
-        res.end(JSON.stringify({ error: "Expected { userId: number, event: string, payload? }" }));
+        res.end(JSON.stringify({ error: "Expected { userId: number | userIds: number[] (max 1000), event: string, payload? }" }));
         return;
       }
-      const delivered = deliverToUser(body.userId, body.event, body.payload);
+      let delivered = 0;
+      for (const id of ids) delivered += deliverToUser(id, body.event, body.payload);
       res.writeHead(200, { "Content-Type": "application/json" });
       res.end(JSON.stringify({ delivered }));
     } catch (err) {
@@ -231,6 +235,13 @@ wss.on("connection", (ws) => {
       logger.info("Connection authenticated", { userId: payload.userId });
       touchPresence(payload.userId);
       ws.send(JSON.stringify({ type: "ack", event: "auth" }));
+      return;
+    }
+
+    // The phone's liveness check: a half-open connection behind mobile NAT never closes on its own,
+    // so the app pings and reconnects when no pong comes back.
+    if (msg.type === "ping") {
+      ws.send(JSON.stringify({ type: "pong" }));
       return;
     }
 

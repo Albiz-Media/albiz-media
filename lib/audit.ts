@@ -14,6 +14,8 @@ export type AuditAction =
   | "AUTH_LOGIN"
   | "AUTH_LOGOUT"
   | "AUTH_PASSWORD_CHANGE"
+  | "AUTH_2FA_ENABLE"
+  | "AUTH_2FA_DISABLE"
   | "AUTH_SESSION_INVALIDATED"
   // User management
   | "USER_BAN"

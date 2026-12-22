@@ -81,6 +81,10 @@ App:
   `GREETING_TIMEOUT`, `SOCKET_TIMEOUT`
 - Integrations: `META_APP_ID`, `INSTAGRAM_APP_ID`, `LINKEDIN_CLIENT_ID`,
   `TWITTER_CLIENT_ID`, `NIA_BASE_URL`, `NIA_TRANSLATE_MODEL`
+- Live updates: `REALTIME_PUBLIC_URL`, the WebSocket address the phone app opens
+  (`wss://albizmedia.com/ws`, the nginx `/ws` location). Needed in production when
+  `REALTIME_ENABLED=true`; without it the app is told live updates are off and keeps
+  using pushes and refresh-on-return.
 - Behaviour: `REALTIME_ENABLED`, `PASSWORD_BREACH_CHECK`, `PLATFORM_ORIGIN_LAT`,
   `PLATFORM_ORIGIN_LNG`, `DB_CONNECT_TIMEOUT_MS`, `JOB_SEND_CONCURRENCY`,
   `REC_FLAG_*`

@@ -1,0 +1,44 @@
+/*
+ * Account & security (approved preview: docs/admin-split-preview/account). Uses the website's colour
+ * variables, so light and dark follow the website's theme. The pieces it shares with the sign-in
+ * screens (code boxes, banners, fields, buttons) come from ../auth.css.
+ */
+.ac { max-width: 760px; }
+.aa .ac h1 { font-size: 28px; font-weight: 800; letter-spacing: -.01em; margin: 0 0 4px; color: var(--foreground); text-align: left; line-height: 1.2; }
+.ac-sub { margin: 0 0 28px; font-size: 14px; color: var(--muted); }
+.ac-cards { display: grid; gap: 16px; }
+.ac-card { background: var(--surface-raised); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
+.ac-hd { padding: 18px 20px 0; display: flex; gap: 14px; align-items: flex-start; }
+.ac-hd h2 { margin: 0; font-size: 16px; font-weight: 800; color: var(--foreground); }
+.ac-hd p { margin: 4px 0 0; font-size: 13px; line-height: 1.5; color: var(--muted); }
+.ac-hd p b { color: var(--muted-strong); font-weight: 700; }
+.ac-bd { padding: 16px 20px 20px; }
+.ac-ft { padding: 14px 20px; border-top: 1px solid var(--subtle); background: var(--background); display: flex; gap: 10px; align-items: center; font-size: 12.5px; color: var(--muted); }
+.ac-pill { margin-left: auto; flex-shrink: 0; display: inline-flex; gap: 6px; align-items: center; font-size: 12px; font-weight: 700; border-radius: 99px; padding: 5px 11px; border: 1px solid; }
+.ac-pill i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; display: inline-block; }
+.ac-pill.off { background: var(--card); color: var(--muted-strong); border-color: var(--border); }
+.ac-pill.on { background: var(--success-tint); color: var(--success-on-tint); border-color: var(--success-tint-border); }
+.ac-steps { list-style: none; margin: 0 0 18px; padding: 0; display: grid; gap: 10px; }
+.ac-steps li { display: flex; gap: 11px; align-items: flex-start; font-size: 13.5px; line-height: 1.45; color: var(--muted-strong); }
+.ac-steps b { font-weight: 700; color: var(--muted-strong); }
+.ac-steps em { font-style: normal; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--border); background: var(--background); display: flex; align-items: center; justify-content: center; font-size: 11.5px; font-weight: 700; color: var(--foreground); flex-shrink: 0; }
+.ac-btns { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.ac .aa-btn { width: auto; height: 40px; padding: 0 18px; border-radius: 10px; font-size: 13.5px; }
+.ac .aa-btn.danger { background: var(--background); color: var(--accent-on-tint); border: 1px solid var(--accent-tint-border); box-shadow: none; }
+.ac .aa-btn.danger:hover:not(:disabled) { background: var(--accent-tint); }
+.ac .aa-otp { justify-content: flex-start; margin: 4px 0 18px; }
+.ac .aa-banner { margin: 14px 0 16px; }
+.ac .aa-field { max-width: 360px; margin: 16px 0 14px; }
+.ac-resend { margin-top: 14px; font-size: 12.5px; color: var(--muted); }
+.ac-resend button { font: inherit; font-weight: 700; color: var(--accent-strong); background: none; border: 0; padding: 0; cursor: pointer; }
+.ac-resend button:hover { text-decoration: underline; }
+.ac-rows { padding: 6px 20px 8px; }
+.ac-row { display: flex; justify-content: space-between; gap: 16px; padding: 13px 0; border-top: 1px solid var(--subtle); font-size: 14px; }
+.ac-row:first-child { border-top: 0; }
+.ac-row span { color: var(--muted); }
+.ac-row b { color: var(--foreground); font-weight: 700; text-align: right; word-break: break-all; }
+@media (max-width: 520px) {
+  .ac .aa-otp { justify-content: center; }
+  .ac-btns .aa-btn { white-space: nowrap; }
+  .ac-btns .aa-btn:not(.ghost) { flex: 1; }
+}

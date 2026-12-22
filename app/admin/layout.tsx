@@ -126,6 +126,13 @@ function AdminAccountCard({ user, onSignOut, collapsed = false }: { user: AdminU
             className="absolute left-4 right-4 top-full mt-1 bg-background border border-border rounded-xl shadow-[0_10px_30px_rgba(0,0,0,0.12)] overflow-hidden z-20"
           >
             <p className="px-3 pt-2.5 pb-1.5 text-[11px] text-muted truncate border-b border-subtle">{user.email}</p>
+            <Link
+              href="/admin/account"
+              onClick={() => setOpen(false)}
+              className="w-full flex items-center gap-2 px-3 py-2.5 text-left text-sm font-medium text-foreground hover:bg-surface-raised transition-colors"
+            >
+              <ShieldCheck className="w-3.5 h-3.5" /> Account &amp; security
+            </Link>
             <button
               onClick={onSignOut}
               className="w-full flex items-center gap-2 px-3 py-2.5 text-left text-sm font-medium text-accent hover:bg-surface-raised transition-colors cursor-pointer"
@@ -298,7 +305,7 @@ function AdminTopBar({
       <div className="flex items-center gap-1.5 text-sm flex-shrink-0">
         <span className="text-muted">Admin</span>
         <span className="text-muted">/</span>
-        <span className="font-semibold text-foreground">{activeItem?.label ?? ""}</span>
+        <span className="font-semibold text-foreground">{activeItem?.label ?? (pathname.startsWith("/admin/account") ? "Account & security" : "")}</span>
       </div>
 
       <div ref={ref} className="relative flex-1 max-w-md mx-auto">
@@ -380,7 +387,7 @@ function useAdminAuth() {
 const REMINDER_KEY = "albiz-admin-two-step-reminder";
 
 /** A small, dismissible line for admins who have not turned two-step verification on. Nothing forces it. */
-function TwoStepReminder({ websiteUrl }: { websiteUrl: string }) {
+function TwoStepReminder() {
   const [hidden, setHidden] = useState(true);
   useEffect(() => {
     const until = Number(localStorage.getItem(REMINDER_KEY) ?? 0);
@@ -392,7 +399,7 @@ function TwoStepReminder({ websiteUrl }: { websiteUrl: string }) {
       <ShieldCheck className="w-4 h-4 mt-0.5 flex-shrink-0 text-accent-strong" />
       <p className="flex-1 text-muted-strong">
         Add a second step to protect your admin account.{" "}
-        <a href={`${websiteUrl}/settings`} target="_blank" rel="noreferrer" className="font-semibold text-accent-strong hover:underline">Turn on two-step verification</a>
+        <Link href="/admin/account" className="font-semibold text-accent-strong hover:underline">Turn on two-step verification</Link>
       </p>
       <button
         onClick={() => { localStorage.setItem(REMINDER_KEY, String(Date.now() + 7 * 24 * 3600_000)); setHidden(true); }}
@@ -475,7 +482,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   }
 
   const adminUser: AdminUser = { id: state.user.id, name: state.user.name, email: state.user.email, role: state.user.role };
-  const sessionValue = { user: state.user, websiteUrl: state.websiteUrl, signOut: handleSignOut };
+  const sessionValue = { user: state.user, websiteUrl: state.websiteUrl, signOut: handleSignOut, refresh };
 
   return (
     <AdminSessionContext.Provider value={sessionValue}>
@@ -535,7 +542,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             onOpenNotifications={() => setUnreadCount(0)}
           />
           <main className="flex-1 min-w-0 w-full overflow-y-auto overscroll-y-contain">
-            {pathname === "/admin/analytics" && !state.user.twoFactorEnabled && <TwoStepReminder websiteUrl={state.websiteUrl} />}
+            {pathname === "/admin/analytics" && !state.user.twoFactorEnabled && <TwoStepReminder />}
             {children}
           </main>
         </div>

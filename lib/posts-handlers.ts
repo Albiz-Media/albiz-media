@@ -10,7 +10,7 @@ import { autoAssignEditor } from "@/lib/editor-assignment";
 import { isSafeMediaReference } from "@/lib/url-validation";
 import { rateLimit } from "@/lib/rate-limit";
 import { sanitizeHtml, sanitizeArticleHtml } from "@/lib/html-sanitize";
-import { publishToUser } from "@/lib/realtime-publish";
+import { publishToUser, publishToUsers } from "@/lib/realtime-publish";
 import { Prisma } from "@prisma/client";
 import { readMediaInput, replacePostMediaQueries, loadPostMedia } from "@/lib/post-media";
 import { readVisibilityInput, viewerFromUser, visiblePostsSql, type PostViewer } from "@/lib/post-visibility";
@@ -295,14 +295,10 @@ export async function announcePublishedPost(input: {
       const postPreview = (title || plainContent || "").slice(0, 80);
       const postImage = image || "";
 
-      // Push notifications — filtered by follower's push.posts preference
-      // NOTE: deliberately not wired to realtime publish — this is a
-      // set-based fan-out (every follower, via SQL SELECT), not a known
-      // single recipient id like the other notification sites. Mirroring
-      // its WHERE clause into a separate JS query just to get publish
-      // targets would risk silently drifting out of sync with this one.
-      // Followers still see a new post via the existing 30s poll.
-      await prisma.$executeRaw`
+      // Push notifications — filtered by follower's push.posts preference.
+      // RETURNING gives exactly the followers who got a new row, so the live
+      // signal below can never drift from this WHERE clause.
+      const notified = await prisma.$queryRaw<{ recipientId: number }[]>`
         INSERT INTO "Notification" (type, "userId", "recipientId", time, "group", unread, "postPreview", "postImage", "postId")
         SELECT 'NEW_POST', ${userId}, uf."followerId", NOW(), 'TODAY', true, ${postPreview}, ${postImage}, ${post.id}
         FROM "UserFollow" uf
@@ -315,7 +311,10 @@ export async function announcePublishedPost(input: {
           )
           ${audienceSql}
         ON CONFLICT (type, "userId", "recipientId", "postId") DO NOTHING
+        RETURNING "recipientId"
       `;
+      // Open apps and browsers of those followers refetch the bell number.
+      publishToUsers(notified.map((row) => row.recipientId), "notification:new", {});
 
       // Push and email go out after the response, a group at a time. The two
       // run side by side so emails do not wait for every push.

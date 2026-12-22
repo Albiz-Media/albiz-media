@@ -14,7 +14,7 @@ import "./auth.css";
 
 type Json = Record<string, any>;
 
-async function post(url: string, body: Json): Promise<{ status: number; data: Json }> {
+export async function post(url: string, body: Json): Promise<{ status: number; data: Json }> {
   try {
     const res = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
     return { status: res.status, data: await res.json().catch(() => ({})) };
@@ -23,7 +23,7 @@ async function post(url: string, body: Json): Promise<{ status: number; data: Js
   }
 }
 
-const maskEmail = (email: string) => {
+export const maskEmail = (email: string) => {
   const [name, domain] = email.split("@");
   return domain ? `${name.slice(0, 1)}${"*".repeat(Math.max(2, Math.min(name.length - 1, 6)))}@${domain}` : "your email";
 };
@@ -63,7 +63,7 @@ const Badge = {
   clock: <Clock size={13} strokeWidth={2.4} />,
 };
 
-function Banner({ kind, children }: { kind: "ok" | "err" | "info"; children: ReactNode }) {
+export function Banner({ kind, children }: { kind: "ok" | "err" | "info"; children: ReactNode }) {
   const Icon = kind === "err" ? CircleAlert : kind === "ok" ? MailCheck : Info;
   return (
     <div className={`aa-banner ${kind}`} role={kind === "err" ? "alert" : "status"}>
@@ -73,7 +73,7 @@ function Banner({ kind, children }: { kind: "ok" | "err" | "info"; children: Rea
   );
 }
 
-function Field(props: {
+export function Field(props: {
   id: string; label: string; icon: ReactNode; type?: string; value: string; onChange: (v: string) => void; placeholder: string;
   autoComplete?: string; autoFocus?: boolean; aside?: ReactNode; bad?: boolean; disabled?: boolean; hint?: ReactNode;
   reveal?: { shown: boolean; toggle: () => void }; onKeyEvent?: (e: KeyboardEvent<HTMLInputElement>) => void; inputMode?: "email" | "text";
@@ -122,7 +122,7 @@ function Submit({ busy, busyText, disabled, children }: { busy: boolean; busyTex
 }
 
 /** Six boxes that move on by themselves, take a pasted code, and use the phone's number pad. */
-function CodeBoxes({ value, onChange, bad, disabled }: { value: string; onChange: (v: string) => void; bad: boolean; disabled: boolean }) {
+export function CodeBoxes({ value, onChange, bad, disabled }: { value: string; onChange: (v: string) => void; bad: boolean; disabled: boolean }) {
   const refs = useRef<(HTMLInputElement | null)[]>([]);
   const digits = value.padEnd(6, " ").split("");
   const focus = (i: number) => refs.current[Math.max(0, Math.min(5, i))]?.focus();
@@ -175,7 +175,7 @@ function CodeBoxes({ value, onChange, bad, disabled }: { value: string; onChange
 }
 
 /** Counts a number of seconds down from `seconds`; the count restarts when `restart` changes. */
-function useCountdown(seconds: number, restart: unknown) {
+export function useCountdown(seconds: number, restart: unknown) {
   const [left, setLeft] = useState(seconds);
   useEffect(() => {
     const end = Date.now() + seconds * 1000;
@@ -190,7 +190,7 @@ function useCountdown(seconds: number, restart: unknown) {
   return left;
 }
 
-const clock = (secs: number) => `${String(Math.floor(secs / 60)).padStart(2, "0")}:${String(secs % 60).padStart(2, "0")}`;
+export const clock = (secs: number) => `${String(Math.floor(secs / 60)).padStart(2, "0")}:${String(secs % 60).padStart(2, "0")}`;
 
 // ─── The paused screen ───────────────────────────────────────────────────────────
 

@@ -30,7 +30,7 @@ vi.mock("@/lib/editor-workflow", () => ({ transitionPostState: transitionPostSta
 vi.mock("@/lib/editor-assignment", () => ({ autoAssignEditor: vi.fn() }));
 vi.mock("@/lib/rate-limit", () => ({ rateLimit: rateLimitMock }));
 vi.mock("@/lib/html-sanitize", () => ({ sanitizeHtml: (s: string) => s, sanitizeArticleHtml: (s: string) => s }));
-vi.mock("@/lib/realtime-publish", () => ({ publishToUser: vi.fn() }));
+vi.mock("@/lib/realtime-publish", () => ({ publishToUser: vi.fn(), publishToUsers: vi.fn() }));
 
 import * as adminNews from "@/app/api/admin/news/route";
 import * as website from "@/app/api/posts/route";

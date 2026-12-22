@@ -58,7 +58,12 @@ export async function POST(request: NextRequest) {
     }
 
     // Keep the stored follower/following numbers equal to the real counts.
-    if (isNewFollow) await applyFollowDelta(authUser.id, followingId, 1);
+    if (isNewFollow) {
+      await applyFollowDelta(authUser.id, followingId, 1);
+      // Open apps refetch their Followers / Following numbers (a signal, no data).
+      publishToUser(followingId, "profile:counts", {});
+      publishToUser(authUser.id, "profile:counts", {});
+    }
 
     // Optional attribution (additive): which post/Short led to this follow.
     if (isNewFollow) {
@@ -171,7 +176,11 @@ export async function DELETE(request: NextRequest) {
     const removed = await prisma.userFollow.deleteMany({
       where: { followerId: authUser.id, followingId: targetId },
     });
-    if (removed.count > 0) await applyFollowDelta(authUser.id, targetId, -1);
+    if (removed.count > 0) {
+      await applyFollowDelta(authUser.id, targetId, -1);
+      publishToUser(targetId, "profile:counts", {});
+      publishToUser(authUser.id, "profile:counts", {});
+    }
 
     return NextResponse.json({ success: true, action: "unfollowed" });
   } catch (err: any) {

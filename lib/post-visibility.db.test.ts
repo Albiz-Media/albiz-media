@@ -12,7 +12,7 @@ const pushes: Array<{ userId: number; kind: string }> = [];
 vi.mock("@/lib/fcm-send", () => ({ sendPushToUser: async (userId: number, p: { kind: string }) => { pushes.push({ userId, kind: p.kind }); } }));
 vi.mock("@/lib/push-later", () => ({ pushLater: (userId: number, p: { kind: string }) => { pushes.push({ userId, kind: p.kind }); } }));
 vi.mock("@/lib/circle-email-service", () => ({ sendNewPostEmail: async () => {}, sendMentionEmail: async () => {}, sendLikeEmail: async () => {} }));
-vi.mock("@/lib/realtime-publish", () => ({ publishToUser: () => {} }));
+vi.mock("@/lib/realtime-publish", () => ({ publishToUser: () => {}, publishToUsers: () => {} }));
 vi.mock("@/lib/activity-logger", () => ({ logActivity: () => {} }));
 vi.mock("@/lib/admin-notifier", () => ({ notifyAdmin: () => {} }));
 

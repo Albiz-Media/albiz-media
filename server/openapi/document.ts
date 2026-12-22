@@ -8,6 +8,7 @@ import * as people from "@/server/schemas/people";
 import * as explore from "@/server/schemas/explore";
 import * as device from "@/server/schemas/device";
 import * as notices from "@/server/schemas/notifications";
+import { RealtimeTicketSchema } from "@/server/schemas/realtime";
 import { ClientInfoHeadersSchema, ErrorResponseSchema, dataResponse } from "@/server/schemas/common";
 import { z } from "@/server/schemas/zod";
 
@@ -138,6 +139,9 @@ function notifications(): Endpoint[] {
     signedIn("post", "/notifications/read", "markNotificationsRead",
       "Mark some or all read (safe to repeat); answers with the number left",
       notices.UnreadCountSchema, { tag, body: notices.MarkNotificationsReadRequestSchema, codes: ["RATE_LIMITED"] }),
+    signedIn("post", "/realtime/token", "getRealtimeTicket",
+      "A pass for the live connection while the app is open (bell and profile numbers). Ask before every (re)connect.",
+      RealtimeTicketSchema, { tag, codes: ["RATE_LIMITED"] }),
   ];
 }
 

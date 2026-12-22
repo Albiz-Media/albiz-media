@@ -28,6 +28,33 @@ export function publishToUser(userId: number, event: string, payload: unknown): 
     .finally(() => clearTimeout(timeout));
 }
 
+/** Most user ids sent in one publish request (keeps each request small). */
+const PUBLISH_BATCH = 1000;
+
+/**
+ * The same signal to many people at once (e.g. every follower who got a "new post" row), in a few
+ * requests instead of one per person. Fire-and-forget like [publishToUser].
+ */
+export function publishToUsers(userIds: number[], event: string, payload: unknown): void {
+  if (process.env.REALTIME_ENABLED !== "true") return;
+  const secret = process.env.REALTIME_INTERNAL_SECRET;
+  if (!secret || userIds.length === 0) return;
+
+  const url = `${process.env.REALTIME_INTERNAL_URL || DEFAULT_URL()}/internal/publish`;
+  for (let start = 0; start < userIds.length; start += PUBLISH_BATCH) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 3000);
+    fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${secret}` },
+      body: JSON.stringify({ userIds: userIds.slice(start, start + PUBLISH_BATCH), event, payload }),
+      signal: controller.signal,
+    })
+      .catch(() => {})
+      .finally(() => clearTimeout(timeout));
+  }
+}
+
 /**
  * Asks the realtime WS server which of `userIds` currently have an open,
  * authenticated connection — true server-tracked online presence, separate

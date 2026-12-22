@@ -1071,6 +1071,48 @@
           }
         }
       },
+      "RealtimeTicket": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "False when live updates are switched off on this server: do not connect, try again on the next app open."
+          },
+          "url": {
+            "type": "string",
+            "nullable": true,
+            "description": "WebSocket address to open, e.g. wss://albizmedia.com/ws."
+          },
+          "token": {
+            "type": "string",
+            "nullable": true,
+            "description": "Send it as the first frame, {\"type\":\"auth\",\"payload\":{\"token\":…}}, within 5 s. Valid for one connection attempt."
+          },
+          "expiresInSeconds": {
+            "type": "integer",
+            "description": "The token's lifetime; ask for a new one for every (re)connect."
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "notification:new",
+                "notification:read",
+                "profile:counts"
+              ]
+            },
+            "description": "Frames arrive as {\"type\":\"event\",\"event\":…}. notification:new / notification:read: the bell number changed. profile:counts: your Followers or Following number changed. Unknown events must be ignored."
+          }
+        },
+        "required": [
+          "enabled",
+          "url",
+          "token",
+          "expiresInSeconds",
+          "events"
+        ]
+      },
       "FeedPage": {
         "type": "object",
         "properties": {
@@ -5275,6 +5317,103 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHORIZED, SESSION_EXPIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "ACCOUNT_BANNED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "UPGRADE_REQUIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "INTERNAL_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/mobile/v1/realtime/token": {
+      "post": {
+        "operationId": "getRealtimeTicket",
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "A pass for the live connection while the app is open (bell and profile numbers). Ask before every (re)connect.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "Sent by the app on every request.",
+              "example": "app=Albiz; v=1.0.0; build=5; platform=ios; os=18.7; model=iPhone 15 Pro"
+            },
+            "required": false,
+            "description": "Sent by the app on every request.",
+            "name": "X-Client-Info",
+            "in": "header"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/RealtimeTicket"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
                 }
               }
             }

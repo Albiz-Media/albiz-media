@@ -6,7 +6,7 @@ vi.mock("@/auth", () => ({ auth: async () => null }));
 vi.mock("@/app/lib/email", () => ({ sendEmail: async () => {} }));
 vi.mock("@/lib/circle-email-service", () => ({ sendCommentEmail: async () => {}, sendMentionEmail: async () => {}, sendFollowEmail: async () => {} }));
 vi.mock("@/lib/push-later", () => ({ pushLater: () => {} }));
-vi.mock("@/lib/realtime-publish", () => ({ publishToUser: () => {} }));
+vi.mock("@/lib/realtime-publish", () => ({ publishToUser: () => {}, publishToUsers: () => {} }));
 vi.mock("@/lib/activity-logger", () => ({ logActivity: () => {} }));
 vi.mock("@/lib/admin-notifier", () => ({ notifyAdmin: () => {} }));
 

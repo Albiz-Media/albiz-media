@@ -17,12 +17,19 @@ export default defineConfig({
   retries: 0,
   reporter: [["list"]],
   use: {
-    baseURL: process.env.E2E_BASE_URL ?? "http://localhost:3000",
+    baseURL: process.env.E2E_BASE_URL ?? "http://localhost:3030",
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
     ...(role ? { storageState: `e2e/.auth/${role}.json` } : {}),
   },
   projects: [
-    { name: "chromium", use: { ...devices["Desktop Chrome"] } },
+    {
+      name: "chromium",
+      use: {
+        ...devices["Desktop Chrome"],
+        // Optional: reuse a Chromium that is already installed (PW_CHROMIUM_PATH=/path/to/chrome).
+        ...(process.env.PW_CHROMIUM_PATH ? { launchOptions: { executablePath: process.env.PW_CHROMIUM_PATH } } : {}),
+      },
+    },
   ],
 });

@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
 
-const h = vi.hoisted(() => ({ account: {} as any, mailed: "" }));
+const h = vi.hoisted(() => ({ account: {} as any, mailed: "", endAllSessions: vi.fn() }));
+vi.mock("@/server/auth/sessions", () => ({ endAllSessions: h.endAllSessions }));
 vi.mock("@/lib/prisma", () => {
   // Behaves like the database for these lookups, including filter objects
   const matches = (stored: any, wanted: any) =>
@@ -41,6 +42,7 @@ const useLink = (token: unknown) => reset(post({ token, password: "new-password-
 
 describe("password reset links", () => {
   beforeEach(async () => {
+    h.endAllSessions.mockClear();
     h.account = { id: 1, name: "A", email: "a@test.dev", password: "old", resetPasswordToken: null };
     await forgot(post({ email: "a@test.dev" }));
   });
@@ -54,6 +56,8 @@ describe("password reset links", () => {
   it("resets the password with the emailed link, once only", async () => {
     expect((await useLink(h.mailed)).status).toBe(200);
     expect(h.account.password).toBe("hashed:new-password-value");
+    expect(h.endAllSessions).toHaveBeenCalledTimes(1);
+    expect(h.endAllSessions).toHaveBeenCalledWith(1, "PASSWORD_RESET");
     expect((await useLink(h.mailed)).status).toBe(400);
   });
 

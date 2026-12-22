@@ -16,6 +16,9 @@ import { EMAIL_TEMPLATES } from "@/app/lib/email-templates";
 import { showToast, copyToClipboard as sysCopyToClipboard } from "@/app/lib/capacitor";
 import { usePushNotifications } from "@/app/lib/use-push-notifications";
 import { currencyFlag } from "@/app/lib/currency";
+import { StatusChip } from "@/app/components/StatusChip";
+import { SessionsCard } from "./SessionsCard";
+import { ConfirmProof } from "./ConfirmProof";
 
 const topicIcons: Record<string, React.ComponentType<{ className?: string }>> = {
   tech: Laptop,
@@ -361,7 +364,7 @@ function ProfileCircleTab({ userId, currentUser }: { userId: number; currentUser
             <div className="flex items-center gap-3 p-3 rounded-lg bg-surface-raised mt-2">
               <Globe className="w-4 h-4 text-[#22c55e] flex-shrink-0" />
               <span className="text-sm text-muted-strong font-mono">{domain}</span>
-              <span className="text-[10px] font-medium text-[#22c55e] bg-[#22c55e]/10 px-2 py-0.5 rounded-full">Active</span>
+              <StatusChip>Active</StatusChip>
               <button
                 onClick={() => copyToClipboard(domain, "custom")}
                 className="ml-auto p-1 hover:bg-border rounded transition-colors flex-shrink-0"
@@ -636,7 +639,7 @@ function ProfileCircleTab({ userId, currentUser }: { userId: number; currentUser
                 <p className="text-xs text-muted">Verified creator with full platform access</p>
               </div>
             </div>
-            <span className="text-[10px] font-medium text-[#22c55e] bg-[#22c55e]/10 px-2 py-0.5 rounded-full">Active</span>
+            <StatusChip>Active</StatusChip>
           </div>
         </div>
       </div>
@@ -715,7 +718,6 @@ function AccountTab({ accountInfo, setAccountInfo, languageRegion: initialLangua
   const [deactivateStep, setDeactivateStep] = useState(1);
   const [deactivateReason, setDeactivateReason] = useState<string>("");
   const [deactivatePassword, setDeactivatePassword] = useState<string>("");
-  const [showPassword, setShowPassword] = useState(false);
   const [deactivateError, setDeactivateError] = useState<string>("");
   const [showForgotPassword, setShowForgotPassword] = useState(false);
   const [forgotEmail, setForgotEmail] = useState<string>("");
@@ -724,8 +726,19 @@ function AccountTab({ accountInfo, setAccountInfo, languageRegion: initialLangua
   const [deleteStep, setDeleteStep] = useState(1);
   const [deleteReason, setDeleteReason] = useState<string>("");
   const [deletePassword, setDeletePassword] = useState<string>("");
-  const [showDeletePassword, setShowDeletePassword] = useState(false);
   const [deleteError, setDeleteError] = useState<string>("");
+  // How this account confirms an action: password, or an emailed code (Google/Apple sign-in).
+  // "/delete-account" sends signed-in people here with ?delete=1.
+  const openDeleteFromLink = useSearchParams().get("delete") === "1";
+  useEffect(() => { if (openDeleteFromLink) setShowAccountActionModal(true); }, [openDeleteFromLink]);
+  const [accountAuth, setAccountAuth] = useState<{ hasPassword: boolean; email: string; canDelete: boolean } | null>(null);
+  const [deactivateCode, setDeactivateCode] = useState("");
+  const [deleteCode, setDeleteCode] = useState("");
+
+  useEffect(() => {
+    if (!(showAccountActionModal || showDeactivateModal || showDeleteModal) || accountAuth) return;
+    fetch("/api/account").then(r => (r.ok ? r.json() : null)).then(d => d && setAccountAuth(d)).catch(() => {});
+  }, [showAccountActionModal, showDeactivateModal, showDeleteModal, accountAuth]);
 
   const [gender, setGender] = useState("");
   const [genderDropdown, setGenderDropdown] = useState(false);
@@ -994,26 +1007,17 @@ function AccountTab({ accountInfo, setAccountInfo, languageRegion: initialLangua
     setDeactivateError("");
     setDeactivating(true);
     try {
-      // Verify password first
-      const verifyResponse = await fetch("/api/auth/verify-password", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ userId: currentUserId, password: deactivatePassword }),
-      });
-
-      if (!verifyResponse.ok) {
-        const errorData = await verifyResponse.json();
-        setDeactivateError(errorData.error || "Incorrect password. Please try again.");
-        setDeactivating(false);
-        return;
-      }
-
+      // The server checks the password (or the emailed code) itself.
       const response = await fetch("/api/users/deactivate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ userId: currentUserId, reactivationDate }),
+        body: JSON.stringify({
+          userId: currentUserId,
+          reactivationDate,
+          ...(accountAuth?.hasPassword === false ? { code: deactivateCode } : { password: deactivatePassword }),
+        }),
       });
-      const responseData = await response.json();
+      const responseData = await response.json().catch(() => ({}));
 
       if (response.ok) {
         setShowDeactivateModal(false);
@@ -1042,11 +1046,11 @@ function AccountTab({ accountInfo, setAccountInfo, languageRegion: initialLangua
       if (response.ok) {
         setForgotSent(true);
       } else {
-        showToast("Failed to send reset link. Please try again.");
+        showToast("Could not send the reset link", { description: "Please try again." });
       }
     } catch (err) {
       console.error("Failed to send reset link:", err);
-      showToast("Failed to send reset link. Please try again.");
+      showToast("Could not send the reset link", { description: "Please try again." });
     } finally {
       setForgotLoading(false);
     }
@@ -1054,46 +1058,33 @@ function AccountTab({ accountInfo, setAccountInfo, languageRegion: initialLangua
 
   const handleDelete = async () => {
     setDeleting(true);
+    setDeleteError("");
     try {
-      // Get the actual handle from settings API first
-      const settingsResponse = await fetch(`/api/settings?userId=${currentUserId}`);
-      if (!settingsResponse.ok) {
-        showToast("Failed to fetch user data. Please try again.");
-        setDeleting(false);
-        return;
-      }
-
-      const settingsData = await settingsResponse.json();
-      const actualHandle = settingsData.user?.handle;
-
-      if (!actualHandle) {
-        showToast("User not found. Please try again.");
-        setDeleting(false);
-        return;
-      }
-
-      const response = await fetch(`/api/users/${actualHandle}`, {
+      // Hides the account at once and erases it after 30 days. Signing in again cancels it.
+      const response = await fetch("/api/account", {
         method: "DELETE",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ userId: currentUserId, password: deletePassword }),
+        body: JSON.stringify({
+          reason: deleteReason,
+          ...(accountAuth?.hasPassword === false ? { code: deleteCode } : { password: deletePassword }),
+        }),
       });
+      const data = await response.json().catch(() => ({}));
 
       if (response.ok) {
+        // Shown on the home page after signing out.
+        sessionStorage.setItem("albiz_notice", `deletion-scheduled:${data.deletionAt}`);
         setShowDeleteModal(false);
         await signOut();
         router.push("/");
+      } else if (response.status === 401 || response.status === 403) {
+        setDeleteError(data?.error || "Could not confirm. Please try again.");
       } else {
-        const errorData = await response.json().catch(() => ({}));
-        const errorMessage = errorData?.error || errorData?.message || "Failed to delete account. Please try again.";
-        if (response.status === 401) {
-          setDeleteError(errorMessage);
-        } else {
-          showToast(errorMessage);
-        }
+        showToast("Could not delete your account", { description: data?.error || "Please try again." });
       }
     } catch (err) {
       console.error("Failed to delete account:", err);
-      showToast("Failed to delete account. Please try again.");
+      showToast("Could not delete your account", { description: "Please try again." });
     } finally {
       setDeleting(false);
     }
@@ -1401,7 +1392,7 @@ function AccountTab({ accountInfo, setAccountInfo, languageRegion: initialLangua
               >
                 <div className="text-left">
                   <p className="text-sm font-medium text-accent">Delete Account</p>
-                  <p className="text-xs text-muted mt-0.5">Permanently delete your account and data</p>
+                  <p className="text-xs text-muted mt-0.5">Delete your account and data after 30 days</p>
                 </div>
                 <ChevronRight className="w-4 h-4 text-muted group-hover:text-accent transition-colors" />
               </button>
@@ -1516,41 +1507,17 @@ function AccountTab({ accountInfo, setAccountInfo, languageRegion: initialLangua
               <>
                 <div className="px-6 pt-6 pb-4">
                   <h2 className="text-xl font-bold text-foreground mb-2">Deactivate Account</h2>
-                  <p className="text-sm text-muted mb-4">
-                    To confirm deactivation, please enter your password.
-                  </p>
-                  <div className="relative">
-                    <input
-                      type={showPassword ? "text" : "password"}
-                      value={deactivatePassword}
-                      onChange={(e) => {
-                        setDeactivatePassword(e.target.value);
-                        setDeactivateError("");
-                      }}
-                      placeholder="Enter your password"
-                      className="w-full px-4 py-3 pr-12 rounded-xl border border-border text-sm text-foreground focus:outline-none focus:border-accent transition-colors"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted hover:text-foreground transition-colors"
-                    >
-                      {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-                    </button>
-                  </div>
-                  {deactivateError && (
-                    <p className="mt-2 text-xs text-accent">{deactivateError}</p>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setForgotEmail(userProfile?.email || "");
-                      setShowForgotPassword(true);
-                    }}
-                    className="mt-3 text-xs text-muted hover:text-foreground transition-colors"
-                  >
-                    Forgot password?
-                  </button>
+                  <ConfirmProof
+                    action="deactivation"
+                    hasPassword={accountAuth?.hasPassword ?? true}
+                    email={accountAuth?.email ?? ""}
+                    password={deactivatePassword}
+                    onPassword={(v) => { setDeactivatePassword(v); setDeactivateError(""); }}
+                    code={deactivateCode}
+                    onCode={(v) => { setDeactivateCode(v); setDeactivateError(""); }}
+                    error={deactivateError}
+                    onForgot={() => { setForgotEmail(userProfile?.email || ""); setShowForgotPassword(true); }}
+                  />
                 </div>
                 <div className="px-6 py-4 bg-surface-raised flex gap-3">
                   <button
@@ -1561,7 +1528,7 @@ function AccountTab({ accountInfo, setAccountInfo, languageRegion: initialLangua
                   </button>
                   <button
                     onClick={handleDeactivate}
-                    disabled={deactivating || !deactivatePassword}
+                    disabled={deactivating || (accountAuth?.hasPassword === false ? deactivateCode.length !== 6 : !deactivatePassword)}
                     className="flex-1 py-2.5 rounded-xl bg-accent-strong text-white text-sm font-medium hover:bg-accent-strong-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {deactivating ? "Deactivating..." : "Deactivate"}
@@ -1646,8 +1613,15 @@ function AccountTab({ accountInfo, setAccountInfo, languageRegion: initialLangua
                 <div className="px-6 pt-6 pb-4">
                   <h2 className="text-xl font-bold text-accent mb-2">Deleting your account</h2>
                   <p className="text-sm text-muted mb-4">
-                    Deleting your account is permanent. All your data including posts, connections, and profile information will be permanently deleted.
+                    Your posts, connections and profile information will be deleted after 30 days.
                   </p>
+                  {accountAuth && !accountAuth.canDelete && (
+                    <div className="bg-accent-strong/10 px-4 py-3 rounded-lg mb-4">
+                      <p className="text-sm text-accent font-medium">
+                        Admin, editor and uploader accounts cannot be deleted here. Ask an admin to change your role first.
+                      </p>
+                    </div>
+                  )}
                   <p className="text-sm font-medium text-foreground mb-3">Why are you deleting your account?</p>
                   <div className="space-y-2 max-h-64 overflow-y-auto">
                     {deleteReasons.map((reason) => (
@@ -1677,7 +1651,7 @@ function AccountTab({ accountInfo, setAccountInfo, languageRegion: initialLangua
                   </button>
                   <button
                     onClick={() => setDeleteStep(2)}
-                    disabled={!deleteReason}
+                    disabled={!deleteReason || (!!accountAuth && !accountAuth.canDelete)}
                     className="flex-1 py-2.5 rounded-xl bg-accent-strong text-white text-sm font-medium hover:bg-accent-strong-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     Continue
@@ -1692,44 +1666,24 @@ function AccountTab({ accountInfo, setAccountInfo, languageRegion: initialLangua
                 <div className="px-6 pt-6 pb-4">
                   <h2 className="text-xl font-bold text-accent mb-2">Delete Account</h2>
                   <p className="text-sm text-muted mb-4">
-                    This action cannot be undone. All your data including posts, connections, and profile information will be permanently deleted.
+                    All your posts, connections and profile information will be deleted.
                   </p>
                   <div className="bg-accent-strong/10 px-4 py-3 rounded-lg mb-4">
-                    <p className="text-sm text-accent font-medium">Warning: This action is irreversible.</p>
+                    <p className="text-sm text-accent font-medium">
+                      Your account is hidden now and deleted after 30 days. Sign in before then to cancel.
+                    </p>
                   </div>
-                  <p className="text-sm font-medium text-foreground mb-3">To confirm deletion, please enter your password.</p>
-                  <div className="relative">
-                    <input
-                      type={showDeletePassword ? "text" : "password"}
-                      value={deletePassword}
-                      onChange={(e) => {
-                        setDeletePassword(e.target.value);
-                        setDeleteError("");
-                      }}
-                      placeholder="Enter your password"
-                      className="w-full px-4 py-3 pr-12 rounded-xl border border-border text-sm text-foreground focus:outline-none focus:border-accent transition-colors"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowDeletePassword(!showDeletePassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted hover:text-foreground transition-colors"
-                    >
-                      {showDeletePassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-                    </button>
-                  </div>
-                  {deleteError && (
-                    <p className="mt-2 text-xs text-accent">{deleteError}</p>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setForgotEmail(userProfile?.email || "");
-                      setShowForgotPassword(true);
-                    }}
-                    className="mt-3 text-xs text-muted hover:text-foreground transition-colors"
-                  >
-                    Forgot password?
-                  </button>
+                  <ConfirmProof
+                    action="deletion"
+                    hasPassword={accountAuth?.hasPassword ?? true}
+                    email={accountAuth?.email ?? ""}
+                    password={deletePassword}
+                    onPassword={(v) => { setDeletePassword(v); setDeleteError(""); }}
+                    code={deleteCode}
+                    onCode={(v) => { setDeleteCode(v); setDeleteError(""); }}
+                    error={deleteError}
+                    onForgot={() => { setForgotEmail(userProfile?.email || ""); setShowForgotPassword(true); }}
+                  />
                 </div>
                 <div className="px-6 py-4 bg-surface-raised flex gap-3">
                   <button
@@ -1740,7 +1694,7 @@ function AccountTab({ accountInfo, setAccountInfo, languageRegion: initialLangua
                   </button>
                   <button
                     onClick={handleDelete}
-                    disabled={deleting || !deletePassword}
+                    disabled={deleting || (accountAuth?.hasPassword === false ? deleteCode.length !== 6 : !deletePassword)}
                     className="flex-1 py-2.5 rounded-xl bg-accent-strong text-white text-sm font-medium hover:bg-accent-strong-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {deleting ? "Deleting..." : "Delete Account"}
@@ -1784,8 +1738,8 @@ function PersonalizationCard() {
     setBusy(true);
     try {
       const r = await fetch("/api/rec/prefs", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-      if (r.ok) { setPrefs(await r.json()); showToast(msg); } else showToast("Could not update. Please try again.");
-    } catch { showToast("Could not update. Please try again."); }
+      if (r.ok) { setPrefs(await r.json()); showToast(msg); } else showToast("Could not update", { description: "Please try again." });
+    } catch { showToast("Could not update", { description: "Please try again." }); }
     setBusy(false);
   };
   return (
@@ -2064,19 +2018,14 @@ function SecurityTab({ userId }: { userId: number }) {
     setDisableError("");
     setDisabling(true);
     try {
-      const verifyRes = await fetch("/api/auth/verify-password", {
+      const res = await fetch("/api/auth/2fa/disable", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ userId, password: disablePassword }),
+        body: JSON.stringify({ password: disablePassword }),
       });
-      if (!verifyRes.ok) {
-        const d = await verifyRes.json();
-        setDisableError(d.error || "Incorrect password. Please try again.");
-        return;
-      }
-      const res = await fetch("/api/auth/2fa/disable", { method: "POST" });
       if (!res.ok) {
-        setDisableError("Failed to turn off two-factor authentication. Please try again.");
+        const d = await res.json().catch(() => ({}));
+        setDisableError(d.error || "Failed to turn off two-factor authentication. Please try again.");
         return;
       }
       setEnabled(false);
@@ -2186,6 +2135,8 @@ function SecurityTab({ userId }: { userId: number }) {
           )}
         </div>
       </div>
+
+      <SessionsCard />
 
       {showDisableModal && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center">
@@ -2655,7 +2606,6 @@ function ConnectedAccountsTab({ userId }: { userId: number }) {
   const [connections, setConnections] = useState<{ id: number; platform: string; platformHandle: string; platformAvatarUrl: string | null; active: boolean; status?: "active" | "expired" | "disconnected"; lastSyncedAt?: string | null; lastSyncError?: string | null }[]>([]);
   const [loading, setLoading] = useState(true);
   const [disconnecting, setDisconnecting] = useState<string | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
   const searchParams = useSearchParams();
 
   // Pre-connect modal state
@@ -2677,11 +2627,9 @@ function ConnectedAccountsTab({ userId }: { userId: number }) {
     const social = searchParams.get("social");
     const platform = searchParams.get("platform");
     if (social === "connected" && platform) {
-      setToast(`${PLATFORMS.find(p => p.key === platform)?.label ?? platform} connected successfully`);
-      setTimeout(() => setToast(null), 4000);
+      showToast(`${PLATFORMS.find(p => p.key === platform)?.label ?? platform} connected`);
     } else if (social === "error") {
-      setToast("Connection failed — please try again");
-      setTimeout(() => setToast(null), 4000);
+      showToast("Connection failed", { description: "Please try again." });
     }
   }, [userId]);
 
@@ -2714,13 +2662,6 @@ function ConnectedAccountsTab({ userId }: { userId: number }) {
 
   return (
     <div className="space-y-4">
-      {/* Toast */}
-      {toast && (
-        <div className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm ${toast.includes("failed") ? "bg-accent-strong/10 text-accent" : "bg-[#22c55e]/10 text-[#22c55e]"}`}>
-          {toast.includes("failed") ? <X className="w-4 h-4" /> : <Check className="w-4 h-4" />}
-          {toast}
-        </div>
-      )}
 
       {/* How it works */}
       <div className="rounded-xl border border-border overflow-hidden">
@@ -2759,11 +2700,11 @@ function ConnectedAccountsTab({ userId }: { userId: number }) {
                       <span className="text-sm font-medium text-foreground">{platform.label}</span>
                       {isConnected && (
                         conn.status === "expired" ? (
-                          <span className="text-[10px] font-semibold text-[#b45309] bg-[#b45309]/10 px-1.5 py-0.5 rounded-full">Needs reconnect</span>
+                          <StatusChip tone="warning">Needs reconnect</StatusChip>
                         ) : conn.lastSyncError ? (
-                          <span className="text-[10px] font-semibold text-[#b45309] bg-[#b45309]/10 px-1.5 py-0.5 rounded-full">Sync issue</span>
+                          <StatusChip tone="warning">Sync issue</StatusChip>
                         ) : (
-                          <span className="text-[10px] font-semibold text-[#22c55e] bg-[#22c55e]/10 px-1.5 py-0.5 rounded-full">Connected</span>
+                          <StatusChip>Connected</StatusChip>
                         )
                       )}
                     </div>
@@ -2991,7 +2932,8 @@ export default function SettingsPage() {
         tab === "Account" ||
         tab === "Personalization" ||
         tab === "Notifications" ||
-        tab === "Privacy & Safety"
+        tab === "Privacy & Safety" ||
+        tab === "Security"
       );
     }
     // For other roles (CIRCLE, ADMIN, AUTHOR), show all tabs

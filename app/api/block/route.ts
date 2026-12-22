@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { recountFollowCountsSafe } from "@/lib/follow-counts";
 import { prisma } from "@/lib/prisma";
+import { publishToUser } from "@/lib/realtime-publish";
 import { getAuthUser, unauthorized } from "@/app/lib/auth";
 import { blobStorageService } from "@/lib/blob-storage";
 
@@ -42,6 +43,9 @@ export async function POST(request: NextRequest) {
     await prisma.$executeRaw`DELETE FROM "UserFollow" WHERE "followerId" = ${blockerId} AND "followingId" = ${blockedId}`;
     await prisma.$executeRaw`DELETE FROM "UserFollow" WHERE "followerId" = ${blockedId} AND "followingId" = ${blockerId}`;
     await recountFollowCountsSafe([blockerId, blockedId]);
+    // Blocking ends follows both ways: open apps refetch their Followers / Following numbers.
+    publishToUser(blockerId, "profile:counts", {});
+    publishToUser(Number(blockedId), "profile:counts", {});
 
     return NextResponse.json({ success: true });
   } catch (err: any) {

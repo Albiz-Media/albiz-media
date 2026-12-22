@@ -6,6 +6,7 @@ import { useState, useContext, useEffect, useRef, useCallback } from "react";
 import { usePathname } from "next/navigation";
 import { Search, X, Users, Heart, TrendingUp, BrainCircuit, BriefcaseBusiness, ChartColumnIncreasing, Laptop, Newspaper, Trophy, Globe, Leaf, ChevronRight, Loader2, type LucideIcon } from "lucide-react";
 import { FollowingContext, AuthContext } from "@/app/lib/contexts";
+import { isFollowingUser } from "@/lib/follow-state";
 import { exploreTabs, exploreSubTabs } from "@/app/lib/data";
 import { VerifiedBadge, AlbizLogo, RightSidebar } from "@/app/lib/shared-components";
 import { api } from "@/app/lib/api";
@@ -258,7 +259,7 @@ export default function ExplorePage() {
   const [activeSubTab, setActiveSubTab] = useState(0);
   const [showSearch, setShowSearch] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
-  const { following, toggleFollow } = useContext(FollowingContext);
+  const { following, followingLoaded, toggleFollow } = useContext(FollowingContext);
   const { isSignedIn, requireGuestAuth } = useContext(AuthContext);
   const [trendingTopics, setTrending]     = useState<any[]>([]);
   const [trendingPosts, setTrendingPosts] = useState<any[]>([]);
@@ -579,7 +580,7 @@ export default function ExplorePage() {
               <ExploreSkeleton />
             ) : searchFiltered.length > 0 ? (
               searchFiltered.map((user, idx) => {
-                const isFollowing = following.has(user.id) || user.isFollowing;
+                const isFollowing = isFollowingUser({ following, followingLoaded, userId: user.id, listHint: user.isFollowing });
                 const rank = user.rank ?? idx + 1;
                 // Rank badges only on Top sub-tab — other orderings are chronological/filtered
                 const showRank = activeSubTab === 0;

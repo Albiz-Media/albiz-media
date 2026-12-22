@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 
 // Shared comment-thread state/orchestration for both Posts and Shorts —
 // the two previously kept byte-for-byte duplicate copies of this logic
@@ -20,6 +20,9 @@ export interface CommentItem {
   createdAt: string;
   parentId?: number | null;
   replyCount?: number;
+  /** Hearts. Absent for Shorts comments, which have none. */
+  likes?: number;
+  liked?: boolean;
 }
 
 export interface CommentsPage {
@@ -33,6 +36,8 @@ export interface CommentsAdapter {
   listReplies: (parentId: number, cursor?: number | null, limit?: number) => Promise<CommentsPage>;
   add: (text: string, parentId?: number) => Promise<any>;
   remove: (commentId: number) => Promise<{ success?: boolean; removedCount?: number; totalComments?: number }>;
+  /** Optional: only threads that can heart comments (posts) provide it. Shorts do not. */
+  like?: (commentId: number, liked: boolean) => Promise<{ liked: boolean; likes: number }>;
 }
 
 interface ReplyState {
@@ -170,6 +175,37 @@ export function useComments(adapter: CommentsAdapter) {
     return res;
   }, [adapter]);
 
+  // Hearts or un-hearts a comment or reply at once and puts it back if the server says no.
+  // The last tap wins: the answer of an older tap is ignored when a newer one was made.
+  const likeTaps = useRef<Record<number, number>>({});
+  const patchLike = useCallback((commentId: number, patch: { liked: boolean; likes: number }) => {
+    const apply = (c: CommentItem) => (c.id === commentId ? { ...c, ...patch } : c);
+    setComments((prev) => prev.map(apply));
+    setReplyState((prev) => {
+      const next: Record<number, ReplyState> = {};
+      for (const [key, state] of Object.entries(prev)) next[Number(key)] = { ...state, items: state.items.map(apply) };
+      return next;
+    });
+  }, []);
+
+  const toggleLike = useCallback(async (commentId: number) => {
+    if (!adapter.like) return;
+    const current = comments.find((c) => c.id === commentId)
+      ?? Object.values(replyState).flatMap((s) => s.items).find((c) => c.id === commentId);
+    if (!current) return;
+    const was = { liked: current.liked ?? false, likes: current.likes ?? 0 };
+    const want = !was.liked;
+    const tap = (likeTaps.current[commentId] ?? 0) + 1;
+    likeTaps.current[commentId] = tap;
+    patchLike(commentId, { liked: want, likes: Math.max(0, was.likes + (want ? 1 : -1)) });
+    try {
+      const answer = await adapter.like(commentId, want);
+      if (likeTaps.current[commentId] === tap) patchLike(commentId, { liked: answer.liked, likes: answer.likes });
+    } catch {
+      if (likeTaps.current[commentId] === tap) patchLike(commentId, was);
+    }
+  }, [adapter, comments, replyState, patchLike]);
+
   // Clears all thread state — needed when the caller's underlying target
   // (e.g. which Short is on screen) changes but the component holding this
   // hook stays mounted, so stale comments from the previous target don't
@@ -189,6 +225,7 @@ export function useComments(adapter: CommentsAdapter) {
     comments, loading, hasMore, loadMore, loadingMore,
     replyState, toggleReplies, loadMoreReplies,
     addComment, addReply, deleteComment,
+    toggleLike, canLike: Boolean(adapter.like),
     reset,
   };
 }

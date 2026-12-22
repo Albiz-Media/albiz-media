@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { ANONYMOUS_VIEWER, dropHiddenPosts } from "@/lib/post-visibility";
 import { prisma } from "@/lib/prisma";
 import { getAuthUser } from "@/app/lib/auth";
 import { getHiddenAuthorIds } from "@/lib/eligibility";
@@ -117,6 +118,9 @@ export async function GET(req: NextRequest) {
       `.catch(() => []);
       rows = [...rows, ...fbRows];
     }
+
+    // Trending is a shared, public list: Circle-only posts never appear in it.
+    rows = await dropHiddenPosts(ANONYMOUS_VIEWER, rows);
 
     if (personalize && rows.length > want) {
       try {

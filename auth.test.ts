@@ -6,7 +6,40 @@ const h = vi.hoisted(() => ({
   update: vi.fn(),
   verifyToken: vi.fn(),
   sendEmail: vi.fn(),
+  codes: new Map<string, any>(),
 }));
+
+// Just enough of the AuthCode table; the real rules are tested on Postgres.
+const authCode = vi.hoisted(() => {
+  const matches = (row: any, where: any) =>
+    Object.entries(where).every(([key, want]: [string, any]) => {
+      if (want?.gt !== undefined) return row[key] > want.gt;
+      if (want?.lt !== undefined) return row[key] < want.lt;
+      if (want?.gte !== undefined) return row[key] >= want.gte;
+      return row[key] === want;
+    });
+  return (rows: () => Map<string, any>) => {
+    const key = (w: any) => `${w.userId}:${w.purpose}`;
+    const found = (where: any) => [...rows().entries()].filter(([, row]) => matches(row, where));
+    return {
+      upsert: async ({ where, create, update }: any) => {
+        const k = key(where.userId_purpose);
+        rows().set(k, rows().has(k) ? { ...rows().get(k), ...update } : { id: rows().size + 1, ...create });
+      },
+      findUnique: async ({ where }: any) => rows().get(key(where.userId_purpose)) ?? null,
+      updateMany: async ({ where, data }: any) => {
+        const hits = found(where);
+        for (const [, row] of hits) row.attempts += data.attempts.increment ?? -data.attempts.decrement;
+        return { count: hits.length };
+      },
+      deleteMany: async ({ where }: any) => {
+        const hits = found(where);
+        for (const [k] of hits) rows().delete(k);
+        return { count: hits.length };
+      },
+    };
+  };
+});
 vi.mock("@/app/lib/email", () => ({ sendEmail: h.sendEmail }));
 vi.mock("@/app/lib/email-templates", () => ({ twoFactorCodeTemplate: ({ code }: any) => ({ subject: "s", html: code }) }));
 vi.mock("next-auth", () => ({
@@ -21,7 +54,9 @@ vi.mock("next-auth", () => ({
 vi.mock("next-auth/providers/credentials", () => ({ default: (options: any) => options }));
 vi.mock("@/auth.config", () => ({ authConfig: { callbacks: {} } }));
 vi.mock("./auth.config", () => ({ authConfig: { callbacks: {} } }));
-vi.mock("@/lib/prisma", () => ({ prisma: { user: { findUnique: h.findUnique, update: h.update } } }));
+vi.mock("@/lib/prisma", () => ({
+  prisma: { user: { findUnique: h.findUnique, update: h.update }, authCode: authCode(() => h.codes) },
+}));
 vi.mock("@/app/lib/auth-crypto", () => ({
   comparePassword: async (given: string, stored: string) => given === stored,
   verifyAutoLoginToken: () => 1,
@@ -31,6 +66,11 @@ vi.mock("@/lib/blob-storage", () => ({ blobStorageService: {} }));
 vi.mock("@/lib/redis", () => ({ getRedis: () => null }));
 
 import "./auth";
+import { issueCode } from "@/server/auth/codes";
+
+process.env.AUTH_CODE_SECRET = "test-secret";
+const sentCode = () => h.sendEmail.mock.calls.at(-1)![0].html as string;
+const wrongFor = (code: string) => (code === "000000" ? "111111" : "000000");
 
 const authorize = h.config.providers[1].authorize;
 
@@ -90,29 +130,29 @@ describe("sign-in attempt limits", () => {
     expect(await signIn("right-password")).not.toBeNull();
   });
 
-  const withCode = () =>
-    Object.assign(user, {
-      twoFactorEnabled: true,
-      twoFactorEmailCode: "123456",
-      twoFactorEmailCodeExpiry: new Date(Date.now() + 10 * 60_000),
-    });
+  const withCode = () => {
+    user.twoFactorEnabled = true;
+    return issueCode(user.id, "TWO_FACTOR_SIGN_IN");
+  };
 
   it("still asks for a code, and accepts the right one after 4 wrong guesses", async () => {
-    withCode();
+    const code = await withCode();
     await expect(signIn("right-password")).rejects.toThrow("2FA_REQUIRED");
-    await times(4, () => expect(signIn("right-password", "000000")).rejects.toThrow("2FA_INVALID"));
-    expect(await signIn("right-password", "123456")).not.toBeNull();
+    await times(4, () => expect(signIn("right-password", wrongFor(code))).rejects.toThrow("2FA_INVALID"));
+    expect(await signIn("right-password", code)).not.toBeNull();
   });
 
   it("cancels the code after 5 wrong guesses, and a new code works", async () => {
-    withCode();
-    await times(5, () => expect(signIn("right-password", "000000")).rejects.toThrow("2FA_INVALID"));
-    expect(user.twoFactorEmailCode).toBeNull();
-    await expect(signIn("right-password", "123456")).rejects.toThrow("2FA_INVALID");
+    const code = await withCode();
+    await times(5, () => expect(signIn("right-password", wrongFor(code))).rejects.toThrow("2FA_INVALID"));
+    await expect(signIn("right-password", code)).rejects.toThrow("2FA_INVALID");
 
-    withCode();
-    user.twoFactorEmailCodeExpiry = new Date(Date.now() + 11 * 60_000);
-    expect(await signIn("right-password", "123456")).not.toBeNull();
+    expect(await signIn("right-password", await withCode())).not.toBeNull();
+  });
+
+  it("refuses the automatic sign-in link when two-factor is on", async () => {
+    user.twoFactorEnabled = true;
+    expect(await authorize({ autoLoginToken: "t" }, request())).toBeNull();
   });
 
   it("leaves automatic sign-in after email verification unlimited", async () => {
@@ -168,7 +208,7 @@ describe("Google / Apple sign-in with two-factor on", () => {
   it("emails a code instead of signing in, then accepts it once", async () => {
     expect(await refusal()).toBe("2fa_required");
     expect(h.sendEmail).toHaveBeenCalledWith(expect.objectContaining({ to: account.email }));
-    const code = account.twoFactorEmailCode;
+    const code = sentCode();
     expect(code).toMatch(/^\d{6}$/);
     expect(await refusal(code)).toBe("signed in");
     expect(await refusal(code)).toBe("2fa_invalid");
@@ -176,8 +216,8 @@ describe("Google / Apple sign-in with two-factor on", () => {
 
   it("refuses a wrong code and cancels it after 5 guesses", async () => {
     await refusal();
-    const code = account.twoFactorEmailCode;
-    const wrong = code === "000000" ? "111111" : "000000";
+    const code = sentCode();
+    const wrong = wrongFor(code);
     for (let i = 0; i < 5; i++) expect(await refusal(wrong)).toBe("2fa_invalid");
     expect(await refusal(code)).toBe("2fa_invalid");
   });

@@ -8,7 +8,7 @@ const { userFindUnique, userUpdate, sendEmailMock, rateLimitMock } = vi.hoisted(
 }));
 
 vi.mock("@/lib/prisma", () => ({
-  prisma: { user: { findUnique: userFindUnique, update: userUpdate } },
+  prisma: { user: { findUnique: userFindUnique, update: userUpdate }, $queryRaw: async () => [] },
 }));
 
 vi.mock("@/app/lib/email", () => ({ sendEmail: sendEmailMock }));

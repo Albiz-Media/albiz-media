@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma, Prisma } from "@/lib/prisma";
 import { blobStorageService } from "@/lib/blob-storage";
 import { transitionPostState } from "@/lib/editor-workflow";
-import { getAuthUser } from "@/app/lib/auth";
+import { requireAdminSession } from "@/app/lib/auth-guards";
 import { logActivity } from "@/lib/activity-logger";
 import { notifyAuthorOfPublish, notifyEditorAssigned, notifyAuthorOfSchedule } from "@/lib/workflow-notifications";
 import { randomUUID } from "crypto";
@@ -10,9 +10,9 @@ import { randomUUID } from "crypto";
 export const dynamic = 'force-dynamic';
 
 export async function GET(request: Request) {
-  const authUser = await getAuthUser(request as any);
-  if (!authUser) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  if (authUser.role !== "ADMIN") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  const guard = await requireAdminSession(request as any);
+  if (guard.error) return guard.error;
+  const authUser = guard.user;
 
   try {
     const { searchParams } = new URL(request.url);
@@ -29,7 +29,7 @@ export async function GET(request: Request) {
     if (status && status !== "all") where.status = status;
     if (featured) where.featured = true;
     // Reported posts stay visible to members, but still count as flagged here
-    if (flagged) where.AND = [{ OR: [{ flagged: true }, { contentReports: { some: { status: "PENDING" } } }] }];
+    if (flagged) where.AND = [{ OR: [{ flagged: true }, { contentReports: { some: { status: "PENDING", commentId: null } } }] }];
     if (search) {
       where.OR = [
         { title: { contains: search, mode: 'insensitive' } },
@@ -59,7 +59,7 @@ export async function GET(request: Request) {
             select: { paragraphs: true }
           },
           contentReports: {
-            where: { status: "PENDING" },
+            where: { status: "PENDING", commentId: null },
             select: { reason: true },
             orderBy: { createdAt: "desc" },
             take: 1,
@@ -116,9 +116,11 @@ export async function GET(request: Request) {
 }
 
 export async function PATCH(request: Request) {
+  const guard = await requireAdminSession(request as any);
+  if (guard.error) return guard.error;
+  const authUser = guard.user;
+
   try {
-    const authUser = await getAuthUser(request as any);
-    if (!authUser) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
     const body = await request.json();
     const { postId, action } = body;
@@ -416,7 +418,7 @@ export async function PATCH(request: Request) {
     // for a post that now looked clean everywhere else (audit finding M-5).
     if (action === "dismiss-flag") {
       await prisma.contentReport.updateMany({
-        where: { postId: Number(postId), status: "PENDING" },
+        where: { postId: Number(postId), status: "PENDING", commentId: null },
         data: { status: "DISMISSED", resolvedBy: authUser.id, resolvedAt: new Date() },
       }).catch((e) => console.error("[admin/posts dismiss-flag] ContentReport update failed:", e));
     }
@@ -429,11 +431,9 @@ export async function PATCH(request: Request) {
 }
 
 export async function DELETE(request: Request) {
-  const authUser = await getAuthUser(request as any);
-  if (!authUser) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  if (authUser.role !== "ADMIN") {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
+  const guard = await requireAdminSession(request as any);
+  if (guard.error) return guard.error;
+  const authUser = guard.user;
   try {
     const body = await request.json();
     const { postId, reason } = body;

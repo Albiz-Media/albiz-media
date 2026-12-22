@@ -7,6 +7,7 @@ import { promisify } from "node:util";
 const scryptAsync = promisify(scrypt);
 
 const ROLES = {
+  ADMIN: { email: "admin-test@albizmedia.test", handle: "admintest", name: "Admin Test User" },
   NORMAL: { email: "normal-test@albizmedia.test", handle: "normaltest", name: "Normal Test User" },
   CIRCLE: { email: "circle-test@albizmedia.test", handle: "circletest", name: "Circle Test User" },
   AUTHOR: { email: "author-test@albizmedia.test", handle: "authortest", name: "Author Test User" },
@@ -68,7 +69,7 @@ async function main() {
   }
 
   const existingByEmail = await prisma.user.findUnique({ where: { email } });
-  if (existingByEmail && (existingByEmail.role === "ADMIN" || existingByEmail.handle !== handle)) {
+  if (existingByEmail && existingByEmail.handle !== handle) {
     throw new Error("The test email already belongs to a non-test account; refusing to change it.");
   }
 

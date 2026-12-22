@@ -1,3 +1,4 @@
+import { requireAdminSession } from "@/app/lib/auth-guards";
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthUser, unauthorized } from "@/app/lib/auth";
 import { scheduleCustomAlert } from "@/lib/alert-scheduler";
@@ -6,9 +7,9 @@ export const dynamic = "force-dynamic";
 
 // GET /api/admin/alerts — full alert list with filters (ADMIN only)
 export async function GET(req: NextRequest) {
-  const user = await getAuthUser(req);
-  if (!user) return unauthorized();
-  if (user.role !== "ADMIN") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  const guard = await requireAdminSession(req);
+  if (guard.error) return guard.error;
+  const user = guard.user;
 
   const { searchParams } = new URL(req.url);
   const status = searchParams.get("status");
@@ -67,9 +68,9 @@ export async function GET(req: NextRequest) {
 
 // POST /api/admin/alerts — admin creates a scheduled alert for any user
 export async function POST(req: NextRequest) {
-  const user = await getAuthUser(req);
-  if (!user) return unauthorized();
-  if (user.role !== "ADMIN") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  const guard = await requireAdminSession(req);
+  if (guard.error) return guard.error;
+  const user = guard.user;
 
   const body = await req.json().catch(() => ({}));
   const {

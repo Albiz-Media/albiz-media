@@ -9,7 +9,7 @@
  * implementation. Rate limits are then per-instance, not global.
  */
 
-import { getRedis } from "./redis";
+import { readyRedis } from "./redis";
 
 // ─── In-memory fallback ───────────────────────────────────────────────────────
 
@@ -44,7 +44,7 @@ function inMemoryCheck(key: string, maxRequests: number, windowMs: number): Rate
 // ─── Redis sliding window ─────────────────────────────────────────────────────
 
 async function redisCheck(key: string, maxRequests: number, windowMs: number): Promise<RateLimitResult> {
-  const redis = getRedis();
+  const redis = await readyRedis();
   if (!redis) return inMemoryCheck(key, maxRequests, windowMs);
 
   const now = Date.now();

@@ -1,3 +1,4 @@
+import { requireAdminSession } from "@/app/lib/auth-guards";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAuthUser, unauthorized } from "@/app/lib/auth";
@@ -9,24 +10,6 @@ import { writeAuditLog, extractIp } from "@/lib/audit";
 
 const INVITE_TTL_DAYS = 7;
 
-async function requireAdmin(req: NextRequest) {
-  const user = await getAuthUser(req);
-  if (!user) return { error: unauthorized() };
-  if (user.role !== "ADMIN") {
-    return { error: NextResponse.json({ error: "Forbidden" }, { status: 403 }) };
-  }
-  return { user };
-}
-
-async function requireAdminOrAuthor(req: NextRequest) {
-  const user = await getAuthUser(req);
-  if (!user) return { error: unauthorized() };
-  if (user.role !== "ADMIN" && user.role !== "AUTHOR") {
-    return { error: NextResponse.json({ error: "Forbidden" }, { status: 403 }) };
-  }
-  return { user };
-}
-
 function expiryDate() {
   const d = new Date();
   d.setDate(d.getDate() + INVITE_TTL_DAYS);
@@ -35,7 +18,7 @@ function expiryDate() {
 
 // GET — list invitations (admin only)
 export async function GET(req: NextRequest) {
-  const guard = await requireAdmin(req);
+  const guard = await requireAdminSession(req);
   if (guard.error) return guard.error;
 
   try {
@@ -62,7 +45,7 @@ export async function GET(req: NextRequest) {
 
 // POST — create an invitation + send email
 export async function POST(req: NextRequest) {
-  const guard = await requireAdmin(req);
+  const guard = await requireAdminSession(req);
   if (guard.error) return guard.error;
 
   const abuse = await checkInviteAbuse(guard.user!.id);
@@ -161,7 +144,7 @@ export async function POST(req: NextRequest) {
 
 // PATCH — resend an invitation (new token + expiry, re-send email)
 export async function PATCH(req: NextRequest) {
-  const guard = await requireAdmin(req);
+  const guard = await requireAdminSession(req);
   if (guard.error) return guard.error;
 
   try {
@@ -199,7 +182,7 @@ export async function PATCH(req: NextRequest) {
 
 // DELETE — revoke an invitation
 export async function DELETE(req: NextRequest) {
-  const guard = await requireAdmin(req);
+  const guard = await requireAdminSession(req);
   if (guard.error) return guard.error;
 
   try {

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAuthUser, unauthorized } from "@/app/lib/auth";
 import { rateLimit } from "@/lib/rate-limit";
+import { checkEnableCode } from "@/server/auth/two-factor";
 
 export async function POST(request: NextRequest) {
   const authUser = await getAuthUser(request);
@@ -18,21 +19,13 @@ export async function POST(request: NextRequest) {
   const { code } = await request.json();
   if (!code) return NextResponse.json({ error: "Code is required" }, { status: 400 });
 
-  const user = await prisma.user.findUnique({ where: { id: authUser.id } });
-  if (!user) return NextResponse.json({ error: "User not found" }, { status: 404 });
-
-  if (
-    !user.twoFactorEmailCode ||
-    !user.twoFactorEmailCodeExpiry ||
-    user.twoFactorEmailCodeExpiry < new Date() ||
-    user.twoFactorEmailCode !== String(code)
-  ) {
+  if (!(await checkEnableCode(authUser.id, code))) {
     return NextResponse.json({ error: "Invalid or expired code" }, { status: 401 });
   }
 
   await prisma.user.update({
-    where: { id: user.id },
-    data: { twoFactorEnabled: true, twoFactorEmailCode: null, twoFactorEmailCodeExpiry: null },
+    where: { id: authUser.id },
+    data: { twoFactorEnabled: true },
   });
 
   return NextResponse.json({ success: true });

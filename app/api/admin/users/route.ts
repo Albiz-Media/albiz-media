@@ -1,3 +1,4 @@
+import { requireAdminSession } from "@/app/lib/auth-guards";
 import { NextResponse, NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { notifyAdmin } from "@/lib/admin-notifier";
@@ -6,12 +7,13 @@ import { getAuthUser, unauthorized, invalidateUserSessions } from "@/app/lib/aut
 import { logActivity } from "@/lib/activity-logger";
 import { writeAuditLog, extractIp } from "@/lib/audit";
 import { disableDomain } from "@/lib/domain-service";
+import { banUsers } from "@/lib/user-ban";
 
-export async function GET(request: Request) {
+export async function GET(request: NextRequest) {
   try {
-    const authUser = await getAuthUser(request as any);
-    if (!authUser) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    if (authUser.role !== 'ADMIN') return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    const guard = await requireAdminSession(request);
+    if (guard.error) return guard.error;
+    const authUser = guard.user;
 
     const { searchParams } = new URL(request.url);
     const query = searchParams.get("q") || "";
@@ -92,9 +94,9 @@ export async function GET(request: Request) {
 
 export async function PATCH(request: NextRequest) {
   try {
-    const authUser = await getAuthUser(request);
-    if (!authUser) return unauthorized();
-    if (authUser.role !== "ADMIN") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    const guard = await requireAdminSession(request);
+    if (guard.error) return guard.error;
+    const authUser = guard.user;
 
     const body = await request.json();
     const { action, reason } = body;
@@ -124,26 +126,7 @@ export async function PATCH(request: NextRequest) {
     const ip = extractIp(request);
 
     if (action === "ban") {
-      await prisma.user.updateMany({
-        where: { id: { in: userIds } },
-        data: {
-          banned: true,
-          banReason: reason || "Violation of platform terms",
-        },
-      });
-      // Invalidate all sessions for banned users immediately
-      await Promise.all(userIds.map(id => invalidateUserSessions(id)));
-      for (const user of users) {
-        notifyAdmin({
-          type: "SYSTEM",
-          title: "User banned",
-          message: `${user.name} (@${user.handle}) was banned — ${reason || "Violation of platform terms"}`,
-          metadata: { userId: user.id, action: "ban" },
-        });
-        logActivity({ eventType: "BAN", userId: user.id, meta: reason || "Violation of platform terms" });
-        writeAuditLog({ action: "USER_BAN", actorId: authUser.id, targetId: user.id, targetType: "user", meta: { reason }, ip });
-        disableDomain(user.id, "Account was banned", authUser.id).catch((e) => console.error("[admin/users ban] disableDomain failed:", e.message));
-      }
+      await banUsers(userIds, reason, authUser.id, ip);
     } else if (action === "unban") {
       await prisma.user.updateMany({
         where: { id: { in: userIds } },
@@ -204,11 +187,9 @@ export async function PATCH(request: NextRequest) {
 
 export async function DELETE(request: NextRequest) {
   try {
-    const authUser = await getAuthUser(request);
-    if (!authUser) return unauthorized();
-    if (authUser.role !== "ADMIN") {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-    }
+    const guard = await requireAdminSession(request);
+    if (guard.error) return guard.error;
+    const authUser = guard.user;
 
     const { searchParams } = new URL(request.url);
     const id = Number(searchParams.get("id"));

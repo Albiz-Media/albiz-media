@@ -1,3 +1,4 @@
+import { requireAdminSession } from "@/app/lib/auth-guards";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAuthUser, unauthorized } from "@/app/lib/auth";
@@ -11,9 +12,9 @@ const DEFAULT_NOTIF_PREFS: Record<string, boolean> = {
 };
 
 export async function GET(request: NextRequest) {
-  const user = await getAuthUser(request);
-  if (!user) return unauthorized();
-  if (user.role !== "ADMIN") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  const guard = await requireAdminSession(request);
+  if (guard.error) return guard.error;
+  const user = guard.user;
 
   try {
     const rows = await prisma.$queryRaw<{ value: Record<string, boolean> }[]>`
@@ -29,9 +30,9 @@ export async function GET(request: NextRequest) {
 }
 
 export async function PUT(request: NextRequest) {
-  const user = await getAuthUser(request);
-  if (!user) return unauthorized();
-  if (user.role !== "ADMIN") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  const guard = await requireAdminSession(request);
+  if (guard.error) return guard.error;
+  const user = guard.user;
 
   try {
     const body = await request.json();

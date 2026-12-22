@@ -49,6 +49,9 @@ export function trackerEnabled(): boolean {
 
 function start() {
   started = true;
+  // The admin is not reader behaviour, and on the separate admin address /api/events does not
+  // exist (it answers 404). Stay off there instead of probing it on every page.
+  if (window.location.pathname === "/admin" || window.location.pathname.startsWith("/admin/")) { enabled = false; return; }
   if (!storage) { try { storage = window.localStorage; } catch { storage = null; } }
   load();
   fetch(endpoint, { credentials: "same-origin" })

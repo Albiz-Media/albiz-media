@@ -1,21 +1,12 @@
+import { requireAdminSession } from "@/app/lib/auth-guards";
 import { NextResponse, NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAuthUser, unauthorized } from "@/app/lib/auth";
 import { blobStorageService } from "@/lib/blob-storage";
 
-// Music library management — ADMIN only, same gate as /api/admin/ads.
-async function requireAdminAccess(request: NextRequest) {
-  const authUser = await getAuthUser(request);
-  if (!authUser) return { error: unauthorized() as Response, authUser: null };
-  if (authUser.role !== "ADMIN") {
-    return { error: NextResponse.json({ error: "Forbidden" }, { status: 403 }), authUser: null };
-  }
-  return { error: null, authUser };
-}
-
 export async function GET(request: NextRequest) {
-  const { error } = await requireAdminAccess(request);
-  if (error) return error;
+  const guard = await requireAdminSession(request);
+  if (guard.error) return guard.error;
 
   const tracks = await prisma.musicTrack.findMany({ orderBy: { createdAt: "desc" } });
   return NextResponse.json(
@@ -28,8 +19,8 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const { error } = await requireAdminAccess(request);
-  if (error) return error;
+  const guard = await requireAdminSession(request);
+  if (guard.error) return guard.error;
 
   try {
     const { title, artist, category, durationMs, audioUrl, artworkUrl } = await request.json();
@@ -48,8 +39,8 @@ export async function POST(request: NextRequest) {
 }
 
 export async function PATCH(request: NextRequest) {
-  const { error } = await requireAdminAccess(request);
-  if (error) return error;
+  const guard = await requireAdminSession(request);
+  if (guard.error) return guard.error;
 
   try {
     const { id, active } = await request.json();

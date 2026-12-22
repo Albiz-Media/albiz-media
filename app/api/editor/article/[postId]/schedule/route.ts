@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { pushLater } from "@/lib/push-later";
 import { getAuthUser, unauthorized } from "@/app/lib/auth";
 import { logActivity } from "@/lib/activity-logger";
 import { schedulePrePublishReminder } from "@/lib/alert-scheduler";
@@ -153,13 +154,13 @@ export async function POST(
     },
   }).catch((e) => console.error("[schedule] in-app notification failed:", e));
 
-  import("@/lib/fcm-send").then(({ sendPushToUser }) =>
-    sendPushToUser(post.userId, {
-      title: "Article scheduled",
-      body: `"${post.title ?? "Your article"}" will be published on ${publishDate.toLocaleDateString()}.`,
-      url: "/authors/my-articles",
-    }).catch((e) => console.error("[schedule] push notification failed:", e))
-  ).catch((e) => console.error("[schedule] push import failed:", e));
+  pushLater(post.userId, {
+    kind: "ARTICLE_SCHEDULED",
+    entityId: postId,
+    title: "Article scheduled",
+    body: `"${post.title ?? "Your article"}" will be published on ${publishDate.toLocaleDateString()}.`,
+    url: "/authors/my-articles",
+  });
 
   return NextResponse.json({ success: true, jobId, publishAt: publishDate.toISOString() });
 }

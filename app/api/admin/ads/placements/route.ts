@@ -1,15 +1,7 @@
+import { requireAdminSession } from "@/app/lib/auth-guards";
 import { NextResponse, NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAuthUser, unauthorized } from "@/app/lib/auth";
-
-async function requireAdAccess(request: NextRequest) {
-  const authUser = await getAuthUser(request);
-  if (!authUser) return { error: unauthorized() as Response, authUser: null };
-  if (authUser.role !== "ADMIN") {
-    return { error: NextResponse.json({ error: "Forbidden" }, { status: 403 }), authUser: null };
-  }
-  return { error: null, authUser };
-}
 
 function toKey(name: string) {
   return name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
@@ -20,8 +12,8 @@ const VALID_ZONES = ["header", "sidebar", "body", "footer", "overlay"];
 export async function GET(request: NextRequest) {
   // Previously unauthenticated — leaked ad placement-zone configuration to
   // anyone (audit finding C-5).
-  const { error } = await requireAdAccess(request);
-  if (error) return error;
+  const guard = await requireAdminSession(request);
+  if (guard.error) return guard.error;
   try {
     const zones = await prisma.adPlacementZone.findMany({
       orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
@@ -35,8 +27,8 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    const { error } = await requireAdAccess(request);
-    if (error) return error;
+    const guard = await requireAdminSession(request);
+    if (guard.error) return guard.error;
 
     const body = await request.json();
     const name = String(body.name ?? "").trim();

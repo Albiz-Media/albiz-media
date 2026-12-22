@@ -5,6 +5,8 @@ import { getAuthUser } from "@/app/lib/auth";
 import { getHiddenAuthorIds } from "@/lib/eligibility";
 import { blobStorageService } from "@/lib/blob-storage";
 import { cacheGet, cacheSet } from "@/lib/cache";
+import { visibleToViewerIdSql } from "@/lib/post-visibility";
+import { loadPostMedia } from "@/lib/post-media";
 
 function parseStat(s: string): number {
   if (!s) return 0;
@@ -106,24 +108,26 @@ export async function GET(req: NextRequest) {
     }
     posts = await prisma.$queryRaw<any[]>`
       SELECT p.id, p."userId", p.type, p.content, p.title, p.description,
-             p.image, p.tags, p.views, p.likes, p.comments, p.shares,
+             p.image, p.tags, p.views, p.likes, p.comments, p.shares, p.visibility,
              COALESCE(p."createdAt", NOW()) AS "createdAt"
       FROM "Post" p
       WHERE p."userId" = ANY(${followedCircleIds}::int[])
         AND (p.status = 'published' OR p.status IS NULL)
         AND p.flagged = false
+        ${visibleToViewerIdSql(userId)}
       ORDER BY p."createdAt" DESC
       LIMIT 200
     `.catch(() => []);
   } else if (mode === "trending") {
     posts = await prisma.$queryRaw<any[]>`
       SELECT p.id, p."userId", p.type, p.content, p.title, p.description,
-             p.image, p.tags, p.views, p.likes, p.comments, p.shares,
+             p.image, p.tags, p.views, p.likes, p.comments, p.shares, p.visibility,
              COALESCE(p."createdAt", NOW()) AS "createdAt"
       FROM "Post" p
       WHERE p."userId" = ANY(${circleUserIds}::int[])
         AND (p.status = 'published' OR p.status IS NULL)
         AND p.flagged = false
+        ${visibleToViewerIdSql(userId)}
         AND COALESCE(p."createdAt", NOW()) > NOW() - INTERVAL '72 hours'
       ORDER BY p."createdAt" DESC
       LIMIT 300
@@ -132,12 +136,13 @@ export async function GET(req: NextRequest) {
     if (posts.length === 0) {
       posts = await prisma.$queryRaw<any[]>`
         SELECT p.id, p."userId", p.type, p.content, p.title, p.description,
-               p.image, p.tags, p.views, p.likes, p.comments, p.shares,
+               p.image, p.tags, p.views, p.likes, p.comments, p.shares, p.visibility,
                COALESCE(p."createdAt", NOW()) AS "createdAt"
         FROM "Post" p
         WHERE p."userId" = ANY(${circleUserIds}::int[])
           AND (p.status = 'published' OR p.status IS NULL)
           AND p.flagged = false
+        ${visibleToViewerIdSql(userId)}
         ORDER BY p."createdAt" DESC
         LIMIT 300
       `.catch(() => []);
@@ -145,12 +150,13 @@ export async function GET(req: NextRequest) {
   } else {
     posts = await prisma.$queryRaw<any[]>`
       SELECT p.id, p."userId", p.type, p.content, p.title, p.description,
-             p.image, p.tags, p.views, p.likes, p.comments, p.shares,
+             p.image, p.tags, p.views, p.likes, p.comments, p.shares, p.visibility,
              COALESCE(p."createdAt", NOW()) AS "createdAt"
       FROM "Post" p
       WHERE p."userId" = ANY(${circleUserIds}::int[])
         AND (p.status = 'published' OR p.status IS NULL)
         AND p.flagged = false
+        ${visibleToViewerIdSql(userId)}
       ORDER BY p."createdAt" DESC
       LIMIT 500
     `.catch(() => []);
@@ -262,8 +268,11 @@ export async function GET(req: NextRequest) {
   const total = scored.length;
   const page  = scored.slice(cursor, cursor + limit);
 
+  const mediaByPost = await loadPostMedia(page.map(p => p.post.id)).catch(() => new Map());
   const items = page.map(({ post, user, score, reason }, idx) => ({
     id:      post.id,
+    visibility: post.visibility ?? "public",
+    media:   mediaByPost.get(post.id) ?? [],
     type:    post.type?.toLowerCase() ?? "post",
     content: post.content,
     title:   post.title,

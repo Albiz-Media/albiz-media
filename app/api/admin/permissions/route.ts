@@ -1,15 +1,7 @@
+import { requireAdminSession } from "@/app/lib/auth-guards";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAuthUser, unauthorized } from "@/app/lib/auth";
-
-async function requireAdmin(req: NextRequest) {
-  const user = await getAuthUser(req);
-  if (!user) return { error: unauthorized() };
-  if (user.role !== "ADMIN") {
-    return { error: NextResponse.json({ error: "Forbidden" }, { status: 403 }) };
-  }
-  return { user };
-}
 
 async function getPermissionsWithCounts() {
   const [permissions, roleCounts] = await Promise.all([
@@ -37,16 +29,16 @@ async function getPermissionsWithCounts() {
 }
 
 export async function GET(req: NextRequest) {
-  const { error } = await requireAdmin(req);
-  if (error) return error;
+  const guard = await requireAdminSession(req);
+  if (guard.error) return guard.error;
 
   const data = await getPermissionsWithCounts();
   return NextResponse.json(data);
 }
 
 export async function POST(req: NextRequest) {
-  const { error } = await requireAdmin(req);
-  if (error) return error;
+  const guard = await requireAdminSession(req);
+  if (guard.error) return guard.error;
 
   const { sync } = await req.json();
   if (!Array.isArray(sync)) {
@@ -68,8 +60,8 @@ export async function POST(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
-  const { error } = await requireAdmin(req);
-  if (error) return error;
+  const guard = await requireAdminSession(req);
+  if (guard.error) return guard.error;
 
   const { permissionId, role, enabled } = await req.json();
 

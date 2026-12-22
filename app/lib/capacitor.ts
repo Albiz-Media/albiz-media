@@ -7,6 +7,7 @@ import { Keyboard } from '@capacitor/keyboard';
 import { App } from '@capacitor/app';
 import { Clipboard } from '@capacitor/clipboard';
 import { Toast } from '@capacitor/toast';
+import { toast } from 'sonner';
 
 export const isNative = typeof window !== 'undefined' && Capacitor.isNativePlatform();
 export const platform = typeof window !== 'undefined' ? Capacitor.getPlatform() : 'web';
@@ -61,66 +62,33 @@ export const copyToClipboard = async (text: string): Promise<boolean> => {
   }
 };
 
-// Cross-platform toast. Native uses the Capacitor Toast plugin; web renders a
-// lightweight, non-blocking snackbar (the Capacitor web toast needs
-// @ionic/pwa-elements, which isn't registered here, so it would render nothing).
-let webToastTimer: ReturnType<typeof setTimeout> | null = null;
+// Cross-platform toast. Native uses the Capacitor Toast plugin (plain text);
+// web shows a Sonner card (see app/components/AppToaster.tsx). The card has an
+// icon, a title, an optional description and a close button.
+type ToastOptions = {
+  /** A second, quieter line under the message. */
+  description?: string;
+  /** Default: "error" when the message says something failed, else "success". */
+  tone?: "success" | "error";
+};
 
-export const showToast = async (message: string): Promise<void> => {
+const FAILURE = /\b(could not|couldn't|cannot|can't|failed|unable|not supported|error)\b/i;
+
+export const showToast = async (message: string, options: ToastOptions = {}): Promise<void> => {
+  const { description } = options;
   if (isNative) {
     try {
-      await Toast.show({ text: message });
+      await Toast.show({ text: description ? `${message} ${description}` : message });
       return;
     } catch {
-      // Fall through to the web snackbar if the native toast is unavailable.
+      // Fall through to the web card if the native toast is unavailable.
     }
   }
 
   if (typeof document === 'undefined') return;
 
-  const id = "app-toast";
-  let el = document.getElementById(id) as HTMLDivElement | null;
-  if (!el) {
-    el = document.createElement("div");
-    el.id = id;
-    el.setAttribute("role", "status");
-    el.setAttribute("aria-live", "polite");
-    el.style.cssText = [
-      "position:fixed",
-      "left:50%",
-      "bottom:calc(24px + env(safe-area-inset-bottom))",
-      "transform:translateX(-50%) translateY(8px)",
-      "z-index:2147483647",
-      "max-width:calc(100vw - 32px)",
-      "padding:10px 16px",
-      "border-radius:9999px",
-      "background:#171717",
-      "color:#fafafa",
-      "font-size:14px",
-      "font-weight:500",
-      "line-height:1",
-      "box-shadow:0 8px 24px rgba(0,0,0,0.24)",
-      "opacity:0",
-      "pointer-events:none",
-      "transition:opacity 150ms ease, transform 150ms cubic-bezier(0.22,1,0.36,1)",
-    ].join(";");
-    document.body.appendChild(el);
-  }
-
-  el.textContent = message;
-  requestAnimationFrame(() => {
-    if (!el) return;
-    el.style.opacity = "1";
-    el.style.transform = "translateX(-50%) translateY(0)";
-  });
-
-  if (webToastTimer) clearTimeout(webToastTimer);
-  webToastTimer = setTimeout(() => {
-    if (!el) return;
-    el.style.opacity = "0";
-    el.style.transform = "translateX(-50%) translateY(8px)";
-    setTimeout(() => el?.remove(), 200);
-  }, 2200);
+  const tone = options.tone ?? (FAILURE.test(message) ? "error" : "success");
+  toast[tone](message, { description, duration: description ? 6000 : 4000 });
 };
 
 export async function initNativeApp() {

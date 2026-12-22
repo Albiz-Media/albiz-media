@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { viewerFromUser, visiblePostsSql } from "@/lib/post-visibility";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getAuthUser } from "@/app/lib/auth";
@@ -7,7 +8,8 @@ import { getHiddenAuthorIds } from "@/lib/eligibility";
 
 // GET /api/hashtag/[tag] — posts + stories tagged with #tag.
 // Applies the same server-side visibility rule as /api/stories: only
-// public stories are visible to non-Circle/anonymous callers.
+// public stories (and public posts, lib/post-visibility) are visible to
+// non-Circle/anonymous callers.
 export async function GET(req: NextRequest, { params }: { params: Promise<{ tag: string }> }) {
   const { tag } = await params;
   const clean = decodeURIComponent(tag).replace(/^#/, "").toLowerCase();
@@ -34,6 +36,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ tag:
       SELECT p.id, p."userId", p.content, p.image, p."createdAt"
       FROM "Post" p
       WHERE p.status = 'published'
+        ${visiblePostsSql(viewerFromUser(authUser))}
         AND NOT (p."userId" = ANY(${hiddenIds}::int[]))
         AND EXISTS (SELECT 1 FROM unnest(p.tags) t WHERE lower(t) = ${clean})
       ORDER BY p."createdAt" DESC

@@ -8,6 +8,7 @@ Vercel stays live until the [cutover](cutover.md). Everything here runs beside i
 | [environment.md](environment.md) | Filling in settings and secrets |
 | [database-move.md](database-move.md) | Copying the current data |
 | [backups.md](backups.md) | Backups and the restore test |
+| [admin-split.md](admin-split.md) | Admin and phone API on their own addresses |
 | [cutover.md](cutover.md) | Moving the domain from Vercel |
 | [rollback.md](rollback.md) | Something went wrong |
 
@@ -17,7 +18,10 @@ One image, built from [the Dockerfile](../../Dockerfile), and [docker-compose.ym
 
 | Service | Job | Port on the server (production) |
 |---|---|---|
-| `albiz-app` | The website and API | 127.0.0.1:3030 |
+| `albiz-app` | The website and API (and, until the split is on, the admin and phone API too) | 127.0.0.1:3030 |
+| `albiz-admin` | The admin only. Optional (`admin`), see [admin-split.md](admin-split.md) | 127.0.0.1:3032 |
+| `albiz-api` | The phone app's API only. Optional (`api`) | 127.0.0.1:3033 |
+| `albiz-redis` | Shared counters and caches between the app containers. Always on | none (Docker network only) |
 | `albiz-migrate` | Applies database migrations, then exits | |
 | `albiz-cron` | Calls `/api/cron` every minute, `/api/cron/daily` at 03:00 UTC | |
 | `albiz-db` | Postgres. Optional (`bundled-db`) | 127.0.0.1:5436 |
@@ -32,9 +36,10 @@ remove `bundled-db` and add the secrets `STACK_DATABASE_URL` (the app) and
 `STACK_DIRECT_URL` (migrations and backups: a direct connection, not a
 transaction pooler; the same value when there is no pooler).
 
-There is no Redis: there is one app container, and the app falls back to memory.
-Sign-in lockouts and rate limits therefore reset on each deploy. Add Redis
-(`REDIS_URL`) before running a second app container.
+Redis is part of the stack and always on (`REDIS_URL` is set by compose, do not
+put it in the settings). The app containers share the sign-in lockouts, rate
+limits and caches through it; if it is down they fall back to memory and log it.
+Its data is kept in the `albiz_redis` volume.
 
 ## Releasing
 

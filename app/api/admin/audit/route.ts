@@ -1,3 +1,4 @@
+import { requireAdminSession } from "@/app/lib/auth-guards";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAuthUser, unauthorized } from "@/app/lib/auth";
@@ -6,11 +7,9 @@ const DEFAULT_TAKE = 50;
 const MAX_TAKE = 200;
 
 export async function GET(req: NextRequest) {
-  const user = await getAuthUser(req);
-  if (!user) return unauthorized();
-  if (user.role !== "ADMIN") {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
+  const guard = await requireAdminSession(req);
+  if (guard.error) return guard.error;
+  const user = guard.user;
 
   const rawTake = parseInt(req.nextUrl.searchParams.get("take") ?? String(DEFAULT_TAKE), 10);
   const take = Math.min(Math.max(1, Number.isFinite(rawTake) ? rawTake : DEFAULT_TAKE), MAX_TAKE);

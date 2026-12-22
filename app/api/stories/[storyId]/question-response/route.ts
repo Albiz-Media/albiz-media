@@ -70,14 +70,16 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ sto
           `;
           const responder = await prisma.user.findUnique({ where: { id: authUser.id }, select: { name: true, avatar: true } });
           if (responder) {
-            const { sendPushToUser } = await import("@/lib/fcm-send");
-            await sendPushToUser(story.userId, {
+            const { pushLater } = await import("@/lib/push-later");
+            pushLater(story.userId, {
+              kind: "STORY_QUESTION_RESPONSE",
+              entityId: storyIdNum,
               title: `${responder.name} answered your question`,
               body: "Tap to view",
               url: `/?story=${story.userId}`,
               icon: responder.avatar || undefined,
               image: story.imageUrl || undefined,
-            }).catch((err) => console.error("Push question-response err:", err));
+            });
           }
         }
       } catch (err) {

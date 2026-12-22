@@ -1,20 +1,12 @@
+import { requireAdminSession } from "@/app/lib/auth-guards";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAuthUser, unauthorized } from "@/app/lib/auth";
 import { blobStorageService } from "@/lib/blob-storage";
 
-async function requireAdmin(req: NextRequest) {
-  const user = await getAuthUser(req);
-  if (!user) return { error: unauthorized() };
-  if (user.role !== "ADMIN") {
-    return { error: NextResponse.json({ error: "Forbidden" }, { status: 403 }) };
-  }
-  return { user };
-}
-
 // GET — paginated AUTHOR-role users for admin management
 export async function GET(req: NextRequest) {
-  const guard = await requireAdmin(req);
+  const guard = await requireAdminSession(req);
   if (guard.error) return guard.error;
 
   const { searchParams } = new URL(req.url);
@@ -105,7 +97,7 @@ export async function GET(req: NextRequest) {
 
 // PATCH — update role / canPost / banned for a user
 export async function PATCH(req: NextRequest) {
-  const guard = await requireAdmin(req);
+  const guard = await requireAdminSession(req);
   if (guard.error) return guard.error;
 
   try {
@@ -146,7 +138,7 @@ export async function PATCH(req: NextRequest) {
 
 // DELETE — delete a user
 export async function DELETE(req: NextRequest) {
-  const guard = await requireAdmin(req);
+  const guard = await requireAdminSession(req);
   if (guard.error) return guard.error;
 
   try {

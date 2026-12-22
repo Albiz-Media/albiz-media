@@ -91,14 +91,14 @@ export async function PATCH(
               message: resolveMsg,
             },
           });
-          try {
-            const { sendPushToUser } = await import("@/lib/fcm-send");
-            await sendPushToUser(note.editorId, {
-              title: "Note resolved",
-              body: resolveMsg,
-              url: `/editor/review/${postId}`,
-            });
-          } catch { /* non-critical */ }
+          const { pushLater } = await import("@/lib/push-later");
+          pushLater(note.editorId, {
+            kind: "WORKFLOW",
+            entityId: postId,
+            title: "Note resolved",
+            body: resolveMsg,
+            url: `/editor/review/${postId}`,
+          });
         }
       } catch {
         // Notification is non-critical

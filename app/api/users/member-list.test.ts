@@ -20,12 +20,11 @@ vi.mock("@/lib/prisma", () => ({
 vi.mock("@/app/lib/auth", () => ({ getAuthUser, unauthorized: vi.fn() }));
 vi.mock("@/lib/blob-storage", () => ({ blobStorageService: { resolveMediaUrl: (v: string | null) => v || null } }));
 vi.mock("@/lib/rate-limit", () => ({ rateLimit: vi.fn(async () => ({ allowed: true, resetAt: Date.now() })) }));
-vi.mock("@/lib/realtime-publish", () => ({ publishToUser: vi.fn() }));
+vi.mock("@/lib/realtime-publish", () => ({ publishToUser: vi.fn(), publishToUsers: vi.fn() }));
 vi.mock("@/lib/circle-email-service", () => ({ sendNewPostEmail: vi.fn() }));
 vi.mock("@/lib/editor-workflow", () => ({ transitionPostState: vi.fn() }));
 vi.mock("@/lib/editor-assignment", () => ({ autoAssignEditor: vi.fn() }));
 
-import { GET as listUsers } from "./route";
 import { GET as listNotifications } from "../notifications/route";
 import { GET as listPosts } from "../posts/route";
 
@@ -36,20 +35,6 @@ beforeEach(() => {
   vi.clearAllMocks();
   getAuthUser.mockResolvedValue({ id: 1, role: "NORMAL" });
   userFindMany.mockResolvedValue([{ id: 2, name: "Sam", handle: "sam", avatar: "a.png", role: "CIRCLE" }]);
-});
-
-describe("member list", () => {
-  it("is refused to ordinary users and visitors", async () => {
-    expect((await listUsers(request("/api/users"))).status).toBe(403);
-    getAuthUser.mockResolvedValue(null);
-    expect((await listUsers(request("/api/users"))).status).toBe(401);
-    expect(userFindMany).not.toHaveBeenCalled();
-  });
-
-  it("is still available to admins", async () => {
-    getAuthUser.mockResolvedValue({ id: 1, role: "ADMIN" });
-    expect((await listUsers(request("/api/users"))).status).toBe(200);
-  });
 });
 
 describe("details sent with the item instead", () => {

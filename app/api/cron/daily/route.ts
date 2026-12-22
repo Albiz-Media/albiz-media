@@ -72,7 +72,7 @@ export async function GET(request: NextRequest) {
   const todayStart = new Date();
   todayStart.setUTCHours(0, 0, 0, 0);
 
-  type MaintenanceTask = "prune-activity-log" | "cleanup-expired-stories" | "cleanup-notifications" | "prune-email-logs" | "prune-feed-sessions" | "reconcile-counters" | "prune-behaviour-events" | "rollup-rec-metrics" | "recompute-affinity" | "recompute-content-stats" | "domain-reconcile";
+  type MaintenanceTask = "prune-activity-log" | "cleanup-expired-stories" | "cleanup-notifications" | "prune-email-logs" | "prune-feed-sessions" | "reconcile-counters" | "prune-behaviour-events" | "rollup-rec-metrics" | "recompute-affinity" | "recompute-content-stats" | "domain-reconcile" | "purge-deleted-accounts" | "cleanup-auth-data";
 
   const TASKS: Array<{ type: MaintenanceTask; payload: Record<string, unknown> }> = [
     { type: "prune-activity-log",      payload: { archiveDays: 90, deleteDays: 180 } },
@@ -86,6 +86,8 @@ export async function GET(request: NextRequest) {
     { type: "recompute-affinity",      payload: {} },
     { type: "recompute-content-stats", payload: {} },
     { type: "domain-reconcile",        payload: {} },
+    { type: "purge-deleted-accounts",  payload: {} },
+    { type: "cleanup-auth-data",       payload: {} },
   ];
 
   const enqueuedTasks: string[] = [];

@@ -111,16 +111,13 @@ export async function autoAssignEditor(params: {
       },
     }).catch((e) => console.error("[autoAssignEditor] notification upsert failed:", e));
 
-    try {
-      const { sendPushToUser } = await import("@/lib/fcm-send");
-      await sendPushToUser(assignedEditorId, {
-        title: "New article assigned",
-        body: `"${articleTitle ?? "Untitled"}" is ready for review`,
-        url: "/editor/queue",
-      });
-    } catch (e) {
-      console.error("[autoAssignEditor] push notification failed:", e);
-    }
+    const { pushLater } = await import("@/lib/push-later");
+    pushLater(assignedEditorId, {
+      kind: "WORKFLOW",
+      title: "New article assigned",
+      body: `"${articleTitle ?? "Untitled"}" is ready for review`,
+      url: "/editor/queue",
+    });
 
     const editor = await prisma.user.findUnique({ where: { id: assignedEditorId }, select: { email: true, name: true } });
     if (editor?.email) {

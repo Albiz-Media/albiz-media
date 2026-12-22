@@ -10,7 +10,8 @@ import { rateLimit } from "@/lib/rate-limit";
 
 const ONE_MINUTE = 60_000;
 
-async function overLimit(key: string, perMinute: number): Promise<NextResponse | null> {
+/** A ready 429 when `key` has used up its calls this minute, otherwise null. */
+export async function overLimit(key: string, perMinute: number): Promise<NextResponse | null> {
   const limit = await rateLimit(key, perMinute, ONE_MINUTE);
   if (limit.allowed) return null;
   return NextResponse.json(

@@ -15,6 +15,7 @@ vi.mock("@/lib/prisma", () => ({
 vi.mock("@/app/lib/auth-crypto", () => ({ hashPassword: h.hashPassword, generateToken: () => "t" }));
 vi.mock("@/lib/rate-limit", () => ({ rateLimit: async () => ({ allowed: true }) }));
 vi.mock("@/lib/audit", () => ({ writeAuditLog: vi.fn(), extractIp: () => "1.1.1.1" }));
+vi.mock("@/server/auth/sessions", () => ({ endAllSessions: vi.fn() }));
 
 import { checkPassword } from "./password-policy";
 import { validateNewPassword, BREACHED_PASSWORD_MESSAGE } from "./password-breach";

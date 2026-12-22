@@ -1,3 +1,4 @@
+import { requireAdminSession } from "@/app/lib/auth-guards";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { scorePost } from "@/app/lib/analytics-scoring";
@@ -8,9 +9,9 @@ export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const authUser = await getAuthUser(request);
-  if (!authUser) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  if (authUser.role !== "ADMIN") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  const guard = await requireAdminSession(request);
+  if (guard.error) return guard.error;
+  const authUser = guard.user;
 
   try {
     const { id } = await params;

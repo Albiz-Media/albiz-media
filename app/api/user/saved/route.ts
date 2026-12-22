@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { getAuthUser, unauthorized } from "@/app/lib/auth";
 import { blobStorageService } from "@/lib/blob-storage";
 import { buildShortSummary } from "@/lib/shorts-response";
+import { isPostVisibleTo, viewerFromUser } from "@/lib/post-visibility";
 
 // GET /api/user/saved - Fetch user's saved posts, shorts, and collections
 export async function GET(request: NextRequest) {
@@ -141,9 +142,7 @@ export async function POST(request: NextRequest) {
     }
 
     try {
-      const postCheck = await prisma.$queryRaw<any[]>`SELECT id FROM "Post" WHERE id = ${postId}`;
-      
-      if (postCheck.length === 0) {
+      if (!(await isPostVisibleTo(viewerFromUser(authUser), Number(postId)))) {
         return NextResponse.json({ success: false, error: "Post not found" }, { status: 404 });
       }
       

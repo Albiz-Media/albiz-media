@@ -8,6 +8,7 @@ import {
   ChevronRight, Calendar, FileText, Plus, UserPlus,
 } from "lucide-react";
 import { Dropdown, ConfirmModal, AdminPillTabs } from "../admin-components";
+import { useAdminSession } from "../admin-session";
 import {
   AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid,
 } from "recharts";
@@ -421,6 +422,7 @@ function EditorAnalyticsTab() {
 const MAIN_TABS = ["editors", "coverage", "sections", "analytics"] as const;
 
 export default function AdminEditorsPage() {
+  const { websiteUrl } = useAdminSession();
   const [editors, setEditors] = useState<Editor[]>([]);
   const [allSections, setAllSections] = useState<Section[]>([]);
   const [loading, setLoading] = useState(true);
@@ -1201,7 +1203,7 @@ export default function AdminEditorsPage() {
 
                     <div className="px-6 py-4 space-y-2">
                       <a
-                        href={`/author/${selected.handle}`}
+                        href={`${websiteUrl}/author/${selected.handle}`}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border border-border text-sm text-foreground hover:bg-surface-raised transition-colors"

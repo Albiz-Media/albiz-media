@@ -56,3 +56,9 @@ plans/
 audit-result.json
 TASK_AUDIT.md
 platform_connection_guide.md
+
+.nia/NIA.local.md
+
+# nia-ide: managed by Nia IDE
+.nia/
+.claude/

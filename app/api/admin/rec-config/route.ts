@@ -1,3 +1,4 @@
+import { requireAdminSession } from "@/app/lib/auth-guards";
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthUser, unauthorized } from "@/app/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -6,16 +7,11 @@ import { DEFAULT_REC_CONFIG, REC_LIMITS, applyOverride, configVersionOf, resetRe
 
 const KEY = "rec_config";
 
-async function admin(req: NextRequest) {
-  const user = await getAuthUser(req);
-  if (!user) return { res: unauthorized() };
-  if (user.role !== "ADMIN") return { res: NextResponse.json({ error: "Forbidden" }, { status: 403 }) };
-  return { user };
-}
-
 // GET: defaults, limits, the stored override, the effective config + its version, and the last 20 changes.
 export async function GET(req: NextRequest) {
-  const a = await admin(req); if (!a.user) return a.res!;
+  const guard = await requireAdminSession(req);
+  if (guard.error) return guard.error;
+  const a = { user: guard.user };
   const row = await prisma.adminSetting.findUnique({ where: { key: KEY } }).catch(() => null);
   const effective = applyOverride(row?.value);
   const history = await prisma.auditLog.findMany({
@@ -41,7 +37,9 @@ async function save(req: NextRequest, user: { id: number }, next: Record<string,
 }
 
 export async function PUT(req: NextRequest) {
-  const a = await admin(req); if (!a.user) return a.res!;
+  const guard = await requireAdminSession(req);
+  if (guard.error) return guard.error;
+  const a = { user: guard.user };
   let body: any;
   try { body = await req.json(); } catch { return NextResponse.json({ error: "Invalid JSON" }, { status: 400 }); }
   const { clean, errors } = validateOverride(body?.override);
@@ -50,6 +48,8 @@ export async function PUT(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
-  const a = await admin(req); if (!a.user) return a.res!;
+  const guard = await requireAdminSession(req);
+  if (guard.error) return guard.error;
+  const a = { user: guard.user };
   return save(req, a.user, null, "reset to defaults");
 }

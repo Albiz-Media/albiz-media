@@ -1,14 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { scorePost } from "@/app/lib/analytics-scoring";
-import { getAuthUser, unauthorized } from "@/app/lib/auth";
+import { requireAdminSession } from "@/app/lib/auth-guards";
 import { blobStorageService } from "@/lib/blob-storage";
 
 // ?days=7|30|90|all  &tz=<offsetMinutes>
 export async function GET(request: NextRequest) {
-  const authUser = await getAuthUser(request);
-  if (!authUser) return unauthorized();
-  if (authUser.role !== "ADMIN") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  const guard = await requireAdminSession(request);
+  if (guard.error) return guard.error;
+  const authUser = guard.user;
 
   try {
     const { searchParams } = new URL(request.url);
@@ -31,7 +31,7 @@ export async function GET(request: NextRequest) {
       prisma.postLike.groupBy({ by: ["postId"], where: { createdAt: { gte: rangeStart } }, _count: { _all: true } }),
       prisma.postComment.groupBy({ by: ["postId"], where: { createdAt: { gte: rangeStart } }, _count: { _all: true } }),
       prisma.postShareEvent.groupBy({ by: ["postId"], where: { createdAt: { gte: rangeStart } }, _count: { _all: true } }),
-      prisma.post.count({ where: { OR: [{ flagged: true }, { contentReports: { some: { status: "PENDING" } } }] } }),
+      prisma.post.count({ where: { OR: [{ flagged: true }, { contentReports: { some: { status: "PENDING", commentId: null } } }] } }),
       prisma.post.count(),
       prisma.post.findMany({
         where: { createdAt: { gte: rangeStart } },

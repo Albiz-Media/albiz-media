@@ -57,6 +57,17 @@
   --accent-tint-border: #fecaca;
   --accent-on-tint: #B91C1C; /* 5.9:1 on --accent-tint */
 
+  /* Status colours, used by StatusChip and the message cards. "-on-tint" is
+     the text colour that sits on the tint, "-dot" is the small solid mark. */
+  --success-dot: #16a34a;
+  --success-tint: #f0fdf4;
+  --success-tint-border: #bbf7d0;
+  --success-on-tint: #15803d; /* 5.0:1 on --success-tint */
+  --warning-dot: #d97706;
+  --warning-tint: #fffbeb;
+  --warning-tint-border: #fde68a;
+  --warning-on-tint: #b45309; /* 4.8:1 on --warning-tint */
+
   /* The three Create Content cards (Post/Article/Story) each carry their own
      hue, independent of the single red --accent-tint — redefined below for
      dark/system so they read as dark tinted surfaces instead of leftover
@@ -116,6 +127,14 @@
   --accent-tint: #2a1618;
   --accent-tint-border: #5c2a2d;
   --accent-on-tint: #ffb3b3; /* 10.1:1 on --accent-tint */
+  --success-dot: #22c55e;
+  --success-tint: #0f2a1a;
+  --success-tint-border: #1d5233;
+  --success-on-tint: #86efac;
+  --warning-dot: #f59e0b;
+  --warning-tint: #2b2010;
+  --warning-tint-border: #5c4310;
+  --warning-on-tint: #fcd34d;
   --create-post-tint: #4a2c30;
   --create-article-tint: #1f3c59;
   --create-story-tint: #3f2f54;
@@ -144,6 +163,14 @@
     --accent-tint: #2a1618;
     --accent-tint-border: #5c2a2d;
     --accent-on-tint: #ffb3b3;
+    --success-dot: #22c55e;
+    --success-tint: #0f2a1a;
+    --success-tint-border: #1d5233;
+    --success-on-tint: #86efac;
+    --warning-dot: #f59e0b;
+    --warning-tint: #2b2010;
+    --warning-tint-border: #5c4310;
+    --warning-on-tint: #fcd34d;
     --create-post-tint: #4a2c30;
     --create-article-tint: #1f3c59;
     --create-story-tint: #3f2f54;
@@ -171,6 +198,14 @@
   --color-accent-tint: var(--accent-tint);
   --color-accent-tint-border: var(--accent-tint-border);
   --color-accent-on-tint: var(--accent-on-tint);
+  --color-success-dot: var(--success-dot);
+  --color-success-tint: var(--success-tint);
+  --color-success-tint-border: var(--success-tint-border);
+  --color-success-on-tint: var(--success-on-tint);
+  --color-warning-dot: var(--warning-dot);
+  --color-warning-tint: var(--warning-tint);
+  --color-warning-tint-border: var(--warning-tint-border);
+  --color-warning-on-tint: var(--warning-on-tint);
   --color-surface-inverse: var(--surface-inverse);
   --font-sans: var(--font-urbanist);
 }
@@ -766,3 +801,26 @@ div.bookmark-scrollbar {
 }
 
 
+
+/* Post composer: @names and #tags turn red while typing (CSS Custom Highlight API, no DOM change). */
+::highlight(albiz-composer-tokens) {
+  color: var(--accent-strong);
+}
+
+/* Composer pop-ups (app/components/post-composer/Floating.tsx) */
+@keyframes floatingPopIn { from { opacity: 0; transform: translateY(var(--floating-dy, -4px)) scale(0.97); } to { opacity: 1; transform: none; } }
+@keyframes floatingPopOut { from { opacity: 1; transform: none; } to { opacity: 0; transform: scale(0.98); } }
+@keyframes floatingSheetIn { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes floatingSheetOut { from { transform: none; } to { transform: translateY(100%); } }
+@keyframes floatingFadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes floatingFadeOut { from { opacity: 1; } to { opacity: 0; } }
+.floating-pop-in { animation: floatingPopIn 0.18s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.floating-pop-in[data-side="top"] { --floating-dy: 4px; }
+.floating-pop-out { animation: floatingPopOut 0.14s ease-in both; }
+.floating-sheet-in { animation: floatingSheetIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.floating-sheet-out { animation: floatingSheetOut 0.16s ease-in both; }
+.floating-fade-in { animation: floatingFadeIn 0.2s ease-out both; }
+.floating-fade-out { animation: floatingFadeOut 0.16s ease-in both; }
+@media (prefers-reduced-motion: reduce) {
+  .floating-pop-in, .floating-pop-out, .floating-sheet-in, .floating-sheet-out, .floating-fade-in, .floating-fade-out { animation: none; }
+}

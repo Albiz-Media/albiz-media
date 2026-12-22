@@ -67,6 +67,10 @@ const nextConfig: NextConfig = {
     browserToTerminal: process.env.NODE_ENV === 'development',
   },
   experimental: {
+    // The proxy (proxy.ts) now sees /api requests too (the PORTAL gate has to), and Next buffers
+    // request bodies for the proxy up to this size: the default 10 MB would cut uploads short
+    // (images 30 MB, videos 100 MB, see lib/blob-storage.ts) and make them fail with a 500.
+    proxyClientMaxBodySize: '110mb',
     optimizePackageImports: [
       'lucide-react',
       'framer-motion',

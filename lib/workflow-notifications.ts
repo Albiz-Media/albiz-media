@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { pushLater } from "@/lib/push-later";
 
 function formatTimeNow(): string {
   const now = new Date();
@@ -48,16 +49,12 @@ export async function notifyEditorAssigned(params: {
     },
   }).catch((e) => console.error("[notifyEditorAssigned] notification upsert failed:", e));
 
-  try {
-    const { sendPushToUser } = await import("@/lib/fcm-send");
-    await sendPushToUser(editorId, {
-      title: "New article assigned",
-      body: `"${articleTitle ?? "Untitled"}" is ready for review`,
-      url: "/editor/queue",
-    });
-  } catch (e) {
-    console.error("[notifyEditorAssigned] push failed:", e);
-  }
+  pushLater(editorId, {
+    kind: "WORKFLOW",
+    title: "New article assigned",
+    body: `"${articleTitle ?? "Untitled"}" is ready for review`,
+    url: "/editor/queue",
+  });
 
   const editor = await prisma.user.findUnique({ where: { id: editorId }, select: { email: true, name: true } });
   if (editor?.email) {
@@ -102,16 +99,13 @@ export async function notifyAuthorOfPublish(
     },
   }).catch((e) => console.error("[notifyAuthorOfPublish] notification upsert failed:", e));
 
-  try {
-    const { sendPushToUser } = await import("@/lib/fcm-send");
-    await sendPushToUser(post.userId, {
-      title: "Article published",
-      body: `Your article "${post.title ?? "Untitled"}" is now live`,
-      url: "/",
-    });
-  } catch (e) {
-    console.error("[notifyAuthorOfPublish] push failed:", e);
-  }
+  pushLater(post.userId, {
+    kind: "ARTICLE_PUBLISHED",
+    entityId: postId,
+    title: "Article published",
+    body: `Your article "${post.title ?? "Untitled"}" is now live`,
+    url: "/",
+  });
 
   const email = post.user?.email;
   if (email) {
@@ -157,19 +151,16 @@ export async function notifyAuthorOfSchedule(
     },
   }).catch((e) => console.error("[notifyAuthorOfSchedule] notification create failed:", e));
 
-  try {
-    const { sendPushToUser } = await import("@/lib/fcm-send");
-    await sendPushToUser(post.userId, {
-      title: kind === "scheduled" ? "Article scheduled" : "Schedule cancelled",
-      body:
-        kind === "scheduled"
-          ? `"${title}" will be published${publishDate ? ` on ${publishDate.toLocaleDateString()}` : ""}.`
-          : `"${title}" has been unscheduled and is back in Approved.`,
-      url: "/authors/my-articles",
-    });
-  } catch (e) {
-    console.error("[notifyAuthorOfSchedule] push failed:", e);
-  }
+  pushLater(post.userId, {
+    kind: kind === "scheduled" ? "ARTICLE_SCHEDULED" : "ARTICLE_UNSCHEDULED",
+    entityId: postId,
+    title: kind === "scheduled" ? "Article scheduled" : "Schedule cancelled",
+    body:
+      kind === "scheduled"
+        ? `"${title}" will be published${publishDate ? ` on ${publishDate.toLocaleDateString()}` : ""}.`
+        : `"${title}" has been unscheduled and is back in Approved.`,
+    url: "/authors/my-articles",
+  });
 }
 
 const SHORT_NOTIFICATION_TYPE = {
@@ -224,12 +215,7 @@ export async function notifyUploaderOfShortDecision(params: {
     },
   }).catch((e) => console.error("[notifyUploaderOfShortDecision] notification upsert failed:", e));
 
-  try {
-    const { sendPushToUser } = await import("@/lib/fcm-send");
-    await sendPushToUser(uploaderId, { title: copy.title, body: copy.body, url: "/uploader/my-shorts" });
-  } catch (e) {
-    console.error("[notifyUploaderOfShortDecision] push failed:", e);
-  }
+  pushLater(uploaderId, { kind: type, entityId: shortId, title: copy.title, body: copy.body, url: "/uploader/my-shorts" });
 
   if (uploaderEmail) {
     const { sendShortModerationEmail } = await import("@/lib/circle-email-service");

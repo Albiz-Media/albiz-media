@@ -8,13 +8,15 @@ import { useState, useContext, useEffect, useRef, useCallback } from "react";
 import { usePathname } from "next/navigation";
 import { Search, X, Filter, Heart, MessageCircle, MoreVertical, EyeOff, ArrowRight, Users, Loader2, Eye, Share2 } from "lucide-react";
 import { FollowingContext, AuthContext } from "@/app/lib/contexts";
+import { isFollowingUser } from "@/lib/follow-state";
 import { circleTabs } from "@/app/lib/data";
 import { api } from "@/app/lib/api";
 import { VerifiedBadge, AlbizLogo, RightSidebar, SaveBookmarkButton } from "@/app/lib/shared-components";
 import { Share as CapacitorShare } from '@capacitor/share';
-import CreatePostModal from "@/app/components/CreatePostModal";
+import PostComposer from "@/app/components/post-composer/PostComposer";
 import { copyToClipboard, showToast } from "@/app/lib/capacitor";
 import { sanitizeHtml } from "@/lib/html-sanitize";
+import { PostMediaCarousel, CircleOnlyBadge } from "@/app/components/PostMediaCarousel";
 
 // These tabs show the post feed — all others show ranked member lists
 const FEED_TABS = new Set(["For You", "Following", "Trending"]);
@@ -164,6 +166,7 @@ function CirclePostCard({ item, onRemove, showRank }: { item: any; onRemove: (id
               <Link href={`/${member.handle}`} className="font-medium text-sm text-foreground hover:underline">{member.name}</Link>
               {member.verified && <VerifiedBadge className="scale-90" />}
               <RankBadge rank={member.rank} showRank={showRank} />
+              {item.visibility === "circle" && <CircleOnlyBadge />}
             </div>
             <div className="relative flex-shrink-0">
               <button onClick={(e) => { e.stopPropagation(); setMenuOpen(!menuOpen); }} className="p-1.5 hover:bg-card rounded-lg">
@@ -191,11 +194,13 @@ function CirclePostCard({ item, onRemove, showRank }: { item: any; onRemove: (id
       )}
       {item.content && (
         <div
-          className="text-[15px] text-body mb-3 line-clamp-4"
+          className="text-[15px] text-body mb-3 line-clamp-4 [&_b]:font-bold [&_i]:italic [&_a]:text-accent [&_a]:underline [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5"
           dangerouslySetInnerHTML={{ __html: sanitizeHtml(item.content) }}
         />
       )}
-      {item.image && (
+      {Array.isArray(item.media) && item.media.length > 1 ? (
+        <PostMediaCarousel media={item.media} sizes="(max-width: 640px) 100vw, 560px" />
+      ) : item.image && (
         <div className="rounded-xl overflow-hidden mb-3 bg-card">
           <Image
             src={item.image}
@@ -240,9 +245,9 @@ function CirclePostCard({ item, onRemove, showRank }: { item: any; onRemove: (id
 }
 
 function CircleProfileRow({ member, showRank, pathname }: { member: any; showRank: boolean; pathname: string }) {
-  const { following, toggleFollow } = useContext(FollowingContext);
+  const { following, followingLoaded, toggleFollow } = useContext(FollowingContext);
   const { requireGuestAuth } = useContext(AuthContext);
-  const isFollowing = following.has(member.id) || member.isFollowing;
+  const isFollowing = isFollowingUser({ following, followingLoaded, userId: member.id, listHint: member.isFollowing });
 
   const handleFollow = () => {
     requireGuestAuth("follow", () => toggleFollow(member.id));
@@ -312,7 +317,7 @@ export default function CirclePage() {
 
   const [showCreatePost, setShowCreatePost] = useState(false);
 
-  const { following } = useContext(FollowingContext);
+  const { following, followingLoaded } = useContext(FollowingContext);
   const { isSignedIn, userRole, userProfile } = useContext(AuthContext);
   const isCircle = userRole === "CIRCLE" || userRole === "ADMIN";
   const isNormal = userRole === "NORMAL" || userRole === "AUTHOR";
@@ -446,12 +451,12 @@ export default function CirclePage() {
         list = list.sort((a, b) => (b.velocityScore ?? 0) - (a.velocityScore ?? 0));
         break;
       case "Following":
-        list = list.filter(m => following.has(m.id) || m.isFollowing)
+        list = list.filter(m => isFollowingUser({ following, followingLoaded, userId: m.id, listHint: m.isFollowing }))
           .sort((a, b) => (b.mutualFollows ?? 0) - (a.mutualFollows ?? 0) || b.score - a.score);
         break;
       case "Suggested":
         // fallback (should not reach here)
-        list = list.filter(m => !following.has(m.id) && !m.isFollowing)
+        list = list.filter(m => !isFollowingUser({ following, followingLoaded, userId: m.id, listHint: m.isFollowing }))
           .sort((a, b) => b.score - a.score)
           .slice(0, 20);
         break;
@@ -484,7 +489,7 @@ export default function CirclePage() {
           case "investor": return title.includes("investor") || title.includes("entrepreneur");
           case "ceo": return title.includes("ceo");
           case "other": return !title.includes("creator") && !title.includes("founder") && !title.includes("investor") && !title.includes("entrepreneur") && !title.includes("ceo");
-          case "followed": return following.has(m.id) || m.isFollowing;
+          case "followed": return isFollowingUser({ following, followingLoaded, userId: m.id, listHint: m.isFollowing });
           default: return true;
         }
       });
@@ -671,11 +676,9 @@ export default function CirclePage() {
       </main>
       <RightSidebar />
 
-      <CreatePostModal
-        isOpen={showCreatePost}
-        onClose={() => setShowCreatePost(false)}
-        onPosted={handlePostCreated}
-      />
+      {showCreatePost && (
+        <PostComposer onClose={() => setShowCreatePost(false)} onPosted={handlePostCreated} />
+      )}
     </>
   );
 }

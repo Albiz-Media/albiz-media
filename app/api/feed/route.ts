@@ -12,6 +12,8 @@ import {
   MAX_ITEMS_PER_SESSION, MAX_SNAPSHOTS_PER_CHAIN, type FeedSessionRow,
 } from "@/lib/feed-session";
 import { NextRequest, NextResponse } from "next/server";
+import { ANONYMOUS_VIEWER, PUBLIC_ONLY_SQL, dropHiddenPosts, viewerFromUser } from "@/lib/post-visibility";
+import { loadPostMedia } from "@/lib/post-media";
 import { prisma } from "@/lib/prisma";
 import { getAuthUser } from "@/app/lib/auth";
 import { applyPreScoringFilters } from "@/app/lib/algorithm/filters";
@@ -230,6 +232,7 @@ async function getTrendingInjection(
       WHERE (p.status = 'published' OR p.status IS NULL)
         AND p.flagged = false
         AND NOT (p."userId" = ANY(${excludeArr}::int[]))
+        ${PUBLIC_ONLY_SQL()}
       ORDER BY ts.score DESC
       LIMIT 5
     `.catch(() => []);
@@ -538,6 +541,7 @@ export async function GET(req: NextRequest) {
 
       let candidates: CandidatePost[] = rows.map(r => mapRow(r, "out-of-network"));
       candidates = candidates.filter(p => passesGeoFilter(p, anonCountryCode));
+      candidates = await dropHiddenPosts(ANONYMOUS_VIEWER, candidates);
 
       const authorUserIds = [...new Set(candidates.map(p => p.userId))];
       const authorUsers   = await prisma.$queryRaw<any[]>`
@@ -634,7 +638,11 @@ export async function GET(req: NextRequest) {
   // The ranking pipeline, unchanged, as a function so the paged (v2) path can
   // reuse it. isFirst = first page of a session (jitter + trending injection).
   const rank = async (isFirst: boolean, excludeIds: Set<number>, tierSeen = false) => {
-    const allCandidates = await getRankingCandidates(cfg, userId, followingIds, userTags, tierSeen ? new Set<number>() : seenIds, userCountryCode);
+    // Circle-only posts are left out for people who may not see them (lib/post-visibility).
+    const allCandidates = await dropHiddenPosts(
+      viewerFromUser(authUser),
+      await getRankingCandidates(cfg, userId, followingIds, userTags, tierSeen ? new Set<number>() : seenIds, userCountryCode),
+    );
     // Ids to leave out (already served in this session chain). Empty for the classic path.
     const candidates = excludeIds.size > 0 ? allCandidates.filter(p => !excludeIds.has(p.id)) : allCandidates;
 
@@ -783,7 +791,8 @@ async function enrichWithUsers(posts: any[], getReason?: (p: any) => string | un
   const userIds        = [...new Set(posts.map(p => p.userId))];
   const articlePostIds = posts.filter(p => p.type === "article").map(p => p.id);
 
-  const [users, articleRows] = await Promise.all([
+  const postIds = posts.map(p => p.id);
+  const [users, articleRows, mediaByPost, visRows] = await Promise.all([
     prisma.$queryRaw<any[]>`
       SELECT id, name, handle, avatar, title, verified, "isPremium", role, followers, "hasStory"
       FROM "User"
@@ -796,7 +805,11 @@ async function enrichWithUsers(posts: any[], getReason?: (p: any) => string | un
           WHERE "postId" = ANY(${articlePostIds}::int[])
         `
       : Promise.resolve([]),
+    // Every photo of a post, in order (the card shows a swipeable set), and who may see it.
+    loadPostMedia(postIds).catch(() => new Map()),
+    prisma.$queryRaw<{ id: number; visibility: string }[]>`SELECT id, visibility FROM "Post" WHERE id = ANY(${postIds}::int[])`.catch(() => []),
   ]);
+  const visibilityById = new Map(visRows.map(r => [r.id, r.visibility]));
 
   const userMap    = new Map(users.map(u => [u.id, { ...u, avatar: resolveImage(u.avatar) }]));
   const articleMap = new Map((articleRows as any[]).map(a => [a.postId, a.paragraphs]));
@@ -811,6 +824,8 @@ async function enrichWithUsers(posts: any[], getReason?: (p: any) => string | un
     date:         post.date,
     time:         post.time,
     image:        resolveImage(post.image),
+    media:        mediaByPost.get(post.id) ?? [],
+    visibility:   visibilityById.get(post.id) ?? "public",
     tags:         post.tags,
     source:       post.source,
     slug:         post.slug ?? null,

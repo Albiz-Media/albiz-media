@@ -14,14 +14,12 @@ import { useGesture } from "@use-gesture/react";
 import {
   Activity, Search, Users, Bell, Mail, Bookmark, BarChart3, Settings, User, Home,
   Plus, PenLine, CircleDashed, Eye, EyeOff, X, ChevronLeft, ChevronRight, Heart, Send, MessageCircle,
-  Bold, Italic, AlignLeft, AlignCenter, AlignRight, Link as LinkIcon, Link2, List, ListOrdered, Smile, MapPin, Hash, AtSign,
+  Bold, Italic, AlignLeft, AlignCenter, AlignRight, Link2, Smile, MapPin, Hash, AtSign,
   Clock, ImagePlus, Menu as MenuIcon, Play, Loader2, FileText, Pencil, Trash2,
-  Share2, TrendingUp, ChevronUp, Globe, ChevronDown, Volume2, VolumeX, MoreVertical,
+  Share2, TrendingUp, ChevronUp, ChevronDown, Volume2, VolumeX, MoreVertical,
 } from "lucide-react";
 import { FollowingContext, CreatePostContext, CreateStoryContext, AuthContext, StoryContext, MobileContext, HostContext, getAuthSubtitle, type UserRoleType, type UserProfile, type InteractionContext } from "@/app/lib/contexts";
-import Cropper from "react-easy-crop";
-import type { Area } from "react-easy-crop";
-import { getCroppedBlob } from "@/app/lib/crop-image";
+import PostComposer, { OPEN_POST_DRAFTS_EVENT } from "@/app/components/post-composer/PostComposer";
 import { users, navItems, bottomNavEntries } from "@/app/lib/data";
 import { AlbizLogo, VerifiedBadge, TranslateControl } from "@/app/lib/shared-components";
 import { Avatar } from "@/app/components/Avatar";
@@ -40,7 +38,7 @@ import { checkPassword, PASSWORD_HINT } from "@/lib/password-policy";
 import { finishFirebaseSignIn, type SocialSignInResult } from "@/lib/firebase-signin";
 import { Share as CapacitorShare } from '@capacitor/share';
 import { App as CapacitorApp } from '@capacitor/app';
-import { usePushNotifications } from "@/app/lib/use-push-notifications";
+import { usePushNotifications, unregisterPushDevice } from "@/app/lib/use-push-notifications";
 import { PushPromptBanner } from "@/app/components/PushPromptBanner";
 import { RealtimeProvider, useRealtimeEvents } from "@/app/lib/RealtimeProvider";
 
@@ -4130,701 +4128,6 @@ function StoryCreator({ onClose, onPublish }: { onClose: () => void; onPublish: 
   );
 }
 
-const HASHTAG_SUGGESTIONS = [
-  "article", "news", "technology", "business", "sports", "politics",
-  "entertainment", "health", "science", "travel", "food", "finance",
-  "startup", "culture", "education", "environment", "innovation",
-  "lifestyle", "trending", "breaking", "opinion", "analysis",
-  "interview", "exclusive", "world", "economy", "markets", "climate",
-  "design", "developer", "ai", "crypto", "investing", "marketing",
-];
-
-function extractHashtags(html: string): string[] {
-  const div = document.createElement("div");
-  div.innerHTML = html;
-  const text = div.textContent || div.innerText || "";
-  const matches = text.match(/#(\w+)/g) || [];
-  return [...new Set(matches.map(m => m.slice(1).toLowerCase()))];
-}
-
-function CreatePostModal({ onClose }: { onClose: () => void }) {
-  const { currentUserId, userProfile } = useContext(AuthContext);
-  const [postContent, setPostContent] = useState("");
-  const [charCount, setCharCount] = useState(0);
-  const [hashtagQuery, setHashtagQuery] = useState<{ search: string } | null>(null);
-  const [hashtagIndex, setHashtagIndex] = useState(0);
-  const [visibility, setVisibility] = useState<"public" | "circle">("public");
-  const [contentScope, setContentScope] = useState<"GLOBAL" | "REGIONAL" | "LOCAL">("GLOBAL");
-  const [showScopeMenu, setShowScopeMenu] = useState(false);
-  const scopeMenuRef = useRef<HTMLDivElement>(null);
-  const [uploadedImages, setUploadedImages] = useState<string[]>([]);
-  const [uploading, setUploading] = useState(false);
-  const [uploadError, setUploadError] = useState<string | null>(null);
-  const [posting, setPosting] = useState(false);
-  const [showLinkInput, setShowLinkInput] = useState(false);
-  const [linkUrl, setLinkUrl] = useState("");
-  const [showLocationInput, setShowLocationInput] = useState(false);
-  const [location, setLocation] = useState("");
-  const [locationSearch, setLocationSearch] = useState("");
-  const [showDrafts, setShowDrafts] = useState(false);
-  const [drafts, setDrafts] = useState<any[]>([]);
-  const [loadingDrafts, setLoadingDrafts] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const editorRef = useRef<HTMLDivElement>(null);
-  const maxChars = 1000;
-  const maxFiles = 10;
-
-  // Crop state
-  const [cropSrc, setCropSrc] = useState<string | null>(null);
-  const [cropPos, setCropPos] = useState({ x: 0, y: 0 });
-  const [cropZoom, setCropZoom] = useState(1);
-  const [cropAspect, setCropAspect] = useState(1);
-  const [cropPixelArea, setCropPixelArea] = useState<Area | null>(null);
-  const [cropProcessing, setCropProcessing] = useState(false);
-
-  // Close scope menu on outside click
-  useEffect(() => {
-    if (!showScopeMenu) return;
-    const handler = (e: MouseEvent) => {
-      if (scopeMenuRef.current && !scopeMenuRef.current.contains(e.target as Node)) {
-        setShowScopeMenu(false);
-      }
-    };
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
-  }, [showScopeMenu]);
-
-  // Walk backward from cursor inside a text node to find current #word
-  const getHashAtCursor = (): string | null => {
-    const sel = window.getSelection();
-    if (!sel || sel.rangeCount === 0) return null;
-    const range = sel.getRangeAt(0);
-    const node = range.endContainer;
-    if (node.nodeType !== Node.TEXT_NODE) return null;
-    const text = node.textContent || "";
-    const pos = range.endOffset;
-    // Walk back to find start of the current word
-    let start = pos;
-    while (start > 0 && !/[\s\n]/.test(text[start - 1])) start--;
-    const word = text.slice(start, pos);
-    if (word.startsWith("#")) return word.slice(1); // search term after #
-    return null;
-  };
-
-  // Sync contentEditable text to state + detect hashtag trigger
-  const handleEditorInput = () => {
-    const el = editorRef.current;
-    if (!el) return;
-    setCharCount((el.innerText || "").length);
-    setPostContent(el.innerHTML);
-    const search = getHashAtCursor();
-    if (search !== null) {
-      setHashtagQuery({ search });
-      setHashtagIndex(0);
-    } else {
-      setHashtagQuery(null);
-    }
-  };
-
-  // Rich text commands
-  const execFormat = (cmd: string, value?: string) => {
-    editorRef.current?.focus();
-    document.execCommand(cmd, false, value);
-  };
-
-  const insertTextAtCursor = (text: string) => {
-    editorRef.current?.focus();
-    document.execCommand("insertText", false, text);
-  };
-
-  const selectHashtag = (tag: string) => {
-    setHashtagQuery(null);
-    const el = editorRef.current;
-    if (!el) return;
-    el.focus();
-    const sel = window.getSelection();
-    if (!sel || sel.rangeCount === 0) return;
-    const range = sel.getRangeAt(0);
-    const node = range.endContainer;
-    if (node.nodeType !== Node.TEXT_NODE) return;
-    const text = node.textContent || "";
-    const pos = range.endOffset;
-    // Same backward-walk as getHashAtCursor
-    let start = pos;
-    while (start > 0 && !/[\s\n]/.test(text[start - 1])) start--;
-    if (text[start] !== "#") return;
-    // Select from # to cursor and replace
-    const newRange = document.createRange();
-    newRange.setStart(node, start);
-    newRange.setEnd(node, pos);
-    sel.removeAllRanges();
-    sel.addRange(newRange);
-    document.execCommand("insertText", false, `#${tag} `);
-    setCharCount((el.innerText || "").length);
-    setPostContent(el.innerHTML);
-  };
-
-  const handleEditorKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    if (!hashtagQuery) return;
-    const filtered = HASHTAG_SUGGESTIONS.filter(t =>
-      t.startsWith(hashtagQuery.search.toLowerCase())
-    );
-    if (filtered.length === 0) return;
-    if (e.key === "ArrowDown") {
-      e.preventDefault();
-      setHashtagIndex(i => (i + 1) % filtered.length);
-    } else if (e.key === "ArrowUp") {
-      e.preventDefault();
-      setHashtagIndex(i => (i - 1 + filtered.length) % filtered.length);
-    } else if (e.key === "Enter" || e.key === "Tab") {
-      e.preventDefault();
-      selectHashtag(filtered[hashtagIndex] ?? filtered[0]);
-    } else if (e.key === "Escape") {
-      setHashtagQuery(null);
-    }
-  };
-
-  const suggestedLocations = [
-    "San Francisco, CA", "New York, NY", "London, UK", "Bangalore, India",
-    "Mumbai, India", "Dubai, UAE", "Singapore", "Tokyo, Japan",
-    "Berlin, Germany", "Austin, TX", "Seattle, WA", "Toronto, Canada",
-    "Paris, France", "Sydney, Australia", "Los Angeles, CA",
-  ];
-  const filteredLocations = locationSearch.trim()
-    ? suggestedLocations.filter(l => l.toLowerCase().includes(locationSearch.toLowerCase()))
-    : suggestedLocations;
-
-  const selectLocation = (loc: string) => {
-    setLocation(loc);
-    setShowLocationInput(false);
-    setLocationSearch("");
-  };
-
-  const removeImage = (index: number) => {
-    setUploadedImages(prev => prev.filter((_, i) => i !== index));
-  };
-
-  const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
-    if (!files?.length) return;
-
-    const firstFile = files[0];
-    if (fileInputRef.current) fileInputRef.current.value = "";
-
-    if (firstFile.type.startsWith("image/")) {
-      if (firstFile.size > 10 * 1024 * 1024) {
-        setUploadError("Image must be 10 MB or smaller.");
-        setTimeout(() => setUploadError(null), 4000);
-        return;
-      }
-      const src = URL.createObjectURL(firstFile);
-      setCropSrc(src);
-      setCropPos({ x: 0, y: 0 });
-      setCropZoom(1);
-      setCropAspect(1);
-      setCropPixelArea(null);
-      return;
-    }
-
-    // Videos upload directly without crop
-    const oversized = Array.from(files).find(f => f.size > 100 * 1024 * 1024);
-    if (oversized) {
-      setUploadError("Video must be 100 MB or smaller.");
-      setTimeout(() => setUploadError(null), 4000);
-      return;
-    }
-    setUploading(true);
-    try {
-      const remaining = maxFiles - uploadedImages.length;
-      const toUpload = Array.from(files).slice(0, remaining);
-      const urls: string[] = [];
-      for (const file of toUpload) {
-        const result = await api.uploadFile(file, currentUserId, "videos");
-        urls.push(result.url);
-      }
-      setUploadedImages(prev => [...prev, ...urls]);
-    } catch (err) {
-      console.error("Upload failed:", err);
-    } finally {
-      setUploading(false);
-    }
-  };
-
-  const handleCropConfirm = async () => {
-    if (!cropSrc || !cropPixelArea) return;
-    setCropProcessing(true);
-    try {
-      const blob = await getCroppedBlob(cropSrc, cropPixelArea);
-      setUploading(true);
-      const result = await api.uploadFile(
-        new File([blob], "post.jpg", { type: "image/jpeg" }),
-        currentUserId,
-        "posts"
-      );
-      setUploadedImages(prev => [...prev, result.url]);
-    } catch (err) {
-      console.error("Crop/upload failed:", err);
-    } finally {
-      URL.revokeObjectURL(cropSrc);
-      setCropSrc(null);
-      setCropPixelArea(null);
-      setCropProcessing(false);
-      setUploading(false);
-    }
-  };
-
-  const handleCropCancel = () => {
-    if (cropSrc) URL.revokeObjectURL(cropSrc);
-    setCropSrc(null);
-    setCropPixelArea(null);
-  };
-
-  const getPlainText = () => editorRef.current?.innerText?.trim() || "";
-  const getHtml = () => editorRef.current?.innerHTML || "";
-
-  const handlePost = async () => {
-    const text = getPlainText();
-    const html = getHtml();
-    if ((!text && !uploadedImages.length) || posting) return;
-    setPosting(true);
-    try {
-      if (editingDraftId) {
-        await api.editPost(editingDraftId, { content: html, image: uploadedImages[0] || undefined, status: "published" });
-      } else {
-        await api.createPost({
-          userId: currentUserId,
-          type: "post",
-          content: html,
-          description: location || undefined,
-          image: uploadedImages[0] || undefined,
-          tags: extractHashtags(html),
-          contentScope,
-        });
-      }
-      window.dispatchEvent(new Event("albiz-post-created"));
-      onClose();
-    } catch {
-      onClose();
-    } finally {
-      setPosting(false);
-    }
-  };
-
-  const handleSaveDraft = async () => {
-    const text = getPlainText();
-    const html = getHtml();
-    if (!text && !uploadedImages.length) { onClose(); return; }
-    try {
-      if (editingDraftId) {
-        await api.editPost(editingDraftId, { content: html, image: uploadedImages[0] || undefined });
-      } else {
-        await api.createPost({
-          userId: currentUserId,
-          type: "post",
-          content: html,
-          description: location || undefined,
-          image: uploadedImages[0] || undefined,
-          tags: [],
-          status: "draft",
-          contentScope,
-        });
-      }
-    } catch { }
-    onClose();
-  };
-
-  const [editingDraftId, setEditingDraftId] = useState<number | null>(null);
-
-  const loadDrafts = async () => {
-    setLoadingDrafts(true);
-    try {
-      const res = await fetch(`/api/posts?status=drafts&userId=${currentUserId}`);
-      if (res.ok) setDrafts(await res.json());
-    } catch { }
-    setLoadingDrafts(false);
-  };
-
-  const toggleDrafts = () => {
-    if (!showDrafts) loadDrafts();
-    setShowDrafts(!showDrafts);
-  };
-
-  const loadDraft = (draft: any) => {
-    setPostContent(draft.content || "");
-    if (editorRef.current) editorRef.current.innerHTML = draft.content || "";
-    if (draft.image) setUploadedImages([draft.image]);
-    else setUploadedImages([]);
-    setEditingDraftId(draft.id);
-    setShowDrafts(false);
-  };
-
-  const deleteDraft = async (draftId: number) => {
-    await api.deletePost(draftId).catch(() => { });
-    setDrafts(prev => prev.filter(d => d.id !== draftId));
-  };
-
-  useEffect(() => { document.body.style.overflow = "hidden"; return () => { document.body.style.overflow = "unset"; }; }, []);
-
-  if (cropSrc) {
-    const CROP_ASPECTS = [
-      { label: "1:1", value: 1 },
-      { label: "4:5", value: 0.8 },
-      { label: "16:9", value: 16 / 9 },
-    ] as const;
-
-    return (
-      <div className="fixed inset-0 z-[300] flex items-center justify-center p-4 bg-black/75">
-        <div className="w-full max-w-xl bg-background rounded-2xl overflow-hidden shadow-2xl">
-          {/* Crop area */}
-          <div className="relative w-full bg-surface-raised" style={{ height: 420 }}>
-            <div
-              className="absolute inset-0"
-              style={{
-                backgroundImage: `url(${cropSrc})`,
-                backgroundSize: "cover",
-                backgroundPosition: "center",
-                filter: "blur(20px)",
-                transform: "scale(1.1)",
-                opacity: 0.15,
-              }}
-            />
-            <Cropper
-              image={cropSrc}
-              crop={cropPos}
-              zoom={cropZoom}
-              aspect={cropAspect}
-              onCropChange={setCropPos}
-              onZoomChange={setCropZoom}
-              onCropComplete={(_, px) => setCropPixelArea(px)}
-              showGrid={false}
-              style={{
-                containerStyle: { background: "transparent" },
-                cropAreaStyle: { border: "2px solid #F44444", boxShadow: "0 0 0 9999px rgba(0,0,0,0.45)" },
-              }}
-            />
-          </div>
-
-          {/* Controls */}
-          <div className="px-5 pt-4 pb-5 border-t border-subtle">
-            <div className="flex items-center justify-center gap-2 mb-4">
-              {CROP_ASPECTS.map(opt => (
-                <button
-                  key={opt.label}
-                  onClick={() => { setCropAspect(opt.value); setCropPos({ x: 0, y: 0 }); setCropZoom(1); }}
-                  className={`px-5 py-1.5 rounded-full text-sm font-medium transition-colors ${Math.abs(cropAspect - opt.value) < 0.01 ? "bg-accent-strong text-white" : "bg-card text-muted hover:bg-card-hover"}`}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
-            <div className="flex items-center justify-between">
-              <button onClick={handleCropCancel} className="px-4 py-2 rounded-xl text-sm text-muted hover:text-foreground transition-colors">Cancel</button>
-              <button
-                onClick={handleCropConfirm}
-                disabled={!cropPixelArea || cropProcessing}
-                className="px-6 py-2 rounded-full bg-accent-strong text-white text-sm font-semibold disabled:opacity-40 flex items-center gap-2 hover:bg-accent-strong-hover transition-colors"
-              >
-                {cropProcessing && <Loader2 className="w-4 h-4 animate-spin" />}
-                Choose
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="fixed inset-0 z-[200] flex items-center justify-center p-2 md:p-4">
-      <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative bg-background rounded-xl md:rounded-2xl shadow-2xl w-full max-w-xl max-h-[95vh] md:max-h-[90vh] overflow-y-auto animate-scale-in">
-        <input ref={fileInputRef} type="file" accept="image/*,video/*" multiple onChange={handleFileSelect} className="hidden" />
-
-        {/* Header */}
-        <div className="flex items-center justify-between p-3 md:p-5 border-b border-subtle">
-          <span className="text-lg md:text-xl font-semibold text-foreground">{editingDraftId ? "Edit Draft" : "Create Post"}</span>
-          <button onClick={onClose} className="p-1.5 md:p-2 hover:bg-card rounded-lg transition-colors">
-            <X className="w-5 h-5 text-muted" />
-          </button>
-        </div>
-
-        {/* User Info + Drafts */}
-        <div className="flex items-center justify-between px-3 md:px-5 py-3 md:py-4">
-          <div className="flex items-center gap-2 md:gap-3">
-            <div className="w-10 h-10 md:w-12 md:h-12 rounded-full overflow-hidden ring-2 ring-accent ring-offset-2 ring-offset-background">
-              <Avatar src={userProfile?.avatar} name={userProfile?.name} size={48} className="!w-full !h-full" />
-            </div>
-            <span className="font-semibold text-sm md:text-base text-foreground">{userProfile?.name || "You"}</span>
-          </div>
-          <button onClick={toggleDrafts} className="text-accent font-medium text-xs md:text-sm hover:underline flex items-center gap-1">
-            <FileText className="w-3.5 h-3.5" />
-            Drafts
-          </button>
-        </div>
-
-        {/* Drafts Panel */}
-        {showDrafts && (
-          <div className="px-3 md:px-5 pb-3">
-            <div className="rounded-xl border border-border overflow-hidden">
-              {loadingDrafts ? (
-                <div className="py-6 flex items-center justify-center"><Loader2 className="w-4 h-4 animate-spin text-muted" /></div>
-              ) : drafts.length > 0 ? (
-                <div className="divide-y divide-subtle max-h-[200px] overflow-y-auto">
-                  {drafts.map(d => (
-                    <div key={d.id} className="flex items-center gap-2 px-3 py-2.5 hover:bg-surface-raised transition-colors group">
-                      <button onClick={() => loadDraft(d)} className="flex-1 min-w-0 text-left">
-                        <p className="text-xs text-foreground truncate">{d.content || d.title || "Untitled draft"}</p>
-                        <p className="text-[10px] text-muted mt-0.5">{d.date}</p>
-                      </button>
-                      <div className="flex items-center gap-0.5 flex-shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
-                        <button onClick={() => loadDraft(d)} className="p-1 hover:bg-border rounded transition-colors" title="Edit">
-                          <Pencil className="w-3 h-3 text-muted-strong" />
-                        </button>
-                        <button onClick={() => deleteDraft(d.id)} className="p-1 hover:bg-[#FFE5E5] rounded transition-colors" title="Delete">
-                          <Trash2 className="w-3 h-3 text-accent" />
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-xs text-muted text-center py-4">No drafts saved yet</p>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* Formatting Toolbar */}
-        <div className="px-3 md:px-5 pb-2">
-          <div className="flex items-center gap-0.5 md:gap-1">
-            <button onMouseDown={e => e.preventDefault()} onClick={() => execFormat("bold")} className="p-1.5 md:p-2 hover:bg-card rounded-lg transition-colors text-muted-strong" title="Bold">
-              <Bold className="w-4 h-4 md:w-5 md:h-5" />
-            </button>
-            <button onMouseDown={e => e.preventDefault()} onClick={() => execFormat("italic")} className="p-1.5 md:p-2 hover:bg-card rounded-lg transition-colors text-muted-strong" title="Italic">
-              <Italic className="w-4 h-4 md:w-5 md:h-5" />
-            </button>
-            <button onMouseDown={e => e.preventDefault()} onClick={() => setShowLinkInput(!showLinkInput)} className={`p-1.5 md:p-2 hover:bg-card rounded-lg transition-colors ${showLinkInput ? "text-accent bg-card" : "text-muted-strong"}`} title="Link">
-              <LinkIcon className="w-4 h-4 md:w-5 md:h-5" />
-            </button>
-            <button onMouseDown={e => e.preventDefault()} onClick={() => execFormat("insertUnorderedList")} className="p-1.5 md:p-2 hover:bg-card rounded-lg transition-colors text-muted-strong" title="Bullet List">
-              <List className="w-4 h-4 md:w-5 md:h-5" />
-            </button>
-            <button onMouseDown={e => e.preventDefault()} onClick={() => execFormat("insertOrderedList")} className="p-1.5 md:p-2 hover:bg-card rounded-lg transition-colors text-muted-strong" title="Numbered List">
-              <ListOrdered className="w-4 h-4 md:w-5 md:h-5" />
-            </button>
-          </div>
-          {showLinkInput && (
-            <div className="flex items-center gap-2 mt-2">
-              <input
-                type="url"
-                value={linkUrl}
-                onChange={e => setLinkUrl(e.target.value)}
-                placeholder="https://example.com"
-                className="flex-1 px-3 py-1.5 text-xs rounded-lg border border-border bg-surface-raised outline-none focus:border-accent"
-                autoFocus
-                onKeyDown={e => { if (e.key === "Enter" && linkUrl.trim()) { execFormat("createLink", linkUrl.trim()); setLinkUrl(""); setShowLinkInput(false); } if (e.key === "Escape") { setShowLinkInput(false); setLinkUrl(""); } }}
-              />
-              <button onClick={() => { if (linkUrl.trim()) { execFormat("createLink", linkUrl.trim()); setLinkUrl(""); setShowLinkInput(false); } }} className="px-3 py-1.5 text-xs font-medium bg-accent-strong text-white rounded-lg hover:bg-accent-strong-hover">Add</button>
-              <button onClick={() => { setShowLinkInput(false); setLinkUrl(""); }} className="px-2 py-1.5 text-xs text-muted hover:text-foreground">
-                <X className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          )}
-        </div>
-
-        {/* Text Input */}
-        <div className="px-3 md:px-5 pb-3 md:pb-4">
-          <div className="bg-card rounded-xl p-3 md:p-4 min-h-[100px] md:min-h-[120px]">
-            <div
-              ref={editorRef}
-              contentEditable
-              suppressContentEditableWarning
-              onInput={handleEditorInput}
-              onKeyDown={handleEditorKeyDown}
-              onBlur={() => setTimeout(() => setHashtagQuery(null), 150)}
-              data-placeholder="What's on your mind?"
-              className="w-full bg-transparent text-body text-sm md:text-base outline-none min-h-[80px] md:min-h-[100px] empty:before:content-[attr(data-placeholder)] empty:before:text-muted empty:before:pointer-events-none [&_b]:font-bold [&_i]:italic [&_a]:text-accent [&_a]:underline [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5"
-            />
-          </div>
-        </div>
-
-        {/* Hashtag autocomplete — inline, no position math */}
-        {hashtagQuery && (() => {
-          const filtered = HASHTAG_SUGGESTIONS.filter(t =>
-            t.startsWith(hashtagQuery.search.toLowerCase())
-          );
-          if (!filtered.length) return null;
-          return (
-            <div className="px-3 md:px-5 pb-2">
-              <div
-                className="bg-background rounded-xl border border-border shadow-[0_2px_12px_rgba(0,0,0,0.08)] overflow-hidden"
-                onMouseDown={e => e.preventDefault()}
-              >
-                {filtered.slice(0, 6).map((tag, i) => (
-                  <button
-                    key={tag}
-                    onClick={() => selectHashtag(tag)}
-                    className={`w-full text-left px-3 py-2.5 text-sm transition-colors flex items-center gap-2.5 border-b border-card last:border-0 ${i === hashtagIndex ? "bg-surface-raised text-foreground" : "text-body hover:bg-surface-raised"}`}
-                  >
-                    <span className="text-accent font-semibold text-sm">#</span>
-                    <span>{tag}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          );
-        })()}
-
-        {/* Image Upload Section */}
-        <div className="px-3 md:px-5 pb-3 md:pb-4">
-          <div className="flex gap-2 md:gap-3 flex-wrap">
-            {uploadedImages.map((img, index) => (
-              <div key={index} className="relative w-24 h-20 md:w-32 md:h-28 rounded-xl overflow-hidden">
-                <Image src={img} alt={`Upload ${index + 1}`} width={128} height={112} className="object-cover w-full h-full" unoptimized />
-                <button onClick={() => removeImage(index)} className="absolute top-1 right-1 md:top-2 md:right-2 w-5 h-5 md:w-6 md:h-6 bg-muted-strong hover:bg-muted rounded-full flex items-center justify-center transition-colors">
-                  <X className="w-3 h-3 md:w-3.5 md:h-3.5 text-white" />
-                </button>
-              </div>
-            ))}
-            {uploading && (
-              <div className="w-24 h-20 md:w-32 md:h-28 rounded-xl border-2 border-border flex items-center justify-center">
-                <Loader2 className="w-5 h-5 text-muted animate-spin" />
-              </div>
-            )}
-            {!uploading && uploadedImages.length < maxFiles && (
-              <button onClick={() => fileInputRef.current?.click()} className="w-24 h-20 md:w-32 md:h-28 rounded-xl border-2 border-dashed border-border hover:border-border-strong transition-colors flex flex-col items-center justify-center gap-1 text-muted cursor-pointer">
-                <ImagePlus className="w-4 h-4 md:w-5 md:h-5" />
-                <span className="text-[10px] md:text-xs">{uploadedImages.length ? "Add More" : "Add Image"}</span>
-              </button>
-            )}
-          </div>
-          {uploadError
-            ? <p className="text-[10px] md:text-xs text-accent mt-2">{uploadError}</p>
-            : uploadedImages.length > 0
-              ? <p className="text-[10px] md:text-xs text-muted mt-2">{uploadedImages.length}/{maxFiles} files added</p>
-              : <p className="text-[10px] md:text-xs text-muted mt-1.5">Supports JPG, PNG and WebP up to 10 MB</p>
-          }
-        </div>
-
-        {/* Action Icons */}
-        <div className="px-3 md:px-5 pb-3 md:pb-4">
-          <div className="flex items-center gap-1 md:gap-2">
-            <button onClick={() => fileInputRef.current?.click()} className="p-2 md:p-2.5 hover:bg-card rounded-lg transition-colors text-muted" title="Upload Image">
-              <ImagePlus className="w-4 h-4 md:w-5 md:h-5" />
-            </button>
-            <button onMouseDown={e => e.preventDefault()} onClick={() => setShowLocationInput(!showLocationInput)} className={`p-2 md:p-2.5 hover:bg-card rounded-lg transition-colors ${location || showLocationInput ? "text-accent" : "text-muted"}`} title="Location">
-              <MapPin className="w-4 h-4 md:w-5 md:h-5" />
-            </button>
-            <button
-              onMouseDown={e => e.preventDefault()}
-              onClick={() => {
-                editorRef.current?.focus();
-                insertTextAtCursor("#");
-                // execCommand fires input async in some browsers; nudge the dropdown immediately
-                setHashtagQuery({ search: "" });
-                setHashtagIndex(0);
-              }}
-              className={`p-2 md:p-2.5 hover:bg-card rounded-lg transition-colors ${hashtagQuery !== null ? "text-accent" : "text-muted"}`}
-              title="Hashtag"
-            >
-              <Hash className="w-4 h-4 md:w-5 md:h-5" />
-            </button>
-          </div>
-          {/* Selected location chip */}
-          {location && !showLocationInput && (
-            <div className="flex items-center gap-1.5 mt-2">
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-accent/5 text-accent text-xs font-medium">
-                <MapPin className="w-3 h-3" />
-                {location}
-                <button onClick={() => setLocation("")} className="ml-0.5 hover:text-accent-hover"><X className="w-3 h-3" /></button>
-              </span>
-            </div>
-          )}
-          {/* Location picker */}
-          {showLocationInput && (
-            <div className="mt-2 rounded-xl border border-border overflow-hidden">
-              <div className="flex items-center gap-2 px-3 py-2 border-b border-subtle">
-                <MapPin className="w-3.5 h-3.5 text-muted flex-shrink-0" />
-                <input
-                  value={locationSearch}
-                  onChange={e => setLocationSearch(e.target.value)}
-                  placeholder="Search location..."
-                  className="flex-1 text-xs outline-none bg-transparent text-foreground placeholder:text-muted"
-                  autoFocus
-                  onKeyDown={e => {
-                    if (e.key === "Enter" && locationSearch.trim()) { selectLocation(locationSearch.trim()); }
-                    if (e.key === "Escape") { setShowLocationInput(false); setLocationSearch(""); }
-                  }}
-                />
-                <button onClick={() => { setShowLocationInput(false); setLocationSearch(""); }} className="text-muted hover:text-muted-strong"><X className="w-3.5 h-3.5" /></button>
-              </div>
-              <div className="max-h-[140px] overflow-y-auto">
-                {filteredLocations.map(loc => (
-                  <button key={loc} onClick={() => selectLocation(loc)} className="w-full text-left px-3 py-2 text-xs text-body hover:bg-surface-raised transition-colors flex items-center gap-2">
-                    <MapPin className="w-3 h-3 text-muted flex-shrink-0" />
-                    {loc}
-                  </button>
-                ))}
-                {locationSearch.trim() && !filteredLocations.includes(locationSearch.trim()) && (
-                  <button onClick={() => selectLocation(locationSearch.trim())} className="w-full text-left px-3 py-2 text-xs text-accent hover:bg-surface-raised transition-colors flex items-center gap-2">
-                    <MapPin className="w-3 h-3 flex-shrink-0" />
-                    Use "{locationSearch.trim()}"
-                  </button>
-                )}
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Footer */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 px-3 md:px-5 py-3 md:py-4 border-t border-subtle">
-          <div className="flex items-center justify-center sm:justify-start gap-2 flex-wrap">
-            <button onClick={() => setVisibility("public")} className={`px-3 md:px-4 py-1.5 md:py-2 text-xs md:text-sm font-medium rounded-full transition-all ${visibility === "public" ? "bg-accent-strong text-white" : "bg-background text-muted-strong border border-border hover:bg-card"}`}>Public</button>
-            <button onClick={() => setVisibility("circle")} className={`px-3 md:px-4 py-1.5 md:py-2 text-xs md:text-sm font-medium rounded-full transition-all ${visibility === "circle" ? "bg-accent-strong text-white" : "bg-background text-muted-strong border border-border hover:bg-card"}`}>Circle only</button>
-            {/* Distribution scope picker */}
-            <div className="relative" ref={scopeMenuRef}>
-              <button
-                onClick={() => setShowScopeMenu(v => !v)}
-                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-muted-strong border border-border rounded-full hover:bg-card transition-colors"
-              >
-                <Globe className="w-3.5 h-3.5 text-muted" />
-                <span>{contentScope === "GLOBAL" ? "Everywhere" : contentScope === "REGIONAL" ? "My region" : "My country"}</span>
-                <ChevronDown className="w-3 h-3 text-muted" />
-              </button>
-              {showScopeMenu && (
-                <div className="absolute bottom-full mb-2 left-0 w-44 bg-background rounded-xl shadow-[0_4px_20px_rgba(0,0,0,0.12)] border border-border py-1 z-50">
-                  {([
-                    { value: "GLOBAL", label: "Everywhere", sub: "All countries" },
-                    { value: "REGIONAL", label: "My region", sub: "Nearby countries" },
-                    { value: "LOCAL", label: "My country", sub: "Your country only" },
-                  ] as const).map(opt => (
-                    <button
-                      key={opt.value}
-                      onClick={() => { setContentScope(opt.value); setShowScopeMenu(false); }}
-                      className={`w-full text-left px-3 py-2.5 hover:bg-card transition-colors ${contentScope === opt.value ? "text-foreground" : "text-muted-strong"}`}
-                    >
-                      <div className="text-xs font-medium">{opt.label}</div>
-                      <div className="text-[11px] text-muted mt-0.5">{opt.sub}</div>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-          <div className="flex items-center justify-center sm:justify-end gap-2 md:gap-3">
-            <span className={`text-xs md:text-sm tabular-nums ${charCount > maxChars ? "text-accent font-medium" : charCount > maxChars * 0.9 ? "text-[#F59E0B]" : "text-muted"}`}>{charCount}/{maxChars}</span>
-            <button onClick={handleSaveDraft} className="px-3 md:px-4 py-1.5 md:py-2 text-xs md:text-sm font-medium text-muted-strong border border-border rounded-full hover:bg-card transition-colors cursor-pointer">Save draft</button>
-            <button onClick={handlePost} disabled={posting || charCount > maxChars} className="px-4 md:px-5 py-1.5 md:py-2 text-xs md:text-sm font-medium bg-accent-strong text-white rounded-full hover:bg-accent-strong-hover transition-colors cursor-pointer disabled:opacity-40 flex items-center gap-1.5">
-              {posting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-              Post
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 function OverlayAdManager() {
   const { currentUserId } = useContext(AuthContext);
   const [ad, setAd] = useState<any>(null);
@@ -4982,7 +4285,7 @@ function AuthSyncWrapper({ children, onInit }: { children: React.ReactNode, onIn
 
 function PushNotificationsSetup() {
   const { isSignedIn, currentUserId } = useContext(AuthContext);
-  usePushNotifications(isSignedIn && currentUserId > 0);
+  usePushNotifications(isSignedIn && currentUserId > 0, currentUserId);
   return null;
 }
 
@@ -5063,6 +4366,7 @@ function MainLayoutContent({ children }: { children: React.ReactNode }) {
     return () => { cancelled = true; };
   }, [isSignedIn, currentUserId]);
   const [following, setFollowing] = useState<Set<number>>(new Set());
+  const [followingLoaded, setFollowingLoaded] = useState(false);
   // Mirror of `following` for toggleFollow (UX-38): it needs the current value
   // to build an optimistic update and a rollback without reading state inside
   // an updater.
@@ -5146,7 +4450,7 @@ function MainLayoutContent({ children }: { children: React.ReactNode }) {
   // Load follows from DB on mount
   useEffect(() => {
     if (isSignedIn && currentUserId > 0) {
-      api.getFollowing(currentUserId).then(ids => setFollowing(new Set(ids))).catch(() => { });
+      api.getFollowing(currentUserId).then(ids => { setFollowing(new Set(ids)); setFollowingLoaded(true); }).catch(() => { });
     }
   }, []);
 
@@ -5291,6 +4595,13 @@ function MainLayoutContent({ children }: { children: React.ReactNode }) {
   const [showStoryCreator, setShowStoryCreator] = useState(false);
   const [storyCreatorKey, setStoryCreatorKey] = useState(0);
   const [showCreatePost, setShowCreatePost] = useState(false);
+  const [composerStart, setComposerStart] = useState<"compose" | "drafts">("compose");
+  // "View drafts" on the "Draft saved" message opens the composer on its Drafts page.
+  useEffect(() => {
+    const open = () => { setComposerStart("drafts"); setShowCreatePost(true); };
+    window.addEventListener(OPEN_POST_DRAFTS_EVENT, open);
+    return () => window.removeEventListener(OPEN_POST_DRAFTS_EVENT, open);
+  }, []);
   const [showCreateArticle, setShowCreateArticle] = useState(false);
   const [editArticleId, setEditArticleId] = useState<number | null>(null);
   const [showCreateContent, setShowCreateContent] = useState(false);
@@ -5363,7 +4674,9 @@ function MainLayoutContent({ children }: { children: React.ReactNode }) {
       setCanPost(false);
       setUserProfile(null);
       setFollowing(new Set());
+      setFollowingLoaded(false);
       if (!options?.skipNextAuth) {
+        await unregisterPushDevice(); // stop this browser getting the account's pushes
         try {
           const { getFirebaseAuth } = await import("@/lib/firebase-client");
           await getFirebaseAuth().signOut();
@@ -5377,7 +4690,8 @@ function MainLayoutContent({ children }: { children: React.ReactNode }) {
       setIsSignedIn(true); setUserRole(role); setCurrentUserId(userId);
       setCanPost(role === "CIRCLE" || role === "ADMIN" ? true : userCanPost);
       if (profile) setUserProfile(profile);
-      api.getFollowing(userId).then(ids => setFollowing(new Set(ids))).catch(() => setFollowing(new Set()));
+      setFollowingLoaded(false);
+      api.getFollowing(userId).then(ids => { setFollowing(new Set(ids)); setFollowingLoaded(true); }).catch(() => setFollowing(new Set()));
     },
     userProfile,
     openAuthModal: (mode: "signin" | "signup", context?: InteractionContext) => {
@@ -5451,7 +4765,7 @@ function MainLayoutContent({ children }: { children: React.ReactNode }) {
 
     const handleInterestsUpdated = () => {
       if (currentUserId && currentUserId > 0) {
-        api.getFollowing(currentUserId).then(ids => setFollowing(new Set(ids))).catch(() => { });
+        api.getFollowing(currentUserId).then(ids => { setFollowing(new Set(ids)); setFollowingLoaded(true); }).catch(() => { });
       }
     };
 
@@ -5505,7 +4819,7 @@ function MainLayoutContent({ children }: { children: React.ReactNode }) {
   };
 
   const storyValue = useMemo(() => ({ hasActiveStory, setHasActiveStory, showStoryViewer, setShowStoryViewer, storyViewingUserId, setStoryViewingUserId, showStoryCreator, setShowStoryCreator: openStoryCreator, showCreatePost, setShowCreatePost, showCreateArticle, setShowCreateArticle, editArticleId, setEditArticleId, showCreateContent, setShowCreateContent, adStory, setAdStory, articleRefreshKey, triggerArticleRefresh }), [hasActiveStory, showStoryViewer, storyViewingUserId, showStoryCreator, openStoryCreator, showCreatePost, showCreateArticle, editArticleId, showCreateContent, adStory, articleRefreshKey, triggerArticleRefresh]);
-  const followingContextValue = useMemo(() => ({ following, toggleFollow }), [following, toggleFollow]);
+  const followingContextValue = useMemo(() => ({ following, followingLoaded, toggleFollow }), [following, followingLoaded, toggleFollow]);
 
   // Block all internal navigation on custom domain — only the profile page should be visible
   useEffect(() => {
@@ -5631,7 +4945,7 @@ function MainLayoutContent({ children }: { children: React.ReactNode }) {
                   {showStoryViewer && <StoryViewer onClose={() => { setShowStoryViewer(false); setStoryViewingUserId(null); }} viewingUserId={storyViewingUserId} isAuthModalOpen={!!authModal} />}
                   {adStory && <AdStoryViewer ad={adStory} onClose={() => setAdStory(null)} />}
                   {showStoryCreator && <StoryCreator key={storyCreatorKey} onClose={() => setShowStoryCreator(false)} onPublish={() => { setHasActiveStory(true); }} />}
-                  {showCreatePost && <CreatePostModal onClose={() => setShowCreatePost(false)} />}
+                  {showCreatePost && <PostComposer startIn={composerStart} onClose={() => { setShowCreatePost(false); setComposerStart("compose"); }} />}
                   <CreateContentModal isOpen={showCreateContent} onClose={() => setShowCreateContent(false)} />
                   {showCreateArticle && <ArticleCreator editArticleId={editArticleId} onClose={() => { setShowCreateArticle(false); setEditArticleId(null); }} />}
                   {showCircleUpgrade && <CircleUpgradeForm onSubmit={handleCircleUpgrade} loading={circleUpgradeLoading} onClose={() => setShowCircleUpgrade(false)} />}

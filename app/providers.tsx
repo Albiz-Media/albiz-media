@@ -2,7 +2,9 @@
 
 import { SessionProvider } from "next-auth/react";
 import type { Session } from "next-auth";
+import { AppToaster } from "./components/AppToaster";
 import { BanGuard } from "./components/BanGuard";
+import { NoticeToast } from "./components/NoticeToast";
 import { HostContext } from "./lib/contexts";
 
 /**
@@ -31,6 +33,8 @@ export function Providers({
     <SessionProvider session={session}>
       <HostContext.Provider value={{ isCustomDomain }}>
         <BanGuard />
+        <NoticeToast />
+        <AppToaster />
         {children}
       </HostContext.Provider>
     </SessionProvider>

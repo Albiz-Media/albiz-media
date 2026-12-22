@@ -134,6 +134,29 @@ export function resetPasswordTemplate({ name, token }: { name: string; token: st
   return { subject, html };
 }
 
+/** The reset email for an admin account. The link opens the admin address, not the website. */
+export function adminResetPasswordTemplate({ name, url }: { name: string; url: string }) {
+  const safeName = name.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+  const subject = "Reset your Albiz admin password";
+  const html = baseTemplate(`
+    <h1 style="margin:0 0 8px;color:${TEXT_PRIMARY};font-size:22px;font-weight:700;line-height:1.3;">
+      Reset your admin password
+    </h1>
+    <p style="margin:0 0 4px;color:${TEXT_MUTED};font-size:14px;line-height:1.6;">
+      Hi ${safeName},
+    </p>
+    <p style="margin:0;color:${TEXT_MUTED};font-size:14px;line-height:1.6;">
+      We received a request to reset the password for your Albiz admin account. Click the button below to choose a new password. You will be signed out everywhere.
+    </p>
+    ${ctaButton("Choose a new password", url)}
+    ${fallbackLink("Reset link", url)}
+    <p style="margin:24px 0 0;padding-top:24px;border-top:1px solid ${BORDER};color:#a3a3a3;font-size:12px;line-height:1.5;">
+      This link works once and expires in 1 hour. If you didn&apos;t request it, you can safely ignore this email &mdash; your password will not be changed.
+    </p>
+  `);
+  return { subject, html };
+}
+
 // ─── Two-Factor Authentication ────────────────────────────────────────────────
 
 export function twoFactorCodeTemplate({ name, code }: { name: string; code: string }) {
@@ -153,6 +176,33 @@ export function twoFactorCodeTemplate({ name, code }: { name: string; code: stri
     </div>
     <p style="margin:24px 0 0;padding-top:24px;border-top:1px solid ${BORDER};color:#a3a3a3;font-size:12px;line-height:1.5;">
       This code expires in 10 minutes. If you didn&apos;t try to sign in, you can safely ignore this email.
+    </p>
+  `);
+  return { subject, html };
+}
+
+// ─── Sign-up code (mobile app) ────────────────────────────────────────────────
+
+const escapeHtml = (text: string) =>
+  text.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
+
+export function signUpCodeTemplate({ name, code }: { name: string; code: string }) {
+  const subject = `${code} is your Albiz verification code`;
+  const html = baseTemplate(`
+    <h1 style="margin:0 0 8px;color:${TEXT_PRIMARY};font-size:22px;font-weight:700;line-height:1.3;">
+      Verify your email
+    </h1>
+    <p style="margin:0 0 4px;color:${TEXT_MUTED};font-size:14px;line-height:1.6;">
+      Hi ${escapeHtml(name)},
+    </p>
+    <p style="margin:0 0 20px;color:${TEXT_MUTED};font-size:14px;line-height:1.6;">
+      Enter this code in the Albiz app to confirm your email address and activate your account.
+    </p>
+    <div style="margin:0 0 20px;padding:16px;background:${BG};border-radius:12px;text-align:center;">
+      <span style="font-size:32px;font-weight:700;letter-spacing:8px;color:${TEXT_PRIMARY};">${code}</span>
+    </div>
+    <p style="margin:24px 0 0;padding-top:24px;border-top:1px solid ${BORDER};color:#a3a3a3;font-size:12px;line-height:1.5;">
+      This code expires in 10 minutes. If you didn&apos;t create an Albiz account, you can safely ignore this email.
     </p>
   `);
   return { subject, html };
@@ -255,3 +305,48 @@ export const EMAIL_TEMPLATES = [
       }),
   },
 ];
+
+// ─── Account actions ──────────────────────────────────────────────────────────
+
+export function accountCodeTemplate({ name, code }: { name: string; code: string }) {
+  const subject = `${code} is your Albiz confirmation code`;
+  const html = baseTemplate(`
+    <h1 style="margin:0 0 8px;color:${TEXT_PRIMARY};font-size:22px;font-weight:700;line-height:1.3;">
+      Confirm it&apos;s you
+    </h1>
+    <p style="margin:0 0 4px;color:${TEXT_MUTED};font-size:14px;line-height:1.6;">
+      Hi ${escapeHtml(name)},
+    </p>
+    <p style="margin:0 0 20px;color:${TEXT_MUTED};font-size:14px;line-height:1.6;">
+      Use this code to confirm the change to your Albiz account.
+    </p>
+    <div style="margin:0 0 20px;padding:16px;background:${BG};border-radius:12px;text-align:center;">
+      <span style="font-size:32px;font-weight:700;letter-spacing:8px;color:${TEXT_PRIMARY};">${code}</span>
+    </div>
+    <p style="margin:24px 0 0;padding-top:24px;border-top:1px solid ${BORDER};color:#a3a3a3;font-size:12px;line-height:1.5;">
+      This code expires in 10 minutes. If you didn&apos;t ask for it, change your password.
+    </p>
+  `);
+  return { subject, html };
+}
+
+export function deletionScheduledTemplate({ name, date }: { name: string; date: string }) {
+  const subject = `Your Albiz account will be deleted on ${date}`;
+  const html = baseTemplate(`
+    <h1 style="margin:0 0 8px;color:${TEXT_PRIMARY};font-size:22px;font-weight:700;line-height:1.3;">
+      Your account is set to be deleted
+    </h1>
+    <p style="margin:0 0 4px;color:${TEXT_MUTED};font-size:14px;line-height:1.6;">
+      Hi ${escapeHtml(name)},
+    </p>
+    <p style="margin:0 0 20px;color:${TEXT_MUTED};font-size:14px;line-height:1.6;">
+      Your account is hidden now and will be deleted on <strong>${date}</strong>.
+      To keep it, sign in before that day.
+    </p>
+    ${ctaButton("Keep my account", `${APP_URL}/?auth=login`)}
+    <p style="margin:24px 0 0;padding-top:24px;border-top:1px solid ${BORDER};color:#a3a3a3;font-size:12px;line-height:1.5;">
+      If you didn&apos;t ask for this, sign in now and change your password.
+    </p>
+  `);
+  return { subject, html };
+}

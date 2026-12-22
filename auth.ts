@@ -5,19 +5,23 @@ import { comparePassword, verifyAutoLoginToken } from "@/app/lib/auth-crypto";
 import { verifyFirebaseIdToken } from "@/lib/firebase-admin";
 import { authConfig } from "./auth.config";
 import { blobStorageService } from "@/lib/blob-storage";
-import { randomInt } from "crypto";
 import { extractIp } from "@/lib/extract-ip";
 import { countAttempt, undoAttempt, clearAttempts } from "@/lib/login-throttle";
-import { rateLimit } from "@/lib/rate-limit";
-import { sendEmail } from "@/app/lib/email";
-import { twoFactorCodeTemplate } from "@/app/lib/email-templates";
+import { noteDeletionCancelled } from "@/app/lib/web-notice";
+import { reactivate } from "@/server/services/accounts";
+import { checkSignInCode, sendSignInCode } from "@/server/auth/two-factor";
+import { createWebSession, endSession, isWebSessionLive, webSessionHasVersion } from "@/server/auth/sessions";
 
 // Limits on wrong guesses. Correct sign-ins are never counted.
 const PASSWORD_WINDOW_MS = 15 * 60_000;
 const MAX_PASSWORD_FAILURES_PER_EMAIL = 10;
 const MAX_PASSWORD_FAILURES_PER_IP = 30;
-const CODE_LIFETIME_MS = 10 * 60_000;
-const MAX_WRONG_CODES = 5;
+
+/** Where a sign-in came from, for the list of active sessions. */
+const signInSource = (request: Request | undefined) => ({
+  userAgent: request?.headers.get("user-agent") ?? null,
+  ip: request ? extractIp(request) : null,
+});
 
 /** A refusal the browser can tell apart: `code` is returned by signIn(). */
 class SignInRefused extends CredentialsSignin {
@@ -27,49 +31,17 @@ class SignInRefused extends CredentialsSignin {
   }
 }
 
-/** Checks an emailed two-factor code and uses it up. Wrong guesses are limited. */
-async function consumeTwoFactorCode(
-  user: { id: number; twoFactorEmailCode: string | null; twoFactorEmailCodeExpiry: Date | null },
-  submitted: string,
-): Promise<boolean> {
-  const expiry = user.twoFactorEmailCodeExpiry;
-  if (!user.twoFactorEmailCode || !expiry || expiry < new Date()) return false;
-
-  const clearCode = () =>
-    prisma.user.update({
-      where: { id: user.id },
-      data: { twoFactorEmailCode: null, twoFactorEmailCodeExpiry: null },
-    });
-
-  // Keyed on the expiry, so each newly sent code gets a fresh allowance.
-  const codeKey = `2fa:${user.id}:${expiry.getTime()}`;
-  const guess = await countAttempt(codeKey, CODE_LIFETIME_MS);
-  if (guess > MAX_WRONG_CODES || user.twoFactorEmailCode !== String(submitted)) {
-    if (guess >= MAX_WRONG_CODES) await clearCode();
-    return false;
-  }
-  await clearAttempts(codeKey);
-  await clearCode();
-  return true;
-}
-
-/** Emails a new code. Shares its send limit with /api/auth/login. */
-async function sendTwoFactorCode(user: { id: number; name: string; email: string }): Promise<void> {
-  const limit = await rateLimit(`2fa-send:${user.id}`, 3, 10 * 60_000);
-  if (!limit.allowed) throw new SignInRefused("2fa_send_limit");
-
-  const code = String(randomInt(100000, 1000000));
-  await prisma.user.update({
-    where: { id: user.id },
-    data: { twoFactorEmailCode: code, twoFactorEmailCodeExpiry: new Date(Date.now() + CODE_LIFETIME_MS) },
-  });
-  const { subject, html } = twoFactorCodeTemplate({ name: user.name, code });
-  await sendEmail({ to: user.email, subject, html, templateKey: "2fa-code" });
-}
-
 export const { handlers, auth, signIn, signOut } = NextAuth({
   ...authConfig,
   trustHost: true,
+  events: {
+    // Logout marks the session ended. With cookie sign-in the event carries the token.
+    async signOut(message: any) {
+      const sessionId = message?.token?.sessionId;
+      if (!sessionId) return;
+      await endSession(sessionId, "LOGOUT").catch((error) => console.error("[auth] could not end the session:", error));
+    },
+  },
   providers: [
     Credentials({
       id: "firebase",
@@ -78,7 +50,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         idToken: { label: "Firebase ID Token", type: "text" },
         twoFactorCode: { label: "2FA Code", type: "text" },
       },
-      async authorize(credentials) {
+      async authorize(credentials, request) {
         const idToken = credentials?.idToken as string | undefined;
         if (!idToken) return null;
 
@@ -137,20 +109,15 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         if (dbUser.twoFactorEnabled) {
           const twoFactorCode = credentials?.twoFactorCode as string | undefined;
           if (!twoFactorCode) {
-            await sendTwoFactorCode(dbUser);
-            throw new SignInRefused("2fa_required");
+            const { sent } = await sendSignInCode(dbUser);
+            throw new SignInRefused(sent ? "2fa_required" : "2fa_send_limit");
           }
-          if (!(await consumeTwoFactorCode(dbUser, twoFactorCode))) {
+          if (!(await checkSignInCode(dbUser.id, twoFactorCode, { consume: true }))) {
             throw new SignInRefused("2fa_invalid");
           }
         }
 
-        if (dbUser.deactivatedAt) {
-          await prisma.user.update({
-            where: { id: dbUser.id },
-            data: { deactivatedAt: null, reactivationDate: null },
-          });
-        }
+        if ((await reactivate(dbUser)).deletionCancelled) await noteDeletionCancelled();
 
         return {
           id: dbUser.id.toString(),
@@ -158,6 +125,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           email: dbUser.email,
           image: dbUser.avatar,
           role: dbUser.role,
+          signInSource: signInSource(request),
         };
       },
     }),
@@ -176,14 +144,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           if (!userId) return null;
 
           const user = await prisma.user.findUnique({ where: { id: userId } });
-          if (!user || user.banned || !user.emailVerified) return null;
+          // With two-factor on, a link alone is not enough: sign in normally.
+          if (!user || user.banned || !user.emailVerified || user.twoFactorEnabled) return null;
 
-          if (user.deactivatedAt) {
-            await prisma.user.update({
-              where: { id: user.id },
-              data: { deactivatedAt: null, reactivationDate: null },
-            });
-          }
+          if ((await reactivate(user)).deletionCancelled) await noteDeletionCancelled();
 
           return {
             id: user.id.toString(),
@@ -191,6 +155,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             email: user.email,
             image: user.avatar,
             role: user.role,
+            signInSource: signInSource(request),
           };
         }
 
@@ -224,15 +189,12 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         if (user.twoFactorEnabled) {
           const twoFactorCode = credentials.twoFactorCode as string | undefined;
           if (!twoFactorCode) throw new Error("2FA_REQUIRED");
-          if (!(await consumeTwoFactorCode(user, twoFactorCode))) throw new Error("2FA_INVALID");
+          if (!(await checkSignInCode(user.id, twoFactorCode, { consume: true }))) {
+            throw new Error("2FA_INVALID");
+          }
         }
 
-        if (user.deactivatedAt) {
-          await prisma.user.update({
-            where: { id: user.id },
-            data: { deactivatedAt: null, reactivationDate: null },
-          });
-        }
+        if ((await reactivate(user)).deletionCancelled) await noteDeletionCancelled();
 
         return {
           id: user.id.toString(),
@@ -240,6 +202,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           email: user.email,
           image: user.avatar,
           role: user.role,
+          signInSource: signInSource(request),
         };
       },
     }),
@@ -278,6 +241,17 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           }
         } catch {}
         token.sub = user.id?.toString();
+        try {
+          token.sessionId = await createWebSession({
+            userId: parseInt(user.id),
+            sessionVersion: token.sessionVersion ?? 1,
+            ...user.signInSource,
+          });
+        } catch (error) {
+          console.error("[auth] could not record the session:", error); // sign-in still works
+        }
+      } else if (token.sessionId && !(await isWebSessionLive(token.sessionId))) {
+        return null; // ended from another device, or the password was reset
       }
       // Backfill missing profile fields for old JWT tokens (one-time migration)
       if (!trigger && token.sub && !token.handle) {
@@ -297,7 +271,6 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             },
           });
           if (dbUser) {
-            token.sessionVersion = dbUser.sessionVersion ?? 1;
             token.role = dbUser.role;
             token.canPost = dbUser.canPost;
             token.handle = dbUser.handle;
@@ -327,7 +300,11 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             },
           });
           if (dbUser) {
-            token.sessionVersion = dbUser.sessionVersion ?? 1;
+            // The new version is taken over only by a sign-in recorded for it,
+            // otherwise an old cookie could outlive a password reset.
+            if (await webSessionHasVersion(token.sessionId, dbUser.sessionVersion)) {
+              token.sessionVersion = dbUser.sessionVersion;
+            }
             token.role = dbUser.role;
             token.canPost = dbUser.canPost;
             token.handle = dbUser.handle;
@@ -346,6 +323,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         // Hydrate session entirely from the JWT — no DB query needed here (H-18)
         (session.user as any).id = parseInt(token.sub);
         (session.user as any).role = token.role;
+        (session.user as any).sessionId = token.sessionId;
         (session.user as any).sessionVersion = token.sessionVersion ?? 1;
         (session.user as any).canPost = token.canPost;
         (session.user as any).handle = token.handle;

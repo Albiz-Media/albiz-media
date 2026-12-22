@@ -6,11 +6,12 @@ import { sendEmail } from "@/app/lib/email";
 import { verifyEmailTemplate } from "@/app/lib/email-templates";
 import { rateLimit } from "@/lib/rate-limit";
 import { extractIp } from "@/lib/audit";
+import { findUserByEmail } from "@/server/services/accounts";
 
 export async function POST(request: Request) {
   const { email } = await request.json();
 
-  if (!email) {
+  if (typeof email !== "string" || !email.trim()) {
     return NextResponse.json({ error: "Email is required" }, { status: 400 });
   }
 
@@ -30,7 +31,7 @@ export async function POST(request: Request) {
     });
   }
 
-  const user = await prisma.user.findUnique({ where: { email } });
+  const user = await findUserByEmail(email);
 
   if (!user) {
     // Don't reveal whether account exists
@@ -50,7 +51,7 @@ export async function POST(request: Request) {
   });
 
   const { subject, html } = verifyEmailTemplate({ name: user.name, token });
-  await sendEmail({ to: email, subject, html, templateKey: "verify-email" });
+  await sendEmail({ to: user.email, subject, html, templateKey: "verify-email" });
 
   return NextResponse.json({ success: true });
 }

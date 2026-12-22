@@ -1,3 +1,4 @@
+import { requireAdminSession } from "@/app/lib/auth-guards";
 import { NextResponse, NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { notifyAdmin } from "@/lib/admin-notifier";
@@ -16,15 +17,6 @@ import {
 // could never reach the admin ads page this route backs in the first place.
 // Left the enforcement unchanged (ADMIN only, matching every other admin ads
 // route) and corrected the comment instead of silently widening access.
-async function requireAdAccess(request: NextRequest) {
-  const authUser = await getAuthUser(request);
-  if (!authUser) return { error: unauthorized() as Response, authUser: null };
-  if (authUser.role !== "ADMIN") {
-    return { error: NextResponse.json({ error: "Forbidden" }, { status: 403 }), authUser: null };
-  }
-  return { error: null, authUser };
-}
-
 async function getAdSettings() {
   const row = await prisma.adminSetting.findUnique({ where: { key: AD_SETTINGS_KEY } });
   return { ...DEFAULT_AD_SETTINGS, ...(row?.value as object | undefined) };
@@ -35,8 +27,8 @@ export async function GET(request: NextRequest) {
   // campaign financials (via serializeCampaign) to any caller, while every
   // sibling mutation handler in this file correctly gated on requireAdAccess
   // (audit finding C-5).
-  const { error } = await requireAdAccess(request);
-  if (error) return error;
+  const guard = await requireAdminSession(request);
+  if (guard.error) return guard.error;
   try {
     const { searchParams } = new URL(request.url);
     const status = searchParams.get("status"); // "active" | "paused" | ... | null
@@ -69,8 +61,9 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    const { error, authUser } = await requireAdAccess(request);
-    if (error) return error;
+    const guard = await requireAdminSession(request);
+    if (guard.error) return guard.error;
+    const authUser = guard.user;
 
     const body = await request.json();
     const name = String(body.name ?? "").trim();

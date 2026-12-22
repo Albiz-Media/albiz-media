@@ -10,7 +10,7 @@ const APP_URL = process.env.APP_URL || "http://localhost:3000";
 
 async function getAuthor(handle: string) {
   const user = await prisma.user.findUnique({
-    where: { handle },
+    where: { handle, deactivatedAt: null },
     select: {
       id: true,
       name: true,

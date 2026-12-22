@@ -23,6 +23,14 @@ testing, so nothing is emailed to them.
 - Lower the DNS TTL to 300 seconds.
 - Check `AUTH_SECRET`/`NEXTAUTH_SECRET` equal Vercel's.
 
+## Admin and phone API on their own hosts (optional, can be a separate day)
+
+The cutover works with the website container answering everything. To give the
+admin and the phone API their own addresses, follow [admin-split.md](admin-split.md)
+after the cutover has settled, not in the same hour. Make sure the secret
+`ADMIN_AUTH_SECRET` exists before the first deploy of this version: every admin
+signs in again at `/admin` with it.
+
 ## Cutover
 
 1. **Stop everything that writes through Vercel:** pause the Vercel project

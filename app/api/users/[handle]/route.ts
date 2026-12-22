@@ -1,8 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { recountFollowCountsSafe } from "@/lib/follow-counts";
 import { prisma } from "@/lib/prisma";
 import { getAuthUser, unauthorized } from "@/app/lib/auth";
-import { comparePassword } from "@/app/lib/auth-crypto";
 import { blobStorageService } from "@/lib/blob-storage";
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ handle: string }> }) {
@@ -35,6 +33,12 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 
     if (!user) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
+    }
+    // Deactivated and waiting-for-deletion accounts are hidden. The owner cannot be here
+    // signed in, but an admin may look.
+    if (user.deactivatedAt) {
+      const viewer = await getAuthUser(request).catch(() => null);
+      if (!viewer || viewer.role !== "ADMIN") return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
     // Fetch showBranding via raw SQL (column may not exist on older DB migrations)
@@ -339,111 +343,6 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     return NextResponse.json({ error: "Unknown action" }, { status: 400 });
   } catch (err: any) {
     console.error("[PATCH /api/users/[handle]]", err);
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
-  }
-}
-
-export async function DELETE(request: NextRequest, { params }: { params: Promise<{ handle: string }> }) {
-  const { handle } = await params;
-  const authUser = await getAuthUser(request);
-  if (!authUser) return unauthorized();
-
-  try {
-    const body = await request.json();
-    const { password } = body;
-
-    if (!password) {
-      return NextResponse.json({ error: "Password is required" }, { status: 400 });
-    }
-
-    const user = await prisma.user.findUnique({ where: { handle } });
-
-    if (!user) {
-      return NextResponse.json({ error: "User not found" }, { status: 404 });
-    }
-
-    if (authUser.id !== user.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
-    }
-
-    // Validate password using hash comparison
-    const isPasswordValid = await comparePassword(password, user.password);
-    if (!isPasswordValid) {
-      return NextResponse.json({ error: "Incorrect password" }, { status: 401 });
-    }
-
-    // All-or-nothing: previously these ran as separate statements, so a failure
-    // part-way (e.g. a foreign-key error) left a half-deleted account.
-    // People whose follower/following numbers change when this account goes away.
-    const followEdges = await prisma.userFollow.findMany({
-      where: { OR: [{ followerId: user.id }, { followingId: user.id }] },
-      select: { followerId: true, followingId: true },
-    });
-    const affectedUserIds = [...new Set(followEdges.flatMap(e => [e.followerId, e.followingId]))].filter(id => id !== user.id);
-
-    await prisma.$transaction(async (tx) => {
-      // Reports this user filed reference them through a required relation and
-      // would block deletion; they are removed with the account.
-      await tx.contentReport.deleteMany({ where: { reporterId: user.id } });
-
-      // Delete related records in the correct order to avoid foreign key constraints
-      // Delete post comments and likes first
-      await tx.postComment.deleteMany({ where: { post: { userId: user.id } } });
-      await tx.postLike.deleteMany({ where: { post: { userId: user.id } } });
-
-      // Delete posts
-      await tx.post.deleteMany({ where: { userId: user.id } });
-
-      // Delete notifications
-      await tx.notification.deleteMany({ where: { userId: user.id } });
-
-      // Delete conversations and messages
-      await tx.message.deleteMany({ where: { conversation: { userId: user.id } } });
-      await tx.conversation.deleteMany({ where: { userId: user.id } });
-
-      // Delete follow relationships
-      await tx.userFollow.deleteMany({ where: { followerId: user.id } });
-      await tx.userFollow.deleteMany({ where: { followingId: user.id } });
-
-      // Delete blocked users
-      await tx.blockedUser.deleteMany({ where: { blockerId: user.id } });
-      await tx.blockedUser.deleteMany({ where: { blockedId: user.id } });
-
-      // Delete stories
-      await tx.story.deleteMany({ where: { userId: user.id } });
-
-      // Delete profile data
-      await tx.userExperience.deleteMany({ where: { userId: user.id } });
-      await tx.userEducation.deleteMany({ where: { userId: user.id } });
-      await tx.userSkill.deleteMany({ where: { userId: user.id } });
-      await tx.userInterest.deleteMany({ where: { userId: user.id } });
-      await tx.userCustomTab.deleteMany({ where: { userId: user.id } });
-      await tx.userHighlight.deleteMany({ where: { userId: user.id } });
-
-      // Delete saved posts
-      await tx.savedPost.deleteMany({ where: { userId: user.id } });
-
-      // Delete social connections and messages
-      await tx.socialMessage.deleteMany({ where: { connection: { userId: user.id } } });
-      await tx.socialConnection.deleteMany({ where: { userId: user.id } });
-
-      // Delete circle upgrade requests
-      await tx.circleUpgradeRequest.deleteMany({ where: { userId: user.id } });
-
-      // Delete auth accounts and sessions
-      await tx.account.deleteMany({ where: { userId: user.id } });
-      await tx.session.deleteMany({ where: { userId: user.id } });
-
-      // Finally delete the user
-      await tx.user.delete({ where: { id: user.id } });
-    }, { timeout: 30000, maxWait: 10000 });
-
-    // Recount for everyone who followed or was followed by the deleted account.
-    await recountFollowCountsSafe(affectedUserIds);
-
-    return NextResponse.json({ success: true });
-  } catch (err: any) {
-    console.error("[DELETE /api/users/[handle]]", err);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }

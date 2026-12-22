@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Albiz deep-link test</title>
+<style>
+  body{font-family:-apple-system,Segoe UI,sans-serif;margin:0;padding:20px;background:#fafafa;color:#1a1a1a}
+  h1{font-size:22px;margin:0 0 4px}
+  p.sub{color:#666;margin:0 0 20px;font-size:14px}
+  h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:#D12B2B;margin:24px 0 8px}
+  a.row{display:block;background:#fff;border:1px solid #e6e6e6;border-radius:12px;padding:12px 14px;margin-bottom:8px;text-decoration:none;color:inherit}
+  a.row b{display:block;font-size:15px}
+  a.row span{display:block;font-size:12px;color:#777;margin-top:2px;word-break:break-all}
+  a.big{display:block;text-align:center;background:#D12B2B;color:#fff;font-weight:800;font-size:18px;padding:16px;border-radius:14px;text-decoration:none;margin-top:16px}
+  .note{font-size:13px;color:#666;margin-top:12px}
+</style>
+</head>
+<body>
+<script>
+  var SCHEME = 'albizdev://';
+  var q = new URLSearchParams(location.search).get('to');
+  if (q) {
+    document.write('<h1>Open in Albiz</h1><p class="sub">' + q + '</p>' +
+      '<a class="big" href="' + SCHEME + q + '">Open in Albiz</a>' +
+      '<p class="note">If nothing happens, the app is not installed on this phone.</p>');
+    setTimeout(function(){ location.href = SCHEME + q; }, 300);
+  } else {
+    var groups = [
+      ['A. Signed in', [
+        ['Article: Fintech trends in the UAE', 'article/1'],
+        ['Post by Mei Tanaka', 'posts/7'],
+        ['Article, focus on comment 1', 'article/1?comment=1'],
+        ['Profile: Ravi Author (handle)', 'test_author'],
+        ['Profile: Ravi Author (/p/)', 'p/test_author'],
+        ['Hashtag #phase1test', 'hashtag/phase1test'],
+        ['Notifications', 'notifications'],
+        ['Missing article (not found screen)', 'article/99999'],
+        ['Not in the app yet: settings', 'settings'],
+        ['Not in the app yet: explore', 'explore'],
+        ['Not in the app yet: messages', 'messages']
+      ]]
+    ];
+    var h = '<h1>Albiz deep-link test</h1><p class="sub">Tap a row. iOS asks &ldquo;Open in Albiz Dev?&rdquo; &rarr; Open.</p>';
+    groups.forEach(function(g){
+      h += '<h2>' + g[0] + '</h2>';
+      g[1].forEach(function(r){
+        h += '<a class="row" href="' + SCHEME + r[1] + '"><b>' + r[0] + '</b><span>' + SCHEME + r[1] + '</span></a>';
+      });
+    });
+    document.write(h);
+  }
+</script>
+</body>
+</html>

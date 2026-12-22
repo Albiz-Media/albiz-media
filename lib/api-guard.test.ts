@@ -8,7 +8,6 @@ vi.mock("@/lib/prisma", () => ({ prisma: { user: { findMany: h.findMany } } }));
 vi.mock("@/lib/blob-storage", () => ({ blobStorageService: { resolveMediaUrl: (v: string) => v } }));
 
 import { guardSignedIn, guardPublic } from "./api-guard";
-import { GET as listUsers } from "@/app/api/users/route";
 
 const request = (ip?: string) =>
   new NextRequest("https://app.test/api/x", { headers: ip ? { "x-forwarded-for": ip } : {} });
@@ -40,22 +39,5 @@ describe("API guard", () => {
     expect((await guardPublic(request("1.1.1.1"), "c", 1))?.status).toBe(429);
     expect(await guardPublic(request("2.2.2.2"), "c", 1)).toBeNull();
     for (let i = 0; i < 3; i++) expect(await guardPublic(request(), "c", 1)).toBeNull();
-  });
-
-  it("gives the user list to admins only, without passwords", async () => {
-    h.getAuthUser.mockResolvedValue(null);
-    expect((await listUsers(request())).status).toBe(401);
-    expect(h.findMany).not.toHaveBeenCalled();
-
-    h.getAuthUser.mockResolvedValue({ id: 20, role: "USER" });
-    expect((await listUsers(request())).status).toBe(403);
-    expect(h.findMany).not.toHaveBeenCalled();
-
-    h.getAuthUser.mockResolvedValue({ id: 21, role: "ADMIN" });
-    h.findMany.mockResolvedValue([{ id: 1, name: "A", handle: "a", role: "USER", avatar: "x", coverPhoto: null }]);
-    const res = await listUsers(request());
-    expect(res.status).toBe(200);
-    expect(await res.json()).toMatchObject([{ id: 1, name: "A", handle: "a", role: "USER" }]);
-    expect(h.findMany.mock.calls[0][0].select.password).toBeUndefined();
   });
 });

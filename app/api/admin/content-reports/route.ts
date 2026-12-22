@@ -1,12 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getAuthUser, unauthorized } from "@/app/lib/auth";
+import { pushLater } from "@/lib/push-later";
+import { requireAdminSession } from "@/app/lib/auth-guards";
 import { logActivity } from "@/lib/activity-logger";
+import { bumpCommentCount } from "@/lib/comment-count";
 
 export async function GET(request: NextRequest) {
-  const authUser = await getAuthUser(request);
-  if (!authUser) return unauthorized();
-  if (authUser.role !== "ADMIN") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  const guard = await requireAdminSession(request);
+  if (guard.error) return guard.error;
+  const authUser = guard.user;
 
   const { searchParams } = new URL(request.url);
   const status = (searchParams.get("status") || "PENDING").toUpperCase();
@@ -17,37 +19,47 @@ export async function GET(request: NextRequest) {
   const reportFilter: any = {};
   if (status !== "ALL") reportFilter.status = status;
 
-  const postWhere = { contentReports: { some: reportFilter } };
+  // One entry per reported post, and one per reported comment (a comment is judged on its own:
+  // removing it must never remove the post it is under).
+  const groups = await prisma.contentReport.groupBy({
+    by: ["postId", "commentId"],
+    where: reportFilter,
+    _max: { createdAt: true },
+    orderBy: [{ _max: { createdAt: "desc" } }, { postId: "desc" }],
+  });
+  const total = groups.length;
+  const pageGroups = groups.slice(offset, offset + limit);
 
-  const [posts, total] = await Promise.all([
-    prisma.post.findMany({
-      where: postWhere,
-      include: {
-        user: { select: { id: true, name: true, handle: true, avatar: true } },
-        contentReports: {
-          where: reportFilter,
-          include: {
-            reporter: { select: { id: true, name: true, handle: true, avatar: true } },
-            resolver: { select: { id: true, name: true, handle: true } },
-          },
-          orderBy: { createdAt: "desc" },
+  const reports = pageGroups.length
+    ? await prisma.contentReport.findMany({
+        where: { ...reportFilter, OR: pageGroups.map((g) => ({ postId: g.postId, commentId: g.commentId })) },
+        include: {
+          reporter: { select: { id: true, name: true, handle: true, avatar: true } },
+          resolver: { select: { id: true, name: true, handle: true } },
+          comment: { select: { id: true, text: true, parentId: true, createdAt: true, user: { select: { id: true, name: true, handle: true, avatar: true } } } },
         },
-      },
-      orderBy: { id: "desc" },
-      skip: offset,
-      take: limit,
-    }),
-    prisma.post.count({ where: postWhere }),
-  ]);
+        orderBy: { createdAt: "desc" },
+      })
+    : [];
+  const posts = await prisma.post.findMany({
+    where: { id: { in: [...new Set(pageGroups.map((g) => g.postId))] } },
+    include: { user: { select: { id: true, name: true, handle: true, avatar: true } } },
+  });
+  const postById = new Map(posts.map((p) => [p.id, p]));
 
-  const data = posts.map(({ contentReports, ...post }) => ({
-    postId: post.id,
-    post,
-    reportCount: contentReports.length,
-    reasons: [...new Set(contentReports.map((r) => r.reason))],
-    reports: contentReports,
-    latestReportedAt: contentReports[0]?.createdAt ?? null,
-  }));
+  const data = pageGroups.map((g) => {
+    const mine = reports.filter((r) => r.postId === g.postId && r.commentId === g.commentId);
+    return {
+      postId: g.postId,
+      commentId: g.commentId,
+      post: postById.get(g.postId) ?? null,
+      comment: mine[0]?.comment ?? null,
+      reportCount: mine.length,
+      reasons: [...new Set(mine.map((r) => r.reason))],
+      reports: mine.map(({ comment, ...report }) => report),
+      latestReportedAt: mine[0]?.createdAt ?? null,
+    };
+  });
 
   return NextResponse.json({
     success: true,
@@ -57,20 +69,50 @@ export async function GET(request: NextRequest) {
 }
 
 export async function PATCH(request: NextRequest) {
-  const authUser = await getAuthUser(request);
-  if (!authUser) return unauthorized();
-  if (authUser.role !== "ADMIN") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  const guard = await requireAdminSession(request);
+  if (guard.error) return guard.error;
+  const authUser = guard.user;
 
-  const { postId, action, reason } = await request.json();
+  const { postId, commentId, action, reason } = await request.json();
   if (!postId || !action) return NextResponse.json({ error: "postId and action are required" }, { status: 400 });
   if (!["dismiss", "remove"].includes(action)) return NextResponse.json({ error: "Invalid action" }, { status: 400 });
 
   const now = new Date();
   const numPostId = Number(postId);
 
+  // A reported comment: dismissing clears its reports, removing deletes the comment (and its
+  // replies) and tells its author. The post itself is never touched.
+  if (commentId) {
+    const numCommentId = Number(commentId);
+    if (action === "dismiss") {
+      await prisma.contentReport.updateMany({
+        where: { postId: numPostId, commentId: numCommentId, status: "PENDING" },
+        data: { status: "DISMISSED", resolvedBy: authUser.id, resolvedAt: now, resolution: reason || "Comment reviewed and found compliant" },
+      });
+      logActivity({ eventType: "CONTENT_MODERATED", userId: authUser.id, meta: `dismissed reports on comment #${numCommentId}` });
+      return NextResponse.json({ success: true });
+    }
+
+    const comment = await prisma.postComment.findFirst({ where: { id: numCommentId, postId: numPostId }, select: { id: true, userId: true, text: true } });
+    if (!comment) return NextResponse.json({ error: "Comment not found" }, { status: 404 });
+    const removed = 1 + (await prisma.postComment.count({ where: { parentId: comment.id } }));
+    await prisma.postComment.delete({ where: { id: comment.id } }); // its replies and reports go with it
+    await bumpCommentCount(numPostId, -removed);
+
+    const why = reason || "Your comment was removed for violating community guidelines.";
+    try {
+      await prisma.notification.create({
+        data: { type: "POST_REMOVED", userId: comment.userId, recipientId: comment.userId, time: now.toISOString(), group: "TODAY", unread: true, postPreview: comment.text.slice(0, 100), message: why },
+      });
+    } catch {}
+    pushLater(comment.userId, { kind: "POST_REMOVED", entityId: numPostId, title: "Comment removed", body: why, url: "/" });
+    logActivity({ eventType: "CONTENT_MODERATED", userId: authUser.id, meta: `removed comment #${numCommentId} on post #${numPostId}` });
+    return NextResponse.json({ success: true });
+  }
+
   if (action === "dismiss") {
     await prisma.contentReport.updateMany({
-      where: { postId: numPostId, status: "PENDING" },
+      where: { postId: numPostId, commentId: null, status: "PENDING" },
       data: {
         status: "DISMISSED",
         resolvedBy: authUser.id,
@@ -114,14 +156,13 @@ export async function PATCH(request: NextRequest) {
         });
       } catch {}
 
-      try {
-        const { sendPushToUser } = await import("@/lib/fcm-send");
-        await sendPushToUser(post.userId, {
-          title: "Post removed",
-          body: reason || "Your post was removed for violating community guidelines.",
-          url: "/",
-        });
-      } catch {}
+      pushLater(post.userId, {
+        kind: "POST_REMOVED",
+        entityId: post.id,
+        title: "Post removed",
+        body: reason || "Your post was removed for violating community guidelines.",
+        url: "/",
+      });
     }
 
     const postTitle = post.title || post.content?.slice(0, 60) || "Untitled";

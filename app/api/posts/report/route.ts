@@ -3,6 +3,7 @@ import { fileContentReport } from "@/lib/content-report";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAuthUser, unauthorized } from "@/app/lib/auth";
+import { canViewPost, viewerFromUser } from "@/lib/post-visibility";
 
 /**
  * This endpoint previously only flipped Post.flagged/flagReason directly and
@@ -28,10 +29,10 @@ export async function POST(request: NextRequest) {
 
     const post = await prisma.post.findUnique({
       where: { id: Number(postId) },
-      select: { id: true, title: true, userId: true },
+      select: { id: true, title: true, userId: true, visibility: true },
     });
 
-    if (!post) {
+    if (!post || !canViewPost(viewerFromUser(authUser), post)) {
       return NextResponse.json({ error: "Post not found" }, { status: 404 });
     }
 

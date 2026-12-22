@@ -11,6 +11,11 @@
 #               and set STACK_DATABASE_URL / STACK_DIRECT_URL instead.
 #   realtime    the WebSocket server in realtime/
 #   backup      scheduled pg_dump
+#   admin       the admin container (PORTAL=admin, port 3032)
+#   api         the phone-app API container (PORTAL=api, port 3033)
+# The admin split (docs/deploy/admin-split.md): add `admin` and `api` here and set
+# APP_PORTAL=web, so the website container stops answering /admin and the phone API.
+# Left alone (APP_PORTAL unset = all) the website container answers everything, as before.
 #
 # The database address deliberately does NOT come from DATABASE_URL: a
 # developer's .env points that at their own database, which a container must
@@ -24,6 +29,21 @@ x-db-url: &db-url ${STACK_DATABASE_URL:-postgresql://${POSTGRES_USER:-albiz}:${P
 
 # For migrations and backups: a direct connection, never a transaction pooler.
 x-direct-url: &direct-url ${STACK_DIRECT_URL:-${STACK_DATABASE_URL:-postgresql://${POSTGRES_USER:-albiz}:${POSTGRES_PASSWORD:-}@albiz-db:5432/${POSTGRES_DB:-albiz}}}
+
+# Every app container (website, admin, phone API) gets the same database, the same Redis and the
+# same addresses. Redis is what makes them one system: wrong-password pauses, rate limits and
+# caches the admin writes are shared through it.
+x-app-env: &app-env
+  DATABASE_URL: *db-url
+  DIRECT_URL: *direct-url
+  DB_POOL_MAX: ${DB_POOL_MAX:-10}
+  # Read by /api/health, so it can tell "off" from "stalled".
+  CRON_ENABLED: ${CRON_ENABLED:-false}
+  REALTIME_INTERNAL_URL: http://albiz-realtime:3001
+  # From .env, and overridable from the shell for a local run.
+  APP_URL: ${APP_URL:-http://localhost:${APP_HOST_PORT:-3030}}
+  NEXTAUTH_URL: ${NEXTAUTH_URL:-http://localhost:${APP_HOST_PORT:-3030}}
+  REDIS_URL: redis://albiz-redis:6379
 
 x-logging: &logging
   driver: json-file
@@ -86,21 +106,31 @@ services:
         condition: service_healthy
         required: false
 
+  # Redis: shared state between the app containers. Only on the Docker network (no host port).
+  # Every key the app writes has an expiry, so volatile-lru can always make room.
+  albiz-redis:
+    image: redis:${REDIS_VERSION:-7}-alpine
+    restart: unless-stopped
+    logging: *logging
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "${REDIS_MAXMEMORY:-128mb}", "--maxmemory-policy", "volatile-lru"]
+    volumes:
+      - albiz_redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # The website. With APP_PORTAL=web it answers only website pages and APIs; unset (all) it
+  # answers everything, which is what it did before the admin split.
   albiz-app:
     image: *image
     restart: unless-stopped
     logging: *logging
     env_file: ${STACK_ENV_FILE:-.env}
     environment:
-      DATABASE_URL: *db-url
-      DIRECT_URL: *direct-url
-      DB_POOL_MAX: ${DB_POOL_MAX:-10}
-      # Read by /api/health, so it can tell "off" from "stalled".
-      CRON_ENABLED: ${CRON_ENABLED:-false}
-      REALTIME_INTERNAL_URL: http://albiz-realtime:3001
-      # From .env, and overridable from the shell for a local run.
-      APP_URL: ${APP_URL:-http://localhost:${APP_HOST_PORT:-3030}}
-      NEXTAUTH_URL: ${NEXTAUTH_URL:-http://localhost:${APP_HOST_PORT:-3030}}
+      <<: *app-env
+      PORTAL: ${APP_PORTAL:-all}
     ports:
       # The reverse proxy on the host terminates TLS and proxies here.
       - "127.0.0.1:${APP_HOST_PORT:-3030}:3000"
@@ -110,6 +140,55 @@ services:
       albiz-db:
         condition: service_healthy
         required: false
+      albiz-redis:
+        condition: service_healthy
+      albiz-migrate:
+        condition: service_completed_successfully
+
+  # The admin: pages under /admin and APIs under /api/admin, its own sign-in cookie
+  # (ADMIN_AUTH_SECRET is required), nothing else.
+  albiz-admin:
+    image: *image
+    profiles: [admin]
+    restart: unless-stopped
+    logging: *logging
+    env_file: ${STACK_ENV_FILE:-.env}
+    environment:
+      <<: *app-env
+      PORTAL: admin
+      # Where reset emails send the admin to.
+      ADMIN_URL: ${ADMIN_URL:-http://localhost:${ADMIN_HOST_PORT:-3032}}
+    ports:
+      - "127.0.0.1:${ADMIN_HOST_PORT:-3032}:3000"
+    stop_grace_period: 30s
+    depends_on:
+      albiz-db:
+        condition: service_healthy
+        required: false
+      albiz-redis:
+        condition: service_healthy
+      albiz-migrate:
+        condition: service_completed_successfully
+
+  # The phone app's API: /api/mobile/v1 and nothing else.
+  albiz-api:
+    image: *image
+    profiles: [api]
+    restart: unless-stopped
+    logging: *logging
+    env_file: ${STACK_ENV_FILE:-.env}
+    environment:
+      <<: *app-env
+      PORTAL: api
+    ports:
+      - "127.0.0.1:${API_HOST_PORT:-3033}:3000"
+    stop_grace_period: 30s
+    depends_on:
+      albiz-db:
+        condition: service_healthy
+        required: false
+      albiz-redis:
+        condition: service_healthy
       albiz-migrate:
         condition: service_completed_successfully
 
@@ -269,3 +348,4 @@ configs:
 volumes:
   albiz_pgdata:
   albiz_backups:
+  albiz_redis:

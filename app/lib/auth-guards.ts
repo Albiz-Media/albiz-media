@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAuthUser } from './auth';
 import { prisma } from '@/lib/prisma';
+import { requireAdminCookie } from '@/server/admin-auth/guard';
 
 export type AuthedUser = NonNullable<Awaited<ReturnType<typeof getAuthUser>>>;
 
@@ -35,6 +36,21 @@ export function requireRole(...roles: string[]) {
 
 export async function requireAdmin(request?: NextRequest): Promise<GuardResult> {
   return requireRole('ADMIN')(request);
+}
+
+/**
+ * THE guard of every route under /api/admin: the caller must hold a live admin session, which is
+ * the admin's OWN cookie (server/admin-auth). A website session, a phone token or an ADMIN
+ * signed in only on the website is refused here. Call it first in every exported method (a test
+ * fails the build when one does not). `limit` adds a per-admin calls-per-minute cap for
+ * expensive reads. Changing requests must come from the admin's own origin (CSRF).
+ */
+export async function requireAdminSession(
+  request: NextRequest,
+  limit?: { name: string; perMinute: number },
+): Promise<GuardResult> {
+  const result = await requireAdminCookie(request, { limit });
+  return result.error ? { user: null, error: result.error } : { user: result.user as AuthedUser, error: null };
 }
 
 export async function requireCircle(request?: NextRequest): Promise<GuardResult> {

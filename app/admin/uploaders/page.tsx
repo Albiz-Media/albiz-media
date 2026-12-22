@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
-import { useSession } from "next-auth/react";
+import { useAdminSession } from "../admin-session";
 import { Avatar } from "@/app/components/Avatar";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -441,6 +441,7 @@ function UploaderDetail({
   onDelete: (id: number) => void;
   actionLoading: boolean;
 }) {
+  const { websiteUrl } = useAdminSession(); // the public profile is on the website, not on the admin address
   const banned = uploader.status === "banned" || uploader.banned;
   const canPost = uploader.canPost ?? false;
 
@@ -519,7 +520,7 @@ function UploaderDetail({
       {/* Actions */}
       <div className="px-6 py-4 space-y-2">
         <a
-          href={`/${uploader.handle}`}
+          href={`${websiteUrl}/${uploader.handle}`}
           target="_blank"
           rel="noopener noreferrer"
           className="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border border-border text-sm text-foreground hover:bg-surface-raised transition-colors"
@@ -543,8 +544,8 @@ function UploaderDetail({
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 export default function AdminUploadersPage() {
-  const { data: session } = useSession();
-  const currentAdminId = session?.user ? Number((session.user as any).id) : undefined;
+  const { user: adminUser } = useAdminSession();
+  const currentAdminId = adminUser.id;
 
   const [mainTab, setMainTab] = useState(0);
 

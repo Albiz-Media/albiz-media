@@ -160,20 +160,18 @@ export async function POST(
       // Notification is non-critical
     }
 
-    // Push notification to author (fire-and-forget)
-    try {
-      const { sendPushToUser } = await import("@/lib/fcm-send");
-      await sendPushToUser(post.userId, {
-        title:
-          action === "request_revision" ? "Revision requested"
-          : action === "approve" ? "Article approved"
-          : "Article under review",
-        body: message,
-        url: "/authors/my-articles",
-      });
-    } catch {
-      // Push is non-critical
-    }
+    // Push notification to author (after the response)
+    const { pushLater } = await import("@/lib/push-later");
+    pushLater(post.userId, {
+      kind: "WORKFLOW",
+      entityId: postId,
+      title:
+        action === "request_revision" ? "Revision requested"
+        : action === "approve" ? "Article approved"
+        : "Article under review",
+      body: message,
+      url: "/authors/my-articles",
+    });
 
     // Email notification to author (fire-and-forget)
     if ((action === "request_revision" || action === "approve") && post.user?.email) {

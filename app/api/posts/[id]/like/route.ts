@@ -2,10 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAuthUser, unauthorized } from "@/app/lib/auth";
 import { sendLikeEmail } from "@/lib/circle-email-service";
-import { sendPushToUser } from "@/lib/fcm-send";
+import { pushLater } from "@/lib/push-later";
 import { rateLimit } from "@/lib/rate-limit";
 import { publishToUser } from "@/lib/realtime-publish";
 import { bumpPostLikes } from "@/lib/counters";
+import { canViewPost, viewerFromUser } from "@/lib/post-visibility";
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const authUser = await getAuthUser(request);
@@ -31,8 +32,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       return NextResponse.json({ error: "Action must be 'like' or 'unlike'" }, { status: 400 });
     }
 
-    const rows = await prisma.$queryRaw<any[]>`SELECT likes, "userId" as "ownerId" FROM "Post" WHERE id = ${postId} LIMIT 1`;
-    if (!rows.length) return NextResponse.json({ error: "Post not found" }, { status: 404 });
+    const rows = await prisma.$queryRaw<any[]>`SELECT likes, "userId" as "ownerId", visibility FROM "Post" WHERE id = ${postId} LIMIT 1`;
+    if (!rows.length || !canViewPost(viewerFromUser(authUser), { userId: rows[0].ownerId, visibility: rows[0].visibility })) return NextResponse.json({ error: "Post not found" }, { status: 404 });
 
     // Don't allow post owner to like their own post
     if (userId && rows[0].ownerId === userId) {
@@ -85,11 +86,13 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
             // Browser push
             if (pushEnabled && liker) {
-              sendPushToUser(rows[0].ownerId, {
+              pushLater(rows[0].ownerId, {
+                kind: "LIKE",
+                entityId: postId,
                 title: `${liker.name} liked your post`,
                 body: postPreview.substring(0, 100) || "View the post",
                 url: `/posts/${postId}`,
-              }).catch(() => {});
+              });
             }
 
             // Email notification

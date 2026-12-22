@@ -1,20 +1,13 @@
+import { requireAdminSession } from "@/app/lib/auth-guards";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAuthUser, unauthorized } from "@/app/lib/auth";
 
-async function requireAdmin(req: NextRequest) {
-  const user = await getAuthUser(req);
-  if (!user) return { error: unauthorized() };
-  if (user.role !== "ADMIN") {
-    return { error: NextResponse.json({ error: "Forbidden" }, { status: 403 }) };
-  }
-  return { user };
-}
-
 // GET /api/admin/author-suggestions — list all suggestions sent by this admin
 export async function GET(req: NextRequest) {
-  const { user, error } = await requireAdmin(req);
-  if (error) return error;
+  const guard = await requireAdminSession(req);
+  if (guard.error) return guard.error;
+  const user = guard.user;
 
   const suggestions = await (prisma as any).authorSuggestion.findMany({
     where: { adminId: user!.id },
@@ -29,8 +22,9 @@ export async function GET(req: NextRequest) {
 
 // POST /api/admin/author-suggestions — send suggestion to author(s)
 export async function POST(req: NextRequest) {
-  const { user, error } = await requireAdmin(req);
-  if (error) return error;
+  const guard = await requireAdminSession(req);
+  if (guard.error) return guard.error;
+  const user = guard.user;
 
   const { authorIds, title, description, deadline } = await req.json();
   if (!title?.trim() || !authorIds?.length) {
@@ -53,8 +47,9 @@ export async function POST(req: NextRequest) {
 
 // DELETE /api/admin/author-suggestions?id=X — remove a suggestion
 export async function DELETE(req: NextRequest) {
-  const { user, error } = await requireAdmin(req);
-  if (error) return error;
+  const guard = await requireAdminSession(req);
+  if (guard.error) return guard.error;
+  const user = guard.user;
 
   const id = Number(new URL(req.url).searchParams.get("id"));
   if (!id) return NextResponse.json({ error: "id required" }, { status: 400 });

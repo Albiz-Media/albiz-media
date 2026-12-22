@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { PUBLIC_ONLY_SQL } from "@/lib/post-visibility";
 import {
   ACTION_WEIGHTS,
   TOPIC_COLLECTION_WINDOW_HOURS,
@@ -151,6 +152,7 @@ async function fetchPostsInWindow(
       (p.status = 'published' OR p.status IS NULL)
       AND p."createdAt" >= ${since}
       AND array_length(p.tags, 1) > 0
+      ${PUBLIC_ONLY_SQL()}
     ORDER BY p."createdAt" DESC
     LIMIT 50000
   `;

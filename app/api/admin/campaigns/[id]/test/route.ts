@@ -1,3 +1,4 @@
+import { requireAdminSession } from "@/app/lib/auth-guards";
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthUser, unauthorized } from "@/app/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -8,9 +9,9 @@ import { sendPushToUser } from "@/lib/fcm-send";
 type Params = { params: Promise<{ id: string }> };
 
 export async function POST(req: NextRequest, { params }: Params) {
-  const user = await getAuthUser(req);
-  if (!user) return unauthorized();
-  if (user.role !== "ADMIN") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  const guard = await requireAdminSession(req);
+  if (guard.error) return guard.error;
+  const user = guard.user;
 
   const { id } = await params;
   const body = await req.json().catch(() => ({}));
@@ -46,11 +47,18 @@ export async function POST(req: NextRequest, { params }: Params) {
   // Test push — sends to the requesting admin only
   if (channels.includes("push")) {
     try {
-      await sendPushToUser(user.id, {
+      const result = await sendPushToUser(user.id, {
+        kind: "CAMPAIGN",
+        entityId: id,
         title: `[TEST] ${(meta?.messageTitle as string) || campaign.name}`,
         body: (meta?.notificationBody as string) || campaign.subject,
         url: "/",
       });
+      // The test says so when nothing was sent, instead of looking like it worked.
+      if (result.skipped === "not-configured") errors.push("Push: Firebase is not set up on this server");
+      else if (result.skipped === "no-tokens") errors.push("Push: you have no device registered for pushes");
+      else if (result.error) errors.push(`Push: ${result.error}`);
+      else if (result.sent === 0) errors.push("Push: no device received it");
     } catch (e) {
       errors.push(`Push: ${e instanceof Error ? e.message : String(e)}`);
     }

@@ -13,7 +13,7 @@
  *   Post burst:      > 30 posts/hour             → hard block
  */
 
-import { getRedis } from "./redis";
+import { readyRedis } from "./redis";
 
 // ─── In-memory fallback ───────────────────────────────────────────────────────
 
@@ -38,7 +38,7 @@ function inMemoryIncr(key: string, ttlMs: number): number {
 }
 
 async function redisIncr(key: string, ttlMs: number): Promise<number> {
-  const redis = getRedis();
+  const redis = await readyRedis();
   if (!redis) return inMemoryIncr(key, ttlMs);
   try {
     const pipeline = redis.pipeline();
@@ -52,7 +52,7 @@ async function redisIncr(key: string, ttlMs: number): Promise<number> {
 }
 
 async function getCount(key: string): Promise<number> {
-  const redis = getRedis();
+  const redis = await readyRedis();
   if (!redis) {
     const e = counters.get(key);
     return e && e.expiresAt > Date.now() ? e.count : 0;
@@ -66,7 +66,7 @@ async function getCount(key: string): Promise<number> {
 }
 
 async function setBlock(key: string, ttlMs: number): Promise<void> {
-  const redis = getRedis();
+  const redis = await readyRedis();
   if (!redis) {
     counters.set(`block:${key}`, { count: 1, expiresAt: Date.now() + ttlMs });
     return;
@@ -79,7 +79,7 @@ async function setBlock(key: string, ttlMs: number): Promise<void> {
 }
 
 async function isBlocked(key: string): Promise<boolean> {
-  const redis = getRedis();
+  const redis = await readyRedis();
   if (!redis) {
     const e = counters.get(`block:${key}`);
     return !!(e && e.expiresAt > Date.now());

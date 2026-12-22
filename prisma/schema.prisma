@@ -67,9 +67,15 @@ model User {
   birthYear                  Int?
   createdAt                  DateTime                  @default(now())
   sessionVersion             Int                       @default(1)
+  /// Set while the 30 day wait before deletion runs; signing in clears it.
+  deletionScheduledAt        DateTime?
+  /// Set once the account was erased and the row emptied.
+  deletedAt                  DateTime?
   accounts                   Account[]
   feedSessions               FeedSession[]
   recPrefs                   UserRecPrefs?
+  authCodes                  AuthCode[]
+  userSessions               UserSession[]
   activityEvents             UserActivityEvent[]
   prefOverrides              UserPreferenceOverride[]
   eventCounts                UserEventDailyCount[]
@@ -101,6 +107,7 @@ model User {
   mutedByUsers               UserMute[]                @relation("MutedUser")
   mutedUsers                 UserMute[]                @relation("MuterUser")
   postLikesRel               PostLike[]                @relation("PostLikeUser")
+  commentLikesRel            CommentLike[]             @relation("CommentLikeUser")
   postCommentsRel            PostComment[]             @relation("PostCommentUser")
   savedPostsRel              SavedPost[]               @relation("SavedPostUser")
   shortLikesRel              ShortLike[]               @relation("ShortLikeUser")
@@ -122,6 +129,9 @@ model User {
   verificationRequests       VerificationRequest[]
   contentReports             ContentReport[]           @relation("ReportedBy")
   resolvedReports            ContentReport[]           @relation("ResolvedBy")
+  userReportsFiled           UserReport[]              @relation("UserReportBy")
+  userReportsAgainst         UserReport[]              @relation("UserReported")
+  userReportsResolved        UserReport[]              @relation("UserReportResolvedBy")
   scheduledAlerts            ScheduledAlert[]          @relation("AlertRecipient")
   createdAlerts              ScheduledAlert[]          @relation("AlertCreator")
   campaigns                  EmailCampaign[]           @relation("CampaignCreator")
@@ -142,6 +152,7 @@ model User {
   unfollowEventsAsFollowing  UserUnfollowEvent[]       @relation("UnfollowFollowing")
 
   @@index([domainStatus])
+  @@index([deletionScheduledAt])
 }
 
 model Account {
@@ -209,6 +220,8 @@ model Post {
   language         String           @default("en")
   createdAt        DateTime         @default(now())
   contentScope     String           @default("GLOBAL")
+  /// "public" or "circle" (Circle members and admins only). Checked by lib/post-visibility.ts.
+  visibility       String           @default("public")
   countryCode      String?
   assignedEditorId Int?
   publishAt        DateTime?
@@ -227,6 +240,7 @@ model Post {
   editorNotes      EditorNote[]
   editorActivity   EditorActivity[] @relation("PostEditorActivity")
   contentReports   ContentReport[]
+  media            PostMedia[]
 
   @@index([userId, createdAt])
   @@index([status])
@@ -282,14 +296,26 @@ model ArticleContent {
   post       Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
 }
 
+// One row per browser or phone that can receive pushes. `sessionId` ties it to the
+// sign-in: when that sign-in ends the token goes too (rows from before this existed
+// have none and are removed by password reset, ban and similar "everywhere" actions).
 model PushToken {
-  id        Int      @id @default(autoincrement())
-  userId    Int
-  token     String   @unique
-  createdAt DateTime @default(now())
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id             Int          @id @default(autoincrement())
+  userId         Int
+  token          String       @unique
+  platform       String       @default("web")
+  installationId String?
+  appVersion     String?
+  sessionId      String?
+  createdAt      DateTime     @default(now())
+  lastSeenAt     DateTime     @default(now())
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  session        UserSession? @relation(fields: [sessionId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+  @@index([sessionId])
+  @@index([userId, installationId])
+  @@index([lastSeenAt])
 }
 
 model Notification {
@@ -298,6 +324,9 @@ model Notification {
   userId      Int
   recipientId Int               @default(1)
   time        String
+  // When it last happened. "time" is text, and the editors' rows hold only "5:57 PM". Old rows are
+  // null. @updatedAt: raising a row again (upsert) moves it to now, so mark rows read with raw SQL.
+  happenedAt  DateTime?         @default(now()) @updatedAt
   group       NotificationGroup
   unread      Boolean           @default(false)
   postPreview String?
@@ -311,6 +340,9 @@ model Notification {
   // compiling unchanged.
   shortId     Int?
   message     String?
+  // The comment a COMMENT / MENTION notification is about, so the app can show it first. Plain
+  // number, no relation: if the comment is deleted the notification still opens the post.
+  commentId   Int?
   user        User              @relation("NotificationUser", fields: [userId], references: [id], onDelete: Cascade)
   recipient   User              @relation("NotificationRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
 
@@ -772,10 +804,38 @@ model PostComment {
   user      User          @relation("PostCommentUser", fields: [userId], references: [id], onDelete: Cascade)
   parent    PostComment?  @relation("PostCommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
   replies   PostComment[] @relation("PostCommentReplies")
+  reports   ContentReport[]
+  likes     CommentLike[]
 
   @@index([postId])
   @@index([userId])
   @@index([parentId])
+}
+
+// A heart on a comment or reply. The number shown is counted from these rows (no stored counter to drift).
+/// Photos and videos of a feed post, in order. Post.image mirrors position 0 (the cover).
+model PostMedia {
+  id        Int      @id @default(autoincrement())
+  postId    Int
+  url       String
+  kind      String   @default("image")
+  position  Int
+  createdAt DateTime @default(now())
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@unique([postId, position])
+}
+
+model CommentLike {
+  id        Int         @id @default(autoincrement())
+  commentId Int
+  userId    Int
+  createdAt DateTime    @default(now())
+  comment   PostComment @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  user      User        @relation("CommentLikeUser", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([commentId, userId])
+  @@index([userId])
 }
 
 model UserFollow {
@@ -1503,6 +1563,7 @@ enum NotificationType {
   SHORT_REJECTED
   SHORT_PUBLISHED
   SHORT_UNPUBLISHED
+  COMMENT_LIKE
 }
 
 enum NotificationGroup {
@@ -1585,6 +1646,8 @@ model VerificationRequest {
 model ContentReport {
   id          Int                 @id @default(autoincrement())
   postId      Int
+  // Set when the report is about one comment on the post instead of the post itself.
+  commentId   Int?
   reporterId  Int
   reason      String
   description String?
@@ -1594,13 +1657,41 @@ model ContentReport {
   resolution  String?
   createdAt   DateTime            @default(now())
   post        Post                @relation(fields: [postId], references: [id], onDelete: Cascade)
+  comment     PostComment?        @relation(fields: [commentId], references: [id], onDelete: Cascade)
   reporter    User                @relation("ReportedBy", fields: [reporterId], references: [id])
   resolver    User?               @relation("ResolvedBy", fields: [resolvedBy], references: [id])
 
-  @@unique([postId, reporterId])
+  // One report per person per post, and one per person per comment. A post-level report has no
+  // commentId, and Postgres treats NULLs as different, so fileContentReport() checks that case.
+  @@unique([postId, reporterId, commentId])
   @@index([postId])
+  @@index([commentId])
   @@index([status])
   @@map("content_reports")
+}
+
+// A report about a whole account (fake, impersonating, spam, ...), as opposed to one post or comment.
+// One per person per account; reporting again while it still waits updates it.
+model UserReport {
+  id             Int                 @id @default(autoincrement())
+  reportedUserId Int
+  reporterId     Int
+  reason         String
+  description    String?
+  status         ContentReportStatus @default(PENDING)
+  resolvedBy     Int?
+  resolvedAt     DateTime?
+  resolution     String?
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @default(now()) @updatedAt
+  reportedUser   User                @relation("UserReported", fields: [reportedUserId], references: [id], onDelete: Cascade)
+  reporter       User                @relation("UserReportBy", fields: [reporterId], references: [id], onDelete: Cascade)
+  resolver       User?               @relation("UserReportResolvedBy", fields: [resolvedBy], references: [id], onDelete: SetNull)
+
+  @@unique([reportedUserId, reporterId])
+  @@index([status, updatedAt])
+  @@index([reporterId])
+  @@map("user_reports")
 }
 
 model AuditLog {
@@ -2001,4 +2092,60 @@ model StoryViewerDaily {
 
   @@id([viewerId, authorId, day])
   @@index([authorId, day])
+}
+
+// Emailed one-time codes (two-factor, later sign-up and account deletion).
+model AuthCode {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  purpose   String
+  codeHash  String
+  expiresAt DateTime
+  attempts  Int      @default(0)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, purpose])
+}
+
+// One sign-in on one browser or phone. Ending it signs that device out.
+model UserSession {
+  id             String    @id @default(uuid())
+  userId         Int
+  installationId String?
+  platform       String
+  browser        String?
+  deviceModel    String?
+  osVersion      String?
+  appVersion     String?
+  build          Int?
+  ip             String?
+  sessionVersion Int
+  createdAt      DateTime  @default(now())
+  lastUsedAt     DateTime  @default(now())
+  expiresAt      DateTime
+  revokedAt      DateTime?
+  revokedReason  String?
+
+  user          User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  refreshTokens MobileRefreshToken[]
+  pushTokens    PushToken[]
+
+  @@index([userId, revokedAt])
+  @@index([userId, installationId])
+}
+
+// Phone refresh tokens. Only the hash is stored; a used one is kept to notice reuse.
+model MobileRefreshToken {
+  id        Int       @id @default(autoincrement())
+  sessionId String
+  tokenHash String    @unique
+  createdAt DateTime  @default(now())
+  expiresAt DateTime
+  usedAt    DateTime?
+
+  session UserSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
 }

@@ -1,4 +1,4 @@
-import { getRedis } from "./redis";
+import { readyRedis } from "./redis";
 
 const LOCAL_TTL = 10_000; // 10s in-process cache as fallback
 
@@ -22,7 +22,7 @@ if (typeof setInterval !== "undefined") {
 export async function cacheGet<T>(key: string): Promise<T | null> {
   // Try Redis first
   try {
-    const redis = getRedis();
+    const redis = await readyRedis();
     if (redis) {
       const raw = await redis.get(key);
       if (raw !== null) return JSON.parse(raw) as T;
@@ -38,7 +38,7 @@ export async function cacheGet<T>(key: string): Promise<T | null> {
 
 export async function cacheSet<T>(key: string, value: T, ttlSeconds: number): Promise<void> {
   try {
-    const redis = getRedis();
+    const redis = await readyRedis();
     if (redis) {
       await redis.set(key, JSON.stringify(value), "EX", ttlSeconds);
       return;
@@ -51,7 +51,7 @@ export async function cacheSet<T>(key: string, value: T, ttlSeconds: number): Pr
 
 export async function cacheInvalidate(...keys: string[]): Promise<void> {
   try {
-    const redis = getRedis();
+    const redis = await readyRedis();
     if (redis && keys.length > 0) {
       await redis.del(...keys);
     }
@@ -61,7 +61,7 @@ export async function cacheInvalidate(...keys: string[]): Promise<void> {
 
 export async function cacheInvalidatePattern(pattern: string): Promise<void> {
   try {
-    const redis = getRedis();
+    const redis = await readyRedis();
     if (redis) {
       const keys = await redis.keys(pattern);
       if (keys.length > 0) await redis.del(...keys);

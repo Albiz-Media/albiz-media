@@ -1,10 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { randomInt } from "crypto";
 import { prisma } from "@/lib/prisma";
 import { getAuthUser, unauthorized } from "@/app/lib/auth";
 import { rateLimit } from "@/lib/rate-limit";
-import { sendEmail } from "@/app/lib/email";
-import { twoFactorCodeTemplate } from "@/app/lib/email-templates";
+import { sendEnableCode } from "@/server/auth/two-factor";
 
 export async function POST(request: NextRequest) {
   const authUser = await getAuthUser(request);
@@ -25,17 +23,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Two-factor authentication is already enabled" }, { status: 400 });
   }
 
-  const code = String(randomInt(100000, 1000000));
-  await prisma.user.update({
-    where: { id: user.id },
-    data: {
-      twoFactorEmailCode: code,
-      twoFactorEmailCodeExpiry: new Date(Date.now() + 10 * 60 * 1000),
-    },
-  });
-
-  const { subject, html } = twoFactorCodeTemplate({ name: user.name, code });
-  await sendEmail({ to: user.email, subject, html, templateKey: "2fa-code" });
+  await sendEnableCode(user);
 
   return NextResponse.json({ sent: true });
 }

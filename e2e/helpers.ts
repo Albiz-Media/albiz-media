@@ -15,7 +15,8 @@ export async function authedRequest(role: string): Promise<APIRequestContext> {
 }
 
 export async function anonRequest(): Promise<APIRequestContext> {
-  return pwRequest.newContext({ baseURL });
+  // Explicitly empty: with E2E_ROLE set, Playwright would otherwise give this context the saved session.
+  return pwRequest.newContext({ baseURL, storageState: { cookies: [], origins: [] } });
 }
 
 export async function currentUserId(ctx: APIRequestContext): Promise<number> {

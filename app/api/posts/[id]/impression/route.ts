@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAuthUser } from "@/app/lib/auth";
+import { isPostVisibleTo, viewerFromUser } from "@/lib/post-visibility";
 
 function parseStat(s: string): number {
   if (!s) return 0;
@@ -33,6 +34,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const authUser = await getAuthUser(req);
   if (!authUser) return NextResponse.json({ ok: true });
   const userId: number = authUser.id;
+  // A post this person may not see records nothing (lib/post-visibility).
+  if (!(await isPostVisibleTo(viewerFromUser(authUser), postId))) return NextResponse.json({ ok: true });
 
   const ua = req.headers.get("user-agent") || "";
   const device = /Mobile|Android|iPhone/i.test(ua) ? "Mobile"

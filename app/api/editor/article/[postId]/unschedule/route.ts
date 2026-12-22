@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { pushLater } from "@/lib/push-later";
 import { getAuthUser, unauthorized } from "@/app/lib/auth";
 import { logActivity } from "@/lib/activity-logger";
 
@@ -104,13 +105,13 @@ export async function POST(
     },
   }).catch((e) => console.error("[unschedule] in-app notification failed:", e));
 
-  import("@/lib/fcm-send").then(({ sendPushToUser }) =>
-    sendPushToUser(post.userId, {
-      title: "Schedule cancelled",
-      body: `"${post.title ?? "Your article"}" has been unscheduled and is back in Approved.`,
-      url: "/authors/my-articles",
-    }).catch((e) => console.error("[unschedule] push notification failed:", e))
-  ).catch((e) => console.error("[unschedule] push import failed:", e));
+  pushLater(post.userId, {
+    kind: "ARTICLE_UNSCHEDULED",
+    entityId: postId,
+    title: "Schedule cancelled",
+    body: `"${post.title ?? "Your article"}" has been unscheduled and is back in Approved.`,
+    url: "/authors/my-articles",
+  });
 
   return NextResponse.json({ success: true, status: "approved" });
 }

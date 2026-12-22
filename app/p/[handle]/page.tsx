@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { prisma } from "@/lib/prisma";
+import { ANONYMOUS_VIEWER, visiblePostsWhere } from "@/lib/post-visibility";
 import { blobStorageService } from "@/lib/blob-storage";
 import { serializeJsonLd } from "@/lib/json-ld";
 import PublicProfile from "./PublicProfile";
@@ -20,7 +21,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { handle } = await params;
 
   const user = await prisma.user.findUnique({
-    where: { handle },
+    where: { handle, deactivatedAt: null },
     select: {
       name: true,
       title: true,
@@ -67,7 +68,7 @@ export default async function PublicProfilePage({ params }: Props) {
   const { handle } = await params;
 
   const user = await prisma.user.findUnique({
-    where: { handle },
+    where: { handle, deactivatedAt: null },
     include: {
       experience: { orderBy: { order: "asc" } },
       education: { orderBy: { order: "asc" } },
@@ -81,7 +82,8 @@ export default async function PublicProfilePage({ params }: Props) {
   if (!user) notFound();
 
   const posts = await prisma.post.findMany({
-    where: { userId: user.id, status: "published" },
+    // A cached public page: Circle-only posts are never shown here (lib/post-visibility).
+    where: { AND: [{ userId: user.id, status: "published" }, visiblePostsWhere(ANONYMOUS_VIEWER)] },
     orderBy: { createdAt: "desc" },
     take: 30,
     select: {

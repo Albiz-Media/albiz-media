@@ -1,11 +1,7 @@
-import { hashResetToken } from "@/lib/reset-token";
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
-import { generateToken } from "@/app/lib/auth-crypto";
-import { sendEmail } from "@/app/lib/email";
-import { resetPasswordTemplate } from "@/app/lib/email-templates";
 import { rateLimit } from "@/lib/rate-limit";
 import { extractIp } from "@/lib/audit";
+import { requestPasswordReset } from "@/server/services/accounts";
 
 export async function POST(request: NextRequest) {
   const ip = extractIp(request) ?? "unknown";
@@ -19,27 +15,12 @@ export async function POST(request: NextRequest) {
 
   const { email } = await request.json();
 
-  if (!email) {
+  if (typeof email !== "string" || !email.trim()) {
     return NextResponse.json({ error: "Email is required" }, { status: 400 });
   }
 
-  const user = await prisma.user.findUnique({ where: { email } });
-
   // Always return success to avoid user enumeration
-  if (!user) {
-    return NextResponse.json({ success: true });
-  }
-
-  const token = generateToken();
-  const expiry = new Date(Date.now() + 60 * 60 * 1000); // 1 hour
-
-  await prisma.user.update({
-    where: { id: user.id },
-    data: { resetPasswordToken: hashResetToken(token), resetPasswordTokenExpiry: expiry },
-  });
-
-  const { subject, html } = resetPasswordTemplate({ name: user.name, token });
-  await sendEmail({ to: email, subject, html, templateKey: "reset-password" });
+  await requestPasswordReset(email);
 
   return NextResponse.json({ success: true });
 }

@@ -7,7 +7,7 @@
  * ones. Uses Redis when available, otherwise per-process memory.
  */
 
-import { getRedis } from "./redis";
+import { readyRedis } from "./redis";
 
 const memory = new Map<string, { count: number; expiresAt: number }>();
 const PREFIX = "signin:";
@@ -23,7 +23,7 @@ function memoryEntry(key: string, windowMs: number) {
 /** Records an attempt and returns how many are now counted in the window. */
 export async function countAttempt(key: string, windowMs: number): Promise<number> {
   try {
-    const redis = getRedis();
+    const redis = await readyRedis();
     if (redis) {
       const res = await redis.multi().set(PREFIX + key, 0, "PX", windowMs, "NX").incr(PREFIX + key).exec();
       const count = res?.[1]?.[1];
@@ -38,7 +38,7 @@ export async function undoAttempt(key: string): Promise<void> {
   const entry = memory.get(key);
   if (entry && --entry.count <= 0) memory.delete(key);
   try {
-    const redis = getRedis();
+    const redis = await readyRedis();
     if (redis && (await redis.decr(PREFIX + key)) <= 0) await redis.del(PREFIX + key);
   } catch {}
 }
@@ -46,6 +46,6 @@ export async function undoAttempt(key: string): Promise<void> {
 export async function clearAttempts(key: string): Promise<void> {
   memory.delete(key);
   try {
-    await getRedis()?.del(PREFIX + key);
+    await (await readyRedis())?.del(PREFIX + key);
   } catch {}
 }

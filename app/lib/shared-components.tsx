@@ -16,7 +16,7 @@ import { quickSnapshot } from "@/app/lib/data";
 
 import { Avatar } from "@/app/components/Avatar";
 
-import { Circle, Check, Bookmark, Search, FolderPlus, ChevronLeft, ChevronRight, ChevronDown, Plus, X, ArrowUp, Loader2, LinkIcon, MessageCircle, Share2, Briefcase, Send } from "lucide-react";
+import { Circle, Check, Bookmark, Search, FolderPlus, ChevronLeft, ChevronRight, ChevronDown, Plus, X, ArrowUp, Loader2, LinkIcon, MessageCircle, Share2, Briefcase, Send, Heart } from "lucide-react";
 
 import { api } from "@/app/lib/api";
 import { showToast, copyToClipboard } from "@/app/lib/capacitor";
@@ -139,13 +139,16 @@ export function CommentRow({
   userTz,
   onDelete,
   onReply,
+  onLike,
   isReply = false,
 }: {
-  comment: { id: number; text: string; userId: number; name: string; avatar: string | null; verified?: boolean; createdAt: string };
+  comment: { id: number; text: string; userId: number; name: string; avatar: string | null; verified?: boolean; createdAt: string; likes?: number; liked?: boolean };
   currentUserId: number | null;
   userTz: string;
   onDelete: (commentId: number) => void;
   onReply?: (commentId: number) => void;
+  /** Shows the heart. Left out where comments can't be hearted (Shorts). */
+  onLike?: (commentId: number) => void;
   isReply?: boolean;
 }) {
   const { translated, showTranslated, isTranslatable, needsLanguage, state, handleTranslate, toggleOriginal, isRtl } = useContentTranslation(
@@ -192,6 +195,18 @@ export function CommentRow({
               Reply
             </button>
           )}
+          {onLike && (
+            <button
+              onClick={() => onLike(comment.id)}
+              aria-label={comment.liked ? "Remove heart" : "Heart this comment"}
+              aria-pressed={comment.liked ?? false}
+              data-testid="comment-heart"
+              className={`ml-auto flex items-center gap-1 text-[10px] font-medium transition-colors ${comment.liked ? "text-accent" : "text-muted hover:text-muted-strong"}`}
+            >
+              <Heart className={`w-3 h-3 ${comment.liked ? "fill-current" : ""}`} />
+              {(comment.likes ?? 0) > 0 && <span>{comment.likes}</span>}
+            </button>
+          )}
         </div>
       </div>
     </div>
@@ -211,6 +226,7 @@ export function CommentThread({
   onToggleReplies,
   onLoadMoreReplies,
   onSubmitReply,
+  onLike,
 }: {
   comment: CommentItem;
   currentUserId: number | null;
@@ -220,6 +236,8 @@ export function CommentThread({
   onToggleReplies: (parentId: number) => void;
   onLoadMoreReplies: (parentId: number) => void;
   onSubmitReply: (parentId: number, text: string) => Promise<any>;
+  /** Hearts a comment or reply. Omit it and no heart is shown. */
+  onLike?: (commentId: number) => void;
 }) {
   const [showReplyInput, setShowReplyInput] = useState(false);
   const [replyText, setReplyText] = useState("");
@@ -247,6 +265,7 @@ export function CommentThread({
         userTz={userTz}
         onDelete={() => onDelete(comment.id)}
         onReply={() => setShowReplyInput((v) => !v)}
+        onLike={onLike}
       />
 
       {(replyCount > 0 || expanded) && (
@@ -272,6 +291,7 @@ export function CommentThread({
                 userTz={userTz}
                 onDelete={() => onDelete(reply.id, comment.id)}
                 onReply={() => setShowReplyInput(true)}
+                onLike={onLike}
                 isReply
               />
             ))

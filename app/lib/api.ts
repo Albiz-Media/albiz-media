@@ -621,7 +621,7 @@ export const api = {
   },
 
   // Create Post
-  createPost: (data: { userId: number; type: string; content?: string; title?: string; description?: string; image?: string; tags?: string[]; status?: string; contentScope?: string }) =>
+  createPost: (data: { userId: number; type: string; content?: string; title?: string; description?: string; image?: string; media?: string[]; visibility?: "public" | "circle"; tags?: string[]; status?: string; contentScope?: string }) =>
     fetch(`${BASE}/posts`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -629,7 +629,7 @@ export const api = {
     }).then(r => { if (!r.ok) throw new Error(`Create post: ${r.status}`); return r.json(); }),
 
   // Edit Post
-  editPost: (postId: number, data: { content?: string; title?: string; image?: string; status?: string }) =>
+  editPost: (postId: number, data: { content?: string; title?: string; description?: string; image?: string; media?: string[]; visibility?: "public" | "circle"; tags?: string[]; status?: string; contentScope?: string }) =>
     fetch(`${BASE}/posts`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
@@ -660,6 +660,13 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ commentId }),
     }).then(r => r.json()),
+
+  // Hearts a post comment or reply, or takes the heart back. Safe to repeat; answers the true count.
+  setCommentLike: async (commentId: number, liked: boolean): Promise<{ liked: boolean; likes: number }> => {
+    const res = await fetch(`${BASE}/comments/${commentId}/like`, { method: liked ? "PUT" : "DELETE" });
+    if (!res.ok) throw new Error("Could not update the heart");
+    return res.json();
+  },
 
   // Shorts comments — mirrors the Posts comment API above.
   getShortComments: (shortId: number, cursor?: number | null, limit?: number) =>

@@ -1,6 +1,7 @@
 "use client";
 
 import { ReportMenuItem } from "@/app/components/ReportPost";
+import ReportPersonDialog from "@/app/components/ReportPerson";
 import { UpgradeUnlessPending, CIRCLE_REQUESTED_EVENT } from "@/app/components/UpgradeUnlessPending";
 import Image from "next/image";
 import Link from "next/link";
@@ -25,6 +26,7 @@ import {
   Briefcase,
   GraduationCap,
   Shield,
+  Flag,
   Crown,
   Trophy,
   Flame,
@@ -66,7 +68,7 @@ import { FollowingContext, AuthContext, StoryContext } from "@/app/lib/contexts"
 import { users, posts } from "@/app/lib/data";
 import { RightSidebar, AlbizLogo, SaveBookmarkButton, SuggestedProfiles, CommentThread, TranslateControl } from "@/app/lib/shared-components";
 import { useComments, type CommentsAdapter } from "@/app/lib/useComments";
-import { AdminModal, Dropdown } from "@/app/admin/admin-components";
+import { AdminModal, Dropdown } from "@/app/components/Overlays";
 import { isNative, copyToClipboard, showToast } from "@/app/lib/capacitor";
 import { getUserTimezone, formatDate } from "@/app/lib/format-date";
 
@@ -78,6 +80,7 @@ import { Country, State, City } from "country-state-city";
 import AvatarOptionsModal from "@/app/components/AvatarOptionsModal";
 import AvatarCropModal from "@/app/components/AvatarCropModal";
 import { Avatar } from "@/app/components/Avatar";
+import { PostMediaCarousel, CircleOnlyBadge } from "@/app/components/PostMediaCarousel";
 import { Camera as CapacitorCamera, CameraResultType, CameraSource } from "@capacitor/camera";
 
 // ─── Seeded random for deterministic data ───
@@ -1469,6 +1472,9 @@ function UserInfoSection({
   const [copied, setCopied] = useState(false);
   const [blocking, setBlocking] = useState(false);
   const [showSharePopup, setShowSharePopup] = useState(false);
+  const [showReport, setShowReport] = useState(false);
+  // Set when "Also block" went through in the report dialog: closing it then leaves the profile, like Block does.
+  const blockedByReport = useRef(false);
 
   // Close menu on outside click
   useEffect(() => {
@@ -1597,7 +1603,7 @@ function UserInfoSection({
                       <MoreVertical className="w-4 h-4 md:w-5 md:h-5 text-muted-strong" />
                     </button>
                     {showMenu && (
-                      <div className="absolute right-0 top-12 bg-background rounded-xl shadow-lg border border-border py-1 z-20 min-w-[160px]" onClick={e => e.stopPropagation()}>
+                      <div className="absolute right-0 top-12 bg-background rounded-xl shadow-lg border border-border py-1 z-20 min-w-[210px] whitespace-nowrap" onClick={e => e.stopPropagation()}>
                         <button onClick={copyProfileLink} className="w-full text-left px-4 py-2.5 text-sm text-foreground hover:bg-surface-raised flex items-center gap-2">
                           {copied ? <Check className="w-4 h-4 text-[#22c55e]" /> : <ExternalLink className="w-4 h-4 text-muted" />}
                           {copied ? "Copied" : "Copy link to profile"}
@@ -1628,6 +1634,12 @@ function UserInfoSection({
                               className="w-full text-left px-4 py-2.5 text-sm text-accent hover:bg-surface-raised flex items-center gap-2 disabled:opacity-50"
                             >
                               <Shield className="w-4 h-4" /> {blocking ? "Blocking..." : "Block"}
+                            </button>
+                            <button
+                              onClick={() => { setShowMenu(false); blockedByReport.current = false; setShowReport(true); }}
+                              className="w-full text-left px-4 py-2.5 text-sm text-accent hover:bg-surface-raised flex items-center gap-2"
+                            >
+                              <Flag className="w-4 h-4" /> Report
                             </button>
                           </>
                         )}
@@ -1664,6 +1676,18 @@ function UserInfoSection({
           </div>
         )}
       </div>
+      <ReportPersonDialog
+        person={{ id: user.id, name: user.name, handle: user.handle, avatar: user.avatar }}
+        open={showReport}
+        onClose={() => {
+          setShowReport(false);
+          if (blockedByReport.current) router.push("/");
+        }}
+        onBlock={async () => {
+          await api.blockUser(currentUserId, user.id);
+          blockedByReport.current = true;
+        }}
+      />
       {showSharePopup && (
         <div className="fixed inset-0 z-[300] flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setShowSharePopup(false)} />
@@ -2016,6 +2040,7 @@ function ProfilePostCard({ post, user, isOwnProfile, isAdmin, menuOpen, setMenuO
     listReplies: (parentId, cursor, limit) => api.getCommentReplies(post.id, parentId, cursor, limit),
     add: (text, parentId) => api.addComment(post.id, currentUserId, text, parentId),
     remove: (commentId) => api.deleteComment(post.id, commentId),
+    like: (commentId, liked) => api.setCommentLike(commentId, liked),
   };
   const commentsThread = useComments(commentsAdapter);
   const [commentText, setCommentText] = useState("");
@@ -2105,6 +2130,7 @@ function ProfilePostCard({ post, user, isOwnProfile, isAdmin, menuOpen, setMenuO
               <span className="font-medium text-sm text-foreground">{user.name}</span>
               {user.verified && <VerifiedBadge className="scale-90" />}
               <span className="text-muted text-xs">{post.date}</span>
+              {post.visibility === "circle" && <CircleOnlyBadge className="ml-0.5" />}
             </div>
             <span className="text-xs text-muted truncate block">{user.title}</span>
             {post.type === "post" && post.description && (
@@ -2166,7 +2192,9 @@ function ProfilePostCard({ post, user, isOwnProfile, isAdmin, menuOpen, setMenuO
           )}
         </>
       )}
-      {post.image && (
+      {Array.isArray(post.media) && post.media.length > 1 ? (
+        <PostMediaCarousel media={post.media} />
+      ) : post.image && (
         <div className="rounded-xl overflow-hidden mb-3">
           <Image src={post.image} alt="" width={800} height={400} className="object-cover w-full" unoptimized />
         </div>
@@ -2217,6 +2245,7 @@ function ProfilePostCard({ post, user, isOwnProfile, isAdmin, menuOpen, setMenuO
                   onToggleReplies={commentsThread.toggleReplies}
                   onLoadMoreReplies={commentsThread.loadMoreReplies}
                   onSubmitReply={submitReply}
+                  onLike={commentsThread.canLike ? commentsThread.toggleLike : undefined}
                 />
               ))}
             </div>

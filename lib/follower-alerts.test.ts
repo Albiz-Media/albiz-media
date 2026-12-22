@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
 
-const h = vi.hoisted(() => ({ push: vi.fn(), email: vi.fn(), storyEmail: vi.fn(), queryRaw: vi.fn() }));
+const h = vi.hoisted(() => ({ push: vi.fn(), email: vi.fn(), storyEmail: vi.fn(), queryRaw: vi.fn(), publishMany: vi.fn() }));
 
 vi.mock("@/lib/prisma", () => ({
   prisma: {
@@ -26,7 +26,7 @@ vi.mock("@/lib/circle-email-service", () => ({
 vi.mock("@/lib/fcm-send", () => ({ sendPushToUser: h.push }));
 vi.mock("@/lib/editor-workflow", () => ({ transitionPostState: vi.fn() }));
 vi.mock("@/lib/editor-assignment", () => ({ autoAssignEditor: vi.fn() }));
-vi.mock("@/lib/realtime-publish", () => ({ publishToUser: vi.fn() }));
+vi.mock("@/lib/realtime-publish", () => ({ publishToUser: vi.fn(), publishToUsers: h.publishMany }));
 
 import { sendInBatches } from "./follower-alerts";
 import { POST } from "@/app/api/posts/route";
@@ -69,6 +69,7 @@ describe("publishing a Circle post", () => {
     h.queryRaw.mockImplementation(async (strings: TemplateStringsArray) => {
       const sql = Array.from(strings).join(" ");
       if (!sql.includes("UserFollow")) return [];
+      if (sql.includes('INSERT INTO "Notification"')) return [{ recipientId: 100 }, { recipientId: 101 }];
       if (sql.includes("u.email, u.name")) return [{ email: "a@example.com", name: "A" }, { email: "b@example.com", name: "B" }];
       return Array.from({ length: 120 }, (_, i) => ({ id: 100 + i }));
     });
@@ -86,6 +87,8 @@ describe("publishing a Circle post", () => {
     expect(res.status).toBe(200); // although no push has finished
     await tick();
     expect(h.push).toHaveBeenCalledTimes(50); // first group only
+    // Open apps of exactly the followers who got a "new post" row are told to refetch the bell.
+    expect(h.publishMany).toHaveBeenCalledWith([100, 101], "notification:new", {});
     expect(h.email).toHaveBeenCalledTimes(2); // emails do not wait for pushes
 
     release();

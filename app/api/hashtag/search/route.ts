@@ -1,5 +1,6 @@
 import { guardSignedIn } from "@/lib/api-guard";
 import { NextRequest, NextResponse } from "next/server";
+import { PUBLIC_ONLY_SQL } from "@/lib/post-visibility";
 import { prisma } from "@/lib/prisma";
 
 // GET /api/hashtag/search?q=trav — prefix search/browse over hashtags
@@ -20,7 +21,7 @@ export async function GET(req: NextRequest) {
     prisma.$queryRaw<{ tag: string; uses: bigint }[]>`
       SELECT lower(t) AS tag, count(*)::bigint AS uses
       FROM "Post" p, unnest(p.tags) t
-      WHERE p.status = 'published' AND lower(t) LIKE ${prefix}
+      WHERE p.status = 'published' AND lower(t) LIKE ${prefix} ${PUBLIC_ONLY_SQL()}
       GROUP BY lower(t)
     `,
     prisma.$queryRaw<{ tag: string; uses: bigint }[]>`

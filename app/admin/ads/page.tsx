@@ -392,7 +392,7 @@ function ArticlePicker({ value, onChange }: { value: string; onChange: (v: strin
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    fetch("/api/posts?status=all")
+    fetch("/api/admin/news?status=all")
       .then(r => r.ok ? r.json() : [])
       .then((data: any[]) => {
         const arts = Array.isArray(data) ? data : [];

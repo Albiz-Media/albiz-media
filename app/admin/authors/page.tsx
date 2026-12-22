@@ -12,6 +12,7 @@ import {
   AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid,
 } from "recharts";
 import { AdminPillTabs, Dropdown, ConfirmModal } from "../admin-components";
+import { useAdminSession } from "../admin-session";
 
 const ANALYTICS_RANGES: { label: string; days: number | null }[] = [
   { label: "1D",  days: 1    },
@@ -117,6 +118,7 @@ const PAGE_LIMIT = 20;
 interface InviteLite { email: string; status: string; }
 
 export default function AdminAuthorsPage() {
+  const { websiteUrl } = useAdminSession();
   const [mainTab, setMainTab] = useState(0);
   const [analyticsDays, setAnalyticsDays] = useState<number | null>(30);
   const [analyticsData, setAnalyticsData] = useState<any>(null);
@@ -251,7 +253,7 @@ export default function AdminAuthorsPage() {
     setLoadingArticles(true);
     setAuthorArticles([]);
     try {
-      const res = await fetch(`/api/posts?userId=${userId}&status=all`);
+      const res = await fetch(`/api/admin/news?userId=${userId}&status=all`);
       if (res.ok) {
         const data = await res.json();
         setAuthorArticles(
@@ -884,7 +886,7 @@ export default function AdminAuthorsPage() {
                     Send writing suggestion
                   </button>
                   <a
-                    href={`/author/${selectedAuthor.handle}`}
+                    href={`${websiteUrl}/author/${selectedAuthor.handle}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border border-border text-sm text-foreground hover:bg-surface-raised transition-colors"

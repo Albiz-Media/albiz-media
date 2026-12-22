@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useAuthorContext } from "../context";
-import { RichEditor, type RichEditorHandle } from "../../admin/news/RichEditor";
+import { RichEditor, type RichEditorHandle } from "@/app/components/RichEditor";
 import { sanitizeArticleHtml } from "@/lib/html-sanitize";
 
 // ─── Flesch-Kincaid readability ───────────────────────────────────────────────
@@ -209,7 +209,7 @@ function WriteArticleContent() {
 
   useEffect(() => {
     if (authLoading || !user) return;
-    fetch("/api/admin/sections")
+    fetch("/api/sections")
       .then(r => r.ok ? r.json() : { sections: [] })
       .then(d => setSections((d.sections ?? []).filter((s: Section) => s.active)))
       .catch(() => {});

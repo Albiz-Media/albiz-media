@@ -34,6 +34,7 @@ export async function GET(req: NextRequest) {
   const users = await prisma.user.findMany({
     where: {
       banned: false,
+      deactivatedAt: null,
       ...(exclude || hidden.length ? { id: { ...(exclude ? { not: exclude } : {}), ...(hidden.length ? { notIn: hidden } : {}) } } : {}),
       OR: [
         { name: { contains: q, mode: "insensitive" } },

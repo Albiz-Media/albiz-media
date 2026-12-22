@@ -1,14 +1,16 @@
+import { requireAdminSession } from "@/app/lib/auth-guards";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { pushLater } from "@/lib/push-later";
 import { getAuthUser, unauthorized } from "@/app/lib/auth";
 import { logActivity } from "@/lib/activity-logger";
 import { notifyAdmin } from "@/lib/admin-notifier";
 import { blobStorageService } from "@/lib/blob-storage";
 
 export async function GET(request: NextRequest) {
-  const authUser = await getAuthUser(request);
-  if (!authUser) return unauthorized();
-  if (authUser.role !== "ADMIN") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  const guard = await requireAdminSession(request);
+  if (guard.error) return guard.error;
+  const authUser = guard.user;
 
   const { searchParams } = new URL(request.url);
   const status = (searchParams.get("status") || "PENDING").toUpperCase();
@@ -55,9 +57,9 @@ export async function GET(request: NextRequest) {
 }
 
 export async function PATCH(request: NextRequest) {
-  const authUser = await getAuthUser(request);
-  if (!authUser) return unauthorized();
-  if (authUser.role !== "ADMIN") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  const guard = await requireAdminSession(request);
+  if (guard.error) return guard.error;
+  const authUser = guard.user;
 
   const { id, action, note } = await request.json();
   if (!id || !action) return NextResponse.json({ error: "id and action are required" }, { status: 400 });
@@ -101,14 +103,12 @@ export async function PATCH(request: NextRequest) {
       avatar: vr.user.avatar || undefined,
     });
 
-    try {
-      const { sendPushToUser } = await import("@/lib/fcm-send");
-      await sendPushToUser(vr.userId, {
-        title: "Account verified",
-        body: "Your account has been verified. A badge has been added to your profile.",
-        url: "/",
-      });
-    } catch {}
+    pushLater(vr.userId, {
+      kind: "VERIFICATION_APPROVED",
+      title: "Account verified",
+      body: "Your account has been verified. A badge has been added to your profile.",
+      url: "/",
+    });
 
   } else {
     await prisma.$transaction([
@@ -138,14 +138,12 @@ export async function PATCH(request: NextRequest) {
       meta: note || undefined,
     });
 
-    try {
-      const { sendPushToUser } = await import("@/lib/fcm-send");
-      await sendPushToUser(vr.userId, {
-        title: "Verification update",
-        body: note || "Your verification request was not approved at this time.",
-        url: "/",
-      });
-    } catch {}
+    pushLater(vr.userId, {
+      kind: "VERIFICATION_REJECTED",
+      title: "Verification update",
+      body: note || "Your verification request was not approved at this time.",
+      url: "/",
+    });
   }
 
   return NextResponse.json({ success: true });

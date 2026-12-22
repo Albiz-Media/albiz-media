@@ -5,6 +5,7 @@ let role = "ADMIN";
 let store: any = null;
 const audit: any[] = [];
 vi.mock("@/app/lib/auth", () => ({ getAuthUser: async () => (role === "NONE" ? null : { id: 1, role }), unauthorized: () => new Response("{}", { status: 401 }) }));
+vi.mock("@/server/admin-auth/session", async () => (await import("@/server/admin-auth/test-support")).fakeAdminSession(() => (role === "NONE" ? null : { id: 1, role })));
 vi.mock("@/lib/audit", () => ({ writeAuditLog: async (e: any) => { audit.push(e); }, extractIp: () => "1.1.1.1" }));
 vi.mock("@/lib/prisma", () => ({ prisma: {
   adminSetting: {
@@ -22,7 +23,7 @@ beforeEach(() => { role = "ADMIN"; store = null; audit.length = 0; });
 
 describe("/api/admin/rec-config", () => {
   it("is admin-only", async () => {
-    role = "NORMAL"; expect((await GET(req("GET"))).status).toBe(403);
+    role = "NORMAL"; expect((await GET(req("GET"))).status).toBe(401);
     role = "NONE"; expect((await PUT(req("PUT", { override: {} }))).status).toBe(401);
   });
   it("PUT stores a valid override, changes the config version and writes an audit entry", async () => {
